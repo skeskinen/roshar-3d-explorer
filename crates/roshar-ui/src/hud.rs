@@ -7,7 +7,7 @@ use std::path::PathBuf;
 use bytemuck::{Pod, Zeroable};
 use glam::{DVec2, DVec3, Vec2, Vec3};
 use roshar_pack::{
-    Biome, Event, Ground, Layer, LoreEntry, LoreKind, PlaceKind, SIDES, SettlementKind,
+    Biome, Event, Ground, Layer, LoreEntry, LoreKind, PlaceKind, RosharDate, SIDES, SettlementKind,
     WORLD_HEIGHT_M, WORLD_WIDTH_M, WorldPack,
 };
 use roshar_render::{FrameStats, View};
@@ -23,6 +23,7 @@ use crate::{
     realm::{self, Realm},
     search::{Found, Index},
     text::Face,
+    timeline::{self, Timeline},
 };
 
 const PANEL: Color = [0.012, 0.021, 0.037, 0.85];
@@ -46,6 +47,7 @@ const ROW: f32 = 48.0;
 /// The drawer under the location card, for the atlas or the open entry.
 const DRAWER_TOP: f32 = 158.0;
 const DRAWER_W: f32 = 340.0;
+const TIMELINE_H: f32 = 96.0;
 
 const HELP: &str = "\
 Fly with W A S D, up with Space and down with C. Hold Shift to go 4 times as fast, F for 16 times, \
@@ -63,6 +65,9 @@ of Rosharan degrees over the map.
 
 Press R to measure: every click sets a point on the ground, Backspace takes the last one away and \
 Escape ends it.
+
+T opens the timeline. Drag it or turn the wheel over it; click a mark to read about the event and to \
+go there. The left and right arrow keys go from event to event, Home and End to the first and last.
 
 X takes you to Shadesmar and back: what is land here is a sea of glass beads there, and water is \
 solid ground. The flames are the souls of the people in this world's towns.
@@ -157,6 +162,13 @@ pub enum HudAction {
     ToggleRealm,
     UndoPoint,
     ClearPoints,
+    ToggleTimeline,
+    /// The hand is on the timeline; what it does shows when it moves or lets go.
+    HoldTimeline,
+    /// To the event so many steps after or before the needle.
+    StepTimeline(isize),
+    /// Open or close the field for a date.
+    ToggleDate,
     /// Go to a town that has no entry.
     FlyToTown(usize),
 }
@@ -225,6 +237,12 @@ pub struct ExplorerHud {
     /// Picture of the last layer with areas, for `HudRenderer`.
     pub(crate) areas: Option<(Layer, Vec<u8>)>,
     pub(crate) overlay: Overlay,
+    /// Made from the world when first opened.
+    pub(crate) timeline: Option<Timeline>,
+    timeline_open: bool,
+    /// Where the marks of the timeline are, and what is typed as a date to go to.
+    track: Rect,
+    date: Option<String>,
     /// What is typed into the search, while it is open.
     query: Option<String>,
     results: Vec<Found>,
@@ -264,6 +282,10 @@ impl Default for ExplorerHud {
             ruler: None,
             areas: None,
             overlay: Overlay::default(),
+            timeline: None,
+            timeline_open: false,
+            track: Rect::default(),
+            date: None,
             query: None,
             results: Vec::new(),
             selected_result: 0,
@@ -300,6 +322,14 @@ impl ExplorerHud {
     /// Scroll the panel under the pointer. Returns false if there is nothing to scroll there.
     pub fn scroll(&mut self, px: f32, py: f32, lines: f32) -> bool {
         let p = self.local(px, py);
+        if self.visible
+            && !self.help_open
+            && self.track.contains(p)
+            && let Some(line) = &mut self.timeline
+        {
+            line.scroll(-lines * 90.0);
+            return true;
+        }
         for (open, scroll) in [
             (self.help_open, &mut self.help_scroll),
             (self.atlas_open, &mut self.atlas_scroll),
@@ -336,6 +366,9 @@ impl ExplorerHud {
     pub(crate) fn open_entry(&mut self, world: &WorldPack, entry: usize) {
         self.atlas_open = false;
         self.query = None;
+        if let Some(line) = &mut self.timeline {
+            line.go_to_event(entry);
+        }
         if self.entry() != Some(entry) {
             self.trail.push(entry);
         }
@@ -372,6 +405,80 @@ impl ExplorerHud {
         Some(Point { pos, name: None })
     }
 
+    pub fn timeline_open(&self) -> bool {
+        self.timeline_open
+    }
+
+    pub(crate) fn toggle_timeline(&mut self, world: &WorldPack) {
+        self.timeline_open = !self.timeline_open;
+        self.date = None;
+        if self.timeline.is_none() {
+            // Where the story of the books begins; the rest is a long way to the left.
+            let mut line = Timeline::new(world);
+            if let Some(start) = world.lore.find("events/gavilars-assassination") {
+                line.go_to_event(start);
+            }
+            line.advance(f64::INFINITY);
+            self.timeline = Some(line);
+        }
+        if let Some((line, entry)) = self.timeline.as_mut().zip(self.trail.last()) {
+            line.go_to_event(*entry);
+        }
+    }
+
+    pub(crate) fn toggle_date(&mut self) {
+        self.date = match self.date {
+            None => Some(String::new()),
+            Some(_) => None,
+        };
+        self.query = None;
+    }
+
+    /// Change the date to go to; `None` deletes its last digit.
+    pub(crate) fn edit_date(&mut self, typed: Option<&str>) {
+        let Some(date) = &mut self.date else {
+            return;
+        };
+        match typed {
+            Some(text) => {
+                let known = |c: &char| c.is_ascii_digit() || "-.".contains(*c);
+                date.extend(text.chars().filter(known));
+                date.truncate(12);
+            }
+            None => drop(date.pop()),
+        }
+    }
+
+    /// Go to the date typed in, if it is one.
+    pub(crate) fn go_to_date(&mut self) {
+        let date = self.date.as_deref().and_then(timeline::parse_date);
+        if let Some((date, line)) = date.zip(self.timeline.as_mut()) {
+            line.go_to(line.position(date));
+            self.date = None;
+        }
+    }
+
+    /// Let go of the timeline where the pointer took it: opens the event there, or goes there.
+    pub(crate) fn pick_event(&mut self, px: f32, py: f32) -> Option<usize> {
+        let p = self.local(px, py);
+        let event = self.mark_at(p);
+        if event.is_none()
+            && let Some(line) = &mut self.timeline
+        {
+            line.go_to(line.at + p.0 - (self.track.x + self.track.w * 0.5));
+        }
+        event
+    }
+
+    /// The event whose mark on the timeline is at `p`.
+    fn mark_at(&self, p: (f32, f32)) -> Option<usize> {
+        let line = (self.timeline.as_ref()).filter(|_| self.track.contains(p))?;
+        let at = line.at + p.0 - (self.track.x + self.track.w * 0.5);
+        let away = |m: &&timeline::Mark| (m.at - at).abs();
+        let near = (line.marks.iter()).min_by(|a, b| away(a).total_cmp(&away(b)))?;
+        (away(&near) < 9.0).then_some(near.entry)
+    }
+
     pub(crate) fn toggle_layers(&mut self) {
         self.layers_open = !self.layers_open;
     }
@@ -381,11 +488,17 @@ impl ExplorerHud {
         self.visible && self.query.is_some()
     }
 
+    /// True while what is typed is a date to go to.
+    pub fn is_dating(&self) -> bool {
+        self.visible && self.timeline_open && self.date.is_some()
+    }
+
     pub(crate) fn toggle_search(&mut self) {
         self.query = match self.query {
             None => Some(String::new()),
             Some(_) => None,
         };
+        self.date = None;
         self.atlas_open = false;
         self.results.clear();
         self.selected_result = 0;
@@ -469,6 +582,7 @@ impl ExplorerHud {
         self.hits.clear();
         self.panels.clear();
         self.minimap_rect = Rect::default();
+        self.track = Rect::default();
         self.realm = snap.realm;
         self.pointer = snap
             .cursor_px
@@ -494,10 +608,28 @@ impl ExplorerHud {
             let x = ((w - compass_w) * 0.5).min(most).max(card_end + 12.0);
             self.compass(Rect::new(x, MARGIN, compass_w, 34.0), world, snap.view);
         }
-        let map = self.minimap(w, h, world, snap.view);
+        // Beside the small map if there is room, else under it.
+        let beside = w - minimap_width(w) - 12.0 - 2.0 * MARGIN - 8.0;
+        let under = beside < 600.0;
+        let line = Rect::new(
+            MARGIN,
+            h - MARGIN - TIMELINE_H,
+            if under { w - 2.0 * MARGIN } else { beside },
+            TIMELINE_H,
+        );
+        let raised = self.timeline_open && under;
+        let map = self.minimap(w, if raised { line.y + 6.0 } else { h }, world, snap.view);
+        // Down to where the drawers may reach.
+        let floor = if self.timeline_open {
+            line.y - 8.0
+        } else {
+            h - 52.0
+        };
         let hint = "WASD to fly, drag to look, wheel to zoom, M for places, F2 for help";
         let hint_w = SMALL.width(hint) + 24.0;
-        if hint_w + MARGIN * 2.0 < map.x {
+        if self.timeline_open {
+            self.timeline_bar(line, world);
+        } else if hint_w + MARGIN * 2.0 < map.x {
             let r = Rect::new(MARGIN, h - MARGIN - 26.0, hint_w, 26.0);
             self.panel(r);
             self.paint.text(r.x + 12.0, r.y + 17.5, &SMALL, hint);
@@ -505,11 +637,12 @@ impl ExplorerHud {
         if self.query.is_some() {
             self.search_panel(world);
         } else if self.atlas_open {
-            self.atlas(h, snap.active_dest);
+            self.atlas(floor, snap.active_dest);
         } else if let Some(entry) = self.entry() {
-            self.entry_panel(h, world, entry);
+            self.entry_panel(floor, world, entry);
         }
         // Clicks on panels set no points.
+        let hinted = self.mark_at(self.pointer);
         let pointed = (snap.cursor_px)
             .filter(|&(x, y)| self.ruler.is_some() && !self.on_panel(self.local(x, y)))
             .and_then(|at| self.ground_at(world, snap.view, at));
@@ -569,6 +702,7 @@ impl ExplorerHud {
             Showing {
                 dt: snap.fps.map(|fps| 1.0 / fps.max(1.0)),
                 selected: self.trail.last().copied(),
+                hinted,
                 pointer: self.ruler.is_none().then_some(self.pointer),
                 layer: areas,
                 links: self.layers.oathgates,
@@ -674,6 +808,12 @@ impl ExplorerHud {
                 self.realm.shadesmar,
             ),
             ("Places", "M", HudAction::ToggleAtlas, self.atlas_open),
+            (
+                "Timeline",
+                "T",
+                HudAction::ToggleTimeline,
+                self.timeline_open,
+            ),
             ("Layers", "L", HudAction::ToggleLayers, self.layers_open),
             (
                 "Search",
@@ -690,18 +830,24 @@ impl ExplorerHud {
         let buttons = (buttons.into_iter())
             .filter(|b| !(calm && b.2 == HudAction::CycleWeather))
             .collect::<Vec<_>>();
+        // Where there is no room, some are left to the keys, the rest go without theirs, and more
+        // are left out.
         let is_speed = |a: &HudAction| matches!(a, HudAction::SpeedUp | HudAction::SpeedDown);
-        let all = |speed: bool| -> f32 {
-            (buttons.iter().filter(|b| speed || !is_speed(&b.2)))
-                .map(|b| width(b.0) + key_width(b.1) + 6.0)
+        let is_spare = |a: &HudAction| {
+            use HudAction::{CycleWeather, ToggleHud, ToggleOrbitGround};
+            is_speed(a) || matches!(a, ToggleHud | ToggleOrbitGround | CycleWeather)
+        };
+        let all = |left_out: &dyn Fn(&HudAction) -> bool, keys: bool| -> f32 {
+            (buttons.iter().filter(|b| !left_out(&b.2)))
+                .map(|b| width(b.0) + if keys { key_width(b.1) } else { 0.0 } + 6.0)
                 .sum()
         };
-        // The speed is left to the keys where the compass needs the room, then the keys go unnamed.
-        let narrow = all(true) > room - LEAST_COMPASS - 24.0;
-        let keys = !narrow || all(false) <= room;
+        let narrow = all(&|_| false, true) > room - LEAST_COMPASS - 24.0;
+        let keys = !narrow || all(&is_speed, true) <= room;
+        let tiny = !keys && all(&is_speed, false) > room;
         let mut right = w - MARGIN;
         for (label, key, action, active) in buttons {
-            if narrow && is_speed(&action) {
+            if (narrow && is_speed(&action)) || (tiny && is_spare(&action)) {
                 continue;
             }
             let bw = width(label) + if keys { key_width(key) } else { 0.0 };
@@ -723,12 +869,12 @@ impl ExplorerHud {
         right + 6.0
     }
 
-    fn atlas(&mut self, h: f32, active: Option<usize>) {
+    fn atlas(&mut self, floor: f32, active: Option<usize>) {
         let r = Rect::new(
             MARGIN,
             DRAWER_TOP,
             DRAWER_W,
-            (h - DRAWER_TOP - 52.0).clamp(ROW * 2.0 + 44.0, 640.0),
+            (floor - DRAWER_TOP).clamp(ROW * 2.0 + 44.0, 640.0),
         );
         self.panel(r);
         // Whatever the drawer covers is out of reach.
@@ -831,6 +977,150 @@ impl ExplorerHud {
             }
             self.hits.push((row, open_found(found)));
         }
+    }
+
+    /// All events in a row, with the date in the middle.
+    fn timeline_bar(&mut self, r: Rect, world: &WorldPack) {
+        self.panel(r);
+        self.hits.retain(|(hit, _)| hit.intersect(r).w <= 0.0);
+        let event = |i: usize| world.lore.entries[i].event();
+        let mut left = r.x + 6.0;
+        let mut right = r.x + r.w - 6.0;
+        let top = r.y + 6.0;
+        let ends = [
+            ("First", isize::MIN),
+            ("Previous", -1),
+            ("Next", 1),
+            ("Last", isize::MAX),
+        ];
+        let width = |label: &str| STRONG.width(label) + 20.0;
+        for (label, steps) in &ends[..2] {
+            let b = Rect::new(left, top, width(label), 26.0);
+            self.button(b, label, HudAction::StepTimeline(*steps));
+            left += b.w + 6.0;
+        }
+        let close = Rect::new(right - width("Close"), top, width("Close"), 26.0);
+        self.button(close, "Close", HudAction::ToggleTimeline);
+        right = close.x - 6.0;
+        let field = Rect::new(right - 96.0, top, 96.0, 26.0);
+        if let Some(date) = self.date.clone() {
+            self.paint.rounded(field, RADIUS, RAISED);
+            self.paint.frame(field, RADIUS, ACTIVE_LINE);
+            let y = field.y + 18.0;
+            let hint = if date.is_empty() { "1173.8.2" } else { "" };
+            self.paint.text(field.x + 12.0, y, &SMALL, hint);
+            let ink = if timeline::parse_date(&date).is_some() {
+                INK
+            } else {
+                SOFT
+            };
+            let end = self.paint.text(field.x + 9.0, y, &BODY.color(ink), &date);
+            self.paint
+                .rect(Rect::new(end + 1.0, y - 12.5, 1.5, 16.0), STORMLIGHT);
+            self.hits.push((field, HudAction::ToggleDate));
+        } else {
+            self.button(field, "Go to date", HudAction::ToggleDate);
+        }
+        right = field.x - 6.0;
+        for (label, steps) in ends[2..].iter().rev() {
+            let b = Rect::new(right - width(label), top, width(label), 26.0);
+            self.button(b, label, HudAction::StepTimeline(*steps));
+            right = b.x - 6.0;
+        }
+
+        self.track = Rect::new(r.x + 6.0, r.y + 38.0, r.w - 12.0, r.h - 42.0);
+        let track = self.track;
+        self.hits.push((track, HudAction::HoldTimeline));
+        let hovered = self.mark_at(self.pointer);
+        let Some(line) = self.timeline.take() else {
+            return;
+        };
+        let centre = track.x + track.w * 0.5;
+        let place = |at: f32| centre + at - line.at;
+        let seen = |x: f32, room: f32| x > track.x - room && x < track.x + track.w + room;
+
+        // What the pointer is at, else what stands under the needle.
+        let named = hovered.or(line.current());
+        let (date, name) = match named {
+            Some(i) => (
+                event(i).map(date_text).unwrap_or_default(),
+                world.lore.entries[i].name.as_str(),
+            ),
+            None => (written_date(line.date(line.at)), ""),
+        };
+        let room = right - left - 12.0;
+        let date_w = STRONG.width(&date);
+        let name = BODY.fit(name, (room - date_w - 10.0).max(0.0));
+        let all = date_w
+            + if name.is_empty() {
+                0.0
+            } else {
+                10.0 + BODY.width(&name)
+            };
+        // Over the needle if it can be.
+        let x = (centre - all * 0.5).min(right - 6.0 - all).max(left + 6.0);
+        let ink = if hovered.is_some() { STORMLIGHT } else { GOLD };
+        let end = self.paint.text(x, top + 18.0, &STRONG.color(ink), &date);
+        self.paint.text(end + 10.0, top + 18.0, &BODY, &name);
+
+        self.paint.clip(Some(track));
+        let base = track.y + 20.0;
+        let (from, to) = (
+            place(0.0).max(track.x),
+            place(line.end()).min(track.x + track.w),
+        );
+        self.paint.rect(
+            Rect::new(from, base - 0.75, (to - from).max(0.0), 1.5),
+            LINE,
+        );
+        let year = SMALL.color(INK);
+        // Years that must be named keep the others at a distance.
+        let mut taken: Vec<(f32, f32)> = Vec::new();
+        let anchors = line.ticks.iter().filter(|t| t.anchor);
+        let others = line.ticks.iter().filter(|t| !t.anchor);
+        for t in anchors.chain(others) {
+            let x = place(t.at);
+            if !seen(x, 60.0) {
+                continue;
+            }
+            let (style, text) = match t.month {
+                1 => (&year, t.year.to_string()),
+                month => (&SMALL, format!("{}.{month}", t.year)),
+            };
+            let half = style.width(&text) * 0.5;
+            let clear = taken
+                .iter()
+                .all(|&(a, b)| x + half + 6.0 < a || x - half - 6.0 > b);
+            let high = if t.month == 1 { 9.0 } else { 5.0 };
+            if clear {
+                self.paint
+                    .text_centred(x, track.y + track.h - 6.0, style, &text);
+                taken.push((x - half, x + half));
+            }
+            if clear || t.month == 1 {
+                self.paint
+                    .rect(Rect::new(x - 0.5, base + 6.0, 1.0, high), SOFT);
+            }
+        }
+        self.paint
+            .rect(Rect::new(centre - 0.75, track.y, 1.5, 32.0), STORMLIGHT);
+        let open = self.entry();
+        for m in &line.marks {
+            let x = place(m.at);
+            if !seen(x, 10.0) {
+                continue;
+            }
+            let color = match m.entry {
+                e if Some(e) == open => GOLD,
+                e if Some(e) == hovered => STORMLIGHT,
+                _ => INK,
+            };
+            let radius = if color == INK { 4.2 } else { 6.0 };
+            self.paint.dot(x, base, radius + 1.5, PANEL);
+            self.paint.dot(x, base, radius, color);
+        }
+        self.paint.clip(None);
+        self.timeline = Some(line);
     }
 
     /// Switches of the map layers, with a legend for what is on.
@@ -982,10 +1272,10 @@ impl ExplorerHud {
     }
 
     /// What there is to read about one place, event, person or group.
-    fn entry_panel(&mut self, h: f32, world: &WorldPack, index: usize) {
+    fn entry_panel(&mut self, floor: f32, world: &WorldPack, index: usize) {
         let entry = &world.lore.entries[index];
         let header = 38.0;
-        let most = (h - DRAWER_TOP - 52.0).max(120.0);
+        let most = (floor - DRAWER_TOP).max(120.0);
         // Once to see how high it gets, and again in its place.
         let mark = (self.paint.verts.len(), self.hits.len());
         let everywhere = Rect::new(0.0, 0.0, 1e4, 1e6);
@@ -1167,7 +1457,7 @@ impl ExplorerHud {
     }
 
     fn minimap(&mut self, w: f32, h: f32, world: &WorldPack, view: &View) -> Rect {
-        let mw = (w * 0.24).clamp(240.0, 340.0);
+        let mw = minimap_width(w);
         let mh = mw * (WORLD_HEIGHT_M / WORLD_WIDTH_M) as f32;
         let r = Rect::new(
             w - mw - 12.0 - MARGIN,
@@ -1269,6 +1559,10 @@ impl ExplorerHud {
     }
 }
 
+fn minimap_width(w: f32) -> f32 {
+    (w * 0.24).clamp(240.0, 340.0)
+}
+
 /// Map layers show from the heights that show the names of nations.
 fn map_strength(height: f64) -> f32 {
     let t = ((height - 25_000.0) / 65_000.0).clamp(0.0, 1.0) as f32;
@@ -1309,9 +1603,12 @@ fn kind_order(entry: &LoreEntry) -> u8 {
 
 /// `1173.8.2.1` for the first day of the second week of the eighth month, as far as it is known.
 fn date_text(event: &Event) -> String {
-    let d = event.date;
-    let mut text = if event.circa { "about " } else { "" }.to_string();
-    text += &d.year.to_string();
+    let about = if event.circa { "about " } else { "" };
+    about.to_string() + &written_date(event.date)
+}
+
+fn written_date(d: RosharDate) -> String {
+    let mut text = d.year.to_string();
     for part in [d.month, d.week, d.day] {
         if part > 0 {
             text += &format!(".{part}");

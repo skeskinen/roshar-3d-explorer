@@ -105,9 +105,11 @@ up to and including *Rhythm of War*.
 
 ## 3. The timeline
 
-- [ ] **3.1 Timeline bar.** All events along the bottom, to drag and scroll, spaced as roshar-map does it:
+- [x] **3.1 Timeline bar.** All events along the bottom, to drag and scroll, spaced as roshar-map does it:
   centuries squeezed together, busy weeks spread out. Next, previous, first, last and go to date.
-  Selecting an event flies there and opens its panel. *Needs 2.4.*
+  Selecting an event flies there and opens its panel. *Needs 2.4.* Key T, `roshar_ui::timeline` for the
+  distances and dates, `timeline_bar` in `hud.rs` for the drawing. The open event, and the one the pointer
+  is at, have their mark and name on the map too (`event` in `labels.rs`).
 - [ ] **3.2 Calendar.** Rosharan dates (year.month.week.day; 5-day weeks, 10-week months, 10-month years),
   "about" for uncertain ones, and a short explanation of how to read them. *Needs 3.1.*
 - [ ] **3.3 Filters.** Hide or show events by book, character and group; give a filter its own separate

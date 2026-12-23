@@ -85,6 +85,8 @@ pub struct Explorer {
     active_dest: Option<usize>,
     keys: HashSet<Key>,
     dragging: bool,
+    /// Where the timeline was taken hold of, and where the pointer is since.
+    held: Option<((f32, f32), f32)>,
     /// Where the button went down on the landscape, and the name there. Moving away makes it a drag.
     pressed: Option<(Option<usize>, (f32, f32))>,
     flight: Option<Flight>,
@@ -129,6 +131,7 @@ impl Explorer {
             active_dest,
             keys: HashSet::new(),
             dragging: false,
+            held: None,
             pressed: None,
             flight: None,
             cursor_px: None,
@@ -161,6 +164,19 @@ impl Explorer {
 
     pub fn pointer_moved(&mut self, at: Option<(f32, f32)>) {
         self.cursor_px = at;
+        if let (Some((x, y)), Some((from, last))) = (at, &mut self.held) {
+            let scale = self.hud.scale;
+            // A hand that shakes a little still clicks.
+            if (x - from.0).hypot(y - from.1) >= 4.0 * scale {
+                from.0 = f32::INFINITY;
+            }
+            if from.0.is_infinite() {
+                if let Some(line) = &mut self.hud.timeline {
+                    line.drag((*last - x) / scale);
+                }
+                *last = x;
+            }
+        }
     }
 
     /// A mouse button went down where the pointer is.
@@ -170,7 +186,10 @@ impl Explorer {
             && let Some((px, py)) = at
             && let Some(action) = self.hud.handle_click(px, py)
         {
-            self.apply_action(action);
+            self.apply_action(action.clone());
+            if action == HudAction::HoldTimeline {
+                self.held = Some(((px, py), px));
+            }
         } else if !at.is_some_and(|(px, py)| self.hud.wants_pointer(px, py)) {
             self.dragging = true;
             self.pressed = at
@@ -181,6 +200,12 @@ impl Explorer {
 
     pub fn pointer_released(&mut self) {
         self.dragging = false;
+        if let Some((from, _)) = self.held.take()
+            && from.0.is_finite()
+            && let Some(event) = self.hud.pick_event(from.0, from.1)
+        {
+            self.apply_action(HudAction::Select(event));
+        }
         if let Some((entry, (x, y))) = self.pressed.take()
             && let Some((px, py)) = self.cursor_px
             && (px - x).hypot(py - y) < 4.0 * self.hud.scale
@@ -236,6 +261,8 @@ impl Explorer {
     pub fn text_typed(&mut self, text: &str) {
         if self.hud.is_searching() {
             self.hud.edit_query(&self.world, Some(text));
+        } else if self.hud.is_dating() {
+            self.hud.edit_date(Some(text));
         }
     }
 
@@ -258,6 +285,15 @@ impl Explorer {
             }
             return false;
         }
+        if self.hud.is_dating() {
+            match key {
+                Key::Escape => self.apply_action(HudAction::ToggleDate),
+                Key::Backspace => self.hud.edit_date(None),
+                Key::Enter => self.hud.go_to_date(),
+                _ => {}
+            }
+            return false;
+        }
         self.keys.insert(key);
         if repeat {
             return false;
@@ -267,6 +303,9 @@ impl Explorer {
             Key::Escape if self.hud.atlas_open => self.apply_action(HudAction::ToggleAtlas),
             Key::Escape if self.hud.ruler.is_some() => self.apply_action(HudAction::ToggleRuler),
             Key::Escape if self.hud.entry().is_some() => self.apply_action(HudAction::CloseEntry),
+            Key::Escape if self.hud.timeline_open() => {
+                self.apply_action(HudAction::ToggleTimeline);
+            }
             Key::Escape => return true,
             Key::Char('m') | Key::Tab => self.apply_action(HudAction::ToggleAtlas),
             Key::F1 => self.apply_action(HudAction::ToggleHud),
@@ -276,6 +315,15 @@ impl Explorer {
             Key::F2 => self.apply_action(HudAction::ToggleHelp),
             Key::Char('l') if self.hud.visible => self.apply_action(HudAction::ToggleLayers),
             Key::Char('r') if self.hud.visible => self.apply_action(HudAction::ToggleRuler),
+            Key::Char('t') if self.hud.visible => self.apply_action(HudAction::ToggleTimeline),
+            Key::Left if self.hud.timeline_open() => self.apply_action(HudAction::StepTimeline(-1)),
+            Key::Right if self.hud.timeline_open() => self.apply_action(HudAction::StepTimeline(1)),
+            Key::Home if self.hud.timeline_open() => {
+                self.apply_action(HudAction::StepTimeline(isize::MIN));
+            }
+            Key::End if self.hud.timeline_open() => {
+                self.apply_action(HudAction::StepTimeline(isize::MAX));
+            }
             Key::Char('x') => self.apply_action(HudAction::ToggleRealm),
             Key::Char('h') if !self.realm.shadesmar => self.apply_action(HudAction::CycleWeather),
             Key::Char('g') => self.apply_action(HudAction::ToggleOrbitGround),
@@ -392,6 +440,9 @@ impl Explorer {
     pub fn update_camera(&mut self, dt: f64) -> f64 {
         if self.realm.is_changing() {
             self.change_realm(dt);
+        }
+        if let Some(line) = &mut self.hud.timeline {
+            line.advance(dt);
         }
         let start = self.view.eye.truncate();
         let ground = self.realm.ground(&self.world, start);
@@ -529,6 +580,18 @@ impl Explorer {
             }
             HudAction::ToggleLayers => self.hud.toggle_layers(),
             HudAction::SwitchLayer(switch) => self.hud.layers.toggle(switch),
+            HudAction::ToggleTimeline => self.hud.toggle_timeline(&self.world),
+            HudAction::HoldTimeline => {}
+            HudAction::StepTimeline(steps) => {
+                let event = self.hud.timeline.as_ref().and_then(|l| l.step(steps));
+                if let Some(event) = event {
+                    self.apply_action(HudAction::Select(event));
+                }
+            }
+            HudAction::ToggleDate => {
+                self.keys.clear();
+                self.hud.toggle_date();
+            }
             HudAction::ToggleSearch => {
                 // No key may stay down: its release would go unseen while flying on.
                 self.keys.clear();
@@ -891,6 +954,67 @@ mod tests {
         assert_eq!(app.hud.entry(), Some(find("places/alethkar")));
         assert!(!app.key_pressed(Key::Escape, false));
         assert_eq!(app.hud.entry(), None);
+    }
+
+    #[test]
+    fn the_timeline_leads_from_event_to_event() {
+        let Some(world) = built_world() else {
+            return;
+        };
+        let find = |id: &str| world.lore.find(id).unwrap();
+        let events: Vec<usize> = (0..world.lore.entries.len())
+            .filter(|&i| world.lore.entries[i].event().is_some())
+            .collect();
+        let mut app = Explorer::new(world.clone(), None, (1280, 720));
+        let run = |app: &mut Explorer, steps: &str| app.run(&parse_steps(steps).unwrap());
+        // It needs to be open for the keys to work.
+        run(&mut app, "key:right");
+        assert_eq!(app.hud.entry(), None);
+        run(&mut app, "key:t key:right wait:3");
+        let gavilar = find("events/gavilars-assassination");
+        assert_eq!(app.hud.entry(), Some(gavilar + 1));
+        assert!(app.view.eye.z < 1_100_000.0);
+        run(&mut app, "key:left");
+        assert_eq!(app.hud.entry(), Some(gavilar));
+        run(&mut app, "key:home");
+        assert_eq!(app.hud.entry(), events.first().copied());
+        run(&mut app, "key:end key:right wait:3");
+        assert_eq!(app.hud.entry(), events.last().copied());
+
+        // A click on the mark under the needle opens it; it is in the middle of the bar.
+        run(&mut app, "key:escape click:476,668");
+        assert_eq!(app.hud.entry(), events.last().copied());
+        let at = |app: &Explorer| app.hud.timeline.as_ref().unwrap().at;
+        // Dragging moves only the timeline, also when the pointer leaves it, and opens nothing.
+        run(&mut app, "key:escape");
+        let (before, yaw) = (at(&app), app.view.yaw);
+        run(&mut app, "drag:400,668:700,300");
+        assert!((before - at(&app) - 300.0).abs() < 0.5);
+        run(&mut app, "wheel:1 move:476,668 wheel:1 wait:2");
+        assert!((before - at(&app) - 390.0).abs() < 0.5);
+        assert_eq!((app.view.yaw, app.hud.entry()), (yaw, None));
+
+        // A date can be typed in. Its digits are no shortcuts.
+        let eye = app.view.eye;
+        run(&mut app, "click:826,629 type:1173.8 key:8 key:enter wait:3");
+        assert!(!app.hud.is_dating() && app.view.eye == eye);
+        let date = |year, month| roshar_pack::RosharDate {
+            year,
+            month,
+            ..Default::default()
+        };
+        let line = app.hud.timeline.as_ref().unwrap();
+        assert_eq!(line.date(line.at), date(1173, 8));
+
+        // What is opened elsewhere shows on it.
+        app.apply_action(HudAction::Select(gavilar));
+        run(&mut app, "wait:3");
+        let line = app.hud.timeline.as_ref().unwrap();
+        assert_eq!(line.current(), Some(gavilar));
+        // Escape closes the entry, then the timeline, then the program.
+        for left in [true, true, false] {
+            assert_eq!(app.key_pressed(Key::Escape, false), !left);
+        }
     }
 
     #[test]

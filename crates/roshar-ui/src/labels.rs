@@ -77,6 +77,8 @@ struct Label {
     /// Shown only with this layer, whose names replace those of nations and regions.
     layer: Option<Layer>,
     land: bool,
+    /// Events show only while they are selected or pointed at.
+    event: bool,
 }
 
 /// Where a name was drawn, for the pointer.
@@ -95,6 +97,8 @@ pub struct Showing {
     pub dt: Option<f32>,
     /// The open entry, which stands out.
     pub selected: Option<usize>,
+    /// The event the pointer is at on the timeline.
+    pub hinted: Option<usize>,
     pub pointer: Option<(f32, f32)>,
     pub layer: Option<Layer>,
     /// Lines from the Oathgates to Urithiru.
@@ -281,6 +285,7 @@ impl Labels {
                 selected: false,
                 layer: None,
                 land: matches!(place.kind, PlaceKind::Nation | PlaceKind::Region),
+                event: false,
             });
         }
         let areas = world.lore.areas.iter().filter(|_| !shadesmar);
@@ -298,6 +303,7 @@ impl Labels {
                 selected: false,
                 layer: Some(area.layer),
                 land: false,
+                event: false,
             });
         }
         // Towns of ours that no book page tells about.
@@ -319,6 +325,25 @@ impl Labels {
                     selected: false,
                     layer: None,
                     land: false,
+                    event: false,
+                });
+            }
+        }
+        for (i, e) in world.lore.entries.iter().enumerate() {
+            let event = e.event().filter(|e| e.shadesmar == shadesmar);
+            if let Some(pos) = event.and_then(|e| e.pos) {
+                labels.push(Label {
+                    entry: Some(i),
+                    text: e.name.clone(),
+                    look: Look::point(9, Face::Map, HOVER, 17.0, f64::INFINITY),
+                    dot: true,
+                    oathgate: false,
+                    line: vec![ground(pos)],
+                    shown: 0.0,
+                    selected: false,
+                    layer: None,
+                    land: false,
+                    event: true,
                 });
             }
         }
@@ -398,14 +423,20 @@ impl Labels {
             let shown = smooth(25_000.0, 90_000.0, altitude as f32);
             self.draw_links(paint, &camera, shown);
         }
-        // What is selected must be seen, so it goes first.
-        let is_selected = |l: &Label| selected.is_some() && l.entry == selected;
-        let first = self.labels.iter().position(is_selected);
+        // What is selected must be seen, so it goes first, with the event pointed at.
+        let find = |entry: Option<usize>| {
+            let is = |l: &Label| entry.is_some() && l.entry == entry;
+            self.labels.iter().position(is)
+        };
+        let first = find(selected);
+        let hinted = find(showing.hinted).filter(|&i| Some(i) != first);
         // Then the cities at the ends of the links.
         let gate = |i: &usize| showing.links && self.labels[*i].oathgate;
         let all = 0..self.labels.len();
-        let (gates, others): (Vec<_>, Vec<_>) = (all.filter(|&i| Some(i) != first)).partition(gate);
-        for i in first.into_iter().chain(gates).chain(others) {
+        let (gates, others): (Vec<_>, Vec<_>) = (all
+            .filter(|&i| Some(i) != first && Some(i) != hinted && !self.labels[i].event))
+        .partition(gate);
+        for i in first.into_iter().chain(hinted).chain(gates).chain(others) {
             let label = &mut self.labels[i];
             label.selected = Some(i) == first;
             let kingdoms = showing.layer == Some(Layer::Kingdoms);
@@ -476,6 +507,8 @@ impl Placed {
         if let Some(p) = self.dot {
             let (inner, ring) = if label.oathgate {
                 (GATE, 6.5)
+            } else if label.event {
+                (GOLD, 5.5)
             } else {
                 (CITY, 4.2)
             };

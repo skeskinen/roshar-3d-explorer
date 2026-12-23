@@ -15,6 +15,7 @@ pub mod places;
 pub mod realm;
 pub mod search;
 pub mod text;
+pub mod timeline;
 
 pub use explorer::{Explorer, WeatherMode};
 pub use gpu::HudRenderer;
