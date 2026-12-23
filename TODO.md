@@ -159,7 +159,7 @@ Arriving at a place through an event shows the place as it was then.
     weapons and banners that a battle leaves.
   - [ ] `return-to-the-rift`: Rathalas burning, with the city as it stood before
   - [ ] `gavilars-assassination`: the palace in Kholinar at night, during the feast
-  - [ ] `kaladin-strung-up`: the bridge crew barracks as a highstorm arrives
+  - [x] `kaladin-strung-up`: the bridge crew barracks as a highstorm arrives (the figure is a few plain shapes until 6.x)
   - [ ] `chasmfiend-hunt-disaster`: the hunt on the plateau
   - [ ] `urithiru-rediscovered`, `urithiru-captured`, `urithiru-liberated`: dark, occupied, awake
 - [ ] **4.5 Lasting changes.** Places that differ before and after a date follow the timeline too, such as

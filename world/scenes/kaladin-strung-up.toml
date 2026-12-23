@@ -1,0 +1,129 @@
+# Kaladin is left to the highstorm (The Way of Kings ch. 32, 34 and 35). Hung by the ankles from the roof of the
+# barrack of Bridge Four, a sphere in his fist, while the stormwall comes in over the Plains.
+#
+# From the book: the barrack, the rope, the sphere that Teft gave him. Ours: which barrack it is, and that the
+# yard is open to the gate. The figure is a few plain shapes until there are real ones (6.x in TODO.md).
+
+center = [4362300.0, 971802.0]
+radius_m = 480.0
+
+[camera]
+eye = [354.6, 69.9, 1.5]
+target = [363.6, 70.6, 2.7]
+fov = 62.0
+
+[light]
+sky = "highstorm_impact"
+
+[[solids]]
+pos = [362.60, 72.75, 3.60]
+half = [0.080, 1.000, 0.080]
+shape = "Box"
+material = "Timber"
+tint = [0.50, 0.50, 0.50]
+min_lod = 8
+
+[[solids]]
+pos = [362.43, 71.90, 3.12]
+pitch_deg = 24.0
+half = [0.018, 0.018, 0.420]
+shape = "Cylinder"
+material = "Canvas"
+tint = [0.80, 0.70, 0.50]
+min_lod = 8
+
+[[solids]]
+pos = [362.12, 71.81, 2.42]
+pitch_deg = 24.0
+half = [0.075, 0.055, 0.400]
+shape = "Cylinder"
+material = "Canvas"
+tint = [0.13, 0.10, 0.07]
+min_lod = 8
+
+[[solids]]
+pos = [362.27, 71.81, 2.77]
+pitch_deg = 24.0
+half = [0.050, 0.045, 0.100]
+shape = "Cylinder"
+material = "Canvas"
+tint = [0.46, 0.29, 0.20]
+min_lod = 8
+
+[[solids]]
+pos = [362.12, 71.99, 2.42]
+pitch_deg = 24.0
+half = [0.075, 0.055, 0.400]
+shape = "Cylinder"
+material = "Canvas"
+tint = [0.13, 0.10, 0.07]
+min_lod = 8
+
+[[solids]]
+pos = [362.27, 71.99, 2.77]
+pitch_deg = 24.0
+half = [0.050, 0.045, 0.100]
+shape = "Cylinder"
+material = "Canvas"
+tint = [0.46, 0.29, 0.20]
+min_lod = 8
+
+[[solids]]
+pos = [361.85, 71.90, 1.82]
+pitch_deg = 24.0
+half = [0.130, 0.190, 0.290]
+shape = "Cylinder"
+material = "Canvas"
+tint = [0.13, 0.10, 0.07]
+min_lod = 8
+
+[[solids]]
+pos = [361.67, 71.90, 1.42]
+pitch_deg = 24.0
+half = [0.100, 0.090, 0.120]
+shape = "Dome"
+material = "Canvas"
+tint = [0.46, 0.29, 0.20]
+min_lod = 8
+
+[[solids]]
+pos = [361.65, 71.90, 1.36]
+pitch_deg = 24.0
+half = [0.115, 0.105, 0.130]
+shape = "Rock"
+material = "Canvas"
+tint = [0.05, 0.04, 0.04]
+min_lod = 8
+
+[[solids]]
+pos = [361.57, 71.65, 1.40]
+pitch_deg = 34.0
+half = [0.045, 0.040, 0.310]
+shape = "Cylinder"
+material = "Canvas"
+tint = [0.46, 0.29, 0.20]
+min_lod = 8
+
+[[solids]]
+pos = [361.57, 72.15, 1.40]
+pitch_deg = 34.0
+half = [0.045, 0.040, 0.310]
+shape = "Cylinder"
+material = "Canvas"
+tint = [0.46, 0.29, 0.20]
+min_lod = 8
+
+[[solids]]
+pos = [361.35, 72.15, 1.11]
+half = [0.050, 0.050, 0.050]
+shape = "Rock"
+material = "StormlightGlass"
+tint = [0.55, 0.78, 1.30]
+min_lod = 8
+
+[[effects]]
+kind = "stormlight"
+pos = [361.35, 72.15, 1.11]
+radius_m = 0.22
+height_m = 0.3
+strength = 0.35
