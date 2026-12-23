@@ -63,3 +63,8 @@ Please don't commit book text, official maps or other people's artwork.
 
 To Brandon Sanderson and Isaac Stewart for the world and its maps, and to the
 [17th Shard](https://www.17thshard.com) for theirs.
+
+## License
+
+The code is under the [MIT License](LICENSE). That does not cover Roshar itself: the world, its names
+and its maps belong to Brandon Sanderson and Dragonsteel.
