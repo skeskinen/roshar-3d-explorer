@@ -6,15 +6,16 @@
 //! therefore disjoint subsets of the placement, each object is stored in exactly one cell, and
 //! approaching it never swaps, moves or re-rolls it.
 
-use glam::DVec2;
+use glam::{DVec2, Quat, Vec3};
 use roshar_pack::{
-    FloraInstance, NodeId, Scene, Shape, Solid, WORLD_HEIGHT_M, WORLD_WIDTH_M, WorldPack,
+    FloraInstance, Material, NodeId, Scene, Shape, Solid, WORLD_HEIGHT_M, WORLD_WIDTH_M, WorldPack,
 };
 
 use crate::{
     biology::{self, FLORA_BLOCK_M},
     geology::{self, BoulderKind},
     habitation::{self, EmitArea, ZoneHabContext},
+    noise::{hash2, splitmix64, u64_to_f32},
 };
 
 /// Cell size and visibility range of one tier.
@@ -139,6 +140,88 @@ fn plant_range_m(f: &FloraInstance) -> f32 {
     480.0 * (0.65 + (f.height * 0.08).min(1.6))
 }
 
+/// What a burnt house leaves of one of its parts (see `Builder::house` in `city`). All parts that
+/// matter share their centre, so each decides for itself. Returns whether the part stays, and adds
+/// the walls that still stand to `out`.
+fn ruin_part(s: &mut Solid, xy: DVec2, share: f32, out: &mut Vec<Solid>) -> bool {
+    // Huts and chimneys stand off the centre, and would be left in the air.
+    let hut = s.material == Material::CremStone && s.min_lod == 10;
+    let chimney = s.material == Material::FieldStone && s.min_lod == 11;
+    if hut || chimney {
+        return false;
+    }
+    let house = s.material == Material::Facade;
+    let flat = s.shape == Shape::Box && s.material == Material::CremStone;
+    let pitched = matches!(s.shape, Shape::GableRoof | Shape::HipRoof | Shape::Dome);
+    let roof = s.min_lod == 8 && (flat || pitched);
+    let q = (xy / 2.0).round();
+    let mut state = hash2(0x5C0C, q.x as i64, q.y as i64);
+    let mut unit = || {
+        state = splitmix64(state);
+        u64_to_f32(state)
+    };
+    if !(house || roof) || unit() >= share {
+        return true;
+    }
+    if roof {
+        return false;
+    }
+    let (foot, half) = (s.pos.z - s.half.z, s.half);
+    let soot = 0.16 + 0.22 * unit();
+    // The ground floor is full of rubble; above it stands what is left of the outer walls.
+    let floor = (2.6 + 1.2 * unit()).min(half.z * 2.0);
+    s.pos.z = foot + floor * 0.5;
+    s.half.z = floor * 0.5;
+    s.tint = s.tint.map(|c| c * soot);
+    let tint = s.tint.map(|c| c * 1.25);
+    const THICK: f32 = 0.28;
+    for (axis, side) in [(0, -1.0), (0, 1.0), (1, -1.0), (1, 1.0f32)] {
+        let along = if axis == 0 { half.y } else { half.x };
+        let away = if axis == 0 { half.x } else { half.y };
+        // Two stretches of each wall, broken off at different heights.
+        for end in [-0.5f32, 0.5] {
+            let up = (half.z * 2.0 - floor) * (unit() * 1.25 - 0.15).min(1.0);
+            if up < 0.5 {
+                continue;
+            }
+            let (l, w) = (end * along, side * (away - THICK));
+            let (at, size) = if axis == 0 {
+                (
+                    Vec3::new(w, l, 0.0),
+                    Vec3::new(THICK, along * 0.5, up * 0.5),
+                )
+            } else {
+                (
+                    Vec3::new(l, w, 0.0),
+                    Vec3::new(along * 0.5, THICK, up * 0.5),
+                )
+            };
+            let mut pos = s.pos + s.rot * at;
+            pos.z = foot + floor + up * 0.5;
+            out.push(Solid {
+                pos,
+                half: size,
+                shape: Shape::Box,
+                material: Material::Facade,
+                tint,
+                ..*s
+            });
+        }
+    }
+    // A beam that came down.
+    let lean = Quat::from_rotation_z(unit() * 6.3) * Quat::from_rotation_y(0.35 + 0.5 * unit());
+    out.push(Solid {
+        pos: s.pos + Vec3::Z * (floor * 0.5 + 0.8),
+        rot: lean,
+        half: Vec3::new(half.x.min(half.y) * 0.9, 0.16, 0.16),
+        shape: Shape::Box,
+        material: Material::Timber,
+        tint: [0.14, 0.12, 0.11],
+        min_lod: 11,
+    });
+    true
+}
+
 /// Everything needed to place objects in and query the final terrain around one area.
 struct Placer<'a> {
     world: &'a WorldPack,
@@ -168,12 +251,21 @@ impl<'a> Placer<'a> {
         }
     }
 
-    /// Take away what is gone in the scene.
+    /// Take away what is gone in the scene, and gut the houses that burnt.
     fn hide(&self, solids: &mut Vec<Solid>) {
-        if let Some(scene) = self.scene {
-            let at = |s: &Solid| self.area.origin + s.pos.truncate().as_dvec2();
-            solids.retain(|s| !scene.hides(at(s), false));
+        let Some(scene) = self.scene else { return };
+        let at = |s: &Solid| self.area.origin + s.pos.truncate().as_dvec2();
+        solids.retain(|s| !scene.hides(at(s), false));
+        if scene.ruin.is_empty() {
+            return;
         }
+        let mut broken = Vec::new();
+        solids.retain_mut(|s| {
+            let xy = at(s);
+            let share = scene.ruined(xy);
+            share <= 0.0 || ruin_part(s, xy, share, &mut broken)
+        });
+        solids.append(&mut broken);
     }
 
     /// Architecture with `min_lod <= lod`.
@@ -639,6 +731,56 @@ mod tests {
         }
         assert_eq!(found, total);
         assert!(total > 0);
+    }
+
+    #[test]
+    fn burnt_houses_lose_their_roofs_and_nothing_floats() {
+        let Some(world) = real_world() else { return };
+        let Some(i) = (world.scenes.iter()).position(|s| !s.ruin.is_empty()) else {
+            return;
+        };
+        let then = world.with_scene(Some(i));
+        let scene = then.active_scene().unwrap();
+        // The parts of a house share a centre; they lie in the cells of the third tier.
+        let houses = |world: &WorldPack| {
+            let (mut bodies, mut roofs) = (HashMap::new(), Vec::new());
+            let middle = CellId::at(2, scene.center());
+            for (x, y) in (0..9).map(|k| (middle.x + k % 3 - 1, middle.y + k / 3 - 1)) {
+                let cell = generate_object_cell(world, CellId { tier: 2, x, y });
+                for s in cell.solids.iter().map(|s| s.solid) {
+                    let at = cell.id.origin_m() + s.pos.truncate().as_dvec2();
+                    if scene.ruined(at) == 0.0 {
+                        continue;
+                    }
+                    let key = (at * 10.0).round().as_i64vec2();
+                    let pitched = matches!(s.shape, Shape::GableRoof | Shape::HipRoof);
+                    if s.material == Material::Facade && s.half.min_element() > 1.0 {
+                        bodies.insert(key, s.pos.z + s.half.z);
+                    } else if pitched && s.material == Material::StormRoof {
+                        roofs.push((key, s.pos.z - s.half.z));
+                    }
+                }
+            }
+            (bodies, roofs)
+        };
+        let ((before, mut all), (bodies, mut roofs)) = (houses(&world), houses(&then));
+        // Barns have no town house below their roof.
+        let on_house = |r: &(glam::I64Vec2, f32)| before.contains_key(&r.0);
+        all.retain(on_house);
+        roofs.retain(on_house);
+        assert!(
+            roofs.len() > all.len() / 4 && roofs.len() < all.len() * 3 / 4,
+            "{} of {} roofs left",
+            roofs.len(),
+            all.len()
+        );
+        for (key, foot) in roofs {
+            let top: Option<&f32> = bodies.get(&key);
+            assert!(
+                top.is_some_and(|t| (t - foot).abs() < 0.1),
+                "a roof at {foot} on {top:?}"
+            );
+        }
     }
 
     #[test]

@@ -15,6 +15,7 @@ pub struct Scene {
     pub place: SpotOverride,
     pub hide: Vec<Hide>,
     pub paint: Vec<Paint>,
+    pub ruin: Vec<Ruin>,
     pub light: SceneLight,
     /// Where one arrives, relative to the centre, with heights above the ground there.
     pub eye: Vec3,
@@ -66,6 +67,14 @@ pub struct Hide {
     pub what: Hidden,
 }
 
+/// Town houses that have burnt out, roofless and with broken walls.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Ruin {
+    pub area: Patch,
+    /// Of the houses there, 0 to 1.
+    pub share: f32,
+}
+
 /// Other ground, with a frayed edge.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Paint {
@@ -106,6 +115,8 @@ pub struct SceneLight {
     pub sky_light: Option<Vec3>,
     pub haze: Option<Vec3>,
     pub haze_per_metre: Option<f32>,
+    /// Share of the sky that a layer of cloud in the colour of the haze covers.
+    pub clouds: f32,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -132,6 +143,15 @@ impl Scene {
             center: self.center(),
             radius_m: self.place.radius_m as f64,
         }
+    }
+
+    /// Share of the houses at a place that have burnt out.
+    pub fn ruined(&self, xy: DVec2) -> f32 {
+        let p = (xy - self.center()).as_vec2();
+        (self.ruin.iter())
+            .filter(|r| r.area.distance(p) <= 0.0)
+            .map(|r| r.share)
+            .fold(0.0, f32::max)
     }
 
     pub fn hides(&self, xy: DVec2, plant: bool) -> bool {

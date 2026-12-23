@@ -2,6 +2,7 @@
 //! population mapping, road networks, and declarative TOML world loader.
 
 pub mod lore;
+mod props;
 pub mod regions;
 pub mod scenes;
 mod schema;

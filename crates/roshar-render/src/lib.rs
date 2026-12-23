@@ -117,6 +117,8 @@ pub struct Weather {
     pub wind: Vec2,
     /// `0.0` clear Roshar sky, `1.0` approaching Highstorm wall from the east.
     pub highstorm: f32,
+    /// Share of the sky behind a layer of cloud in the colour of the haze.
+    pub overcast: f32,
     /// The storm is the Everstorm: it comes from the west, with red lightning.
     pub everstorm: bool,
 }
@@ -131,6 +133,7 @@ impl Default for Weather {
             haze_per_metre: 0.0000075,
             wind: Vec2::new(-1.0, 0.12).normalize(),
             highstorm: 0.0,
+            overcast: 0.0,
             everstorm: false,
         }
     }
@@ -148,6 +151,7 @@ impl Weather {
             haze_per_metre: 0.00013,
             wind: Vec2::new(-1.0, 0.06).normalize(),
             highstorm: 0.78,
+            overcast: 0.0,
             everstorm: false,
         }
     }
@@ -162,6 +166,7 @@ impl Weather {
             haze_per_metre: 0.00011,
             wind: Vec2::new(1.0, 0.06).normalize(),
             highstorm: 0.78,
+            overcast: 0.0,
             everstorm: true,
         }
     }
@@ -176,6 +181,7 @@ impl Weather {
             haze_per_metre: 0.000006,
             wind: Vec2::NEG_X,
             highstorm: 0.0,
+            overcast: 0.0,
             everstorm: false,
         }
     }
@@ -191,6 +197,7 @@ impl Weather {
             haze_per_metre: mix(self.haze_per_metre, other.haze_per_metre),
             wind: self.wind.lerp(other.wind, share),
             highstorm: mix(self.highstorm, other.highstorm),
+            overcast: mix(self.overcast, other.overcast),
             // Of the one that has a storm, or the nearer one.
             everstorm: match (self.highstorm > 0.0, other.highstorm > 0.0) {
                 (true, false) => self.everstorm,
@@ -215,6 +222,7 @@ impl Weather {
             sky_light: light.sky_light.unwrap_or(sky.sky_light),
             haze: light.haze.unwrap_or(sky.haze),
             haze_per_metre: light.haze_per_metre.unwrap_or(sky.haze_per_metre),
+            overcast: light.clouds,
             ..sky
         }
     }
@@ -231,6 +239,7 @@ impl Weather {
             haze_per_metre: 0.00025,
             wind: Vec2::new(-1.0, 0.04).normalize(),
             highstorm: 1.0,
+            overcast: 0.0,
             everstorm: false,
         }
     }
@@ -791,7 +800,7 @@ impl Renderer {
                 lights.len() as f32,
                 f32::from(u8::from(weather.everstorm)),
                 1.0 / focal_px as f32,
-                0.0,
+                weather.overcast,
             ],
             light_at: std::array::from_fn(|i| light(i).0),
             light_rgb: std::array::from_fn(|i| light(i).1),

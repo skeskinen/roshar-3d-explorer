@@ -10,8 +10,8 @@ use crate::{
     Area, Biome, CityPlan, Effect, EffectKind, Event, Flatten, FlattenHeight, FlattenShape, Ground,
     Hidden, Hide, LOD0_COVER_SIDE, LOD0_VERTS, Layer, Lore, LoreEntry, LoreKind, LoreTag,
     MacroLandmark, Material, NODE_QUADS, NODE_VERTS, NationMeta, NodeId, Paint, Patch, Place,
-    PlaceKind, REGION_COUNT, RegionLod0, RiverMouth, RiverSpline, RoadSpline, RosharDate, Scene,
-    SceneLight, SceneSky, Settlement, SettlementKind, Shape, Solid, SpotOverride, Stream,
+    PlaceKind, REGION_COUNT, RegionLod0, RiverMouth, RiverSpline, RoadSpline, RosharDate, Ruin,
+    Scene, SceneLight, SceneSky, Settlement, SettlementKind, Shape, Solid, SpotOverride, Stream,
     TerrainPack, Windblade, WorldPack, ZonePack,
 };
 
@@ -25,7 +25,8 @@ pub const ZONE_MAGIC: [u8; 4] = *b"RSHZ";
 /// 8: areas of the map layers.
 /// 9: scenes.
 /// 10: effects of spots.
-pub const PACK_VERSION: u32 = 10;
+/// 11: ruins and clouds of scenes.
+pub const PACK_VERSION: u32 = 11;
 /// Zone packs dropped their object lists in version 3; world packs are unaffected.
 pub const ZONE_VERSION: u32 = 3;
 
@@ -173,6 +174,11 @@ impl Writer {
             self.write_patch(&p.area);
             self.u8(p.ground as u8);
         }
+        self.u32(s.ruin.len() as u32);
+        for r in &s.ruin {
+            self.write_patch(&r.area);
+            self.f32(r.share);
+        }
         let l = &s.light;
         self.u8(l.sky as u8);
         for v in [l.sun, l.sun_light, l.sky_light, l.haze] {
@@ -181,6 +187,7 @@ impl Writer {
         }
         self.u8(l.haze_per_metre.is_some() as u8);
         self.f32(l.haze_per_metre.unwrap_or_default());
+        self.f32(l.clouds);
         self.vec3(s.eye);
         self.vec3(s.target);
         self.f32(s.fov);
@@ -458,6 +465,13 @@ impl<'a> Reader<'a> {
                 ground: Ground::from_u8(self.u8()?).ok_or_else(|| bad("ground"))?,
             });
         }
+        let mut ruin = Vec::new();
+        for _ in 0..self.u32()? {
+            ruin.push(Ruin {
+                area: self.read_patch()?,
+                share: self.f32()?,
+            });
+        }
         let sky = SceneSky::from_u8(self.u8()?).ok_or_else(|| bad("sky"))?;
         let mut colours = [None; 4];
         for c in &mut colours {
@@ -472,6 +486,7 @@ impl<'a> Reader<'a> {
             place,
             hide,
             paint,
+            ruin,
             light: SceneLight {
                 sky,
                 sun,
@@ -479,6 +494,7 @@ impl<'a> Reader<'a> {
                 sky_light,
                 haze,
                 haze_per_metre,
+                clouds: self.f32()?,
             },
             eye: self.vec3()?,
             target: self.vec3()?,

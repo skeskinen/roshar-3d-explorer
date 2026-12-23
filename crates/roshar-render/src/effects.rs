@@ -91,9 +91,9 @@ fn light(e: &Effect, seed: f32, time: f32) -> Option<(Vec3, f32)> {
     let flicker = 1.0 + 0.10 * (t * 9.1).sin() * (t * 5.3).cos() + 0.06 * (t * 17.7).sin();
     let pulse = 1.0 + 0.06 * (t * 2.1).sin();
     let colour = match e.kind {
-        EffectKind::Fire => Vec3::new(7.0, 2.5, 0.55) * flicker,
+        EffectKind::Fire => Vec3::new(5.0, 1.75, 0.38) * flicker,
         EffectKind::Stormlight => Vec3::new(1.1, 2.4, 5.0) * pulse,
-        EffectKind::Voidlight => Vec3::new(0.9, 0.12, 2.4) * pulse,
+        EffectKind::Voidlight => Vec3::new(0.55, 0.07, 1.5) * pulse,
         _ => return None,
     };
     Some((colour * e.strength, size))
@@ -230,7 +230,7 @@ impl EffectRenderer {
             if let Some((colour, _)) = light(e, p.seed, view.time) {
                 self.particles.push(Particle {
                     kind: HALO,
-                    tint: (colour * 0.028).to_array(),
+                    tint: (colour * 0.036).to_array(),
                     density: near,
                     ..base
                 });

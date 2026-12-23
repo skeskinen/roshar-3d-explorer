@@ -31,7 +31,7 @@ struct Frame {
     // z: how much of its light and sky is there
     realm: vec4<f32>,
     // x: number of lights below; y: 1 in the Everstorm, which comes from the west; z: size of a
-    // pixel at a distance of a metre
+    // pixel at a distance of a metre; w: share of the sky behind a layer of cloud
     extra: vec4<f32>,
     // Fires and glows. xyz: relative to the camera; w: size
     light_at: array<vec4<f32>, 12>,
@@ -289,11 +289,13 @@ fn physical_dome(direction: vec3<f32>) -> vec3<f32> {
     let horizon = mix(ground_horizon, space_limb, space);
     let power = mix(3.0, 6.0, space);
     var col = mix(zenith, horizon, pow(high, power));
+    let cloudy = frame.extra.w * (1.0 - space);
+    col = mix(col, frame.haze_density.rgb * mix(0.38, 1.0, pow(high, 4.0)), cloudy);
 
     // Mie solar forward scattering (muted in Highstorms)
     let toward = clamp(dot(direction, frame.sun_dir_alt.xyz), 0.0, 1.0);
     let glow = toward * toward;
-    col += vec3<f32>(1.0, 0.78, 0.46) * (glow * glow * 0.34 * (1.0 - storm * 0.88) * (1.0 - space * 0.75));
+    col += vec3<f32>(1.0, 0.78, 0.46) * (glow * glow * 0.34 * (1.0 - storm * 0.88) * (1.0 - space * 0.75) * (1.0 - cloudy * 0.85));
 
     // Subtle cool electric sky-flash bounce along the eastern stormwall horizon for wet reflections
     if storm > 0.01 && space < 0.5 {
@@ -307,7 +309,7 @@ fn sky_colour(direction: vec3<f32>) -> vec3<f32> {
     let storm = frame.wind_time_storm.w;
     let toward = clamp(dot(direction, frame.sun_dir_alt.xyz), 0.0, 1.0);
     let sun_disc = pow(toward, 7500.0) * 11.0 + pow(toward, 180.0) * 0.65;
-    return sky_dome(direction) + frame.sun_light_c0.rgb * sun_disc * (1.0 - storm * 0.92);
+    return sky_dome(direction) + frame.sun_light_c0.rgb * sun_disc * (1.0 - storm * 0.92) * (1.0 - frame.extra.w);
 }
 
 // Mean of `exp(-z / scale)` along a straight path between heights `a` and `b`.

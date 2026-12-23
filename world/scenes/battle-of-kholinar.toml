@@ -1,412 +1,983 @@
-# The fall of Kholinar (Oathbringer ch. 82-87): the singers before the walls, under a dark sky.
+# The fall of Kholinar (Oathbringer ch. 82-87): the singers storm the city while the Heart of the Revel
+# sits on the Oathgate and districts burn.
 #
-# Only the beginnings of the scene: the camp before the southern gates and the light. TODO 4.3 has the
-# rest. That the camp lies in the south is our choice.
+# From the book: the army of singers camped outside, scaling ladders carried by human prisoners, the Wall
+# Guard, the darkness around the Oathgate and the palace. Ours: where exactly the camps, the breach and
+# the fires are, the breach itself, and the barricades.
 
 # The settlement.
 center = [4108288.0, 1699840.0]
 radius_m = 2600.0
 
 [camera]
-eye = [-1010.0, -1760.0, 120.0]
-target = [-250.0, -560.0, 20.0]
+eye = [-470.0, -1450.0, 62.0]
+target = [-160.0, -780.0, -8.0]
 
 [light]
-sun_deg = [250.0, 14.0]
-sun_light = [1.25, 0.72, 0.42]
-sky_light = [0.15, 0.17, 0.23]
-haze = [0.30, 0.24, 0.22]
-haze_per_km = 0.09
+sun_deg = [250.0, 12.0]
+sun_light = [0.62, 0.36, 0.22]
+sky_light = [0.115, 0.115, 0.145]
+haze = [0.155, 0.115, 0.105]
+haze_per_km = 0.10
+clouds = 0.95
 
-# The besiegers cleared the fields.
+# --- Outside -------------------------------------------------------------------------------------
+
+# The main camp before the southern gates, and one on either side.
 [[hide]]
 what = "all"
 shape = "box"
-center = [-300.0, -1290.0]
-half = [430.0, 230.0]
+center = [-300.0, -1330.0]
+half = [470.0, 210.0]
 
 [[paint]]
 ground = "TroddenEarth"
 shape = "box"
-center = [-300.0, -1290.0]
-half = [430.0, 230.0]
+center = [-300.0, -1330.0]
+half = [470.0, 210.0]
 
-[[solids]]
-pos = [-667.4, -1451.1, 2.5]
-yaw_deg = -20
-half = [5.5, 4, 2.5]
-shape = "GableRoof"
-material = "Canvas"
-tint = [0.62, 0.36, 0.28]
-min_lod = 8
+[[camps]]
+shape = "box"
+center = [-300.0, -1330.0]
+half = [455.0, 195.0]
+tints = [[0.62, 0.36, 0.28], [0.70, 0.58, 0.42], [0.48, 0.40, 0.36], [0.74, 0.66, 0.54]]
 
-[[solids]]
-pos = [-662.8, -1333.3, 2.5]
-yaw_deg = 76
-half = [5.5, 4, 2.5]
-shape = "GableRoof"
-material = "Canvas"
-tint = [0.62, 0.36, 0.28]
-min_lod = 8
+[[hide]]
+what = "all"
+shape = "circle"
+center = [620.0, -1290.0]
+radius_m = 215.0
 
-[[solids]]
-pos = [-666.3, -1259.2, 3.4]
-yaw_deg = 22
-half = [9, 6, 3.4]
-shape = "GableRoof"
-material = "Canvas"
-tint = [0.62, 0.36, 0.28]
-min_lod = 8
+[[paint]]
+ground = "TroddenEarth"
+shape = "circle"
+center = [620.0, -1290.0]
+radius_m = 215.0
 
-[[solids]]
-pos = [-650.8, -1146.4, 2.5]
-yaw_deg = 73
-half = [5.5, 4, 2.5]
-shape = "GableRoof"
-material = "Canvas"
-tint = [0.62, 0.36, 0.28]
-min_lod = 8
+[[camps]]
+shape = "circle"
+center = [620.0, -1290.0]
+radius_m = 200.0
+rows_deg = 20.0
+tints = [[0.62, 0.36, 0.28], [0.48, 0.40, 0.36]]
 
-[[solids]]
-pos = [-566.4, -1433.5, 2.5]
-yaw_deg = 69
-half = [5.5, 4, 2.5]
-shape = "GableRoof"
-material = "Canvas"
-tint = [0.7, 0.55, 0.4]
-min_lod = 8
+[[hide]]
+what = "all"
+shape = "circle"
+center = [-1290.0, -760.0]
+radius_m = 195.0
 
-[[solids]]
-pos = [-565.2, -1344.8, 3.4]
-yaw_deg = 79
-half = [9, 6, 3.4]
-shape = "GableRoof"
-material = "Canvas"
-tint = [0.7, 0.55, 0.4]
-min_lod = 8
+[[paint]]
+ground = "TroddenEarth"
+shape = "circle"
+center = [-1290.0, -760.0]
+radius_m = 195.0
 
-[[solids]]
-pos = [-583.8, -1255.8, 2.5]
-yaw_deg = 17
-half = [5.5, 4, 2.5]
-shape = "GableRoof"
-material = "Canvas"
-tint = [0.7, 0.55, 0.4]
-min_lod = 8
+[[camps]]
+shape = "circle"
+center = [-1290.0, -760.0]
+radius_m = 180.0
+rows_deg = 65.0
+tints = [[0.70, 0.58, 0.42], [0.74, 0.66, 0.54]]
 
-[[solids]]
-pos = [-572.4, -1152.2, 2.5]
-yaw_deg = 77
-half = [5.5, 4, 2.5]
-shape = "GableRoof"
-material = "Canvas"
-tint = [0.62, 0.36, 0.28]
-min_lod = 8
+# The way of the assault.
+[[hide]]
+what = "plants"
+shape = "polygon"
+points = [[-560.0, -1125.0], [40.0, -1125.0], [160.0, -880.0], [-500.0, -880.0]]
 
-[[solids]]
-pos = [-471.2, -1452.8, 3.4]
-yaw_deg = 115
-half = [9, 6, 3.4]
-shape = "GableRoof"
-material = "Canvas"
-tint = [0.55, 0.47, 0.42]
-min_lod = 8
+[[paint]]
+ground = "TroddenEarth"
+shape = "polygon"
+points = [[-420.0, -1125.0], [-60.0, -1125.0], [-120.0, -870.0], [-260.0, -870.0]]
 
-[[solids]]
-pos = [-474.4, -1354.9, 2.5]
-yaw_deg = -4
-half = [5.5, 4, 2.5]
-shape = "GableRoof"
-material = "Canvas"
-tint = [0.62, 0.36, 0.28]
-min_lod = 8
+# The farms on the way burnt long ago.
+[[ruin]]
+shape = "box"
+center = [0.0, -1350.0]
+half = [1050.0, 420.0]
+share = 0.6
 
-[[solids]]
-pos = [-476.2, -1251.6, 3.4]
-yaw_deg = 102
-half = [9, 6, 3.4]
-shape = "GableRoof"
-material = "Canvas"
-tint = [0.7, 0.55, 0.4]
-min_lod = 8
-
-[[solids]]
-pos = [-476.2, -1163.4, 2.5]
-yaw_deg = 100
-half = [5.5, 4, 2.5]
-shape = "GableRoof"
-material = "Canvas"
-tint = [0.62, 0.36, 0.28]
-min_lod = 8
-
-[[solids]]
-pos = [-382.6, -1436.8, 3.4]
-yaw_deg = 112
-half = [9, 6, 3.4]
-shape = "GableRoof"
-material = "Canvas"
-tint = [0.7, 0.55, 0.4]
-min_lod = 8
-
-[[solids]]
-pos = [-391.1, -1357.8, 2.5]
-yaw_deg = 102
-half = [5.5, 4, 2.5]
-shape = "GableRoof"
-material = "Canvas"
-tint = [0.7, 0.55, 0.4]
-min_lod = 8
-
-[[solids]]
-pos = [-403.5, -1255.9, 2.5]
-yaw_deg = -4
-half = [5.5, 4, 2.5]
-shape = "GableRoof"
-material = "Canvas"
-tint = [0.55, 0.47, 0.42]
-min_lod = 8
-
-[[solids]]
-pos = [-395.8, -1163.6, 2.5]
-yaw_deg = -12
-half = [5.5, 4, 2.5]
-shape = "GableRoof"
-material = "Canvas"
-tint = [0.62, 0.36, 0.28]
-min_lod = 8
-
-[[solids]]
-pos = [-214.7, -1453.7, 3.4]
-yaw_deg = 83
-half = [9, 6, 3.4]
-shape = "GableRoof"
-material = "Canvas"
-tint = [0.62, 0.36, 0.28]
-min_lod = 8
-
-[[solids]]
-pos = [-196.1, -1343.0, 2.5]
-yaw_deg = -4
-half = [5.5, 4, 2.5]
-shape = "GableRoof"
-material = "Canvas"
-tint = [0.62, 0.36, 0.28]
-min_lod = 8
-
-[[solids]]
-pos = [-220.8, -1262.3, 2.5]
-yaw_deg = 9
-half = [5.5, 4, 2.5]
-shape = "GableRoof"
-material = "Canvas"
-tint = [0.55, 0.47, 0.42]
-min_lod = 8
-
-[[solids]]
-pos = [-207.0, -1153.7, 2.5]
-yaw_deg = 25
-half = [5.5, 4, 2.5]
-shape = "GableRoof"
-material = "Canvas"
-tint = [0.7, 0.55, 0.4]
-min_lod = 8
-
-[[solids]]
-pos = [-110.6, -1445.8, 2.5]
-yaw_deg = 114
-half = [5.5, 4, 2.5]
-shape = "GableRoof"
-material = "Canvas"
-tint = [0.55, 0.47, 0.42]
-min_lod = 8
-
-[[solids]]
-pos = [-128.4, -1346.7, 2.5]
-yaw_deg = -4
-half = [5.5, 4, 2.5]
-shape = "GableRoof"
-material = "Canvas"
-tint = [0.62, 0.36, 0.28]
-min_lod = 8
-
-[[solids]]
-pos = [-115.9, -1252.0, 3.4]
-yaw_deg = 67
-half = [9, 6, 3.4]
-shape = "GableRoof"
-material = "Canvas"
-tint = [0.62, 0.36, 0.28]
-min_lod = 8
-
-[[solids]]
-pos = [-126.9, -1154.3, 2.5]
-yaw_deg = 18
-half = [5.5, 4, 2.5]
-shape = "GableRoof"
-material = "Canvas"
-tint = [0.7, 0.55, 0.4]
-min_lod = 8
-
-[[solids]]
-pos = [-34.9, -1429.1, 2.5]
-yaw_deg = 115
-half = [5.5, 4, 2.5]
-shape = "GableRoof"
-material = "Canvas"
-tint = [0.62, 0.36, 0.28]
-min_lod = 8
-
-[[solids]]
-pos = [-17.0, -1340.7, 2.5]
-yaw_deg = 102
-half = [5.5, 4, 2.5]
-shape = "GableRoof"
-material = "Canvas"
-tint = [0.55, 0.47, 0.42]
-min_lod = 8
-
-[[solids]]
-pos = [-33.2, -1252.0, 2.5]
-yaw_deg = 20
-half = [5.5, 4, 2.5]
-shape = "GableRoof"
-material = "Canvas"
-tint = [0.55, 0.47, 0.42]
-min_lod = 8
-
-[[solids]]
-pos = [-34.6, -1150.6, 2.5]
-yaw_deg = 81
-half = [5.5, 4, 2.5]
-shape = "GableRoof"
-material = "Canvas"
-tint = [0.55, 0.47, 0.42]
-min_lod = 8
-
-[[solids]]
-pos = [60.8, -1435.7, 2.5]
-yaw_deg = 82
-half = [5.5, 4, 2.5]
-shape = "GableRoof"
-material = "Canvas"
-tint = [0.7, 0.55, 0.4]
-min_lod = 8
-
-[[solids]]
-pos = [72.8, -1356.9, 2.5]
-yaw_deg = 8
-half = [5.5, 4, 2.5]
-shape = "GableRoof"
-material = "Canvas"
-tint = [0.55, 0.47, 0.42]
-min_lod = 8
-
-[[solids]]
-pos = [57.1, -1246.7, 2.5]
-yaw_deg = 8
-half = [5.5, 4, 2.5]
-shape = "GableRoof"
-material = "Canvas"
-tint = [0.7, 0.55, 0.4]
-min_lod = 8
-
-[[solids]]
-pos = [70.4, -1149.7, 2.5]
-yaw_deg = 102
-half = [5.5, 4, 2.5]
-shape = "GableRoof"
-material = "Canvas"
-tint = [0.7, 0.55, 0.4]
-min_lod = 8
-
-# Campfires.
-[[effects]]
-kind = "blaze"
-pos = [-401.0, -1148.5, 0.0]
-radius_m = 0.7
-height_m = 1.5
-
-[[effects]]
-kind = "blaze"
-pos = [-32.9, -1338.6, 0.0]
-radius_m = 0.7
-height_m = 1.5
-
-[[effects]]
-kind = "blaze"
-pos = [-550.6, -1338.3, 0.0]
-radius_m = 0.7
-height_m = 1.5
-
-[[effects]]
-kind = "blaze"
-pos = [-215.9, -1277.5, 0.0]
-radius_m = 0.7
-height_m = 1.5
-
-[[effects]]
-kind = "blaze"
-pos = [-648.0, -1130.7, 0.0]
-radius_m = 0.7
-height_m = 1.5
-
-[[effects]]
-kind = "blaze"
-pos = [-129.6, -1138.5, 0.0]
-radius_m = 0.7
-height_m = 1.5
-
-[[effects]]
-kind = "blaze"
-pos = [-468.8, -1177.6, 0.0]
-radius_m = 0.7
-height_m = 1.5
-
-[[effects]]
-kind = "blaze"
-pos = [-211.1, -1438.1, 0.0]
-radius_m = 0.7
-height_m = 1.5
-
-[[effects]]
-kind = "blaze"
-pos = [-655.2, -1347.4, 0.0]
-radius_m = 0.7
-height_m = 1.5
-
-[[effects]]
-kind = "blaze"
-pos = [-374.4, -1423.0, 0.0]
-radius_m = 0.7
-height_m = 1.5
-
-[[effects]]
-kind = "blaze"
-pos = [-136.0, -1360.8, 0.0]
-radius_m = 0.7
-height_m = 1.5
-
-[[effects]]
-kind = "blaze"
-pos = [54.1, -1231.0, 0.0]
-radius_m = 0.7
-height_m = 1.5
-
-[[effects]]
-kind = "blaze"
-pos = [-191.0, -1153.0, 0.0]
-radius_m = 0.7
-height_m = 1.5
-
-[[effects]]
-kind = "blaze"
-pos = [-474.5, -1235.7, 0.0]
-radius_m = 0.7
-height_m = 1.5
-
-# Many feet on dry ground.
 [[effects]]
 kind = "dust"
-pos = [-300.0, -1290.0, 0.0]
-radius_m = 200.0
-height_m = 9.0
+pos = [-230.0, -1000.0, 0.0]
+radius_m = 90.0
+height_m = 10.0
+
+# --- The wall ------------------------------------------------------------------------------------
+
+[[hide]]
+what = "solids"
+shape = "box"
+center = [-190.0, -860.0]
+half = [21.0, 14.0]
+
+[[rubble]]
+shape = "box"
+center = [-190.0, -862.0]
+half = [31.0, 21.0]
+height_m = 6.5
+
+[[effects]]
+kind = "dust"
+pos = [-190.0, -862.0, 4.0]
+radius_m = 26.0
+height_m = 12.0
+
+[[effects]]
+kind = "smoke"
+pos = [-200.0, -850.0, 3.0]
+radius_m = 7.0
+height_m = 130.0
+
+[[ladders]]
+from = [-480.0, -868.0]
+to = [-262.0, -873.0]
+count = 11
+height_m = 21.0
+lean_m = 10.0
+
+[[ladders]]
+from = [38.0, -885.0]
+to = [116.0, -873.0]
+count = 5
+height_m = 21.0
+lean_m = 10.0
+
+# --- The city ------------------------------------------------------------------------------------
+
+[[ruin]]
+shape = "circle"
+center = [-185.0, -745.0]
+radius_m = 135.0
+share = 0.8
+fires = 10
+
+[[ruin]]
+shape = "circle"
+center = [250.0, -690.0]
+radius_m = 125.0
+share = 0.6
+fires = 7
+
+[[ruin]]
+shape = "circle"
+center = [640.0, -560.0]
+radius_m = 120.0
+share = 0.5
+fires = 4
+
+[[ruin]]
+shape = "circle"
+center = [-650.0, -430.0]
+radius_m = 130.0
+share = 0.55
+fires = 4
+
+[[ruin]]
+shape = "circle"
+center = [150.0, -300.0]
+radius_m = 120.0
+share = 0.4
+fires = 3
+
+[[ruin]]
+shape = "circle"
+center = [430.0, 330.0]
+radius_m = 120.0
+share = 0.45
+fires = 3
+
+[[ruin]]
+shape = "circle"
+center = [-420.0, 330.0]
+radius_m = 120.0
+share = 0.35
+fires = 2
+
+# Behind the breach and the southern gates.
+[[barricades]]
+points = [[-240.0, -826.0], [-222.0, -812.0], [-190.0, -806.0], [-158.0, -812.0], [-140.0, -826.0]]
+height_m = 2.6
+
+[[barricades]]
+points = [[-92.0, -828.0], [-64.0, -828.0]]
+
+[[barricades]]
+points = [[120.0, -824.0], [152.0, -824.0]]
+
+[[barricades]]
+points = [[-516.0, -818.0], [-484.0, -822.0]]
+
+# Before the palace steps.
+[[barricades]]
+points = [[-60.0, 436.0], [32.0, 436.0]]
+
+[[effects]]
+kind = "blaze"
+pos = [-70.0, 446.0, 0.0]
+radius_m = 2.4
+height_m = 4.5
+
+[[effects]]
+kind = "blaze"
+pos = [48.0, 444.0, 0.0]
+radius_m = 3.0
+height_m = 5.5
+
+# The Heart of the Revel on the Oathgate, and its darkness along the Sunwalk into the palace.
+
+[[solids]]
+pos = [228.0, 476.0, 21.0]
+yaw_deg = 20
+pitch_deg = 0
+half = [13.0, 11.5, 15.0]
+shape = "Rock"
+material = "DarkAshlar"
+tint = [0.040, 0.028, 0.047]
+min_lod = 6
+
+[[solids]]
+pos = [219.0, 481.0, 18.0]
+yaw_deg = 70
+pitch_deg = 0
+half = [9.0, 8.0, 10.0]
+shape = "Rock"
+material = "DarkAshlar"
+tint = [0.040, 0.028, 0.047]
+min_lod = 6
+
+[[solids]]
+pos = [237.0, 471.0, 18.0]
+yaw_deg = 130
+pitch_deg = 0
+half = [9.0, 8.0, 9.0]
+shape = "Rock"
+material = "DarkAshlar"
+tint = [0.040, 0.028, 0.047]
+min_lod = 6
+
+[[solids]]
+pos = [230.0, 467.0, 16.0]
+yaw_deg = 10
+pitch_deg = 0
+half = [8.0, 7.0, 7.0]
+shape = "Rock"
+material = "DarkAshlar"
+tint = [0.040, 0.028, 0.047]
+min_lod = 6
+
+[[solids]]
+pos = [244.0, 475.2, 13.9]
+yaw_deg = -3
+pitch_deg = 0
+half = [5.2, 1.8, 1.4]
+shape = "Rock"
+material = "DarkAshlar"
+tint = [0.040, 0.028, 0.047]
+min_lod = 8
+
+[[solids]]
+pos = [251.5, 475.7, 13.9]
+yaw_deg = -1
+pitch_deg = 0
+half = [5.2, 1.4, 1.1]
+shape = "Rock"
+material = "DarkAshlar"
+tint = [0.040, 0.028, 0.047]
+min_lod = 8
+
+[[solids]]
+pos = [258.8, 472.1, 13.9]
+yaw_deg = -7
+pitch_deg = 0
+half = [5.2, 1.1, 0.9]
+shape = "Rock"
+material = "DarkAshlar"
+tint = [0.040, 0.028, 0.047]
+min_lod = 8
+
+[[solids]]
+pos = [266.2, 471.6, 13.9]
+yaw_deg = -7
+pitch_deg = 0
+half = [5.2, 0.8, 0.7]
+shape = "Rock"
+material = "DarkAshlar"
+tint = [0.040, 0.028, 0.047]
+min_lod = 8
+
+[[solids]]
+pos = [243.0, 481.5, 13.9]
+yaw_deg = 20
+pitch_deg = 0
+half = [5.2, 2.1, 1.7]
+shape = "Rock"
+material = "DarkAshlar"
+tint = [0.040, 0.028, 0.047]
+min_lod = 8
+
+[[solids]]
+pos = [250.9, 481.4, 13.9]
+yaw_deg = 13
+pitch_deg = 0
+half = [5.2, 1.6, 1.3]
+shape = "Rock"
+material = "DarkAshlar"
+tint = [0.040, 0.028, 0.047]
+min_lod = 8
+
+[[solids]]
+pos = [258.3, 482.6, 13.9]
+yaw_deg = 12
+pitch_deg = 0
+half = [5.2, 1.3, 1.0]
+shape = "Rock"
+material = "DarkAshlar"
+tint = [0.040, 0.028, 0.047]
+min_lod = 8
+
+[[solids]]
+pos = [266.3, 479.9, 13.9]
+yaw_deg = 6
+pitch_deg = 0
+half = [5.2, 1.0, 0.8]
+shape = "Rock"
+material = "DarkAshlar"
+tint = [0.040, 0.028, 0.047]
+min_lod = 8
+
+[[solids]]
+pos = [237.4, 489.0, 13.9]
+yaw_deg = 54
+pitch_deg = 0
+half = [5.2, 2.4, 1.9]
+shape = "Rock"
+material = "DarkAshlar"
+tint = [0.040, 0.028, 0.047]
+min_lod = 8
+
+[[solids]]
+pos = [243.6, 493.6, 13.9]
+yaw_deg = 48
+pitch_deg = 0
+half = [5.2, 1.9, 1.5]
+shape = "Rock"
+material = "DarkAshlar"
+tint = [0.040, 0.028, 0.047]
+min_lod = 8
+
+[[solids]]
+pos = [250.2, 497.7, 13.9]
+yaw_deg = 44
+pitch_deg = 0
+half = [5.2, 1.5, 1.2]
+shape = "Rock"
+material = "DarkAshlar"
+tint = [0.040, 0.028, 0.047]
+min_lod = 8
+
+[[solids]]
+pos = [254.6, 503.8, 13.9]
+yaw_deg = 46
+pitch_deg = 0
+half = [5.2, 1.2, 0.9]
+shape = "Rock"
+material = "DarkAshlar"
+tint = [0.040, 0.028, 0.047]
+min_lod = 8
+
+[[solids]]
+pos = [229.6, 491.9, 13.9]
+yaw_deg = 84
+pitch_deg = 0
+half = [5.2, 2.0, 1.6]
+shape = "Rock"
+material = "DarkAshlar"
+tint = [0.040, 0.028, 0.047]
+min_lod = 8
+
+[[solids]]
+pos = [227.4, 499.5, 13.9]
+yaw_deg = 91
+pitch_deg = 0
+half = [5.2, 1.6, 1.2]
+shape = "Rock"
+material = "DarkAshlar"
+tint = [0.040, 0.028, 0.047]
+min_lod = 8
+
+[[solids]]
+pos = [230.8, 506.9, 13.9]
+yaw_deg = 85
+pitch_deg = 0
+half = [5.2, 1.2, 1.0]
+shape = "Rock"
+material = "DarkAshlar"
+tint = [0.040, 0.028, 0.047]
+min_lod = 8
+
+[[solids]]
+pos = [227.9, 514.5, 13.9]
+yaw_deg = 90
+pitch_deg = 0
+half = [5.2, 0.9, 0.8]
+shape = "Rock"
+material = "DarkAshlar"
+tint = [0.040, 0.028, 0.047]
+min_lod = 8
+
+[[solids]]
+pos = [224.0, 491.5, 13.9]
+yaw_deg = 105
+pitch_deg = 0
+half = [5.2, 1.7, 1.4]
+shape = "Rock"
+material = "DarkAshlar"
+tint = [0.040, 0.028, 0.047]
+min_lod = 8
+
+[[solids]]
+pos = [223.2, 499.0, 13.9]
+yaw_deg = 102
+pitch_deg = 0
+half = [5.2, 1.3, 1.1]
+shape = "Rock"
+material = "DarkAshlar"
+tint = [0.040, 0.028, 0.047]
+min_lod = 8
+
+[[solids]]
+pos = [219.2, 505.7, 13.9]
+yaw_deg = 107
+pitch_deg = 0
+half = [5.2, 1.0, 0.8]
+shape = "Rock"
+material = "DarkAshlar"
+tint = [0.040, 0.028, 0.047]
+min_lod = 8
+
+[[solids]]
+pos = [220.2, 513.7, 13.9]
+yaw_deg = 102
+pitch_deg = 0
+half = [5.2, 0.8, 0.7]
+shape = "Rock"
+material = "DarkAshlar"
+tint = [0.040, 0.028, 0.047]
+min_lod = 8
+
+[[solids]]
+pos = [215.6, 486.1, 13.9]
+yaw_deg = 141
+pitch_deg = 0
+half = [5.2, 2.0, 1.6]
+shape = "Rock"
+material = "DarkAshlar"
+tint = [0.040, 0.028, 0.047]
+min_lod = 8
+
+[[solids]]
+pos = [209.6, 490.6, 13.9]
+yaw_deg = 142
+pitch_deg = 0
+half = [5.2, 1.5, 1.2]
+shape = "Rock"
+material = "DarkAshlar"
+tint = [0.040, 0.028, 0.047]
+min_lod = 8
+
+[[solids]]
+pos = [206.1, 497.9, 13.9]
+yaw_deg = 135
+pitch_deg = 0
+half = [5.2, 1.2, 1.0]
+shape = "Rock"
+material = "DarkAshlar"
+tint = [0.040, 0.028, 0.047]
+min_lod = 8
+
+[[solids]]
+pos = [204.0, 506.1, 13.9]
+yaw_deg = 128
+pitch_deg = 0
+half = [5.2, 0.9, 0.7]
+shape = "Rock"
+material = "DarkAshlar"
+tint = [0.040, 0.028, 0.047]
+min_lod = 8
+
+[[solids]]
+pos = [212.3, 479.0, 13.9]
+yaw_deg = 169
+pitch_deg = 0
+half = [5.2, 2.0, 1.6]
+shape = "Rock"
+material = "DarkAshlar"
+tint = [0.040, 0.028, 0.047]
+min_lod = 8
+
+[[solids]]
+pos = [205.2, 481.5, 13.9]
+yaw_deg = 166
+pitch_deg = 0
+half = [5.2, 1.6, 1.3]
+shape = "Rock"
+material = "DarkAshlar"
+tint = [0.040, 0.028, 0.047]
+min_lod = 8
+
+[[solids]]
+pos = [197.7, 482.6, 13.9]
+yaw_deg = 168
+pitch_deg = 0
+half = [5.2, 1.2, 1.0]
+shape = "Rock"
+material = "DarkAshlar"
+tint = [0.040, 0.028, 0.047]
+min_lod = 8
+
+[[solids]]
+pos = [190.5, 484.6, 13.9]
+yaw_deg = 167
+pitch_deg = 0
+half = [5.2, 1.0, 0.8]
+shape = "Rock"
+material = "DarkAshlar"
+tint = [0.040, 0.028, 0.047]
+min_lod = 8
+
+[[solids]]
+pos = [212.9, 470.8, 13.9]
+yaw_deg = 199
+pitch_deg = 0
+half = [5.2, 2.3, 1.8]
+shape = "Rock"
+material = "DarkAshlar"
+tint = [0.040, 0.028, 0.047]
+min_lod = 8
+
+[[solids]]
+pos = [205.3, 469.9, 13.9]
+yaw_deg = 195
+pitch_deg = 0
+half = [5.2, 1.8, 1.4]
+shape = "Rock"
+material = "DarkAshlar"
+tint = [0.040, 0.028, 0.047]
+min_lod = 8
+
+[[solids]]
+pos = [198.2, 467.3, 13.9]
+yaw_deg = 196
+pitch_deg = 0
+half = [5.2, 1.4, 1.1]
+shape = "Rock"
+material = "DarkAshlar"
+tint = [0.040, 0.028, 0.047]
+min_lod = 8
+
+[[solids]]
+pos = [191.1, 465.0, 13.9]
+yaw_deg = 197
+pitch_deg = 0
+half = [5.2, 1.1, 0.9]
+shape = "Rock"
+material = "DarkAshlar"
+tint = [0.040, 0.028, 0.047]
+min_lod = 8
+
+[[solids]]
+pos = [216.8, 464.6, 13.9]
+yaw_deg = 225
+pitch_deg = 0
+half = [5.2, 1.9, 1.5]
+shape = "Rock"
+material = "DarkAshlar"
+tint = [0.040, 0.028, 0.047]
+min_lod = 8
+
+[[solids]]
+pos = [213.7, 457.3, 13.9]
+yaw_deg = 233
+pitch_deg = 0
+half = [5.2, 1.5, 1.2]
+shape = "Rock"
+material = "DarkAshlar"
+tint = [0.040, 0.028, 0.047]
+min_lod = 8
+
+[[solids]]
+pos = [206.8, 453.3, 13.9]
+yaw_deg = 227
+pitch_deg = 0
+half = [5.2, 1.1, 0.9]
+shape = "Rock"
+material = "DarkAshlar"
+tint = [0.040, 0.028, 0.047]
+min_lod = 8
+
+[[solids]]
+pos = [201.1, 448.4, 13.9]
+yaw_deg = 226
+pitch_deg = 0
+half = [5.2, 0.9, 0.7]
+shape = "Rock"
+material = "DarkAshlar"
+tint = [0.040, 0.028, 0.047]
+min_lod = 8
+
+[[solids]]
+pos = [220.8, 461.7, 13.9]
+yaw_deg = 243
+pitch_deg = 0
+half = [5.2, 2.1, 1.7]
+shape = "Rock"
+material = "DarkAshlar"
+tint = [0.040, 0.028, 0.047]
+min_lod = 8
+
+[[solids]]
+pos = [215.0, 456.4, 13.9]
+yaw_deg = 236
+pitch_deg = 0
+half = [5.2, 1.6, 1.3]
+shape = "Rock"
+material = "DarkAshlar"
+tint = [0.040, 0.028, 0.047]
+min_lod = 8
+
+[[solids]]
+pos = [212.0, 449.5, 13.9]
+yaw_deg = 239
+pitch_deg = 0
+half = [5.2, 1.3, 1.0]
+shape = "Rock"
+material = "DarkAshlar"
+tint = [0.040, 0.028, 0.047]
+min_lod = 8
+
+[[solids]]
+pos = [210.4, 441.7, 13.9]
+yaw_deg = 243
+pitch_deg = 0
+half = [5.2, 1.0, 0.8]
+shape = "Rock"
+material = "DarkAshlar"
+tint = [0.040, 0.028, 0.047]
+min_lod = 8
+
+[[solids]]
+pos = [231.7, 460.4, 13.9]
+yaw_deg = 283
+pitch_deg = 0
+half = [5.2, 1.9, 1.5]
+shape = "Rock"
+material = "DarkAshlar"
+tint = [0.040, 0.028, 0.047]
+min_lod = 8
+
+[[solids]]
+pos = [234.6, 453.4, 13.9]
+yaw_deg = 286
+pitch_deg = 0
+half = [5.2, 1.5, 1.2]
+shape = "Rock"
+material = "DarkAshlar"
+tint = [0.040, 0.028, 0.047]
+min_lod = 8
+
+[[solids]]
+pos = [237.4, 446.5, 13.9]
+yaw_deg = 288
+pitch_deg = 0
+half = [5.2, 1.2, 0.9]
+shape = "Rock"
+material = "DarkAshlar"
+tint = [0.040, 0.028, 0.047]
+min_lod = 8
+
+[[solids]]
+pos = [240.5, 439.6, 13.9]
+yaw_deg = 289
+pitch_deg = 0
+half = [5.2, 0.9, 0.7]
+shape = "Rock"
+material = "DarkAshlar"
+tint = [0.040, 0.028, 0.047]
+min_lod = 8
+
+[[solids]]
+pos = [238.4, 463.8, 13.9]
+yaw_deg = 310
+pitch_deg = 0
+half = [5.2, 2.5, 2.0]
+shape = "Rock"
+material = "DarkAshlar"
+tint = [0.040, 0.028, 0.047]
+min_lod = 8
+
+[[solids]]
+pos = [243.1, 458.0, 13.9]
+yaw_deg = 310
+pitch_deg = 0
+half = [5.2, 2.0, 1.6]
+shape = "Rock"
+material = "DarkAshlar"
+tint = [0.040, 0.028, 0.047]
+min_lod = 8
+
+[[solids]]
+pos = [249.0, 453.2, 13.9]
+yaw_deg = 313
+pitch_deg = 0
+half = [5.2, 1.5, 1.2]
+shape = "Rock"
+material = "DarkAshlar"
+tint = [0.040, 0.028, 0.047]
+min_lod = 8
+
+[[solids]]
+pos = [250.6, 444.8, 13.9]
+yaw_deg = 306
+pitch_deg = 0
+half = [5.2, 1.2, 1.0]
+shape = "Rock"
+material = "DarkAshlar"
+tint = [0.040, 0.028, 0.047]
+min_lod = 8
+
+[[solids]]
+pos = [242.5, 469.2, 13.9]
+yaw_deg = 335
+pitch_deg = 0
+half = [5.2, 2.6, 2.1]
+shape = "Rock"
+material = "DarkAshlar"
+tint = [0.040, 0.028, 0.047]
+min_lod = 8
+
+[[solids]]
+pos = [250.0, 467.8, 13.9]
+yaw_deg = 340
+pitch_deg = 0
+half = [5.2, 2.0, 1.6]
+shape = "Rock"
+material = "DarkAshlar"
+tint = [0.040, 0.028, 0.047]
+min_lod = 8
+
+[[solids]]
+pos = [256.4, 463.6, 13.9]
+yaw_deg = 336
+pitch_deg = 0
+half = [5.2, 1.6, 1.3]
+shape = "Rock"
+material = "DarkAshlar"
+tint = [0.040, 0.028, 0.047]
+min_lod = 8
+
+[[solids]]
+pos = [262.8, 459.6, 13.9]
+yaw_deg = 335
+pitch_deg = 0
+half = [5.2, 1.2, 1.0]
+shape = "Rock"
+material = "DarkAshlar"
+tint = [0.040, 0.028, 0.047]
+min_lod = 8
+
+[[solids]]
+pos = [107.0, 514.6, 13.6]
+yaw_deg = -30
+pitch_deg = 0
+half = [6.0, 2.0, 1.5]
+shape = "Rock"
+material = "DarkAshlar"
+tint = [0.040, 0.028, 0.047]
+min_lod = 8
+
+[[solids]]
+pos = [116.1, 510.0, 13.6]
+yaw_deg = -38
+pitch_deg = 0
+half = [6.0, 2.0, 1.5]
+shape = "Rock"
+material = "DarkAshlar"
+tint = [0.040, 0.028, 0.047]
+min_lod = 8
+
+[[solids]]
+pos = [125.2, 504.7, 13.6]
+yaw_deg = -22
+pitch_deg = 0
+half = [6.0, 2.0, 1.5]
+shape = "Rock"
+material = "DarkAshlar"
+tint = [0.040, 0.028, 0.047]
+min_lod = 8
+
+[[solids]]
+pos = [134.4, 499.9, 13.6]
+yaw_deg = -35
+pitch_deg = 0
+half = [6.0, 2.0, 1.5]
+shape = "Rock"
+material = "DarkAshlar"
+tint = [0.040, 0.028, 0.047]
+min_lod = 8
+
+[[solids]]
+pos = [143.5, 495.7, 13.6]
+yaw_deg = -20
+pitch_deg = 0
+half = [6.0, 2.0, 1.5]
+shape = "Rock"
+material = "DarkAshlar"
+tint = [0.040, 0.028, 0.047]
+min_lod = 8
+
+[[solids]]
+pos = [152.6, 489.7, 13.6]
+yaw_deg = -30
+pitch_deg = 0
+half = [6.0, 2.0, 1.5]
+shape = "Rock"
+material = "DarkAshlar"
+tint = [0.040, 0.028, 0.047]
+min_lod = 8
+
+[[solids]]
+pos = [161.8, 486.1, 13.6]
+yaw_deg = -20
+pitch_deg = 0
+half = [6.0, 2.0, 1.5]
+shape = "Rock"
+material = "DarkAshlar"
+tint = [0.040, 0.028, 0.047]
+min_lod = 8
+
+[[solids]]
+pos = [170.9, 482.0, 13.6]
+yaw_deg = -20
+pitch_deg = 0
+half = [6.0, 2.0, 1.5]
+shape = "Rock"
+material = "DarkAshlar"
+tint = [0.040, 0.028, 0.047]
+min_lod = 8
+
+[[solids]]
+pos = [180.0, 475.3, 13.6]
+yaw_deg = -31
+pitch_deg = 0
+half = [6.0, 2.0, 1.5]
+shape = "Rock"
+material = "DarkAshlar"
+tint = [0.040, 0.028, 0.047]
+min_lod = 8
+
+[[solids]]
+pos = [101.2, 500.0, 13.1]
+yaw_deg = 172
+pitch_deg = 0
+half = [3.5, 3.2, 4.5]
+shape = "Rock"
+material = "DarkAshlar"
+tint = [0.040, 0.028, 0.047]
+min_lod = 8
+
+[[solids]]
+pos = [99.4, 507.0, 7.4]
+yaw_deg = 42
+pitch_deg = 0
+half = [3.5, 3.2, 4.5]
+shape = "Rock"
+material = "DarkAshlar"
+tint = [0.040, 0.028, 0.047]
+min_lod = 8
+
+[[solids]]
+pos = [100.1, 514.0, 9.9]
+yaw_deg = 106
+pitch_deg = 0
+half = [3.5, 3.2, 4.5]
+shape = "Rock"
+material = "DarkAshlar"
+tint = [0.040, 0.028, 0.047]
+min_lod = 8
+
+[[solids]]
+pos = [100.4, 521.0, 6.0]
+yaw_deg = 75
+pitch_deg = 0
+half = [3.5, 3.2, 4.5]
+shape = "Rock"
+material = "DarkAshlar"
+tint = [0.040, 0.028, 0.047]
+min_lod = 8
+
+[[solids]]
+pos = [101.3, 528.0, 10.5]
+yaw_deg = 172
+pitch_deg = 0
+half = [3.5, 3.2, 4.5]
+shape = "Rock"
+material = "DarkAshlar"
+tint = [0.040, 0.028, 0.047]
+min_lod = 8
+
+[[solids]]
+pos = [104.2, 535.0, 10.1]
+yaw_deg = 111
+pitch_deg = 0
+half = [3.5, 3.2, 4.5]
+shape = "Rock"
+material = "DarkAshlar"
+tint = [0.040, 0.028, 0.047]
+min_lod = 8
+
+[[solids]]
+pos = [104.1, 542.0, 6.4]
+yaw_deg = 162
+pitch_deg = 0
+half = [3.5, 3.2, 4.5]
+shape = "Rock"
+material = "DarkAshlar"
+tint = [0.040, 0.028, 0.047]
+min_lod = 8
+
+[[effects]]
+kind = "voidlight"
+pos = [228.0, 476.0, 19.0]
+radius_m = 15
+height_m = 34
+strength = 1
+
+[[effects]]
+kind = "voidlight"
+pos = [212.0, 462.0, 13.0]
+radius_m = 9
+height_m = 14
+strength = 0.8
+
+[[effects]]
+kind = "voidlight"
+pos = [245.0, 488.0, 13.0]
+radius_m = 9
+height_m = 14
+strength = 0.8
+
+[[effects]]
+kind = "voidlight"
+pos = [143.0, 496.0, 13.0]
+radius_m = 6
+height_m = 9
+strength = 0.8
+
+[[effects]]
+kind = "voidlight"
+pos = [104.0, 518.0, 6.0]
+radius_m = 8
+height_m = 16
+strength = 0.8

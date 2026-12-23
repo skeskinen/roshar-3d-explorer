@@ -723,6 +723,12 @@ mod tests {
         };
         let (ordinary, changed) = (all(&world), all(&then));
         assert_ne!(ordinary, changed);
+        // Cells with something in them both before and after.
+        let place = |v: &[(u64, u64, usize, usize)]| -> std::collections::HashSet<(u64, u64)> {
+            v.iter().map(|c| (c.0, c.1)).collect()
+        };
+        let both = &place(&ordinary) & &place(&changed);
+        assert!(both.len() > 20);
         for blocking in [true, false] {
             let mut m = ObjectManager::new(world.clone());
             update(&mut m, &v, true);
@@ -731,8 +737,8 @@ mod tests {
                 let start = Instant::now();
                 loop {
                     update(&mut m, &v, blocking);
-                    // Something is always there to draw.
-                    assert_eq!(drawn(&m).len(), ordinary.len());
+                    // The old cell stays until the new one is there.
+                    assert!(both.is_subset(&place(&drawn(&m))));
                     if m.queued() == 0 {
                         break;
                     }

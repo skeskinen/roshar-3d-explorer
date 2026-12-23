@@ -190,7 +190,7 @@ fn fs_main(in: SkyOut) -> @location(0) vec4<f32> {
     }
 
     // Roshar's three moons: Salas (violet), Nomon (pale blue), Mishim (pale green)
-    let moon_vis = (1.0 - storm * 0.96) * smoothstep(-0.05, 0.15, dir.z);
+    let moon_vis = (1.0 - storm * 0.96) * (1.0 - frame.extra.w) * smoothstep(-0.05, 0.15, dir.z);
     if moon_vis > 0.02 {
         let salas = normalize(vec3<f32>(-0.48, 0.52, 0.70));
         let nomon = normalize(vec3<f32>(-0.22, -0.64, 0.73));
@@ -208,7 +208,8 @@ fn fs_main(in: SkyOut) -> @location(0) vec4<f32> {
         let q = vec2<f32>(p.x * 0.8 - p.y * 0.6, p.x * 0.6 + p.y * 0.8);
         let mass = noise2(p) * 0.52 + noise2(q * 2.45) * 0.28 + noise2(p * 5.4) * 0.14;
         let visible = smoothstep(0.01, 0.22, dir.z) * cloud_alt_fade;
-        let thresh = mix(0.50, 0.14, storm);
+        let cloudy = frame.extra.w;
+        let thresh = mix(mix(0.50, 0.02, cloudy), 0.14, storm);
         let cover = smoothstep(thresh, thresh + 0.18, mass) * visible;
         let thick = smoothstep(thresh + 0.06, thresh + 0.32, mass);
         let glow = max(dot(dir, frame.sun_dir_alt.xyz), 0.0);
@@ -220,7 +221,11 @@ fn fs_main(in: SkyOut) -> @location(0) vec4<f32> {
             vec3<f32>(0.006, 0.008, 0.016) + vec3<f32>(0.018, 0.022, 0.040) * (1.0 - thick),
             impact,
         );
-        let cloud_col = mix(clear_cloud, storm_grey(storm_cloud), storm);
+        // A closed layer: heavy lumps, a little lighter where it is thin.
+        let lumps = noise2(q * 1.9 + 3.7) * 0.6 + noise2(p * 4.6 + 1.3) * 0.4;
+        let grey = frame.haze_density.rgb * mix(0.85, 0.20, smoothstep(0.22, 0.78, mass * 0.6 + lumps * 0.4));
+        let fair_cloud = mix(clear_cloud, grey, cloudy);
+        let cloud_col = mix(fair_cloud, storm_grey(storm_cloud), storm);
         colour = mix(colour, cloud_col, cover * mix(0.88, 0.99, storm));
     }
 

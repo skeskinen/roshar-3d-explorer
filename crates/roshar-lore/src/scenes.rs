@@ -5,11 +5,12 @@ use std::{fs, path::Path};
 use anyhow::{Context, Result, bail, ensure};
 use glam::{DVec2, Vec2, Vec3};
 use roshar_pack::{
-    Hidden, Hide, Lore, Paint, Patch, Scene, SceneLight, SceneSky, Solid, SpotOverride,
+    Hidden, Hide, Lore, Paint, Patch, Ruin, Scene, SceneLight, SceneSky, Solid, SpotOverride,
 };
 use serde::Deserialize;
 
 use crate::{
+    props::{BarricadeDef, CampDef, LadderDef, RubbleDef, fires_in},
     schema::{EffectDef, FlattenDef, SolidDef, build_effects, parse_ground, shape},
     sorted_toml_files,
 };
@@ -29,11 +30,21 @@ struct SceneFile {
     #[serde(default)]
     paint: Vec<PaintDef>,
     #[serde(default)]
+    ruin: Vec<RuinDef>,
+    #[serde(default)]
     flatten: Vec<FlattenDef>,
     #[serde(default)]
     solids: Vec<SolidDef>,
     #[serde(default)]
     effects: Vec<EffectDef>,
+    #[serde(default)]
+    camps: Vec<CampDef>,
+    #[serde(default)]
+    rubble: Vec<RubbleDef>,
+    #[serde(default)]
+    barricades: Vec<BarricadeDef>,
+    #[serde(default)]
+    ladders: Vec<LadderDef>,
 }
 
 /// Where one arrives. Heights are above the ground at that point.
@@ -62,11 +73,14 @@ struct LightDef {
     haze: Option<Vec3>,
     /// Share of the light that the haze takes in a kilometre, roughly.
     haze_per_km: Option<f32>,
+    /// Share of the sky behind clouds in the colour of the haze.
+    #[serde(default)]
+    clouds: f32,
 }
 
 /// Outline of an area, as for `[[spots.flatten]]`.
 #[derive(Debug, Deserialize)]
-struct AreaDef {
+pub(crate) struct AreaDef {
     shape: String,
     #[serde(default)]
     center: [f32; 2],
@@ -85,6 +99,18 @@ struct HideDef {
     what: String,
 }
 
+/// Town houses of a planned city (`world/cities`) that have burnt out.
+#[derive(Debug, Deserialize)]
+struct RuinDef {
+    #[serde(flatten)]
+    area: AreaDef,
+    /// Of the houses there, 0 to 1.
+    share: f32,
+    /// How many large fires still burn there.
+    #[serde(default)]
+    fires: usize,
+}
+
 #[derive(Debug, Deserialize)]
 struct PaintDef {
     #[serde(flatten)]
@@ -93,7 +119,7 @@ struct PaintDef {
 }
 
 impl AreaDef {
-    fn into_patch(self) -> Result<Patch> {
+    pub fn into_patch(self) -> Result<Patch> {
         Ok(Patch {
             shape: shape(
                 &self.shape,
@@ -126,6 +152,7 @@ impl LightDef {
             sky_light: self.sky_light,
             haze: self.haze,
             haze_per_metre: self.haze_per_km.map(|h| h / 1000.0),
+            clouds: self.clouds.clamp(0.0, 1.0),
         })
     }
 }
@@ -153,18 +180,35 @@ impl SceneFile {
                 })
             })
             .collect::<Result<Vec<_>>>()?;
+        let mut burning = Vec::new();
+        let ruin = (self.ruin.into_iter())
+            .map(|r| {
+                let area = r.area.into_patch()?;
+                fires_in(&area, r.fires, &mut burning);
+                Ok(Ruin {
+                    share: r.share,
+                    area,
+                })
+            })
+            .collect::<Result<Vec<_>>>()?;
         let flatten = (self.flatten.into_iter())
             .map(FlattenDef::into_flatten)
             .collect::<Result<Vec<_>>>()?;
-        let solids = (self.solids.into_iter())
+        let mut solids = (self.solids.into_iter())
             .map(SolidDef::into_solid)
             .collect::<Result<Vec<_>>>()?;
 
-        let effects = build_effects(self.effects)?;
+        let mut effects = build_effects(self.effects)?;
+        effects.append(&mut burning);
+        (self.camps.into_iter()).try_for_each(|c| c.build(&mut solids, &mut effects))?;
+        (self.rubble.into_iter()).try_for_each(|r| r.build(&mut solids))?;
+        (self.barricades.into_iter()).try_for_each(|b| b.build(&mut solids))?;
+        (self.ladders.into_iter()).try_for_each(|l| l.build(&mut solids))?;
 
         let reach = |s: &Solid| s.pos.truncate().length() + s.half.length();
         let reaches = (hide.iter().map(|h| h.area.reach_m()))
             .chain(paint.iter().map(|p| p.area.reach_m()))
+            .chain(ruin.iter().map(|r| r.area.reach_m()))
             .chain(flatten.iter().map(|f| f.center.length() + f.reach_m()))
             .chain(solids.iter().map(reach))
             .chain((effects.iter()).map(|e| e.pos.truncate().length() + e.radius_m));
@@ -189,6 +233,7 @@ impl SceneFile {
             event,
             hide,
             paint,
+            ruin,
             light: self.light.into_light()?,
             eye: self.camera.eye,
             target: self.camera.target,

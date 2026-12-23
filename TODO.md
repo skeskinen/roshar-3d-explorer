@@ -139,11 +139,12 @@ Arriving at a place through an event shows the place as it was then.
   Everstorm, all within the renderer's limits (no compute shaders or storage buffers). *Needs 4.1.*
   `[[effects]]` in a spot or a scene, see `EffectDef` in `roshar-lore`; `blaze` is fire, smoke and embers.
   Flames and Light also light what is around them. `sky = "everstorm"`, `--everstorm` or H for the storm.
-- [ ] **4.3 Battle of Kholinar** (`battle-of-kholinar`), the first full scene and the model for the rest:
+- [x] **4.3 Battle of Kholinar** (`battle-of-kholinar`), the first full scene and the model for the rest:
   the besieging camps outside, the breached wall and gates, burning districts, barricades, the changed
-  palace, a dark sky. Use figures once section 6 has them, and leave room for them until then.
-  *Needs 4.2.* `world/scenes/battle-of-kholinar.toml` has a first camp and the light, but the sky shader
-  still draws a blue sky: `[light]` needs clouds or a colour of the sky.
+  palace, a dark sky. *Needs 4.2.* Figures are missing until section 6 (assault in the breach and on the
+  ladders, Wall Guard, prisoners, Fused in the air). For the next scenes: `[[camps]]`, `[[rubble]]`,
+  `[[barricades]]` and `[[ladders]]` in `roshar_lore::props` fill an area from one entry, `[[ruin]]` burns
+  a share of the houses of a planned city, and `clouds` in `[light]` closes the sky.
 - [ ] **4.4 More scenes**, one pull request each. *Needs 4.3.*
   - [ ] `battle-of-narak-and-the-everstorm`: two storms meeting over the central plateau
   - [ ] `the-battle-of-thaylen-field`: the broken wall, the fleet, the red mist, the thunderclast
