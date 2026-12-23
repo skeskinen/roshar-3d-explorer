@@ -7,8 +7,8 @@
 use glam::{DVec2, DVec3, Quat, Vec2, Vec3, Vec4};
 
 use crate::{
-    Biome, CityPlan, Event, Flatten, FlattenHeight, FlattenShape, Ground, LOD0_COVER_SIDE,
-    LOD0_VERTS, Lore, LoreEntry, LoreKind, LoreTag, MacroLandmark, Material, NODE_QUADS,
+    Area, Biome, CityPlan, Event, Flatten, FlattenHeight, FlattenShape, Ground, LOD0_COVER_SIDE,
+    LOD0_VERTS, Layer, Lore, LoreEntry, LoreKind, LoreTag, MacroLandmark, Material, NODE_QUADS,
     NODE_VERTS, NationMeta, NodeId, Place, PlaceKind, REGION_COUNT, RegionLod0, RiverMouth,
     RiverSpline, RoadSpline, RosharDate, Settlement, SettlementKind, Shape, Solid, SpotOverride,
     Stream, TerrainPack, Windblade, WorldPack, ZonePack,
@@ -21,7 +21,8 @@ pub const ZONE_MAGIC: [u8; 4] = *b"RSHZ";
 /// 5: city plans.
 /// 6: lore.
 /// 7: lore in world positions, with lines for the names.
-pub const PACK_VERSION: u32 = 7;
+/// 8: areas of the map layers.
+pub const PACK_VERSION: u32 = 8;
 /// Zone packs dropped their object lists in version 3; world packs are unaffected.
 pub const ZONE_VERSION: u32 = 3;
 
@@ -182,6 +183,16 @@ impl Writer {
                 }
                 LoreKind::Character => self.u8(2),
                 LoreKind::Group => self.u8(3),
+            }
+        }
+        self.u32(lore.areas.len() as u32);
+        for a in &lore.areas {
+            self.u8(a.layer as u8);
+            self.text(&a.name);
+            a.color.iter().for_each(|&c| self.f32(c));
+            for line in [&a.outline, &a.label] {
+                self.u8(line.len() as u8);
+                line.iter().for_each(|&v| self.dvec2(v));
             }
         }
     }
@@ -355,10 +366,7 @@ impl<'a> Reader<'a> {
                         .ok_or_else(|| DecodeError("bad place kind".into()))?,
                     shadesmar: self.u8()? != 0,
                     pos: self.dvec2()?,
-                    label: {
-                        let n = self.u8()?;
-                        (0..n).map(|_| self.dvec2()).collect::<Result<_, _>>()?
-                    },
+                    label: self.line()?,
                     settlement: Some(self.u16()?).filter(|&s| s != u16::MAX),
                 }),
                 1 => LoreKind::Event(Event {
@@ -390,7 +398,29 @@ impl<'a> Reader<'a> {
                 related,
             });
         }
-        Ok(Lore { tags, entries })
+        let mut areas = Vec::new();
+        for _ in 0..self.u32()? {
+            areas.push(Area {
+                layer: match self.u8()? {
+                    0 => Layer::Kingdoms,
+                    1 => Layer::Control,
+                    k => return Err(DecodeError(format!("bad layer {k}"))),
+                },
+                name: self.text()?,
+                color: [self.f32()?, self.f32()?, self.f32()?],
+                outline: self.line()?,
+                label: self.line()?,
+            });
+        }
+        Ok(Lore {
+            tags,
+            entries,
+            areas,
+        })
+    }
+    fn line(&mut self) -> Result<Vec<DVec2>, DecodeError> {
+        let n = self.u8()?;
+        (0..n).map(|_| self.dvec2()).collect()
     }
     fn read_solid(&mut self) -> Result<Solid, DecodeError> {
         let pos = self.vec3()?;

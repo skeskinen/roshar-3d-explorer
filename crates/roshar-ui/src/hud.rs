@@ -4,14 +4,16 @@
 
 use std::path::PathBuf;
 
-use glam::{DVec2, DVec3};
+use bytemuck::{Pod, Zeroable};
+use glam::{DVec2, DVec3, Vec3};
 use roshar_pack::{
-    Biome, Event, Ground, LoreEntry, LoreKind, PlaceKind, SettlementKind, WORLD_HEIGHT_M,
-    WORLD_WIDTH_M, WorldPack,
+    Biome, Event, Ground, Layer, LoreEntry, LoreKind, PlaceKind, SIDES, SettlementKind,
+    WORLD_HEIGHT_M, WORLD_WIDTH_M, WorldPack,
 };
 use roshar_render::{FrameStats, View};
 
 use crate::{
+    areas,
     destinations::{Destination, curated_destinations},
     labels::{Labels, Showing},
     painter::{Color, Painter, Rect, Style, wrap},
@@ -53,7 +55,8 @@ M opens the World Atlas, with the best places to start. Keys 1 to 0 go straight 
 Click anywhere on the small map to travel there.
 
 From high up the view is a map with names. Click a name to read about the place and to fly there; \
-cities with a ring have an Oathgate.
+cities with a ring have an Oathgate. L lays the Silver Kingdoms, the war, the Oathgates or a grid \
+of Rosharan degrees over the map.
 
 G switches between the ground and a view from above, H brings a highstorm, F1 hides the interface \
 and P prints the camera position.
@@ -66,6 +69,54 @@ To read about the places, visit the [Coppermind](https://coppermind.net) and the
 [on GitHub](https://github.com/skeskinen/roshar-3d-explorer).
 
 Set in Source Sans by Adobe and EB Garamond by Georg Duffner and Octavio Pardo.";
+
+/// What is laid over the map.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Layers {
+    /// Kingdoms or control: they would hide each other.
+    pub areas: Option<Layer>,
+    pub oathgates: bool,
+    pub grid: bool,
+}
+
+/// One switch of the layer panel.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum LayerSwitch {
+    Areas(Layer),
+    Oathgates,
+    Grid,
+}
+
+impl Layers {
+    fn has(&self, switch: LayerSwitch) -> bool {
+        match switch {
+            LayerSwitch::Areas(layer) => self.areas == Some(layer),
+            LayerSwitch::Oathgates => self.oathgates,
+            LayerSwitch::Grid => self.grid,
+        }
+    }
+
+    pub(crate) fn toggle(&mut self, switch: LayerSwitch) {
+        let on = !self.has(switch);
+        match switch {
+            LayerSwitch::Areas(layer) => self.areas = on.then_some(layer),
+            LayerSwitch::Oathgates => self.oathgates = on,
+            LayerSwitch::Grid => self.grid = on,
+        }
+    }
+}
+
+/// What the shader needs to find the ground under a pixel; see `hud.wgsl`.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default, Pod, Zeroable)]
+pub(crate) struct Overlay {
+    areas: f32,
+    grid: f32,
+    eye: [f32; 4],
+    forward: [f32; 4],
+    right: [f32; 4],
+    up: [f32; 4],
+}
 
 /// Interactive actions returned by HUD clicks.
 #[derive(Clone, Debug, PartialEq)]
@@ -88,6 +139,8 @@ pub enum HudAction {
     BackEntry,
     CloseEntry,
     ToggleSearch,
+    ToggleLayers,
+    SwitchLayer(LayerSwitch),
     /// Go to a town that has no entry.
     FlyToTown(usize),
 }
@@ -148,6 +201,11 @@ pub struct ExplorerHud {
     trail: Vec<usize>,
     /// Picture of the open entry, for `HudRenderer`.
     pub(crate) picture: Option<PathBuf>,
+    pub layers: Layers,
+    layers_open: bool,
+    /// Picture of the last layer with areas, for `HudRenderer`.
+    pub(crate) areas: Option<(Layer, Vec<u8>)>,
+    pub(crate) overlay: Overlay,
     /// What is typed into the search, while it is open.
     query: Option<String>,
     results: Vec<Found>,
@@ -181,6 +239,10 @@ impl Default for ExplorerHud {
             pictures: Some("world/pictures".into()),
             trail: Vec::new(),
             picture: None,
+            layers: Layers::default(),
+            layers_open: false,
+            areas: None,
+            overlay: Overlay::default(),
             query: None,
             results: Vec::new(),
             selected_result: 0,
@@ -248,6 +310,10 @@ impl ExplorerHud {
             self.trail.push(entry);
         }
         self.show_entry(world);
+    }
+
+    pub(crate) fn toggle_layers(&mut self) {
+        self.layers_open = !self.layers_open;
     }
 
     /// True while what is typed goes into the search.
@@ -382,6 +448,9 @@ impl ExplorerHud {
         } else if let Some(entry) = self.entry() {
             self.entry_panel(h, world, entry);
         }
+        if self.layers_open {
+            self.layer_panel(w);
+        }
         if self.help_open {
             self.help(w, h);
         }
@@ -389,6 +458,16 @@ impl ExplorerHud {
         // The names go around the panels, so they come last, but are drawn first.
         let labels = self.labels.get_or_insert_with(|| Labels::new(world));
         let panels = self.paint.verts.len();
+        let shown = map_strength(snap.alt_agl);
+        if shown > 0.0 && (self.layers.areas.is_some() || self.layers.grid) {
+            if let Some(layer) = self.layers.areas
+                && self.areas.as_ref().is_none_or(|a| a.0 != layer)
+            {
+                self.areas = Some((layer, areas::picture(world, layer)));
+            }
+            self.overlay = overlay(snap.view, &self.layers, shown);
+            self.paint.overlay(Rect::new(0.0, 0.0, w, h));
+        }
         labels.draw(
             &mut self.paint,
             snap.view,
@@ -399,6 +478,8 @@ impl ExplorerHud {
                 dt: snap.fps.map(|fps| 1.0 / fps.max(1.0)),
                 selected: self.trail.last().copied(),
                 pointer: Some(self.pointer),
+                layer: self.layers.areas,
+                links: self.layers.oathgates,
             },
         );
         self.paint.verts.rotate_left(panels);
@@ -495,6 +576,7 @@ impl ExplorerHud {
                 storm,
             ),
             ("Places", "M", HudAction::ToggleAtlas, self.atlas_open),
+            ("Layers", "L", HudAction::ToggleLayers, self.layers_open),
             (
                 "Search",
                 "F3",
@@ -502,17 +584,24 @@ impl ExplorerHud {
                 self.query.is_some(),
             ),
         ];
-        let width = |label: &str, key: &str| STRONG.width(label) + SMALL.width(key) + 27.0;
-        let all: f32 = buttons.iter().map(|b| width(b.0, b.1) + 6.0).sum();
-        // In a narrow picture the speed is left to the keys.
-        let narrow = all > w - 2.0 * MARGIN - DRAWER_W;
+        let key_width = |key: &str| SMALL.width(key) + 7.0;
+        let width = |label: &str| STRONG.width(label) + 20.0;
+        let room = w - 2.0 * MARGIN - DRAWER_W;
+        let is_speed = |a: &HudAction| matches!(a, HudAction::SpeedUp | HudAction::SpeedDown);
+        let all = |speed: bool| -> f32 {
+            (buttons.iter().filter(|b| speed || !is_speed(&b.2)))
+                .map(|b| width(b.0) + key_width(b.1) + 6.0)
+                .sum()
+        };
+        // In a narrow picture the speed is left to the keys, then the keys go unnamed.
+        let narrow = all(true) > room;
+        let keys = !narrow || all(false) <= room;
         let mut right = w - MARGIN;
         for (label, key, action, active) in buttons {
-            if narrow && matches!(action, HudAction::SpeedUp | HudAction::SpeedDown) {
+            if narrow && is_speed(&action) {
                 continue;
             }
-            let key_w = SMALL.width(key);
-            let bw = width(label, key);
+            let bw = width(label) + if keys { key_width(key) } else { 0.0 };
             let r = Rect::new(right - bw, MARGIN, bw, 28.0);
             let hover = r.contains(self.pointer);
             self.paint
@@ -520,8 +609,10 @@ impl ExplorerHud {
             let line = if active { ACTIVE_LINE } else { LINE };
             self.paint.frame(r, RADIUS, line);
             self.paint.text(r.x + 10.0, r.y + 19.0, &STRONG, label);
-            self.paint
-                .text(r.x + r.w - 10.0 - key_w, r.y + 19.0, &SMALL, key);
+            if keys {
+                let x = r.x + r.w - 10.0 - SMALL.width(key);
+                self.paint.text(x, r.y + 19.0, &SMALL, key);
+            }
             self.panels.push(r);
             self.hits.push((r, action));
             right -= bw + 6.0;
@@ -636,6 +727,62 @@ impl ExplorerHud {
                 self.paint.text_right(right, row.y + 17.0, &SMALL, &kind);
             }
             self.hits.push((row, open_found(found)));
+        }
+    }
+
+    /// Switches of the map layers, with a legend for what is on.
+    fn layer_panel(&mut self, w: f32) {
+        use LayerSwitch::{Areas, Grid, Oathgates};
+        let rows = [
+            (
+                Areas(Layer::Kingdoms),
+                "Silver Kingdoms",
+                "In the time of the Heralds",
+            ),
+            (
+                Areas(Layer::Control),
+                "The war of 1175",
+                "As Rhythm of War begins",
+            ),
+            (
+                Oathgates,
+                "Oathgates",
+                "Ways between the cities and Urithiru",
+            ),
+            (Grid, "Rosharan degrees", "200 in a circle"),
+        ];
+        let legend = self.layers.areas == Some(Layer::Control);
+        let height = 12.0 + rows.len() as f32 * 42.0 + if legend { 26.0 } else { 0.0 };
+        let r = Rect::new(w - MARGIN - 290.0, MARGIN + 36.0, 290.0, height);
+        self.panel(r);
+        self.hits.retain(|(hit, _)| hit.intersect(r).w <= 0.0);
+        let mut y = r.y + 6.0;
+        for (switch, name, note) in rows {
+            let row = Rect::new(r.x + 6.0, y, r.w - 12.0, 40.0);
+            if row.contains(self.pointer) {
+                self.paint.rounded(row, RADIUS, HOVERED);
+            }
+            let on = self.layers.has(switch);
+            let mark = Rect::new(row.x + 9.0, y + 12.0, 16.0, 16.0);
+            self.paint.rounded(mark, 4.0, RAISED);
+            self.paint
+                .frame(mark, 4.0, if on { ACTIVE_LINE } else { SOFT });
+            if on {
+                let filled = Rect::new(mark.x + 4.0, mark.y + 4.0, 8.0, 8.0);
+                self.paint.rounded(filled, 2.0, GOLD);
+            }
+            self.paint.text(row.x + 36.0, y + 17.0, &STRONG, name);
+            self.paint.text(row.x + 36.0, y + 33.0, &SMALL, note);
+            self.hits.push((row, HudAction::SwitchLayer(switch)));
+            y += 42.0;
+            if legend && switch == Areas(Layer::Control) {
+                let mut x = row.x + 42.0;
+                for (side, [red, green, blue]) in SIDES {
+                    self.paint.dot(x, y + 9.0, 5.0, [red, green, blue, 1.0]);
+                    x = self.paint.text(x + 10.0, y + 13.5, &SMALL.color(INK), side) + 16.0;
+                }
+                y += 26.0;
+            }
         }
     }
 
@@ -916,6 +1063,28 @@ impl ExplorerHud {
                 self.paint.dot(x, r.y + r.h - 5.0, 2.2, [r_, g, b, alpha]);
             }
         }
+    }
+}
+
+/// Map layers show from the heights that show the names of nations.
+fn map_strength(height: f64) -> f32 {
+    let t = ((height - 25_000.0) / 65_000.0).clamp(0.0, 1.0) as f32;
+    t * t * (3.0 - 2.0 * t)
+}
+
+fn overlay(view: &View, layers: &Layers, shown: f32) -> Overlay {
+    /// Most land is about this high above the sea.
+    const LAND: f64 = 300.0;
+    let up = (view.fov * 0.5).tan();
+    let wide = |v: Vec3| [v.x, v.y, v.z, 0.0];
+    let eye = view.eye - DVec3::Z * LAND;
+    Overlay {
+        areas: if layers.areas.is_some() { shown } else { 0.0 },
+        grid: if layers.grid { shown } else { 0.0 },
+        eye: wide(eye.as_vec3()),
+        forward: wide(view.forward()),
+        right: wide(view.right() * up * view.aspect),
+        up: wide(view.up() * up),
     }
 }
 

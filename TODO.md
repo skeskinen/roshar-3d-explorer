@@ -74,9 +74,12 @@ up to and including *Rhythm of War*.
   of their own on the map yet (3.1).*
 - [x] **2.5 Search** over places, events and characters, forgiving about spelling. *Needs 2.4.*
   *Done in `search.rs`; F3 opens it. In scripts for `roshar-view --input`, `type:some_words` types.*
-- [ ] **2.6 Layers** that can be switched on and off: Silver Kingdoms borders, Oathgates and their links,
+- [x] **2.6 Layers** that can be switched on and off: Silver Kingdoms borders, Oathgates and their links,
   who controls what (coalition, Odium, neutral), and the coordinate grid. Draw our own borders.
-  *Needs 2.3.*
+  *Needs 2.3.* `L` or the Layers button. Outlines are our own, coarse, in `world/lore/layers.toml` and
+  roughened by `roshar_ui::areas`; no book gives exact borders, so a reader who knows them should look.
+  Only one moment of the war is there (early 1175); 3.x can add more. `roshar_ui::geo` turns world
+  positions into Rosharan degrees and back, for 2.7.
 - [ ] **2.7 Measuring.** Click points to get distances in kilometres and miles, and positions in Rosharan
   degrees (the scale runs from 0 to 200). *Needs 2.3.*
 - [ ] **2.8 Shadesmar.** A second world shown by a transition: the land becomes a sea of glass beads, seas

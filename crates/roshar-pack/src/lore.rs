@@ -155,11 +155,40 @@ pub struct LoreTag {
     pub book: bool,
 }
 
+/// Areas that can be laid over the map.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Layer {
+    /// The ten Silver Kingdoms.
+    Kingdoms = 0,
+    /// Who holds what in the war of 1175.
+    Control = 1,
+}
+
+/// The sides of `Layer::Control` and their colours.
+pub const SIDES: [(&str, [f32; 3]); 3] = [
+    ("Coalition", [0.25, 0.60, 1.0]),
+    ("Odium", [1.0, 0.28, 0.18]),
+    ("Neutral", [1.0, 0.96, 0.82]),
+];
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct Area {
+    pub layer: Layer,
+    pub name: String,
+    /// The strongest channel is 1.
+    pub color: [f32; 3],
+    /// Corners in world metres. The coast cuts the area off.
+    pub outline: Vec<DVec2>,
+    /// The line its name is written along, empty if it isn't shown.
+    pub label: Vec<DVec2>,
+}
+
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Lore {
     pub tags: Vec<LoreTag>,
     /// Places, then events in the order they happened, then characters and groups.
     pub entries: Vec<LoreEntry>,
+    pub areas: Vec<Area>,
 }
 
 impl Lore {

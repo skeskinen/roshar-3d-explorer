@@ -253,6 +253,7 @@ impl Explorer {
                 self.apply_action(HudAction::ToggleSearch);
             }
             Key::F2 => self.apply_action(HudAction::ToggleHelp),
+            Key::Char('l') if self.hud.visible => self.apply_action(HudAction::ToggleLayers),
             Key::Char('h') => self.apply_action(HudAction::CycleWeather),
             Key::Char('g') => self.apply_action(HudAction::ToggleOrbitGround),
             Key::Char('[' | '-') => self.apply_action(HudAction::SpeedDown),
@@ -464,6 +465,8 @@ impl Explorer {
                 self.show_open_entry();
             }
             HudAction::CloseEntry => self.hud.close_entry(),
+            HudAction::ToggleLayers => self.hud.toggle_layers(),
+            HudAction::SwitchLayer(switch) => self.hud.layers.toggle(switch),
             HudAction::ToggleSearch => {
                 // No key may stay down: its release would go unseen while flying on.
                 self.keys.clear();
@@ -585,6 +588,7 @@ mod tests {
     use roshar_pack::codec::decode_world;
 
     use super::*;
+    use crate::hud::LayerSwitch;
     use crate::input::parse_steps;
 
     fn built_world() -> Option<Arc<WorldPack>> {
@@ -594,6 +598,25 @@ mod tests {
         );
         let world = decode_world(&std::fs::read(path).ok()?).unwrap();
         Some(Arc::new(world))
+    }
+
+    #[test]
+    fn layers_switch_on_and_off() {
+        use roshar_pack::Layer;
+        let Some(world) = built_world() else {
+            return;
+        };
+        let mut app = Explorer::new(world, None, (1280, 720));
+        let areas = |app: &Explorer| app.hud.layers.areas;
+        app.apply_action(HudAction::SwitchLayer(LayerSwitch::Areas(Layer::Kingdoms)));
+        app.apply_action(HudAction::SwitchLayer(LayerSwitch::Grid));
+        assert_eq!(areas(&app), Some(Layer::Kingdoms));
+        // They would hide each other; the grid stays.
+        app.apply_action(HudAction::SwitchLayer(LayerSwitch::Areas(Layer::Control)));
+        assert_eq!(areas(&app), Some(Layer::Control));
+        app.apply_action(HudAction::SwitchLayer(LayerSwitch::Areas(Layer::Control)));
+        assert_eq!(areas(&app), None);
+        assert!(app.hud.layers.grid && !app.hud.layers.oathgates);
     }
 
     #[test]

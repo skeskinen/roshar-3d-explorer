@@ -5,12 +5,13 @@ use std::path::{Path, PathBuf};
 use bytemuck::{Pod, Zeroable};
 use glam::DVec2;
 use roshar_pack::{
-    Biome, Ground, LOD0_COVER_SIDE, REGION_COLS, REGION_ROWS, WORLD_HEIGHT_M, WORLD_WIDTH_M,
+    Biome, Ground, LOD0_COVER_SIDE, Layer, REGION_COLS, REGION_ROWS, WORLD_HEIGHT_M, WORLD_WIDTH_M,
     WorldPack,
 };
 
 use crate::{
-    hud::ExplorerHud,
+    areas,
+    hud::{ExplorerHud, Overlay},
     painter::HudVertex,
     places::PICTURE_SIZE,
     text::{ATLAS_SIDE, Fonts},
@@ -25,7 +26,7 @@ const MAX_VERTS: usize = 65_536;
 #[derive(Clone, Copy, Debug, Pod, Zeroable)]
 struct HudUniform {
     screen_size: [f32; 2],
-    _pad: [f32; 2],
+    overlay: Overlay,
 }
 
 pub struct HudRenderer {
@@ -37,6 +38,9 @@ pub struct HudRenderer {
     picture_tex: wgpu::Texture,
     /// The file in `picture_tex`.
     picture: Option<PathBuf>,
+    areas_tex: wgpu::Texture,
+    /// The layer in `areas_tex`.
+    areas: Option<Layer>,
 }
 
 impl HudRenderer {
@@ -144,6 +148,21 @@ impl HudRenderer {
             usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
             view_formats: &[],
         });
+        let areas_tex = device.create_texture(&wgpu::TextureDescriptor {
+            label: Some("roshar hud map layer"),
+            size: wgpu::Extent3d {
+                width: areas::SIZE.0,
+                height: areas::SIZE.1,
+                depth_or_array_layers: 1,
+            },
+            mip_level_count: 1,
+            sample_count: 1,
+            dimension: wgpu::TextureDimension::D2,
+            format: wgpu::TextureFormat::Rgba8Unorm,
+            usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
+            view_formats: &[],
+        });
+        let areas_view = areas_tex.create_view(&Default::default());
         let picture_view = picture_tex.create_view(&Default::default());
 
         let sampler = device.create_sampler(&wgpu::SamplerDescriptor {
@@ -158,7 +177,7 @@ impl HudRenderer {
             entries: &[
                 wgpu::BindGroupLayoutEntry {
                     binding: 0,
-                    visibility: wgpu::ShaderStages::VERTEX,
+                    visibility: wgpu::ShaderStages::VERTEX_FRAGMENT,
                     ty: wgpu::BindingType::Buffer {
                         ty: wgpu::BufferBindingType::Uniform,
                         has_dynamic_offset: false,
@@ -202,6 +221,16 @@ impl HudRenderer {
                     },
                     count: None,
                 },
+                wgpu::BindGroupLayoutEntry {
+                    binding: 5,
+                    visibility: wgpu::ShaderStages::FRAGMENT,
+                    ty: wgpu::BindingType::Texture {
+                        sample_type: wgpu::TextureSampleType::Float { filterable: true },
+                        view_dimension: wgpu::TextureViewDimension::D2,
+                        multisampled: false,
+                    },
+                    count: None,
+                },
             ],
         });
 
@@ -228,6 +257,10 @@ impl HudRenderer {
                 wgpu::BindGroupEntry {
                     binding: 4,
                     resource: wgpu::BindingResource::TextureView(&picture_view),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 5,
+                    resource: wgpu::BindingResource::TextureView(&areas_view),
                 },
             ],
         });
@@ -291,6 +324,8 @@ impl HudRenderer {
             vertex_count: 0,
             picture_tex,
             picture: None,
+            areas_tex,
+            areas: None,
         }
     }
 
@@ -298,7 +333,7 @@ impl HudRenderer {
     pub fn prepare(&mut self, queue: &wgpu::Queue, hud: &ExplorerHud) {
         let u = HudUniform {
             screen_size: [hud.screen.0, hud.screen.1],
-            _pad: [0.0, 0.0],
+            overlay: hud.overlay,
         };
         queue.write_buffer(&self.uniform_buf, 0, bytemuck::bytes_of(&u));
         if let Some(path) = &hud.picture
@@ -306,6 +341,12 @@ impl HudRenderer {
         {
             self.load_picture(queue, path);
             self.picture = Some(path.clone());
+        }
+        if let Some((layer, pixels)) = &hud.areas
+            && self.areas != Some(*layer)
+        {
+            write_pixels(queue, &self.areas_tex, pixels, areas::SIZE);
+            self.areas = Some(*layer);
         }
         let verts = &hud.paint.verts[..hud.paint.verts.len().min(MAX_VERTS)];
         self.vertex_count = verts.len() as u32;
@@ -330,20 +371,7 @@ impl HudRenderer {
                 vec![90; (width * height * 4) as usize]
             }
         };
-        queue.write_texture(
-            self.picture_tex.as_image_copy(),
-            &pixels,
-            wgpu::TexelCopyBufferLayout {
-                offset: 0,
-                bytes_per_row: Some(width * 4),
-                rows_per_image: Some(height),
-            },
-            wgpu::Extent3d {
-                width,
-                height,
-                depth_or_array_layers: 1,
-            },
-        );
+        write_pixels(queue, &self.picture_tex, &pixels, PICTURE_SIZE);
     }
 
     /// Draw over `target`, which already holds the finished scene.
@@ -371,6 +399,25 @@ impl HudRenderer {
             pass.draw(0..self.vertex_count, 0..1);
         }
     }
+}
+
+/// Fill a texture with four bytes per pixel.
+fn write_pixels(queue: &wgpu::Queue, tex: &wgpu::Texture, pixels: &[u8], size: (u32, u32)) {
+    let (width, height) = size;
+    queue.write_texture(
+        tex.as_image_copy(),
+        pixels,
+        wgpu::TexelCopyBufferLayout {
+            offset: 0,
+            bytes_per_row: Some(width * 4),
+            rows_per_image: Some(height),
+        },
+        wgpu::Extent3d {
+            width,
+            height,
+            depth_or_array_layers: 1,
+        },
+    );
 }
 
 /// Bake a crisp `640 × 384` north-up RGBA8 minimap texture directly from `WorldPack`.

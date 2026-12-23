@@ -5,7 +5,7 @@
 //! any side. The most important name takes its place first and the others have to fit in around it.
 
 use glam::{DVec2, DVec3, Vec2};
-use roshar_pack::{PlaceKind, SettlementKind, WorldPack};
+use roshar_pack::{Layer, PlaceKind, SettlementKind, WorldPack};
 use roshar_render::View;
 
 use crate::{
@@ -15,6 +15,7 @@ use crate::{
 
 const RIM: Color = [0.02, 0.03, 0.05, 0.62];
 const LAND: Color = [0.98, 0.94, 0.84, 1.0];
+const OLD: Color = [1.0, 0.98, 0.94, 1.0];
 const REGION: Color = [0.90, 0.86, 0.76, 1.0];
 const SEA: Color = [0.70, 0.86, 0.97, 1.0];
 const CITY: Color = [1.0, 0.98, 0.93, 1.0];
@@ -73,6 +74,9 @@ struct Label {
     /// `0..1`, how much of it is showing.
     shown: f32,
     selected: bool,
+    /// Shown only with this layer, whose names replace those of nations and regions.
+    layer: Option<Layer>,
+    land: bool,
 }
 
 /// Where a name was drawn, for the pointer.
@@ -92,6 +96,9 @@ pub struct Showing {
     /// The open entry, which stands out.
     pub selected: Option<usize>,
     pub pointer: Option<(f32, f32)>,
+    pub layer: Option<Layer>,
+    /// Lines from the Oathgates to Urithiru.
+    pub links: bool,
 }
 
 pub struct Labels {
@@ -253,6 +260,24 @@ impl Labels {
                 line,
                 shown: 0.0,
                 selected: false,
+                layer: None,
+                land: matches!(place.kind, PlaceKind::Nation | PlaceKind::Region),
+            });
+        }
+        for area in world.lore.areas.iter().filter(|a| a.label.len() > 1) {
+            let steps = (area.label.len() - 1) * 8;
+            let at = |k| curve(&area.label, k as f64 / steps as f64);
+            labels.push(Label {
+                entry: None,
+                text: area.name.to_uppercase(),
+                look: Look::line(0, Face::Map, OLD, (12.0, 36.0), 0.6),
+                dot: false,
+                oathgate: false,
+                line: (0..=steps).map(|k| ground(at(k))).collect(),
+                shown: 0.0,
+                selected: false,
+                layer: Some(area.layer),
+                land: false,
             });
         }
         // Towns of ours that no book page tells about.
@@ -271,6 +296,8 @@ impl Labels {
                     line: vec![ground(s.pos)],
                     shown: 0.0,
                     selected: false,
+                    layer: None,
+                    land: false,
                 });
             }
         }
@@ -281,6 +308,31 @@ impl Labels {
         Self {
             labels,
             hits: Vec::new(),
+        }
+    }
+
+    fn draw_links(&self, paint: &mut Painter, camera: &Camera, shown: f32) {
+        let gates = self.labels.iter().filter(|l| l.oathgate);
+        let is_hub = |l: &&Label| l.text == "Urithiru";
+        let Some(hub) = gates.clone().find(is_hub).map(|l| l.line[0]) else {
+            return;
+        };
+        for gate in gates.filter(|l| !is_hub(l)) {
+            let from = gate.line[0];
+            let way = hub - from;
+            // Bent a little, all to the same side, so that they don't hide each other.
+            let aside = DVec3::new(-way.y, way.x, 0.0) * 0.07;
+            let at = |k: i32| {
+                let t = k as f64 / 32.0;
+                camera.project(from + way * t + aside * (4.0 * t * (1.0 - t)))
+            };
+            let points: Vec<Option<Vec2>> = (0..=32).map(at).collect();
+            for piece in points.split(|p| p.is_none()) {
+                let piece: Vec<Vec2> = piece.iter().flatten().copied().collect();
+                let [r, g, b, _] = GATE;
+                paint.line(&piece, 4.5, [0.02, 0.05, 0.09, 0.45 * shown]);
+                paint.line(&piece, 1.8, [r, g, b, 0.95 * shown]);
+            }
         }
     }
 
@@ -312,13 +364,25 @@ impl Labels {
         let camera = Camera::new(view, width, height);
         let screen = Rect::new(0.0, 0.0, width, height);
         let mut taken = taken.to_vec();
+        if showing.links {
+            let shown = smooth(25_000.0, 90_000.0, altitude as f32);
+            self.draw_links(paint, &camera, shown);
+        }
         // What is selected must be seen, so it goes first.
         let is_selected = |l: &Label| selected.is_some() && l.entry == selected;
         let first = self.labels.iter().position(is_selected);
-        let others = (0..self.labels.len()).filter(|&i| Some(i) != first);
-        for i in first.into_iter().chain(others) {
+        // Then the cities at the ends of the links.
+        let gate = |i: &usize| showing.links && self.labels[*i].oathgate;
+        let all = 0..self.labels.len();
+        let (gates, others): (Vec<_>, Vec<_>) = (all.filter(|&i| Some(i) != first)).partition(gate);
+        for i in first.into_iter().chain(gates).chain(others) {
             let label = &mut self.labels[i];
             label.selected = Some(i) == first;
+            let kingdoms = showing.layer == Some(Layer::Kingdoms);
+            if (label.land && kingdoms) || (label.layer.is_some() && label.layer != showing.layer) {
+                label.shown = 0.0;
+                continue;
+            }
             let placed = if label.line.len() > 1 {
                 along_line(label, &camera, altitude, screen, &taken)
             } else {

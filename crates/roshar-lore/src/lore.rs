@@ -7,7 +7,8 @@ use std::path::Path;
 use anyhow::{Context, Result, bail, ensure};
 use glam::DVec2;
 use roshar_pack::{
-    Event, Lore, LoreEntry, LoreKind, LoreTag, Place, PlaceKind, RosharDate, Settlement,
+    Area, Event, Layer, Lore, LoreEntry, LoreKind, LoreTag, Place, PlaceKind, RosharDate, SIDES,
+    Settlement,
 };
 use serde::Deserialize;
 use serde::de::DeserializeOwned;
@@ -28,6 +29,8 @@ struct LoreFile {
     events: Vec<EventDef>,
     characters: Vec<EntryDef>,
     groups: Vec<EntryDef>,
+    kingdoms: Vec<AreaDef>,
+    control: Vec<AreaDef>,
     warp: Option<Warp>,
 }
 
@@ -93,6 +96,18 @@ struct EventDef {
     shadesmar: bool,
     map: Option<DVec2>,
     settlement: Option<String>,
+}
+
+/// An area of a map layer; `area` and `label` are positions on their map.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct AreaDef {
+    name: String,
+    color: Option<[f32; 3]>,
+    side: Option<String>,
+    area: Vec<DVec2>,
+    #[serde(default)]
+    label: Vec<DVec2>,
 }
 
 /// Where points of their map lie in our world: a grid fitted by `tools/fit-map`.
@@ -168,6 +183,8 @@ pub fn load_lore(dir: &Path, settlements: &[Settlement]) -> Result<Lore> {
         all.events.extend(file.events);
         all.characters.extend(file.characters);
         all.groups.extend(file.groups);
+        all.kingdoms.extend(file.kingdoms);
+        all.control.extend(file.control);
         all.warp = all.warp.or(file.warp);
     }
     build(all, settlements)
@@ -340,7 +357,41 @@ fn build(all: LoreFile, settlements: &[Settlement]) -> Result<Lore> {
     for (e, r) in entries.iter_mut().zip(related) {
         e.related = r;
     }
-    Ok(Lore { tags, entries })
+    let line = |name: &str, points: &[DVec2]| {
+        ensure!(points.len() < 256, "'{name}' has too many corners");
+        let points = points.iter().map(|&v| warp.at(name, v));
+        points.collect::<Result<Vec<_>>>()
+    };
+    let mut areas = Vec::new();
+    for a in all.kingdoms.iter().chain(&all.control) {
+        let (layer, color) = match (a.color, &a.side) {
+            (Some(color), None) => (Layer::Kingdoms, color),
+            (None, Some(side)) => {
+                let side = SIDES.iter().find(|s| s.0 == side);
+                let side = side.with_context(|| format!("'{}' is on no known side", a.name))?;
+                (Layer::Control, side.1)
+            }
+            _ => bail!("'{}' needs a color or a side", a.name),
+        };
+        ensure!(a.area.len() >= 3, "'{}' is no area", a.name);
+        ensure!(
+            color.iter().fold(0.0_f32, |m, &c| m.max(c)) == 1.0,
+            "the strongest part of the color of '{}' must be 1",
+            a.name
+        );
+        areas.push(Area {
+            layer,
+            name: a.name.clone(),
+            color,
+            outline: line(&a.name, &a.area)?,
+            label: line(&a.name, &a.label)?,
+        });
+    }
+    Ok(Lore {
+        tags,
+        entries,
+        areas,
+    })
 }
 
 fn date(parts: &[i32]) -> Result<RosharDate> {

@@ -25,6 +25,7 @@ const BOX: f32 = 2.0;
 const FRAME: f32 = 3.0;
 const MAP: f32 = 4.0;
 const PICTURE: f32 = 5.0;
+const OVERLAY: f32 = 6.0;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Rect {
@@ -297,6 +298,33 @@ impl Painter {
     pub fn picture(&mut self, r: Rect) {
         let uv = Rect::new(0.0, 0.0, 1.0, 1.0);
         self.quad(r, uv, [PICTURE, 0.0, 0.0, 0.0], [1.0; 4]);
+    }
+
+    /// The map layers of `ExplorerHud::overlay`, over all of the picture.
+    pub fn overlay(&mut self, screen: Rect) {
+        self.quad(screen, Rect::default(), [OVERLAY, 0.0, 0.0, 0.0], [1.0; 4]);
+    }
+
+    /// A smooth line through `points`. Not clipped.
+    pub fn line(&mut self, points: &[Vec2], width: f32, color: Color) {
+        let s = self.scale;
+        for pair in points.windows(2) {
+            let along = (pair[1] - pair[0]).normalize_or(Vec2::X);
+            let across = Vec2::new(-along.y, along.x);
+            let (length, half) = (pair[0].distance(pair[1]), width * 0.5);
+            // No soft edge at the ends, where the next piece goes on.
+            let reach = half + 1.0 / s;
+            let corner = |p: Vec2, end: f32, side: f32| {
+                let at = p + across * reach * side;
+                (at.to_array(), [end * length * 0.5 * s, side * reach * s])
+            };
+            let (a, b) = (corner(pair[0], -1.0, -1.0), corner(pair[1], 1.0, -1.0));
+            let (c, d) = (corner(pair[0], -1.0, 1.0), corner(pair[1], 1.0, 1.0));
+            for (pos, uv) in [a, b, d, a, d, c] {
+                let params = [BOX, length * s + 9.0, half * s, 0.0];
+                self.vertex(pos, uv, params, color);
+            }
+        }
     }
 
     /// Draw one line with its baseline at `y`; returns where it ends.

@@ -1,8 +1,10 @@
 //! The explorer's interface and controls, shared by `roshar-window` and `roshar-view`.
 
+pub mod areas;
 pub mod destinations;
 pub mod explorer;
 pub mod flight;
+pub mod geo;
 pub mod gpu;
 pub mod hud;
 pub mod input;
