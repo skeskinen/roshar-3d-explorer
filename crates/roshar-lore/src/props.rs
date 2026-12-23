@@ -306,7 +306,7 @@ impl LitterDef {
         let area = self.area.into_patch()?;
         let reach = area.shape.reach_m();
         let mut dice = Dice::at(area.center, 0x117E);
-        let mut place = |dice: &mut Dice| {
+        let place = |dice: &mut Dice| {
             // Thickest in the middle.
             (0..60).find_map(|_| {
                 let to = Vec2::from_angle(dice.range(0.0, TAU)) * reach * dice.unit().powf(0.7);
