@@ -9,4 +9,6 @@ glam.workspace = true
 roshar-gen = { path = "../roshar-gen" }
 roshar-pack = { path = "../roshar-pack" }
 roshar-render = { path = "../roshar-render" }
+rayon.workspace = true
+ttf-parser.workspace = true
 wgpu.workspace = true

@@ -72,6 +72,9 @@ pub struct Explorer {
     /// Renderer statistics of the last frame, shown in the telemetry card.
     pub last_stats: FrameStats,
 
+    /// Links clicked since the program last took them; it opens them in the browser.
+    pub open_urls: Vec<String>,
+
     velocity: DVec3,
     speed_dial: f64,
     last_speed_mps: f64,
@@ -101,6 +104,7 @@ impl Explorer {
             weather_mode: WeatherMode::Clear,
             size,
             last_stats: FrameStats::default(),
+            open_urls: Vec::new(),
             velocity: DVec3::ZERO,
             speed_dial: 1.0,
             last_speed_mps: 0.0,
@@ -167,12 +171,9 @@ impl Explorer {
     }
 
     pub fn wheel(&mut self, lines: f64) {
-        // Scroll inside World Atlas drawer when hovering it
         if let Some((px, py)) = self.cursor_px
-            && self.hud.atlas_open
-            && self.hud.wants_pointer(px, py)
+            && (self.hud.scroll(px, py, lines as f32) || self.hud.wants_pointer(px, py))
         {
-            self.hud.scroll_atlas(lines as f32);
             return;
         }
         // Shift + Scroll adjusts persistent speed dial smoothly!
@@ -200,10 +201,12 @@ impl Explorer {
             return false;
         }
         match key {
+            Key::Escape if self.hud.help_open => self.apply_action(HudAction::ToggleHelp),
             Key::Escape if self.hud.atlas_open => self.apply_action(HudAction::ToggleAtlas),
             Key::Escape => return true,
             Key::Char('m') | Key::Tab => self.apply_action(HudAction::ToggleAtlas),
             Key::F1 => self.apply_action(HudAction::ToggleHud),
+            Key::F2 => self.apply_action(HudAction::ToggleHelp),
             Key::Char('h') => self.apply_action(HudAction::CycleWeather),
             Key::Char('g') => self.apply_action(HudAction::ToggleOrbitGround),
             Key::Char('[' | '-') => self.apply_action(HudAction::SpeedDown),
@@ -402,6 +405,8 @@ impl Explorer {
             HudAction::ToggleAtlas => {
                 self.hud.atlas_open = !self.hud.atlas_open;
             }
+            HudAction::ToggleHelp => self.hud.help_open = !self.hud.help_open,
+            HudAction::OpenUrl(url) => self.open_urls.push(url),
             HudAction::CycleWeather => {
                 self.weather_mode = self.weather_mode.next();
                 println!("Weather: {}", self.weather_mode.label());
@@ -523,7 +528,7 @@ mod tests {
         let orbit = run("key:m");
         assert!(orbit.2);
         // The second row of the atlas is Urithiru.
-        let tower = run("click:100,215 key:escape");
+        let tower = run("click:100,265 key:escape");
         assert!(!tower.2 && tower.0.z < 20_000.0);
         // Dragging over the minimap must not turn the camera; dragging the landscape must.
         assert_eq!(run("drag:1200,650:1100,650").1, run("wait:0").1);
@@ -532,6 +537,11 @@ mod tests {
         // Flying moves the eye.
         let from = run("wait:0").0;
         assert!(run("hold:w:1").0.distance(from) > 10.0);
+        // A panel hides what lies under it: the help page covers the landscape, not the buttons.
+        app.run(&parse_steps("key:f2 drag:640,360:740,360 click:640,600").unwrap());
+        assert!(app.hud.help_open && app.hud.wants_pointer(640.0, 360.0));
+        app.run(&parse_steps("key:escape").unwrap());
+        assert!(!app.hud.help_open);
         assert_eq!(app.weather_mode, WeatherMode::Clear);
         app.run(&parse_steps("key:h").unwrap());
         assert_eq!(app.weather_mode, WeatherMode::Highstorm);

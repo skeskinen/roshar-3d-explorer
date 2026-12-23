@@ -92,6 +92,10 @@ struct Args {
           conflicts_with_all = ["bench_fly", "bench_layers", "sequence"])]
     input: Option<Script>,
 
+    /// Size of the interface, as on a screen with this many physical pixels per pixel.
+    #[arg(long, default_value_t = 1.0, value_parser = ui_scale)]
+    ui_scale: f32,
+
     /// Wall clock seconds for water ripples, wind sway, and clouds.
     #[arg(long, default_value_t = 12.5)]
     time: f32,
@@ -126,6 +130,13 @@ struct Script(Vec<Step>);
 
 fn parse_input(s: &str) -> Result<Script, String> {
     parse_steps(s).map(Script)
+}
+
+fn ui_scale(s: &str) -> Result<f32, String> {
+    s.parse()
+        .ok()
+        .filter(|v| (0.5..=4.0).contains(v))
+        .ok_or_else(|| "must be between 0.5 and 4".into())
 }
 
 fn save_png(path: &Path, width: u32, height: u32, pixels: Vec<u8>) -> Result<()> {
@@ -311,8 +322,12 @@ fn main() -> Result<()> {
             let mut explorer = Explorer::new(Arc::clone(&world), Some(spec.view), size);
             let mode = WeatherMode::of(&spec.weather);
             explorer.weather_mode = mode;
+            explorer.hud.scale = args.ui_scale;
             if let Some(Script(steps)) = &args.input {
                 explorer.run(steps);
+            }
+            for url in &explorer.open_urls {
+                println!("Would open {url} in the browser");
             }
             // A preset may have its own light; keep it unless the script changed the weather.
             let weather = if explorer.weather_mode == mode {

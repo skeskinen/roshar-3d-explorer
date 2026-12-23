@@ -2,10 +2,11 @@
 
 pub mod destinations;
 pub mod explorer;
-mod font8x8;
 pub mod gpu;
 pub mod hud;
 pub mod input;
+pub mod painter;
+pub mod text;
 
 pub use explorer::{Explorer, WeatherMode};
 pub use gpu::HudRenderer;

@@ -24,8 +24,8 @@ project is about seeing the land itself.
 
 - The whole continent, 5,243 × 3,146 km, streamed in 13 levels of detail down to 64 m tiles.
 - Eroded terrain with rivers, lakes, waterfalls and the chasms of the Shattered Plains.
-- Every texture, plant, rock and building is made by code when the program starts. There are no
-  asset files, and the built world is under 2 MB.
+- Every texture, plant, rock and building is made by code when the program starts. The only
+  asset files are two fonts, and the built world is under 2 MB.
 - Highstorms.
 - A renderer limited to what WebGPU and WebGL2 can do, with no compute shaders.
 
@@ -62,3 +62,6 @@ To Brandon Sanderson and Isaac Stewart for the world and its maps, and to the
 
 The code is under the [MIT License](LICENSE). That does not cover Roshar itself: the world, its names
 and its maps belong to Brandon Sanderson and Dragonsteel.
+
+The fonts in `crates/roshar-ui/fonts`, Source Sans 3 and EB Garamond, are under the SIL Open Font
+License.

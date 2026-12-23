@@ -15,6 +15,7 @@ pub enum Key {
     Up,
     Down,
     F1,
+    F2,
 }
 
 /// One step of scripted input. Positions are pixels of the picture from its top left corner.
@@ -90,6 +91,7 @@ fn key(s: &str) -> Option<Key> {
         "up" => Key::Up,
         "down" => Key::Down,
         "f1" => Key::F1,
+        "f2" => Key::F2,
         _ => return None,
     })
 }

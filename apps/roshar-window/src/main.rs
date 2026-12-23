@@ -119,8 +119,27 @@ fn map_key(code: KeyCode) -> Option<Key> {
         KeyCode::ArrowUp => Key::Up,
         KeyCode::ArrowDown => Key::Down,
         KeyCode::F1 => Key::F1,
+        KeyCode::F2 => Key::F2,
         _ => return None,
     })
+}
+
+/// Open a web page in the user's browser.
+fn open_url(url: &str) {
+    let (program, args): (_, &[&str]) = if cfg!(target_os = "windows") {
+        ("rundll32", &["url.dll,FileProtocolHandler"])
+    } else if cfg!(target_os = "macos") {
+        ("open", &[])
+    } else {
+        ("xdg-open", &[])
+    };
+    if let Err(err) = std::process::Command::new(program)
+        .args(args)
+        .arg(url)
+        .spawn()
+    {
+        eprintln!("Could not open {url}: {err}");
+    }
 }
 
 struct App {
@@ -202,6 +221,7 @@ impl App {
         let hud = HudRenderer::new(&device, &queue, format, world);
 
         self.explorer.resize(w, h);
+        self.explorer.hud.scale = window.scale_factor() as f32;
         self.gpu = Some(GpuState {
             surface,
             device,
@@ -224,6 +244,9 @@ impl App {
         self.fps_smooth = self.fps_smooth * 0.90 + inst_fps * 0.10;
 
         let explorer = &mut self.explorer;
+        for url in explorer.open_urls.drain(..) {
+            open_url(&url);
+        }
         explorer.view.time = self.start_time.elapsed().as_secs_f32();
         let alt_agl = explorer.update_camera(dt);
 
@@ -358,6 +381,9 @@ impl ApplicationHandler for App {
                     gpu.resize(size.width, size.height);
                     self.explorer.resize(size.width, size.height);
                 }
+            }
+            WindowEvent::ScaleFactorChanged { scale_factor, .. } => {
+                self.explorer.hud.scale = scale_factor as f32;
             }
             WindowEvent::CursorMoved { position, .. } => {
                 self.explorer

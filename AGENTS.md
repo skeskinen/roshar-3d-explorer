@@ -10,7 +10,7 @@ Whole-continent 3D simulation and procedural world engine for Roshar (from *The 
   - `crates/roshar-lore` — Canonical Roshar cartography, traced coastline, mountains and rivers, nation/population/storm-exposure tables, and declarative TOML loader for `world/`.
   - `crates/roshar-gen` — Deterministic 3-layer procedural world generator shared by both offline pack builds and runtime LOD streaming (`geology` → `biology` → `habitation` + `world_pack`).
   - `crates/roshar-render` — Device-independent `wgpu` renderer (`lod`, `terrain`, `solids`, `flora`, `water`, `sky`, WGSL shaders) plus load-time procedural array textures (`textures/`) and procedural 3D meshes (`meshes/`).
-  - `crates/roshar-ui` — The explorer without a window: camera, flight, input, HUD layout (`Explorer`) and its drawing (`HudRenderer`). Both apps use it, so interface work can be seen in `roshar-view --input` pictures.
+  - `crates/roshar-ui` — The explorer without a window: camera, flight, input, HUD layout (`Explorer`) and its drawing (`HudRenderer`). Text comes from a distance field atlas that `text.rs` makes from `fonts/` (Open Font License); draw it with `painter.rs`, which also wraps, clips and finds links. Both apps use it, so interface work can be seen in `roshar-view --input` pictures.
   - `tools/roshar-build` — Pack compiler CLI that compiles `world/` into `world/build/roshar.world` and optional continent survey PNGs (`elevation`, `regions`, `cover`, `population`, `storm`).
   - `apps/roshar-view` — Headless offscreen `wgpu` screenshot and LOD-budget auditing CLI (`--all-presets` or arbitrary `--eye`/`--yaw`/`--pitch`, `--highstorm`).
   - `apps/roshar-window` — Interactive `winit` + `wgpu` orbital-to-ground explorer.
@@ -73,7 +73,7 @@ cargo run -p roshar-build -- --surveys
 cargo run -p roshar-view -- --all-presets --out-dir ./tmp/shots
 
 # See the interface: replay input (pixels and seconds), then take the picture. --ui alone shows it as it starts
-cargo run --release -p roshar-view -- --preset orbital_roshar --input "key:m click:100,215 hold:w:1" --out ./tmp/ui.png
+cargo run --release -p roshar-view -- --preset orbital_roshar --input "key:m click:100,265 hold:w:1" --out ./tmp/ui.png
 
 # Run all workspace unit tests
 cargo test --workspace

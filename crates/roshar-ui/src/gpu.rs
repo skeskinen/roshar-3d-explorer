@@ -8,9 +8,15 @@ use roshar_pack::{
 };
 
 use crate::{
-    font8x8::{ATLAS_H, ATLAS_W, build_font_atlas},
-    hud::{ExplorerHud, HudVertex, MAP_H, MAP_W, MAX_VERTS},
+    hud::ExplorerHud,
+    painter::HudVertex,
+    text::{ATLAS_SIDE, Fonts},
 };
+
+const MAP_W: u32 = REGION_COLS * LOD0_COVER_SIDE; // 640
+const MAP_H: u32 = REGION_ROWS * LOD0_COVER_SIDE; // 384
+/// Enough for about 10,000 glyphs.
+const MAX_VERTS: usize = 65_536;
 
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Pod, Zeroable)]
@@ -46,13 +52,11 @@ impl HudRenderer {
             mapped_at_creation: false,
         });
 
-        // 128 × 48 crisp bitmap font atlas (`R8Unorm`)
-        let font_pixels = build_font_atlas();
         let font_tex = device.create_texture(&wgpu::TextureDescriptor {
             label: Some("roshar hud font atlas"),
             size: wgpu::Extent3d {
-                width: ATLAS_W,
-                height: ATLAS_H,
+                width: ATLAS_SIDE,
+                height: ATLAS_SIDE,
                 depth_or_array_layers: 1,
             },
             mip_level_count: 1,
@@ -69,15 +73,15 @@ impl HudRenderer {
                 origin: wgpu::Origin3d::ZERO,
                 aspect: wgpu::TextureAspect::All,
             },
-            &font_pixels,
+            &Fonts::get().atlas,
             wgpu::TexelCopyBufferLayout {
                 offset: 0,
-                bytes_per_row: Some(ATLAS_W),
-                rows_per_image: Some(ATLAS_H),
+                bytes_per_row: Some(ATLAS_SIDE),
+                rows_per_image: Some(ATLAS_SIDE),
             },
             wgpu::Extent3d {
-                width: ATLAS_W,
-                height: ATLAS_H,
+                width: ATLAS_SIDE,
+                height: ATLAS_SIDE,
                 depth_or_array_layers: 1,
             },
         );
@@ -120,14 +124,8 @@ impl HudRenderer {
         );
         let map_view = map_tex.create_view(&Default::default());
 
-        let ui_samp = device.create_sampler(&wgpu::SamplerDescriptor {
-            label: Some("roshar hud font sampler"),
-            mag_filter: wgpu::FilterMode::Nearest,
-            min_filter: wgpu::FilterMode::Nearest,
-            ..Default::default()
-        });
-        let map_samp = device.create_sampler(&wgpu::SamplerDescriptor {
-            label: Some("roshar hud map sampler"),
+        let sampler = device.create_sampler(&wgpu::SamplerDescriptor {
+            label: Some("roshar hud sampler"),
             mag_filter: wgpu::FilterMode::Linear,
             min_filter: wgpu::FilterMode::Linear,
             ..Default::default()
@@ -172,12 +170,6 @@ impl HudRenderer {
                     ty: wgpu::BindingType::Sampler(wgpu::SamplerBindingType::Filtering),
                     count: None,
                 },
-                wgpu::BindGroupLayoutEntry {
-                    binding: 4,
-                    visibility: wgpu::ShaderStages::FRAGMENT,
-                    ty: wgpu::BindingType::Sampler(wgpu::SamplerBindingType::Filtering),
-                    count: None,
-                },
             ],
         });
 
@@ -199,11 +191,7 @@ impl HudRenderer {
                 },
                 wgpu::BindGroupEntry {
                     binding: 3,
-                    resource: wgpu::BindingResource::Sampler(&ui_samp),
-                },
-                wgpu::BindGroupEntry {
-                    binding: 4,
-                    resource: wgpu::BindingResource::Sampler(&map_samp),
+                    resource: wgpu::BindingResource::Sampler(&sampler),
                 },
             ],
         });
@@ -225,8 +213,9 @@ impl HudRenderer {
                     step_mode: wgpu::VertexStepMode::Vertex,
                     attributes: &wgpu::vertex_attr_array![
                         0 => Float32x2,
-                        1 => Float32x4,
-                        2 => Float32x4
+                        1 => Float32x2,
+                        2 => Float32x4,
+                        3 => Float32x4
                     ],
                 }],
                 compilation_options: Default::default(),
@@ -270,11 +259,11 @@ impl HudRenderer {
     /// Upload the last layout of `hud`.
     pub fn prepare(&mut self, queue: &wgpu::Queue, hud: &ExplorerHud) {
         let u = HudUniform {
-            screen_size: [hud.screen_w, hud.screen_h],
+            screen_size: [hud.screen.0, hud.screen.1],
             _pad: [0.0, 0.0],
         };
         queue.write_buffer(&self.uniform_buf, 0, bytemuck::bytes_of(&u));
-        let verts = &hud.verts[..hud.verts.len().min(MAX_VERTS)];
+        let verts = &hud.paint.verts[..hud.paint.verts.len().min(MAX_VERTS)];
         self.vertex_count = verts.len() as u32;
         if !verts.is_empty() {
             queue.write_buffer(&self.vertex_buf, 0, bytemuck::cast_slice(verts));
