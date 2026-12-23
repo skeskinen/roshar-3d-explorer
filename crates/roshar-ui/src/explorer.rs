@@ -77,6 +77,8 @@ pub struct Explorer {
 
     /// Links clicked since the program last took them; it opens them in the browser.
     pub open_urls: Vec<String>,
+    /// Text for the clipboard, until the program takes it.
+    pub copied: Option<String>,
 
     velocity: DVec3,
     speed_dial: f64,
@@ -124,6 +126,7 @@ impl Explorer {
             size,
             last_stats: FrameStats::default(),
             open_urls: Vec::new(),
+            copied: None,
             velocity: DVec3::ZERO,
             speed_dial: 1.0,
             last_speed_mps: 0.0,
@@ -285,6 +288,15 @@ impl Explorer {
             }
             return false;
         }
+        if self.hud.welcome_open() {
+            match key {
+                Key::Escape => self.apply_action(HudAction::CloseWelcome),
+                Key::Right | Key::Enter | Key::Space => self.apply_action(HudAction::TurnPage(1)),
+                Key::Left => self.apply_action(HudAction::TurnPage(-1)),
+                _ => {}
+            }
+            return false;
+        }
         if self.hud.is_dating() {
             match key {
                 Key::Escape => self.apply_action(HudAction::ToggleDate),
@@ -345,7 +357,10 @@ impl Explorer {
             Key::Enter if self.hud.atlas_open => {
                 self.apply_action(HudAction::TeleportDestination(self.hud.selected_dest));
             }
-            Key::Char('p') => self.print_status(),
+            Key::Char('p') => {
+                self.print_status();
+                self.apply_action(HudAction::CopyView);
+            }
             Key::Char(c @ '0'..='9') => {
                 let digit = c as usize - '0' as usize;
                 self.apply_action(HudAction::TeleportDestination((digit + 9) % 10));
@@ -450,6 +465,7 @@ impl Explorer {
         if let Some(line) = &mut self.hud.timeline {
             line.advance(dt);
         }
+        self.hud.pass_time(dt);
         let start = self.view.eye.truncate();
         let ground = self.realm.ground(&self.world, start);
         let alt = (self.view.eye.z - ground).max(EYE_HEIGHT);
@@ -607,6 +623,13 @@ impl Explorer {
                     line.go_to_date(date);
                 }
             }
+            HudAction::OpenWelcome => self.hud.open_welcome(),
+            HudAction::CloseWelcome => self.hud.close_welcome(),
+            HudAction::TurnPage(by) => self.hud.turn_page(by),
+            HudAction::HideUnread(read) => self.hud.hide_unread(&self.world, read),
+            HudAction::ShowText => self.hud.show_text(),
+            HudAction::CopyLink => self.copy(false),
+            HudAction::CopyView => self.copy(true),
             HudAction::ToggleDate => {
                 self.keys.clear();
                 self.hud.toggle_date();
@@ -698,6 +721,66 @@ impl Explorer {
                 self.hud.visible = !self.hud.visible;
             }
         }
+    }
+
+    /// Open an entry by its id, as `--open` does: at once, without a flight. With `stay` the view
+    /// remains what it is. Returns false if there is no such entry.
+    pub fn open(&mut self, id: &str, stay: bool) -> bool {
+        let Some(index) = self.world.lore.find_short(id) else {
+            return false;
+        };
+        let world = Arc::clone(&self.world);
+        let entry = &world.lore.entries[index];
+        if entry.event().is_some() && !self.hud.timeline_open() {
+            self.hud.toggle_timeline(&self.world);
+        }
+        self.layout(None);
+        let covered = self.hud.covered();
+        if !stay && let Some(to) = places::map_view(&self.world, entry, &self.view, covered) {
+            self.view = to;
+            self.realm = Realm::of(is_in_shadesmar(entry));
+            self.active_dest = None;
+        }
+        self.hud.open_entry(&self.world, index);
+        if let Some(line) = &mut self.hud.timeline {
+            line.advance(f64::INFINITY);
+        }
+        true
+    }
+
+    /// The command that opens the entry, or shows what is seen now, with the open entry.
+    fn command(&self, view: bool) -> String {
+        let mut text = "cargo run --release -p roshar-window --".to_string();
+        if view {
+            let v = &self.view;
+            text += &format!(
+                " --eye {:.1},{:.1},{:.1} --yaw {:.1} --pitch {:.1} --fov {:.1}",
+                v.eye.x,
+                v.eye.y,
+                v.eye.z,
+                v.yaw.to_degrees(),
+                v.pitch.to_degrees(),
+                v.fov.to_degrees()
+            );
+            if self.realm.is_there() {
+                text += " --shadesmar";
+            }
+        }
+        if let Some(entry) = self.hud.entry() {
+            text += &format!(" --open {}", self.world.lore.entries[entry].id);
+        }
+        text
+    }
+
+    fn copy(&mut self, view: bool) {
+        let command = self.command(view);
+        println!("{command}");
+        self.copied = Some(command);
+        self.hud.notify(if view {
+            "Copied a command that shows this view"
+        } else {
+            "Copied a command that opens this"
+        });
     }
 
     pub fn print_status(&self) {
@@ -1140,6 +1223,64 @@ mod tests {
         app.apply_action(HudAction::ToggleTag(tag("row")));
         run(&mut app, &search);
         assert_ne!(app.hud.chosen_result(), Some(HudAction::Select(rare)));
+    }
+
+    #[test]
+    fn the_welcome_hides_unread_books() {
+        let Some(world) = built_world() else {
+            return;
+        };
+        let mut app = Explorer::new(world.clone(), None, (1280, 720));
+        app.hud.open_welcome();
+        app.apply_action(HudAction::HideUnread(1));
+        let eye = app.view.eye;
+        // Keys turn pages, they don't fly; after the last page all is as before.
+        app.run(&parse_steps("hold:w:0.5 key:right key:left key:right key:enter").unwrap());
+        assert!(app.hud.welcome_open() && app.view.eye == eye);
+        app.run(&parse_steps("key:right key:right key:right key:t key:end").unwrap());
+        assert!(!app.hud.welcome_open());
+        let last = &world.lore.entries[app.hud.entry().unwrap()];
+        assert!(
+            last.event()
+                .unwrap()
+                .chapter
+                .starts_with("The Way of Kings")
+        );
+        app.apply_action(HudAction::HideUnread(6));
+        assert_eq!(app.hud.filter, Filter::default());
+    }
+
+    #[test]
+    fn a_copied_command_opens_the_same_again() {
+        let Some(world) = built_world() else {
+            return;
+        };
+        let new = || Explorer::new(world.clone(), None, (1280, 720));
+        let mut app = new();
+        assert!(app.open("boots", false) && !app.open("nowhere", false));
+        let boots = world.lore.find("events/boots");
+        assert_eq!(app.hud.entry(), boots);
+        assert!(app.hud.timeline_open() && app.view.eye.z < 1_100_000.0);
+        // As far as a flight there.
+        let mut flown = new();
+        flown.apply_action(HudAction::Select(boots.unwrap()));
+        flown.run(&parse_steps("wait:9").unwrap());
+        assert!(flown.view.eye.distance(app.view.eye) < 1_000.0);
+        app.apply_action(HudAction::CopyLink);
+        let link = app.copied.take().unwrap();
+        assert!(
+            link.ends_with("roshar-window -- --open events/boots"),
+            "{link}"
+        );
+
+        assert!(app.open("celebrant", false) && app.realm == Realm::of(true));
+        app.run(&parse_steps("key:p").unwrap());
+        let link = app.copied.take().unwrap();
+        assert!(link.contains("--eye ") && link.ends_with("--shadesmar --open places/celebrant"));
+        // The view given on the command line stays.
+        let (mut app, eye) = (new(), app.view.eye);
+        app.view.eye = eye;
+        assert!(app.open("places/kholinar", true) && app.view.eye == eye);
     }
 
     #[test]

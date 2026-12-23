@@ -5,6 +5,7 @@ edition.workspace = true
 
 [dependencies]
 anyhow.workspace = true
+arboard.workspace = true
 clap.workspace = true
 glam.workspace = true
 pollster.workspace = true
@@ -12,5 +13,7 @@ roshar-gen = { path = "../../crates/roshar-gen" }
 roshar-pack = { path = "../../crates/roshar-pack" }
 roshar-render = { path = "../../crates/roshar-render" }
 roshar-ui = { path = "../../crates/roshar-ui" }
+serde.workspace = true
+toml.workspace = true
 wgpu.workspace = true
 winit.workspace = true

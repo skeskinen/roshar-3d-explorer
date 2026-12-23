@@ -18,18 +18,21 @@
 //! - `X`: to Shadesmar and back
 //! - `H`: cycle weather (Clear -> Approaching Highstorm -> Highstorm Impact)
 //! - `F1`: toggle Explorer HUD (clean screenshot mode)
-//! - `P`: print current camera pose + `FrameStats`
+//! - `T`: timeline (arrow keys, `Home`, `End`), `K`: calendar, `L`: layers, `R`: measure
+//! - `P`: print current camera pose + `FrameStats`, and copy a command that shows this view
 
 #[path = "../../camera.rs"]
 mod camera;
+mod settings;
 
 use std::{path::PathBuf, sync::Arc, time::Instant};
 
-use anyhow::{Context, Result, anyhow};
+use anyhow::{Context, Result, anyhow, bail};
 use clap::Parser;
 use roshar_pack::{WorldPack, codec::decode_world};
 use roshar_render::{DEPTH_CLEAR, DEPTH_FORMAT, Renderer, SAMPLE_COUNT, lod::TerrainConfig};
 use roshar_ui::{Explorer, HudRenderer, Key, Realm, hud::format_dist, realm::location};
+use settings::Settings;
 use winit::{
     application::ApplicationHandler,
     dpi::PhysicalSize,
@@ -59,6 +62,15 @@ struct Cli {
     /// Start in Shadesmar.
     #[arg(long)]
     shadesmar: bool,
+
+    /// Open an entry, such as `places/kholinar` or `events/boots`. The view moves there, unless it is
+    /// given with --eye.
+    #[arg(long, value_name = "ID")]
+    open: Option<String>,
+
+    /// Show the welcome again.
+    #[arg(long)]
+    welcome: bool,
 
     /// Initial window width.
     #[arg(long, default_value_t = 1280)]
@@ -153,6 +165,9 @@ fn open_url(url: &str) {
 
 struct App {
     explorer: Explorer,
+    settings: Settings,
+    /// Kept for as long as the program runs: on Linux the text goes with it.
+    clipboard: Option<arboard::Clipboard>,
     terrain: TerrainConfig,
     window: Option<Arc<Window>>,
     gpu: Option<GpuState>,
@@ -164,7 +179,7 @@ struct App {
 }
 
 impl App {
-    fn new(world: Arc<WorldPack>, cli: &Cli) -> Self {
+    fn new(world: Arc<WorldPack>, cli: &Cli, settings: Settings) -> Result<Self> {
         let terrain = TerrainConfig {
             slots: cli.terrain_slots,
             ..TerrainConfig::default()
@@ -172,13 +187,21 @@ impl App {
         let now = Instant::now();
         let aspect = cli.width as f32 / cli.height.max(1) as f32;
         let view = cli.camera.view(aspect, 0.0);
-        Self {
-            explorer: Explorer::start(
-                world,
-                view,
-                (cli.width, cli.height),
-                Realm::of(cli.shadesmar),
-            ),
+        let size = (cli.width, cli.height);
+        let mut explorer = Explorer::start(world, view, size, Realm::of(cli.shadesmar));
+        explorer.hud.filter.hidden = settings.hidden_tags(&explorer.world);
+        if let Some(id) = &cli.open
+            && !explorer.open(id, view.is_some())
+        {
+            bail!("there is no entry '{id}' in world/lore");
+        }
+        if cli.welcome || !settings.welcomed {
+            explorer.hud.open_welcome();
+        }
+        Ok(Self {
+            explorer,
+            settings,
+            clipboard: None,
             terrain,
             window: None,
             gpu: None,
@@ -186,7 +209,7 @@ impl App {
             start_time: now,
             last_title_update: now,
             fps_smooth: 60.0,
-        }
+        })
     }
 
     fn init_gpu(&mut self, window: Arc<Window>) -> Result<()> {
@@ -260,6 +283,20 @@ impl App {
         let explorer = &mut self.explorer;
         for url in explorer.open_urls.drain(..) {
             open_url(&url);
+        }
+        if let Some(text) = explorer.copied.take() {
+            if self.clipboard.is_none() {
+                self.clipboard = arboard::Clipboard::new().ok();
+            }
+            let copied = self.clipboard.as_mut().map(|c| c.set_text(text));
+            if !matches!(copied, Some(Ok(()))) {
+                eprintln!("The clipboard can't be reached; the command is printed above.");
+            }
+        }
+        let settings = Settings::of(explorer);
+        if settings != self.settings {
+            settings.save();
+            self.settings = settings;
         }
         explorer.view.time = self.start_time.elapsed().as_secs_f32();
         let alt_agl = explorer.update_camera(dt);
@@ -525,7 +562,7 @@ fn main() -> Result<()> {
 
     let event_loop = EventLoop::new()?;
     event_loop.set_control_flow(ControlFlow::Poll);
-    let mut app = App::new(world, &cli);
+    let mut app = App::new(world, &cli, Settings::load())?;
     event_loop.run_app(&mut app)?;
     Ok(())
 }

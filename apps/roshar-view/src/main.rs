@@ -90,6 +90,15 @@ struct Args {
     #[arg(long, conflicts_with_all = ["bench_fly", "bench_layers", "sequence"])]
     ui: bool,
 
+    /// Open an entry of the lore, such as `places/kholinar` or `events/boots`, as `roshar-window`
+    /// does; implies --ui. The view moves there, unless it is given with --eye.
+    #[arg(long, value_name = "ID", conflicts_with_all = ["bench_fly", "bench_layers", "sequence"])]
+    open: Option<String>,
+
+    /// Show the welcome of the first start; implies --ui.
+    #[arg(long, conflicts_with_all = ["bench_fly", "bench_layers", "sequence"])]
+    welcome: bool,
+
     /// Input to replay before the picture is taken, in pixels and seconds; implies --ui.
     /// Steps: `key:m`, `hold:w:1.5`, `move:X,Y`, `click:X,Y`, `drag:X,Y:X,Y`, `wheel:-3`, `wait:1`,
     /// `type:thaylen_city`.
@@ -373,35 +382,45 @@ fn main() -> Result<()> {
     let shot_count = shots.len();
     for (mut spec, out_path) in shots {
         let t_shot = Instant::now();
-        let (pixels, stats) = if args.ui || args.input.is_some() {
-            let size = (args.width, args.height);
-            let realm = Realm {
-                shadesmar: args.shadesmar > 0.0,
-                share: args.shadesmar,
-            };
-            let mut explorer = Explorer::start(Arc::clone(&world), Some(spec.view), size, realm);
-            let mode = WeatherMode::of(&spec.weather);
-            explorer.weather_mode = mode;
-            explorer.hud.scale = args.ui_scale;
-            if let Some(Script(steps)) = &args.input {
-                explorer.run(steps);
-            }
-            for url in &explorer.open_urls {
-                println!("Would open {url} in the browser");
-            }
-            // A preset may have its own light; keep it unless the script changed the weather.
-            let weather = if explorer.weather_mode == mode {
-                spec.weather
+        let (pixels, stats) =
+            if args.ui || args.welcome || args.input.is_some() || args.open.is_some() {
+                let size = (args.width, args.height);
+                let realm = Realm {
+                    shadesmar: args.shadesmar > 0.0,
+                    share: args.shadesmar,
+                };
+                let mut explorer =
+                    Explorer::start(Arc::clone(&world), Some(spec.view), size, realm);
+                let mode = WeatherMode::of(&spec.weather);
+                explorer.weather_mode = mode;
+                explorer.hud.scale = args.ui_scale;
+                if args.welcome {
+                    explorer.hud.open_welcome();
+                }
+                if let Some(id) = &args.open
+                    && !explorer.open(id, spec.name == "custom")
+                {
+                    bail!("there is no entry '{id}' in world/lore");
+                }
+                if let Some(Script(steps)) = &args.input {
+                    explorer.run(steps);
+                }
+                for url in &explorer.open_urls {
+                    println!("Would open {url} in the browser");
+                }
+                // A preset may have its own light; keep it unless the script changed the weather.
+                let weather = if explorer.weather_mode == mode {
+                    spec.weather
+                } else {
+                    explorer.weather_mode.to_weather()
+                };
+                let picture = gpu.render_explorer(&mut explorer, weather)?;
+                spec.view = explorer.view;
+                picture
             } else {
-                explorer.weather_mode.to_weather()
+                gpu.set_realm(args.shadesmar);
+                gpu.render(&spec.view, spec.weather, args.width, args.height)?
             };
-            let picture = gpu.render_explorer(&mut explorer, weather)?;
-            spec.view = explorer.view;
-            picture
-        } else {
-            gpu.set_realm(args.shadesmar);
-            gpu.render(&spec.view, spec.weather, args.width, args.height)?
-        };
         save_png(&out_path, args.width, args.height, pixels)?;
         let elapsed_ms = t_shot.elapsed().as_secs_f64() * 1000.0;
         print_stats(&spec, &out_path, elapsed_ms, &stats);

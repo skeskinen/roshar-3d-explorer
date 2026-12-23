@@ -28,6 +28,9 @@ project is about seeing the land itself.
   asset files are two fonts and small pictures of the places, rendered by the program itself. The
   built world is under 2 MB.
 - A map with names from high up. Click a name to read about the place and fly there.
+- A timeline of 178 events with the Rosharan calendar. Say how far you have read, and the rest stays
+  hidden.
+- Shadesmar, the other world, where land is a sea of glass beads.
 - Highstorms.
 - A renderer limited to what WebGPU and WebGL2 can do, with no compute shaders.
 
@@ -38,6 +41,7 @@ You need [Rust](https://rustup.rs) and a graphics driver with Vulkan, Metal or D
 ```bash
 cargo run --release -p roshar-build    # build the world, once and after every change in world/
 cargo run --release -p roshar-window   # explore it
+cargo run --release -p roshar-window -- --open places/kholinar   # start there
 ```
 
 Everything needed is in this repository; textures and models are generated when the program starts.

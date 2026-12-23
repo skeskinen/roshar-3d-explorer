@@ -117,8 +117,11 @@ up to and including *Rhythm of War*.
   timeline; lock next and previous to one of them. *Needs 3.1.* Filter on the timeline; `hud/filter.rs`.
   Hidden events are also gone from the calendar, the search and the lists in the panels, so that 3.4 can use
   this for spoilers. The main line keeps the events that a filter has on its own line, at the same place.
-- [ ] **3.4 Welcome and links.** A spoiler warning and short tour on first start, a help page, credits, and
-  a way to copy a link or command that opens the same place or event. *Needs 3.1.*
+- [x] **3.4 Welcome and links.** A spoiler warning and short tour on first start, a help page, credits, and
+  a way to copy a link or command that opens the same place or event. *Needs 3.1.* `hud/welcome.rs`; Copy
+  link in the panels and key P; `--open ID` and `--welcome` for both programs. `roshar-window` remembers the
+  welcome and what is hidden in `settings.toml` in the user's folder for settings. In the browser (7) the
+  link would be an address.
 - [ ] **3.5 Languages.** Make all interface text translatable. Last, and only once the texts have settled.
 
 ## 4. Scenes from the timeline

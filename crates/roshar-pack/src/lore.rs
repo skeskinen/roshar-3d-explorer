@@ -195,4 +195,10 @@ impl Lore {
     pub fn find(&self, id: &str) -> Option<usize> {
         self.entries.iter().position(|e| e.id == id)
     }
+
+    /// Like `find`, but the kind may be left out, as in `boots` for `events/boots`.
+    pub fn find_short(&self, id: &str) -> Option<usize> {
+        let same = |e: &LoreEntry| e.id.split_once('/').is_some_and(|(_, short)| short == id);
+        (self.find(id)).or_else(|| self.entries.iter().position(same))
+    }
 }

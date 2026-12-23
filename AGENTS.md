@@ -79,6 +79,9 @@ cargo run --release -p roshar-view -- --preset kholinar --shadesmar --out ./tmp/
 # See the interface: replay input (pixels and seconds), then take the picture. --ui alone shows it as it starts
 cargo run --release -p roshar-view -- --preset orbital_roshar --input "key:m click:100,265 hold:w:1" --out ./tmp/ui.png
 
+# With a place, event, person or group open, by its id in world/lore; --welcome shows the first start
+cargo run --release -p roshar-view -- --preset orbital_roshar --open events/boots --out ./tmp/boots.png
+
 # Run all workspace unit tests
 cargo test --workspace
 cargo clippy --workspace --all-targets

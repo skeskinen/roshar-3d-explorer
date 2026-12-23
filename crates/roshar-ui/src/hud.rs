@@ -4,6 +4,7 @@
 
 mod calendar;
 mod filter;
+mod welcome;
 
 use std::path::PathBuf;
 
@@ -82,17 +83,23 @@ events of a book or person, or shows them on a line of their own.
 X takes you to Shadesmar and back: what is land here is a sea of glass beads there, and water is \
 solid ground. The flames are the souls of the people in this world's towns.
 
-G switches between the ground and a view from above, H brings a highstorm, F1 hides the interface \
-and P prints the camera position.
+G switches between the ground and a view from above, H brings a highstorm, and F1 hides \
+the interface.
 
-This is an unofficial fan project, free and non-commercial. The world, its names and its maps \
-belong to Brandon Sanderson and Dragonsteel.
+Copy link in a panel copies a command that opens the same place or event again. P does the same for \
+where you are and what you look at.
 
-To read about the places, visit the [Coppermind](https://coppermind.net) and the 17th Shard's \
-[interactive map and timeline](https://roshar.17thshard.com). The source code is \
-[on GitHub](https://github.com/skeskinen/roshar-3d-explorer).
+This is an unofficial fan project, free and non-commercial. The world and its names belong to Brandon \
+Sanderson and Dragonsteel; Isaac Stewart drew its maps.
 
-Set in Source Sans by Adobe and EB Garamond by Georg Duffner and Octavio Pardo.";
+The dates, chapters and relations of the events, many positions and the shape of the coast come from \
+the 17th Shard's [interactive map and timeline](https://roshar.17thshard.com), under the MIT licence. \
+The texts are our own. To read more, visit the [Coppermind](https://coppermind.net), to which every \
+panel links.
+
+The type is Source Sans by Adobe and EB Garamond by Georg Duffner and Octavio Pardo, under the SIL \
+Open Font License. The source code is [on GitHub](https://github.com/skeskinen/roshar-3d-explorer), \
+under the MIT licence.";
 
 /// Narrower than this, the compass is left out.
 const LEAST_COMPASS: f32 = 180.0;
@@ -192,6 +199,17 @@ pub enum HudAction {
     /// Next and previous keep to that line, or no longer.
     LockLine(u16),
     ShowAllEvents,
+    OpenWelcome,
+    CloseWelcome,
+    TurnPage(isize),
+    /// Hide what comes after so many books.
+    HideUnread(usize),
+    /// The text of an entry, although it may tell too much.
+    ShowText,
+    /// A command that opens the entry again.
+    CopyLink,
+    /// A command for the view, and the entry if one is open.
+    CopyView,
     /// To the first event of the next year that has any, or of the one before.
     StepYear(i32),
     /// Open the next event of this date, or go to it on the timeline.
@@ -271,6 +289,12 @@ pub struct ExplorerHud {
     timeline_open: bool,
     sheet: Option<Sheet>,
     pub filter: Filter,
+    /// Page of the welcome, while it is open.
+    welcome: Option<usize>,
+    /// Whether the text of the open entry was asked for in spite of spoilers.
+    text_shown: bool,
+    /// A word on what was just done, and for how many seconds it still shows.
+    notice: Option<(String, f64)>,
     /// Where the marks of the timeline are, and what is typed as a date to go to.
     track: Rect,
     date: Option<String>,
@@ -317,6 +341,9 @@ impl Default for ExplorerHud {
             timeline_open: false,
             sheet: None,
             filter: Filter::default(),
+            welcome: None,
+            text_shown: false,
+            notice: None,
             track: Rect::default(),
             date: None,
             query: None,
@@ -666,6 +693,21 @@ impl ExplorerHud {
         self.results.get(self.selected_result).map(open_found)
     }
 
+    pub(crate) fn show_text(&mut self) {
+        self.text_shown = true;
+    }
+
+    pub(crate) fn notify(&mut self, text: &str) {
+        self.notice = Some((text.into(), 2.5));
+    }
+
+    /// Let the last notice go in time.
+    pub(crate) fn pass_time(&mut self, dt: f64) {
+        self.notice = (self.notice.take())
+            .map(|(text, left)| (text, left - dt))
+            .filter(|n| n.1 > 0.0);
+    }
+
     pub(crate) fn back_entry(&mut self, world: &WorldPack) {
         self.trail.pop();
         self.show_entry(world);
@@ -677,6 +719,7 @@ impl ExplorerHud {
 
     fn show_entry(&mut self, world: &WorldPack) {
         self.entry_scroll.offset = 0.0;
+        self.text_shown = false;
         self.picture = self.entry().and_then(|i| {
             let name = places::picture(world, &world.lore.entries[i])?;
             let path = self.pictures.as_ref()?.join(name + ".jpg");
@@ -783,7 +826,7 @@ impl ExplorerHud {
             .filter(|&(x, y)| self.ruler.is_some() && !self.on_panel(self.local(x, y)))
             .and_then(|at| self.ground_at(world, snap.view, at));
         if self.layers_open {
-            self.layer_panel(w);
+            self.layer_panel(w, world);
         } else if let Some(ruler) = self.ruler.take() {
             // Hundredths of a degree are streets apart, so more of them near the ground.
             let digits = if snap.alt_agl > 20_000.0 { 2 } else { 4 };
@@ -799,11 +842,23 @@ impl ExplorerHud {
             self.help(w, h);
         }
 
+        self.welcome_page(w, h, world);
+        if let Some((text, _)) = &self.notice {
+            let text = STRONG.fit(text, w - 60.0);
+            let width = STRONG.width(&text) + 28.0;
+            let r = Rect::new((w - width) * 0.5, MARGIN + 44.0, width, 32.0);
+            self.cover(r);
+            self.paint
+                .text_centred(r.x + width * 0.5, r.y + 21.0, &STRONG.color(GOLD), &text);
+        }
+
         // The names go around the panels, so they come last, but are drawn first.
-        let there = self.realm.is_there();
+        let (there, spoils) = (self.realm.is_there(), self.hides_books(world));
         let labels = self.labels[there as usize].get_or_insert_with(|| Labels::new(world, there));
         // The kingdoms and the war are of the physical world.
         let areas = self.layers.areas.filter(|_| !there);
+        // The war is told in the last book.
+        let areas = areas.filter(|&layer| layer != Layer::Control || !spoils);
         let panels = self.paint.verts.len();
         let shown = map_strength(snap.alt_agl);
         if shown > 0.0 && (areas.is_some() || self.layers.grid) {
@@ -1311,7 +1366,7 @@ impl ExplorerHud {
     }
 
     /// Switches of the map layers, with a legend for what is on.
-    fn layer_panel(&mut self, w: f32) {
+    fn layer_panel(&mut self, w: f32, world: &WorldPack) {
         use LayerSwitch::{Areas, Grid, Oathgates};
         let rows = [
             (
@@ -1331,19 +1386,21 @@ impl ExplorerHud {
             ),
             (Grid, "Rosharan degrees", "200 in a circle"),
         ];
-        // The others are of the physical world.
-        let rows = if self.realm.is_there() {
-            &rows[3..]
-        } else {
-            &rows[..]
+        // The others are of the physical world, and the war is told in the last book.
+        let (there, spoils) = (self.realm.is_there(), self.hides_books(world));
+        let shown = |switch: LayerSwitch| match switch {
+            Grid => true,
+            Areas(Layer::Control) => !there && !spoils,
+            _ => !there,
         };
-        let legend = rows.len() > 1 && self.layers.areas == Some(Layer::Control);
+        let rows: Vec<_> = rows.into_iter().filter(|r| shown(r.0)).collect();
+        let legend = !there && !spoils && self.layers.areas == Some(Layer::Control);
         let height = 12.0 + 50.0 + rows.len() as f32 * 42.0 + if legend { 26.0 } else { 0.0 };
         let r = Rect::new(w - MARGIN - 290.0, MARGIN + 36.0, 290.0, height);
         self.panel(r);
         self.hits.retain(|(hit, _)| hit.intersect(r).w <= 0.0);
         let mut y = r.y + 6.0;
-        for &(switch, name, note) in rows {
+        for (switch, name, note) in rows {
             let row = Rect::new(r.x + 6.0, y, r.w - 12.0, 40.0);
             if row.contains(self.pointer) {
                 self.paint.rounded(row, RADIUS, HOVERED);
@@ -1529,29 +1586,40 @@ impl ExplorerHud {
             + (self.paint)
                 .paragraph(about, &kind, GOLD, &describe(world, entry))
                 .0;
+        // Events are hidden themselves; other texts tell of all the books.
+        let guarded = entry.event().is_none() && self.hides_books(world) && !self.text_shown;
         let text = Rect::new(x, y + 8.0, width, 0.0);
-        let body = BODY.sized(14.5);
-        y = text.y
-            + (self.paint)
-                .paragraph(text, &body, STORMLIGHT, &entry.text)
-                .0
-            + 10.0;
+        if guarded {
+            let warning = "This text may tell what happens in the books you have hidden.";
+            y = text.y + self.paint.paragraph(text, &SMALL, SOFT, warning).0 + 8.0;
+            let r = Rect::new(x, y, 116.0, 28.0);
+            self.button(r, "Show the text", HudAction::ShowText);
+            y += 38.0;
+        } else {
+            let body = BODY.sized(14.5);
+            let text = self.paint.paragraph(text, &body, STORMLIGHT, &entry.text);
+            y += 18.0 + text.0;
+        }
 
         let mut left = x;
+        let mut buttons = Vec::new();
         if places::position(entry).is_some() {
-            let r = Rect::new(left, y, 96.0, 28.0);
-            self.button(r, "Fly there", HudAction::FlyToEntry);
-            self.paint.frame(r, RADIUS, ACTIVE_LINE);
-            left += 104.0;
+            buttons.push(("Fly there", 88.0, HudAction::FlyToEntry));
         }
         if let Some(url) = entry.coppermind_url() {
-            let r = Rect::new(left, y, 172.0, 28.0);
-            self.button(r, "Read on Coppermind", HudAction::OpenUrl(url));
-            left += 180.0;
+            buttons.push(("Coppermind", 102.0, HudAction::OpenUrl(url)));
         }
-        if left > x {
-            y += 38.0;
+        buttons.push(("Copy link", 88.0, HudAction::CopyLink));
+        for (label, width, action) in buttons {
+            let r = Rect::new(left, y, width, 28.0);
+            let main = action == HudAction::FlyToEntry;
+            self.button(r, label, action);
+            if main {
+                self.paint.frame(r, RADIUS, ACTIVE_LINE);
+            }
+            left += width + 8.0;
         }
+        y += 38.0;
 
         for (title, wanted) in [
             ("Places", 0_u8),
@@ -1605,6 +1673,8 @@ impl ExplorerHud {
             .text(r.x + 22.0, r.y + 36.0, &TITLE, "Exploring Roshar");
         let close = Rect::new(r.x + r.w - 82.0, r.y + 15.0, 66.0, 26.0);
         self.button(close, "Close", HudAction::ToggleHelp);
+        let tour = Rect::new(close.x - 72.0, close.y, 66.0, 26.0);
+        self.button(tour, "Tour", HudAction::OpenWelcome);
 
         let view = Rect::new(r.x + 22.0, r.y + 54.0, r.w - 30.0, r.h - 70.0);
         self.help_scroll.view = view;
