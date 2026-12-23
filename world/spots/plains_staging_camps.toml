@@ -1,0 +1,424 @@
+# Forward staging camps of the Alethi armies: a few small, temporary posts on plateaus 17-27 km
+# stormward of the warcamps, where bridge crews and scouts wait between plateau runs. Placed by hand
+# on plateau tops that are level for 135 m around; everything else out here is empty rock.
+
+[[spots]]
+name = "Kholin Staging Camp"
+center = [4385240.0, 974502.0]
+radius_m = 58.0
+ground = "TroddenEarth"
+clear_flora = true
+
+# Stone storm bunker
+[[spots.solids]]
+pos = [-6.0, -4.0, 3.2]
+half = [11.0, 7.0, 3.6]
+shape = "StormWedge"
+material = "CremStone"
+tint = [0.76, 0.72, 0.66]
+min_lod = 8
+
+# Stormward windbreak
+[[spots.solids]]
+pos = [40.0, 0.0, 1.6]
+half = [2.4, 20.0, 1.9]
+shape = "StormWedge"
+material = "DarkAshlar"
+tint = [0.72, 0.70, 0.66]
+min_lod = 8
+
+# Officers' pavilion
+[[spots.solids]]
+pos = [14.0, -14.0, 2.9]
+half = [7.0, 5.0, 3.2]
+shape = "GableHouse"
+material = "Canvas"
+tint = [0.13, 0.19, 0.36]
+min_lod = 8
+
+# Tent
+[[spots.solids]]
+pos = [-8.8, 32.8, 2.1]
+yaw_deg = 105.0
+half = [4.6, 3.2, 2.4]
+shape = "GableHouse"
+material = "Canvas"
+tint = [0.13, 0.19, 0.36]
+min_lod = 9
+
+# Tent
+[[spots.solids]]
+pos = [-27.0, 20.7, 2.1]
+yaw_deg = 142.5
+half = [4.6, 3.2, 2.4]
+shape = "GableHouse"
+material = "Canvas"
+tint = [0.68, 0.62, 0.52]
+min_lod = 9
+
+# Tent
+[[spots.solids]]
+pos = [-34.0, 0.0, 2.1]
+half = [4.6, 3.2, 2.4]
+shape = "GableHouse"
+material = "Canvas"
+tint = [0.13, 0.19, 0.36]
+min_lod = 9
+
+# Tent
+[[spots.solids]]
+pos = [-27.0, -20.7, 2.1]
+yaw_deg = 37.5
+half = [4.6, 3.2, 2.4]
+shape = "GableHouse"
+material = "Canvas"
+tint = [0.68, 0.62, 0.52]
+min_lod = 9
+
+# Tent
+[[spots.solids]]
+pos = [-8.8, -32.8, 2.1]
+yaw_deg = 75.0
+half = [4.6, 3.2, 2.4]
+shape = "GableHouse"
+material = "Canvas"
+tint = [0.13, 0.19, 0.36]
+min_lod = 9
+
+# Assault bridge on the ground
+[[spots.solids]]
+pos = [12.0, 34.0, 0.6]
+yaw_deg = 4.0
+half = [13.0, 2.2, 0.7]
+shape = "Box"
+material = "Timber"
+tint = [0.78, 0.71, 0.60]
+min_lod = 9
+
+# Assault bridge on the ground
+[[spots.solids]]
+pos = [19.0, 34.0, 0.6]
+yaw_deg = 9.0
+half = [13.0, 2.2, 0.7]
+shape = "Box"
+material = "Timber"
+tint = [0.78, 0.71, 0.60]
+min_lod = 9
+
+# Watch post
+[[spots.solids]]
+pos = [-20.0, -36.0, 4.5]
+half = [1.8, 1.5, 5.0]
+shape = "Cylinder"
+material = "Timber"
+tint = [0.78, 0.71, 0.60]
+min_lod = 8
+
+[[spots]]
+name = "Sadeas Staging Camp"
+center = [4385990.0, 982252.0]
+radius_m = 58.0
+ground = "TroddenEarth"
+clear_flora = true
+
+# Stone storm bunker
+[[spots.solids]]
+pos = [-6.0, 4.0, 3.2]
+half = [11.0, 7.0, 3.6]
+shape = "StormWedge"
+material = "CremStone"
+tint = [0.76, 0.72, 0.66]
+min_lod = 8
+
+# Stormward windbreak
+[[spots.solids]]
+pos = [40.0, 0.0, 1.6]
+half = [2.4, 20.0, 1.9]
+shape = "StormWedge"
+material = "DarkAshlar"
+tint = [0.72, 0.70, 0.66]
+min_lod = 8
+
+# Officers' pavilion
+[[spots.solids]]
+pos = [14.0, -7.0, 2.9]
+half = [7.0, 5.0, 3.2]
+shape = "GableHouse"
+material = "Canvas"
+tint = [0.15, 0.26, 0.15]
+min_lod = 8
+
+# Tent
+[[spots.solids]]
+pos = [-13.8, 31.1, 2.1]
+yaw_deg = 114.0
+half = [4.6, 3.2, 2.4]
+shape = "GableHouse"
+material = "Canvas"
+tint = [0.15, 0.26, 0.15]
+min_lod = 9
+
+# Tent
+[[spots.solids]]
+pos = [-29.9, 16.2, 2.1]
+yaw_deg = 151.5
+half = [4.6, 3.2, 2.4]
+shape = "GableHouse"
+material = "Canvas"
+tint = [0.68, 0.62, 0.52]
+min_lod = 9
+
+# Tent
+[[spots.solids]]
+pos = [-33.6, -5.3, 2.1]
+yaw_deg = 9.0
+half = [4.6, 3.2, 2.4]
+shape = "GableHouse"
+material = "Canvas"
+tint = [0.15, 0.26, 0.15]
+min_lod = 9
+
+# Tent
+[[spots.solids]]
+pos = [-23.4, -24.7, 2.1]
+yaw_deg = 46.5
+half = [4.6, 3.2, 2.4]
+shape = "GableHouse"
+material = "Canvas"
+tint = [0.68, 0.62, 0.52]
+min_lod = 9
+
+# Tent
+[[spots.solids]]
+pos = [-3.6, -33.8, 2.1]
+yaw_deg = 84.0
+half = [4.6, 3.2, 2.4]
+shape = "GableHouse"
+material = "Canvas"
+tint = [0.15, 0.26, 0.15]
+min_lod = 9
+
+# Assault bridge on the ground
+[[spots.solids]]
+pos = [12.0, 34.0, 0.6]
+yaw_deg = 7.0
+half = [13.0, 2.2, 0.7]
+shape = "Box"
+material = "Timber"
+tint = [0.78, 0.71, 0.60]
+min_lod = 9
+
+# Assault bridge on the ground
+[[spots.solids]]
+pos = [19.0, 34.0, 0.6]
+yaw_deg = 12.0
+half = [13.0, 2.2, 0.7]
+shape = "Box"
+material = "Timber"
+tint = [0.78, 0.71, 0.60]
+min_lod = 9
+
+# Watch post
+[[spots.solids]]
+pos = [-20.0, -30.0, 4.5]
+half = [1.8, 1.5, 5.0]
+shape = "Cylinder"
+material = "Timber"
+tint = [0.78, 0.71, 0.60]
+min_lod = 8
+
+[[spots]]
+name = "Aladar Staging Camp"
+center = [4376990.0, 981252.0]
+radius_m = 58.0
+ground = "TroddenEarth"
+clear_flora = true
+
+# Stone storm bunker
+[[spots.solids]]
+pos = [-6.0, -4.0, 3.2]
+half = [11.0, 7.0, 3.6]
+shape = "StormWedge"
+material = "CremStone"
+tint = [0.76, 0.72, 0.66]
+min_lod = 8
+
+# Stormward windbreak
+[[spots.solids]]
+pos = [40.0, 0.0, 1.6]
+half = [2.4, 20.0, 1.9]
+shape = "StormWedge"
+material = "DarkAshlar"
+tint = [0.72, 0.70, 0.66]
+min_lod = 8
+
+# Officers' pavilion
+[[spots.solids]]
+pos = [14.0, 0.0, 2.9]
+half = [7.0, 5.0, 3.2]
+shape = "GableHouse"
+material = "Canvas"
+tint = [0.50, 0.37, 0.20]
+min_lod = 8
+
+# Tent
+[[spots.solids]]
+pos = [-18.5, 28.5, 2.1]
+yaw_deg = 123.0
+half = [4.6, 3.2, 2.4]
+shape = "GableHouse"
+material = "Canvas"
+tint = [0.50, 0.37, 0.20]
+min_lod = 9
+
+# Tent
+[[spots.solids]]
+pos = [-33.7, 4.1, 2.1]
+yaw_deg = 173.0
+half = [4.6, 3.2, 2.4]
+shape = "GableHouse"
+material = "Canvas"
+tint = [0.68, 0.62, 0.52]
+min_lod = 9
+
+# Tent
+[[spots.solids]]
+pos = [-24.9, -23.2, 2.1]
+yaw_deg = 43.0
+half = [4.6, 3.2, 2.4]
+shape = "GableHouse"
+material = "Canvas"
+tint = [0.50, 0.37, 0.20]
+min_lod = 9
+
+# Tent
+[[spots.solids]]
+pos = [1.8, -34.0, 2.1]
+yaw_deg = 93.0
+half = [4.6, 3.2, 2.4]
+shape = "GableHouse"
+material = "Canvas"
+tint = [0.68, 0.62, 0.52]
+min_lod = 9
+
+# Assault bridge on the ground
+[[spots.solids]]
+pos = [12.0, 34.0, 0.6]
+yaw_deg = 10.0
+half = [13.0, 2.2, 0.7]
+shape = "Box"
+material = "Timber"
+tint = [0.78, 0.71, 0.60]
+min_lod = 9
+
+# Watch post
+[[spots.solids]]
+pos = [-20.0, -24.0, 4.5]
+half = [1.8, 1.5, 5.0]
+shape = "Cylinder"
+material = "Timber"
+tint = [0.78, 0.71, 0.60]
+min_lod = 8
+
+[[spots]]
+name = "Ruthar Staging Camp"
+center = [4378490.0, 965752.0]
+radius_m = 58.0
+ground = "TroddenEarth"
+clear_flora = true
+
+# Stone storm bunker
+[[spots.solids]]
+pos = [-6.0, 4.0, 3.2]
+half = [11.0, 7.0, 3.6]
+shape = "StormWedge"
+material = "CremStone"
+tint = [0.76, 0.72, 0.66]
+min_lod = 8
+
+# Stormward windbreak
+[[spots.solids]]
+pos = [40.0, 0.0, 1.6]
+half = [2.4, 20.0, 1.9]
+shape = "StormWedge"
+material = "DarkAshlar"
+tint = [0.72, 0.70, 0.66]
+min_lod = 8
+
+# Officers' pavilion
+[[spots.solids]]
+pos = [14.0, -14.0, 2.9]
+half = [7.0, 5.0, 3.2]
+shape = "GableHouse"
+material = "Canvas"
+tint = [0.38, 0.22, 0.16]
+min_lod = 8
+
+# Tent
+[[spots.solids]]
+pos = [-22.8, 25.3, 2.1]
+yaw_deg = 132.0
+half = [4.6, 3.2, 2.4]
+shape = "GableHouse"
+material = "Canvas"
+tint = [0.38, 0.22, 0.16]
+min_lod = 9
+
+# Tent
+[[spots.solids]]
+pos = [-34.0, -1.2, 2.1]
+yaw_deg = 2.0
+half = [4.6, 3.2, 2.4]
+shape = "GableHouse"
+material = "Canvas"
+tint = [0.68, 0.62, 0.52]
+min_lod = 9
+
+# Tent
+[[spots.solids]]
+pos = [-20.9, -26.8, 2.1]
+yaw_deg = 52.0
+half = [4.6, 3.2, 2.4]
+shape = "GableHouse"
+material = "Canvas"
+tint = [0.38, 0.22, 0.16]
+min_lod = 9
+
+# Tent
+[[spots.solids]]
+pos = [7.1, -33.3, 2.1]
+yaw_deg = 102.0
+half = [4.6, 3.2, 2.4]
+shape = "GableHouse"
+material = "Canvas"
+tint = [0.68, 0.62, 0.52]
+min_lod = 9
+
+# Assault bridge on the ground
+[[spots.solids]]
+pos = [12.0, 34.0, 0.6]
+yaw_deg = 13.0
+half = [13.0, 2.2, 0.7]
+shape = "Box"
+material = "Timber"
+tint = [0.78, 0.71, 0.60]
+min_lod = 9
+
+# Assault bridge on the ground
+[[spots.solids]]
+pos = [19.0, 34.0, 0.6]
+yaw_deg = 18.0
+half = [13.0, 2.2, 0.7]
+shape = "Box"
+material = "Timber"
+tint = [0.78, 0.71, 0.60]
+min_lod = 9
+
+# Watch post
+[[spots.solids]]
+pos = [-20.0, -18.0, 4.5]
+half = [1.8, 1.5, 5.0]
+shape = "Cylinder"
+material = "Timber"
+tint = [0.78, 0.71, 0.60]
+min_lod = 8

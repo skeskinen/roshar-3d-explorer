@@ -1,0 +1,630 @@
+//! Buildings, boulders and plants on a fixed world grid, independent of terrain tiles.
+//!
+//! There is one placement of objects in the world. Every object has a distance beyond which it is not
+//! worth drawing, and that distance alone decides which tier stores it: small things live in fine
+//! cells that are only loaded nearby, landmarks in coarse cells loaded from far away. The tiers are
+//! therefore disjoint subsets of the placement, each object is stored in exactly one cell, and
+//! approaching it never swaps, moves or re-rolls it.
+
+use glam::DVec2;
+use roshar_pack::{FloraInstance, NodeId, Shape, Solid, WORLD_HEIGHT_M, WORLD_WIDTH_M, WorldPack};
+
+use crate::{
+    biology::{self, FLORA_BLOCK_M},
+    geology::{self, BoulderKind},
+    habitation::{self, EmitArea, ZoneHabContext},
+};
+
+/// Cell size and visibility range of one tier.
+#[derive(Clone, Copy, Debug)]
+pub struct ObjectTier {
+    pub cell_m: f64,
+    /// No object of this tier is visible beyond this distance.
+    pub range_m: f32,
+}
+
+/// Finest first. Object ranges are `(previous range, range]`, except that plants and boulders are
+/// assigned by kind: undergrowth and field stones to tier 0, trees and boulders to tier 1.
+pub const OBJECT_TIERS: [ObjectTier; 4] = [
+    ObjectTier {
+        cell_m: 128.0,
+        range_m: 600.0,
+    },
+    ObjectTier {
+        cell_m: 512.0,
+        range_m: 1_800.0,
+    },
+    ObjectTier {
+        cell_m: 4_096.0,
+        range_m: 7_000.0,
+    },
+    ObjectTier {
+        cell_m: 32_768.0,
+        range_m: 142_000.0,
+    },
+];
+
+/// Margin around a cell inside which spots, settlements and huts are known when placing objects.
+const CONTEXT_PAD_M: f64 = 1_200.0;
+/// Placement may query terrain this far outside its cell (Yeddaw's reference plain is 2.9 km away).
+const QUERY_PAD_M: f64 = 4_000.0;
+
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, PartialOrd, Ord)]
+pub struct CellId {
+    /// Index into `OBJECT_TIERS`.
+    pub tier: u8,
+    pub x: u32,
+    pub y: u32,
+}
+
+impl CellId {
+    pub fn at(tier: u8, p: DVec2) -> Self {
+        let s = OBJECT_TIERS[tier as usize].cell_m;
+        let (w, h) = Self::grid(tier);
+        Self {
+            tier,
+            x: ((p.x / s).max(0.0) as u32).min(w - 1),
+            y: ((p.y / s).max(0.0) as u32).min(h - 1),
+        }
+    }
+    /// Number of cells along x and y covering the world.
+    pub fn grid(tier: u8) -> (u32, u32) {
+        let s = OBJECT_TIERS[tier as usize].cell_m;
+        (
+            (WORLD_WIDTH_M / s).ceil() as u32,
+            (WORLD_HEIGHT_M / s).ceil() as u32,
+        )
+    }
+    pub fn size_m(self) -> f64 {
+        OBJECT_TIERS[self.tier as usize].cell_m
+    }
+    pub fn origin_m(self) -> DVec2 {
+        DVec2::new(self.x as f64, self.y as f64) * self.size_m()
+    }
+}
+
+/// A solid with its position relative to the cell origin (`z` is world elevation).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct CellSolid {
+    pub solid: Solid,
+    /// Distance at which the solid disappears.
+    pub range_m: f32,
+}
+
+/// A plant with its position relative to the cell origin (`z` is world elevation).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct CellPlant {
+    pub plant: FloraInstance,
+    /// Distance at which the plant has faded out completely.
+    pub range_m: f32,
+}
+
+#[derive(Clone, Debug)]
+pub struct ObjectCell {
+    pub id: CellId,
+    pub solids: Vec<CellSolid>,
+    pub plants: Vec<CellPlant>,
+    /// Vertical extent of everything in the cell (`min_z > max_z` when empty).
+    pub min_z: f32,
+    pub max_z: f32,
+}
+
+/// Distance at which terrain used to refine to `min_lod`, which is when such solids appeared.
+fn lod_range_m(min_lod: u8) -> f32 {
+    match min_lod {
+        0..=5 => 142_000.0,
+        6 => 28_200.0,
+        7 => 14_100.0,
+        8 => 7_000.0,
+        9 => 4_200.0,
+        10 => 2_400.0,
+        11 => 1_200.0,
+        12 => 600.0,
+        _ => 300.0,
+    }
+}
+
+/// Visibility range of a building part or landmark: until it is about a pixel high, but not beyond
+/// the range of its detail level.
+fn solid_range_m(s: &Solid) -> f32 {
+    (s.half.length().max(1.0) * 420.0)
+        .max(600.0)
+        .min(lod_range_m(s.min_lod))
+}
+
+/// Tall trees stay visible farther than low rockbuds (390-1080 m).
+fn plant_range_m(f: &FloraInstance) -> f32 {
+    480.0 * (0.65 + (f.height * 0.08).min(1.6))
+}
+
+/// Everything needed to place objects in and query the final terrain around one area.
+struct Placer<'a> {
+    world: &'a WorldPack,
+    area: EmitArea,
+    anchors: Vec<geology::WarpAnchor>,
+    /// Sites and spots of the padded area.
+    wide: ZoneHabContext<'a>,
+}
+
+impl<'a> Placer<'a> {
+    fn new(world: &'a WorldPack, origin: DVec2, size: f64) -> Self {
+        let max = origin + DVec2::splat(size);
+        let (ctx_pad, query_pad) = (DVec2::splat(CONTEXT_PAD_M), DVec2::splat(QUERY_PAD_M));
+        let wide = ZoneHabContext::for_objects(world, origin - ctx_pad, max + ctx_pad);
+        Self {
+            world,
+            area: EmitArea {
+                origin,
+                size,
+                lod: roshar_pack::MAX_LOD,
+            },
+            anchors: geology::filter_warp_anchors(world, origin - query_pad, max + query_pad),
+            wide,
+        }
+    }
+
+    /// Architecture with `min_lod <= lod`.
+    fn solids(&self, lod: u8) -> Vec<Solid> {
+        let mut out = Vec::new();
+        habitation::emit_habitation_solids(
+            self.world,
+            EmitArea { lod, ..self.area },
+            &self.wide,
+            |xy| {
+                let geo = geology::geo_sample_fast(self.world, xy, &self.anchors);
+                habitation::flattened_height(
+                    xy,
+                    geo.height,
+                    self.wide.spots.iter().copied(),
+                    |_| {},
+                )
+            },
+            &mut out,
+        );
+        out
+    }
+
+    fn boulders(&self, kind: BoulderKind) -> Vec<Solid> {
+        let max = self.area.origin + DVec2::splat(self.area.size);
+        let ctx = self.wide.narrowed(self.area.origin, max);
+        let mut out = Vec::new();
+        geology::scatter_boulders(
+            self.world,
+            self.area,
+            kind,
+            |xy| {
+                let geo = geology::geo_sample_fast(self.world, xy, &self.anchors);
+                let hab = habitation::apply_habitation_mod(xy, &geo, &ctx);
+                (geo, hab.height, hab.cleared)
+            },
+            &mut out,
+        );
+        out
+    }
+
+    /// Trees or undergrowth of the area, block by block, relative to the area's origin.
+    fn plants(&self, trees: bool) -> Vec<FloraInstance> {
+        let n = (self.area.size / FLORA_BLOCK_M).round() as u32;
+        let mut out = Vec::new();
+        for by in 0..n {
+            for bx in 0..n {
+                let offset = DVec2::new(bx as f64, by as f64) * FLORA_BLOCK_M;
+                let origin = self.area.origin + offset;
+                let max = origin + DVec2::splat(FLORA_BLOCK_M);
+                // Row plants query the lattice centre up to half a lattice cell outside the block.
+                let pad = DVec2::splat(16.0);
+                let ctx = self.wide.narrowed(origin - pad, max + pad);
+                let block = EmitArea {
+                    origin,
+                    size: FLORA_BLOCK_M,
+                    lod: self.area.lod,
+                };
+                let mut query = |xy| {
+                    let geo = geology::geo_sample_fast(self.world, xy, &self.anchors);
+                    let hab = habitation::apply_habitation_mod(xy, &geo, &ctx);
+                    (geo, hab.height, hab.ground, hab.cleared)
+                };
+                let first = out.len();
+                if trees {
+                    biology::scatter_trees(self.world, block, &mut query, &mut out);
+                } else {
+                    biology::scatter_undergrowth(self.world, block, &mut query, &mut out);
+                }
+                for f in &mut out[first..] {
+                    f.pos += offset.as_vec2();
+                }
+            }
+        }
+        out
+    }
+}
+
+/// Build one object cell. Deterministic, and independent of every other cell.
+pub fn generate_object_cell(world: &WorldPack, id: CellId) -> ObjectCell {
+    let tier = OBJECT_TIERS[id.tier as usize];
+    let (origin, size) = (id.origin_m(), id.size_m());
+    let mut cell = ObjectCell {
+        id,
+        solids: Vec::new(),
+        plants: Vec::new(),
+        min_z: f32::MAX,
+        max_z: f32::MIN,
+    };
+    // Only canonical settlements and authored spots own anything visible beyond 7 km.
+    if id.tier == 3 && !has_canonical_site(world, origin, size) {
+        return cell;
+    }
+
+    let placer = Placer::new(world, origin, size);
+    // Detail levels whose range ends before this tier begins cannot contribute.
+    let nearest = if id.tier == 0 {
+        0.0
+    } else {
+        OBJECT_TIERS[id.tier as usize - 1].range_m
+    };
+    let lod = (0..=roshar_pack::MAX_LOD)
+        .rev()
+        .find(|&l| lod_range_m(l) > nearest)
+        .unwrap();
+    for solid in placer.solids(lod) {
+        let range_m = solid_range_m(&solid);
+        if range_m > nearest && range_m <= tier.range_m {
+            cell.solids.push(CellSolid { solid, range_m });
+        }
+    }
+    let boulders = match id.tier {
+        0 => Some(BoulderKind::Fine),
+        1 => Some(BoulderKind::Coarse),
+        2 => Some(BoulderKind::SeaStack),
+        _ => None,
+    };
+    if let Some(kind) = boulders {
+        cell.solids
+            .extend(placer.boulders(kind).into_iter().map(|solid| CellSolid {
+                solid,
+                range_m: solid_range_m(&solid).min(tier.range_m),
+            }));
+    }
+    if id.tier <= 1 {
+        cell.plants.extend(
+            placer
+                .plants(id.tier == 1)
+                .into_iter()
+                .map(|plant| CellPlant {
+                    plant,
+                    range_m: plant_range_m(&plant).min(tier.range_m),
+                }),
+        );
+    }
+
+    for s in &cell.solids {
+        let r = s.solid.half.length();
+        cell.min_z = cell.min_z.min(s.solid.pos.z - r);
+        cell.max_z = cell.max_z.max(s.solid.pos.z + r);
+    }
+    for p in &cell.plants {
+        cell.min_z = cell.min_z.min(p.plant.z - 0.5);
+        cell.max_z = cell.max_z.max(p.plant.z + p.plant.height + 0.5);
+    }
+    cell
+}
+
+fn has_canonical_site(world: &WorldPack, origin: DVec2, size: f64) -> bool {
+    let near = |p: DVec2, r: f64| {
+        p.x + r >= origin.x
+            && p.x - r <= origin.x + size
+            && p.y + r >= origin.y
+            && p.y - r <= origin.y + size
+    };
+    world
+        .settlements
+        .iter()
+        .any(|s| near(s.pos, s.kind.radius_m() as f64 * 1.7 + 200.0))
+        || world.spots.iter().any(|s| {
+            near(s.center, s.radius_m as f64 + 60.0)
+                || s.solids
+                    .iter()
+                    .any(|q| near(s.center + q.pos.truncate().as_dvec2(), 0.0))
+        })
+}
+
+/// Approximate vertical extent of the ground in a cell, from five terrain samples. Much cheaper than
+/// building the cell; used to skip cells far below a high camera.
+pub fn object_cell_ground_span(world: &WorldPack, id: CellId) -> (f32, f32) {
+    let (o, s) = (id.origin_m(), id.size_m());
+    let (mut lo, mut hi) = (f32::MAX, f32::MIN);
+    for (u, v) in [
+        (0.5, 0.5),
+        (0.15, 0.15),
+        (0.85, 0.15),
+        (0.15, 0.85),
+        (0.85, 0.85),
+    ] {
+        // Nothing stands on the deep sea floor.
+        let h = crate::sample_height(world, o + DVec2::new(u, v) * s).max(-30.0);
+        lo = lo.min(h);
+        hi = hi.max(h);
+    }
+    let margin = 60.0 + 0.5 * (hi - lo) + 0.15 * s as f32;
+    (lo - margin, hi + margin)
+}
+
+/// All objects standing inside a terrain node, with positions relative to its origin. For tools that
+/// analyse a site; rendering uses cells directly.
+pub fn objects_in_node(world: &WorldPack, node: NodeId) -> (Vec<Solid>, Vec<FloraInstance>) {
+    let (origin, size) = (node.origin_m(), node.size_m());
+    let area = EmitArea {
+        origin,
+        size,
+        lod: node.lod,
+    };
+    let (mut solids, mut plants) = (Vec::new(), Vec::new());
+    for tier in 0..OBJECT_TIERS.len() as u8 {
+        let a = CellId::at(tier, origin);
+        let b = CellId::at(tier, origin + DVec2::splat(size - 1e-3));
+        for y in a.y..=b.y {
+            for x in a.x..=b.x {
+                let cell = generate_object_cell(world, CellId { tier, x, y });
+                let shift = cell.id.origin_m() - origin;
+                for mut s in cell.solids.into_iter().map(|s| s.solid) {
+                    let p = shift + s.pos.truncate().as_dvec2();
+                    if area.contains(origin + p) {
+                        s.pos = p.as_vec2().extend(s.pos.z);
+                        solids.push(s);
+                    }
+                }
+                for mut f in cell.plants.into_iter().map(|p| p.plant) {
+                    let p = shift + f.pos.as_dvec2();
+                    if area.contains(origin + p) {
+                        f.pos = p.as_vec2();
+                        plants.push(f);
+                    }
+                }
+            }
+        }
+    }
+    (solids, plants)
+}
+
+/// Loose stones can shrink away at the end of their range without looking odd; walls cannot.
+pub fn solid_shrinks_with_distance(s: &Solid) -> bool {
+    s.shape == Shape::Rock
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::collections::HashMap;
+
+    fn real_world() -> Option<WorldPack> {
+        let path = concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../world/build/roshar.world"
+        );
+        Some(roshar_pack::codec::decode_world(&std::fs::read(path).ok()?).unwrap())
+    }
+
+    /// Kind, world position and a size that identifies the object.
+    type Obj = (u32, [f64; 3], f32);
+    fn solid_obj(origin: DVec2, s: &Solid) -> Obj {
+        let p = origin + s.pos.truncate().as_dvec2();
+        let kind = 1000 + s.shape as u32 * 256 + s.material as u32 + s.min_lod as u32 * 65_536;
+        (kind, [p.x, p.y, s.pos.z as f64], s.half.length())
+    }
+    fn plant_obj(origin: DVec2, f: &FloraInstance) -> Obj {
+        let p = origin + f.pos.as_dvec2();
+        (
+            f.species as u32,
+            [p.x, p.y, f.z as f64],
+            f.height + f.yaw + f.seed as f32,
+        )
+    }
+
+    /// Every object of `a` must pair up with exactly one of `b` within 2 cm, and vice versa.
+    fn assert_same(label: &str, a: &[Obj], b: &[Obj]) {
+        let key = |p: &[f64; 3]| ((p[0] * 2.0).floor() as i64, (p[1] * 2.0).floor() as i64);
+        let mut grid: HashMap<(i64, i64), Vec<usize>> = HashMap::new();
+        for (i, o) in b.iter().enumerate() {
+            grid.entry(key(&o.1)).or_default().push(i);
+        }
+        let mut used = vec![false; b.len()];
+        let mut missing = Vec::new();
+        for o in a {
+            let (kx, ky) = key(&o.1);
+            let hit = (-1..=1)
+                .flat_map(|dy| (-1..=1).map(move |dx| (kx + dx, ky + dy)))
+                .filter_map(|k| grid.get(&k))
+                .flatten()
+                .copied()
+                .find(|&i| {
+                    !used[i]
+                        && b[i].0 == o.0
+                        && (b[i].2 - o.2).abs() < 1e-3
+                        && (0..3).all(|k| (b[i].1[k] - o.1[k]).abs() < 0.02)
+                });
+            match hit {
+                Some(i) => used[i] = true,
+                None => missing.push(*o),
+            }
+        }
+        let extra: Vec<_> = b
+            .iter()
+            .zip(&used)
+            .filter(|(_, u)| !**u)
+            .map(|(o, _)| *o)
+            .collect();
+        assert!(
+            missing.is_empty() && extra.is_empty(),
+            "{label}: {} of {} missing (e.g. {:?}), {} extra (e.g. {:?})",
+            missing.len(),
+            a.len(),
+            missing.first(),
+            extra.len(),
+            extra.first()
+        );
+    }
+
+    fn test_sites(world: &WorldPack) -> Vec<(String, DVec2)> {
+        let mut v: Vec<_> = world
+            .settlements
+            .iter()
+            .map(|s| (s.name.clone(), s.pos))
+            .collect();
+        // City edges and warcamp rims, where few cells contain the settlement centre.
+        v.extend(world.settlements.iter().map(|s| {
+            let r = s.kind.radius_m() as f64 * 0.74;
+            (
+                format!("{} edge", s.name),
+                s.pos + DVec2::new(r * 0.8, r * 0.6),
+            )
+        }));
+        v.extend(world.spots.iter().map(|s| (s.name.clone(), s.center)));
+        // Road crossings of rivers, villages along roads, and open country of every biome.
+        for r in &world.roads {
+            v.extend(
+                r.points
+                    .iter()
+                    .step_by(r.points.len() / 12 + 1)
+                    .map(|p| (r.name.clone(), *p)),
+            );
+        }
+        let mut crossings = Vec::new();
+        for (r, q) in world
+            .roads
+            .iter()
+            .flat_map(|r| r.points.windows(2).map(move |s| (r, s)))
+        {
+            for s in world.rivers.iter().flat_map(|v| v.points.windows(2)) {
+                let (a, b, c) = (q[1] - q[0], s[1] - s[0], s[0] - q[0]);
+                let det = a.perp_dot(b);
+                let (t, u) = (c.perp_dot(b) / det, c.perp_dot(a) / det);
+                if (0.0..1.0).contains(&t) && (0.0..1.0).contains(&u) {
+                    crossings.push((format!("{} river crossing", r.name), q[0] + a * t));
+                }
+            }
+        }
+        let skip = crossings.len() / 60 + 1;
+        v.extend(crossings.into_iter().step_by(skip));
+        for i in 0..70 {
+            let p = DVec2::new((i % 10) as f64 + 0.43, (i / 10) as f64 + 0.57);
+            v.push((
+                format!("grid {i}"),
+                p / DVec2::new(10.0, 7.0) * DVec2::new(WORLD_WIDTH_M, WORLD_HEIGHT_M),
+            ));
+        }
+        v
+    }
+
+    /// The cells of all tiers together hold the whole placement: nothing is missing, duplicated or
+    /// moved relative to one placement generated for a differently aligned, larger area.
+    #[test]
+    fn tiers_partition_one_placement_without_gaps_or_duplicates() {
+        let Some(world) = real_world() else { return };
+        let (mut solids, mut plants) = (0, 0);
+        // `OBJECT_TEST_STRIDE=1` checks every site (about 3 min).
+        let stride = std::env::var("OBJECT_TEST_STRIDE").map_or(20, |s| s.parse().unwrap());
+        for (name, p) in test_sites(&world).into_iter().step_by(stride) {
+            // A 512 m window across a cell corner of the two finest tiers.
+            let win =
+                ((p / 512.0).floor() * 512.0 - DVec2::splat(256.0)).max(DVec2::splat(4_096.0));
+            let inside = |o: &Obj| {
+                let q = DVec2::new(o.1[0], o.1[1]) - win;
+                q.min_element() > 0.03 && q.max_element() < 512.0 - 0.03
+            };
+            let mut cells = Vec::new();
+            for tier in 0..4u8 {
+                let (a, b) = (
+                    CellId::at(tier, win),
+                    CellId::at(tier, win + DVec2::splat(511.0)),
+                );
+                for y in a.y..=b.y {
+                    for x in a.x..=b.x {
+                        let cell = generate_object_cell(&world, CellId { tier, x, y });
+                        let o = cell.id.origin_m();
+                        for s in &cell.solids {
+                            let q = s.solid.pos.truncate();
+                            assert!(
+                                q.min_element() >= -0.01
+                                    && q.max_element() <= cell.id.size_m() as f32 + 0.01
+                            );
+                            assert!(s.range_m <= OBJECT_TIERS[tier as usize].range_m);
+                            assert!(tier == 0 || s.range_m >= 600.0);
+                            cells.push(solid_obj(o, &s.solid));
+                        }
+                        for f in &cell.plants {
+                            let q = f.plant.pos;
+                            assert!(
+                                q.min_element() >= -0.01
+                                    && q.max_element() <= cell.id.size_m() as f32 + 0.01
+                            );
+                            assert!(f.range_m <= OBJECT_TIERS[tier as usize].range_m);
+                            cells.push(plant_obj(o, &f.plant));
+                        }
+                    }
+                }
+            }
+            cells.retain(inside);
+
+            let origin = win - DVec2::new(384.0, 640.0);
+            let whole = Placer::new(&world, origin, 1_536.0);
+            let mut all: Vec<Obj> = whole
+                .solids(roshar_pack::MAX_LOD)
+                .iter()
+                .map(|s| solid_obj(origin, s))
+                .collect();
+            for kind in [
+                BoulderKind::Coarse,
+                BoulderKind::Fine,
+                BoulderKind::SeaStack,
+            ] {
+                all.extend(whole.boulders(kind).iter().map(|s| solid_obj(origin, s)));
+            }
+            for trees in [false, true] {
+                all.extend(whole.plants(trees).iter().map(|f| plant_obj(origin, f)));
+            }
+            all.retain(inside);
+            solids += all.iter().filter(|o| o.0 >= 1000).count();
+            plants += all.iter().filter(|o| o.0 < 1000).count();
+            assert_same(&name, &all, &cells);
+        }
+        println!("checked {solids} solids and {plants} plants");
+        assert!(solids > 3_000 && plants > 30_000);
+    }
+
+    #[test]
+    fn cells_are_deterministic_and_large_landmarks_reach_far() {
+        let Some(world) = real_world() else { return };
+        for s in world.settlements.iter().step_by(4) {
+            for tier in 0..4 {
+                let id = CellId::at(tier, s.pos);
+                let (a, b) = (
+                    generate_object_cell(&world, id),
+                    generate_object_cell(&world, id),
+                );
+                assert_eq!(a.solids, b.solids);
+                assert_eq!(a.plants, b.plants);
+            }
+        }
+        // Authored solids keep at least the range they had when terrain tiles carried them.
+        let (mut found, mut total) = (0, 0);
+        for sp in &world.spots {
+            for q in sp
+                .solids
+                .iter()
+                .filter(|q| q.min_lod <= 7 && q.half.length() > 17.0)
+            {
+                total += 1;
+                let p = sp.center + q.pos.truncate().as_dvec2();
+                let cell = generate_object_cell(&world, CellId::at(3, p));
+                found += cell.solids.iter().any(|c| {
+                    c.solid.half == q.half
+                        && c.range_m >= (q.half.length() * 420.0).min(14_000.0)
+                        && (cell.id.origin_m() + c.solid.pos.truncate().as_dvec2()).distance(p)
+                            < 0.1
+                }) as usize;
+            }
+        }
+        assert_eq!(found, total);
+        assert!(total > 0);
+    }
+}

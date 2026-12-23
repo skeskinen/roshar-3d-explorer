@@ -1,0 +1,15 @@
+[package]
+name = "roshar-view"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+clap.workspace = true
+glam.workspace = true
+image.workspace = true
+pollster.workspace = true
+roshar-gen = { path = "../../crates/roshar-gen" }
+roshar-pack = { path = "../../crates/roshar-pack" }
+roshar-render = { path = "../../crates/roshar-render" }
+wgpu.workspace = true

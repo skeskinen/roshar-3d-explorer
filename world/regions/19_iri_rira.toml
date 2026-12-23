@@ -1,0 +1,9 @@
+# Canonical Roshar Region: Iri / Rira
+id = 19
+slug = "iri_rira"
+name = "Iri / Rira"
+primary_biome = "StormCoast"
+pop_density = 34.0
+storm_exposure = 0.40
+arch_tint = [0.90, 0.84, 0.62]
+center = [1495040.0, 2207744.0]

@@ -1,0 +1,730 @@
+# Hero Spots: SHATTERED PLAINS — NARAK (STORMSEAT) & ALETHI WARCAMPS
+# 1. Narak (Stormseat) at (4,501,504.0, 937,984.0):
+#    Four distinct chasm-separated bridged plateaus (WaT coalition_stronghold_at_narak.jpg):
+#    - Narak Prime (east/south crescent) with ancient ruins, central spire, Command Center,
+#      and thick eastern stormwall crowned with bronze lightning rods
+#    - Narak Two (west-center circular plateau) holding the Oathgate & Stoneward parapet
+#    - Narak Three (southwest barracks & supply plateau)
+#    - Narak Four (north polygonal barracks & marketplace plateau)
+#    NOTE: clear_flora = false and no `ground` override so habitation.rs does NOT erase
+#    the carved chasms separating the four plateaus!
+# 2. Alethi Warcamps at (4,362,240.0, 970,752.0):
+#    Ten circular sunken crater-rim Highprince warcamps + Elhokar's NW hilltop Soulcast-dome
+#    palace + Outer Market + Dueling Arena crater.
+
+[[spots]]
+name = "Narak (Stormseat)"
+center = [4501504.0, 937984.0]
+radius_m = 620.0
+clear_flora = false
+
+# ============================================================================
+# NARAK TWO — CIRCULAR OATHGATE PLATEAU (center [-160, 0], radius ~125 m)
+# ============================================================================
+
+[[spots.solids]]
+pos = [-160.0, 0.0, 4.5]
+half = [72.0, 56.0, 5.0]
+shape = "OathgateRing"
+material = "Bronze"
+tint = [0.88, 0.74, 0.44]
+min_lod = 4
+
+# Stoneward-expanded circular perimeter parapet wall around Narak Two
+[[spots.solids]]
+pos = [-160.0, 104.0, 6.0]
+half = [56.0, 5.0, 7.0]
+shape = "Box"
+material = "DarkAshlar"
+tint = [0.68, 0.65, 0.60]
+min_lod = 6
+
+[[spots.solids]]
+pos = [-160.0, -104.0, 6.0]
+half = [56.0, 5.0, 7.0]
+shape = "Box"
+material = "DarkAshlar"
+tint = [0.68, 0.65, 0.60]
+min_lod = 6
+
+[[spots.solids]]
+pos = [-264.0, 0.0, 6.0]
+half = [5.0, 56.0, 7.0]
+shape = "Box"
+material = "DarkAshlar"
+tint = [0.68, 0.65, 0.60]
+min_lod = 6
+
+# ============================================================================
+# NARAK PRIME — HALF-MOON CRESCENT PLATEAU (East/South, r = 225..520 m)
+# ============================================================================
+
+# Ancient Crem-Mounded Dawnsinger Ruined Spire (Central Monument on Prime)
+[[spots.solids]]
+pos = [295.0, -25.0, 32.0]
+half = [56.0, 56.0, 34.0]
+shape = "SteppedTier"
+material = "DarkAshlar"
+tint = [0.68, 0.64, 0.58]
+min_lod = 4
+
+[[spots.solids]]
+pos = [295.0, -25.0, 74.0]
+half = [30.0, 30.0, 24.0]
+shape = "SteppedTier"
+material = "CremStone"
+tint = [0.72, 0.68, 0.62]
+min_lod = 4
+
+# Coalition Command Center & Crem-Mounded Ancient Ruin Terraces along Crescent
+[[spots.solids]]
+pos = [195.0, 110.0, 16.0]
+yaw_deg = 24.0
+half = [42.0, 26.0, 18.0]
+shape = "StormWedge"
+material = "DarkAshlar"
+tint = [0.70, 0.68, 0.64]
+min_lod = 5
+
+[[spots.solids]]
+pos = [165.0, -185.0, 15.0]
+yaw_deg = -32.0
+half = [44.0, 24.0, 17.0]
+shape = "SteppedTier"
+material = "CremStone"
+tint = [0.72, 0.67, 0.60]
+min_lod = 5
+
+[[spots.solids]]
+pos = [25.0, -285.0, 14.0]
+yaw_deg = -68.0
+half = [42.0, 24.0, 16.0]
+shape = "StormWedge"
+material = "CremStone"
+tint = [0.70, 0.66, 0.59]
+min_lod = 6
+
+# Thick Eastern Stormwall along the outer crescent rim of Narak Prime
+[[spots.solids]]
+pos = [445.0, 10.0, 12.0]
+half = [16.0, 165.0, 14.0]
+shape = "StormWedge"
+material = "DarkAshlar"
+tint = [0.66, 0.64, 0.60]
+min_lod = 5
+
+[[spots.solids]]
+pos = [365.0, 210.0, 12.0]
+yaw_deg = 38.0
+half = [16.0, 115.0, 14.0]
+shape = "StormWedge"
+material = "DarkAshlar"
+tint = [0.66, 0.64, 0.60]
+min_lod = 5
+
+[[spots.solids]]
+pos = [320.0, -225.0, 12.0]
+yaw_deg = -42.0
+half = [16.0, 125.0, 14.0]
+shape = "StormWedge"
+material = "DarkAshlar"
+tint = [0.66, 0.64, 0.60]
+min_lod = 5
+
+# Slender Bronze Lightning-Rod Masts crowning the Eastern Stormwall (RoW Ch. 10)
+[[spots.solids]]
+pos = [445.0, 110.0, 36.0]
+half = [2.2, 2.2, 24.0]
+shape = "Cylinder"
+material = "Bronze"
+tint = [0.92, 0.78, 0.46]
+min_lod = 6
+
+[[spots.solids]]
+pos = [445.0, 0.0, 38.0]
+half = [2.2, 2.2, 26.0]
+shape = "Cylinder"
+material = "Bronze"
+tint = [0.92, 0.78, 0.46]
+min_lod = 6
+
+[[spots.solids]]
+pos = [445.0, -110.0, 36.0]
+half = [2.2, 2.2, 24.0]
+shape = "Cylinder"
+material = "Bronze"
+tint = [0.92, 0.78, 0.46]
+min_lod = 6
+
+[[spots.solids]]
+pos = [365.0, 210.0, 34.0]
+half = [2.0, 2.0, 22.0]
+shape = "Cylinder"
+material = "Bronze"
+tint = [0.92, 0.78, 0.46]
+min_lod = 6
+
+[[spots.solids]]
+pos = [320.0, -225.0, 34.0]
+half = [2.0, 2.0, 22.0]
+shape = "Cylinder"
+material = "Bronze"
+tint = [0.92, 0.78, 0.46]
+min_lod = 6
+
+# ============================================================================
+# NARAK THREE — SOUTHWEST BARRACKS & SUPPLY DEPOT PLATEAU ([-340, -210])
+# ============================================================================
+
+[[spots.solids]]
+pos = [-340.0, -210.0, 11.0]
+half = [46.0, 24.0, 12.0]
+shape = "StormWedge"
+material = "CremStone"
+tint = [0.74, 0.70, 0.64]
+min_lod = 6
+
+[[spots.solids]]
+pos = [-370.0, -155.0, 9.0]
+half = [38.0, 18.0, 10.0]
+shape = "StormWedge"
+material = "DarkAshlar"
+tint = [0.70, 0.68, 0.64]
+min_lod = 6
+
+[[spots.solids]]
+pos = [-310.0, -268.0, 9.0]
+half = [40.0, 16.0, 10.0]
+shape = "Box"
+material = "CremStone"
+tint = [0.75, 0.71, 0.65]
+min_lod = 6
+
+# ============================================================================
+# NARAK FOUR — NORTH POLYGONAL BARRACKS & MARKETPLACE PLATEAU ([-120, +270])
+# ============================================================================
+
+[[spots.solids]]
+pos = [-120.0, 275.0, 12.0]
+half = [48.0, 26.0, 13.0]
+shape = "StormWedge"
+material = "CremStone"
+tint = [0.74, 0.70, 0.63]
+min_lod = 6
+
+[[spots.solids]]
+pos = [-175.0, 245.0, 10.0]
+half = [28.0, 22.0, 11.0]
+shape = "Box"
+material = "DarkAshlar"
+tint = [0.68, 0.65, 0.60]
+min_lod = 6
+
+[[spots.solids]]
+pos = [-65.0, 250.0, 8.0]
+half = [24.0, 18.0, 9.0]
+shape = "GableHouse"
+material = "Canvas"
+tint = [0.78, 0.66, 0.44]
+min_lod = 7
+
+# ============================================================================
+# THREE CHASM BRIDGES LINKING NARAK TWO TO PRIME, THREE, AND FOUR
+# Each bridge uses twin plateau-rim-anchored spans so each center samples plateau top Z.
+# ============================================================================
+
+# Bridge 1: Narak Two (east rim -48, -10) <-> Narak Prime (west rim +235, -10)
+[[spots.solids]]
+pos = [-55.0, -10.0, 2.2]
+half = [92.0, 10.0, 2.8]
+shape = "Box"
+material = "DarkAshlar"
+tint = [0.70, 0.66, 0.60]
+min_lod = 5
+
+[[spots.solids]]
+pos = [235.0, -10.0, 2.2]
+half = [92.0, 10.0, 2.8]
+shape = "Box"
+material = "DarkAshlar"
+tint = [0.70, 0.66, 0.60]
+min_lod = 5
+
+# Bridge 2: Narak Two (north rim -148, +105) <-> Narak Four (south rim -132, +175)
+[[spots.solids]]
+pos = [-148.0, 105.0, 2.2]
+yaw_deg = 78.0
+half = [48.0, 9.0, 2.6]
+shape = "Box"
+material = "Timber"
+tint = [0.68, 0.54, 0.38]
+min_lod = 5
+
+[[spots.solids]]
+pos = [-132.0, 175.0, 2.2]
+yaw_deg = 78.0
+half = [48.0, 9.0, 2.6]
+shape = "Box"
+material = "Timber"
+tint = [0.68, 0.54, 0.38]
+min_lod = 5
+
+# Bridge 3: Narak Two (SW rim -220, -80) <-> Narak Three (NE rim -275, -135)
+[[spots.solids]]
+pos = [-220.0, -80.0, 2.2]
+yaw_deg = 45.0
+half = [46.0, 9.0, 2.6]
+shape = "Box"
+material = "Timber"
+tint = [0.68, 0.54, 0.38]
+min_lod = 5
+
+[[spots.solids]]
+pos = [-275.0, -135.0, 2.2]
+yaw_deg = 45.0
+half = [46.0, 9.0, 2.6]
+shape = "Box"
+material = "Timber"
+tint = [0.68, 0.54, 0.38]
+min_lod = 5
+
+# ============================================================================
+# ALETHI WARCAMPS — TEN CIRCULAR SUNKEN CRATER-RIM CAMPS + KING'S PALACE
+# ============================================================================
+
+# The tops of the four plateaus of Stormseat, and the footing of the hall on the rim of Prime.
+[[spots.flatten]]
+shape = "circle"
+center = [-160.0, 0.0]
+radius_m = 112.0
+feather_m = 10.0
+
+[[spots.flatten]]
+shape = "circle"
+center = [-120.0, 270.0]
+radius_m = 105.0
+feather_m = 10.0
+
+[[spots.flatten]]
+shape = "circle"
+center = [-340.0, -210.0]
+radius_m = 112.0
+feather_m = 10.0
+
+[[spots.flatten]]
+shape = "box"
+center = [300.0, -25.0]
+half = [68.0, 64.0]
+feather_m = 12.0
+
+[[spots]]
+name = "Alethi Warcamps (Ten Crater Camps & King's Complex)"
+center = [4362240.0, 970752.0]
+radius_m = 2200.0
+ground = "TroddenEarth"
+clear_flora = true
+
+# --- WARCAMP 1 (HERO CENTER): DALINAR KHOLIN'S CRATER CAMP [0, 0] ---
+# Circular cupping crater-rim stone wall (open east toward the Plains)
+[[spots.solids]]
+pos = [-245.0, 0.0, 12.0]
+half = [14.0, 175.0, 14.0]
+shape = "StormWedge"
+material = "DarkAshlar"
+tint = [0.72, 0.70, 0.66]
+min_lod = 5
+
+[[spots.solids]]
+pos = [-120.0, 215.0, 12.0]
+yaw_deg = 62.0
+half = [14.0, 155.0, 14.0]
+shape = "StormWedge"
+material = "DarkAshlar"
+tint = [0.72, 0.70, 0.66]
+min_lod = 5
+
+[[spots.solids]]
+pos = [-120.0, -215.0, 12.0]
+yaw_deg = -62.0
+half = [14.0, 155.0, 14.0]
+shape = "StormWedge"
+material = "DarkAshlar"
+tint = [0.72, 0.70, 0.66]
+min_lod = 5
+
+# Dalinar's Central Stone Bunker-Keep & Cobalt Blue Command Pavilions
+[[spots.solids]]
+pos = [-35.0, 10.0, 16.0]
+half = [46.0, 36.0, 17.0]
+shape = "StormWedge"
+material = "DarkAshlar"
+tint = [0.74, 0.76, 0.82]
+min_lod = 5
+
+[[spots.solids]]
+pos = [48.0, 15.0, 9.0]
+half = [24.0, 18.0, 9.5]
+shape = "GableHouse"
+material = "Canvas"
+tint = [0.10, 0.24, 0.64]
+min_lod = 6
+
+[[spots.solids]]
+pos = [45.0, 66.0, 8.0]
+half = [20.0, 14.0, 8.5]
+shape = "GableHouse"
+material = "Canvas"
+tint = [0.12, 0.28, 0.72]
+min_lod = 6
+
+[[spots.solids]]
+pos = [42.0, -52.0, 8.0]
+half = [20.0, 14.0, 8.5]
+shape = "GableHouse"
+material = "Canvas"
+tint = [0.10, 0.24, 0.64]
+min_lod = 6
+
+# Concentric Cremstone Soldier Barracks inside Dalinar's Crater
+[[spots.solids]]
+pos = [-145.0, 95.0, 7.5]
+half = [34.0, 14.0, 8.0]
+shape = "StormWedge"
+material = "CremStone"
+tint = [0.78, 0.74, 0.68]
+min_lod = 7
+
+[[spots.solids]]
+pos = [-145.0, 0.0, 7.5]
+half = [34.0, 14.0, 8.0]
+shape = "StormWedge"
+material = "CremStone"
+tint = [0.78, 0.74, 0.68]
+min_lod = 7
+
+[[spots.solids]]
+pos = [-145.0, -95.0, 7.5]
+half = [34.0, 14.0, 8.0]
+shape = "StormWedge"
+material = "CremStone"
+tint = [0.78, 0.74, 0.68]
+min_lod = 7
+
+# Eastern Lumberyard & Assault Bridges
+[[spots.solids]]
+pos = [165.0, -40.0, 5.0]
+half = [28.0, 12.0, 5.5]
+shape = "Box"
+material = "Timber"
+tint = [0.74, 0.58, 0.40]
+min_lod = 7
+
+[[spots.solids]]
+pos = [290.0, 0.0, 3.2]
+half = [78.0, 10.0, 3.2]
+shape = "Box"
+material = "Timber"
+tint = [0.70, 0.54, 0.38]
+min_lod = 6
+
+# --- WARCAMP 2 (NNE): SADEAS CRATER CAMP [+220, +680] (Green/Crimson + Bridge Yards) ---
+[[spots.solids]]
+pos = [220.0, 680.0, 14.0]
+half = [44.0, 34.0, 15.0]
+shape = "StormWedge"
+material = "DarkAshlar"
+tint = [0.70, 0.68, 0.64]
+min_lod = 5
+
+[[spots.solids]]
+pos = [285.0, 680.0, 8.5]
+half = [24.0, 16.0, 9.0]
+shape = "GableHouse"
+material = "Canvas"
+tint = [0.10, 0.34, 0.14]
+min_lod = 6
+
+[[spots.solids]]
+pos = [265.0, 735.0, 8.0]
+half = [20.0, 14.0, 8.5]
+shape = "GableHouse"
+material = "Canvas"
+tint = [0.68, 0.16, 0.14]
+min_lod = 6
+
+[[spots.solids]]
+pos = [365.0, 680.0, 4.5]
+half = [34.0, 48.0, 5.0]
+shape = "Box"
+material = "Timber"
+tint = [0.72, 0.56, 0.38]
+min_lod = 6
+
+# --- WARCAMP 3 (N): ALADAR CRATER CAMP [-180, +1040] ---
+[[spots.solids]]
+pos = [-180.0, 1040.0, 14.0]
+half = [42.0, 32.0, 15.0]
+shape = "StormWedge"
+material = "DarkAshlar"
+tint = [0.74, 0.72, 0.68]
+min_lod = 5
+
+[[spots.solids]]
+pos = [-120.0, 1040.0, 8.5]
+half = [22.0, 15.0, 9.0]
+shape = "GableHouse"
+material = "Canvas"
+tint = [0.78, 0.52, 0.18]
+min_lod = 6
+
+# --- WARCAMP 4 (FAR N): ROION CRATER CAMP [-640, +1320] ---
+[[spots.solids]]
+pos = [-640.0, 1320.0, 13.0]
+half = [40.0, 30.0, 14.0]
+shape = "StormWedge"
+material = "CremStone"
+tint = [0.76, 0.74, 0.70]
+min_lod = 5
+
+[[spots.solids]]
+pos = [-585.0, 1320.0, 8.0]
+half = [20.0, 14.0, 8.5]
+shape = "GableHouse"
+material = "Canvas"
+tint = [0.46, 0.24, 0.54]
+min_lod = 6
+
+# --- WARCAMP 5 (SE): SEBARIAL CRATER CAMP [+190, -680] (Gold Merchant Pavilions) ---
+[[spots.solids]]
+pos = [190.0, -680.0, 14.0]
+half = [44.0, 34.0, 15.0]
+shape = "StormWedge"
+material = "PaleLimestone"
+tint = [0.84, 0.80, 0.72]
+min_lod = 5
+
+[[spots.solids]]
+pos = [255.0, -680.0, 8.5]
+half = [26.0, 18.0, 9.0]
+shape = "GableHouse"
+material = "Canvas"
+tint = [0.86, 0.68, 0.22]
+min_lod = 6
+
+# --- WARCAMP 6 (S): VAMAH CRATER CAMP [-310, -720] ---
+[[spots.solids]]
+pos = [-310.0, -720.0, 13.0]
+half = [42.0, 32.0, 14.0]
+shape = "StormWedge"
+material = "DarkAshlar"
+tint = [0.72, 0.70, 0.66]
+min_lod = 5
+
+[[spots.solids]]
+pos = [-250.0, -720.0, 8.0]
+half = [20.0, 14.0, 8.5]
+shape = "GableHouse"
+material = "Canvas"
+tint = [0.64, 0.22, 0.26]
+min_lod = 6
+
+# --- WARCAMP 7 (SW): RUTHAR CRATER CAMP [-780, -480] ---
+[[spots.solids]]
+pos = [-780.0, -480.0, 13.0]
+half = [40.0, 30.0, 14.0]
+shape = "StormWedge"
+material = "DarkAshlar"
+tint = [0.72, 0.70, 0.68]
+min_lod = 5
+
+[[spots.solids]]
+pos = [-725.0, -480.0, 8.0]
+half = [20.0, 14.0, 8.5]
+shape = "GableHouse"
+material = "Canvas"
+tint = [0.58, 0.28, 0.16]
+min_lod = 6
+
+# --- WARCAMP 8 (FAR S): THANADAL CRATER CAMP [-180, -1260] ---
+[[spots.solids]]
+pos = [-180.0, -1260.0, 13.0]
+half = [40.0, 30.0, 14.0]
+shape = "StormWedge"
+material = "CremStone"
+tint = [0.76, 0.72, 0.66]
+min_lod = 5
+
+[[spots.solids]]
+pos = [-125.0, -1260.0, 8.0]
+half = [20.0, 14.0, 8.5]
+shape = "GableHouse"
+material = "Canvas"
+tint = [0.22, 0.44, 0.42]
+min_lod = 6
+
+# --- WARCAMP 9 (SSE): HATHAM CRATER CAMP [+340, -1240] ---
+[[spots.solids]]
+pos = [340.0, -1240.0, 13.0]
+half = [40.0, 30.0, 14.0]
+shape = "StormWedge"
+material = "DarkAshlar"
+tint = [0.74, 0.72, 0.68]
+min_lod = 5
+
+[[spots.solids]]
+pos = [395.0, -1240.0, 8.0]
+half = [20.0, 14.0, 8.5]
+shape = "GableHouse"
+material = "Canvas"
+tint = [0.52, 0.46, 0.30]
+min_lod = 6
+
+# --- WARCAMP 10 (FAR SE): BETHAB CRATER CAMP [+760, -820] ---
+[[spots.solids]]
+pos = [760.0, -820.0, 13.0]
+half = [40.0, 30.0, 14.0]
+shape = "StormWedge"
+material = "CremStone"
+tint = [0.76, 0.73, 0.68]
+min_lod = 5
+
+[[spots.solids]]
+pos = [815.0, -820.0, 8.0]
+half = [20.0, 14.0, 8.5]
+shape = "GableHouse"
+material = "Canvas"
+tint = [0.32, 0.36, 0.56]
+min_lod = 6
+
+# ============================================================================
+# KING ELHOKAR'S NW HILLTOP PALACE, OUTER MARKET & DUELING ARENA CRATER
+# ============================================================================
+
+# Elhokar's Hilltop Stepped White Stone Palace & Iconic Soulcast Dome [-620, +540]
+[[spots.solids]]
+pos = [-620.0, 540.0, 26.0]
+half = [82.0, 74.0, 28.0]
+shape = "SteppedTier"
+material = "PaleLimestone"
+tint = [0.94, 0.92, 0.88]
+min_lod = 4
+
+[[spots.solids]]
+pos = [-620.0, 540.0, 72.0]
+half = [52.0, 52.0, 32.0]
+shape = "Dome"
+material = "PaleLimestone"
+tint = [0.96, 0.95, 0.92]
+min_lod = 4
+
+# Circular Overlook Balcony Ring facing the Ten Warcamps
+[[spots.solids]]
+pos = [-545.0, 515.0, 16.0]
+half = [36.0, 30.0, 4.0]
+shape = "OathgateRing"
+material = "PaleLimestone"
+tint = [0.92, 0.90, 0.85]
+min_lod = 5
+
+# Sunken Circular Dueling Arena Crater [-340, +380]
+[[spots.solids]]
+pos = [-340.0, 380.0, 9.0]
+half = [56.0, 44.0, 10.0]
+shape = "OathgateRing"
+material = "CremStone"
+tint = [0.82, 0.78, 0.72]
+min_lod = 5
+
+# Outer Market (Canvas Merchant Stalls & Supply Pavilions [-420, +180])
+[[spots.solids]]
+pos = [-420.0, 180.0, 6.5]
+half = [28.0, 16.0, 7.0]
+shape = "GableHouse"
+material = "Canvas"
+tint = [0.88, 0.78, 0.58]
+min_lod = 7
+
+[[spots.solids]]
+pos = [-470.0, 145.0, 6.5]
+yaw_deg = 22.0
+half = [24.0, 14.0, 7.0]
+shape = "GableHouse"
+material = "Canvas"
+tint = [0.80, 0.44, 0.36]
+min_lod = 7
+
+[[spots.solids]]
+pos = [-375.0, 140.0, 6.5]
+yaw_deg = -18.0
+half = [24.0, 14.0, 7.0]
+shape = "GableHouse"
+material = "Canvas"
+tint = [0.46, 0.64, 0.76]
+min_lod = 7
+
+# Beaten floors around the keep of each camp and of the King's complex.
+[[spots.flatten]]
+shape = "box"
+center = [10.0, 10.0]
+half = [88.0, 88.0]
+feather_m = 30.0
+
+[[spots.flatten]]
+shape = "box"
+center = [255.0, 690.0]
+half = [80.0, 70.0]
+feather_m = 25.0
+
+[[spots.flatten]]
+shape = "box"
+center = [-150.0, 1040.0]
+half = [78.0, 42.0]
+feather_m = 25.0
+
+[[spots.flatten]]
+shape = "box"
+center = [-612.0, 1320.0]
+half = [68.0, 40.0]
+feather_m = 25.0
+
+[[spots.flatten]]
+shape = "box"
+center = [222.0, -680.0]
+half = [84.0, 42.0]
+feather_m = 25.0
+
+[[spots.flatten]]
+shape = "box"
+center = [-280.0, -720.0]
+half = [76.0, 42.0]
+feather_m = 25.0
+
+[[spots.flatten]]
+shape = "box"
+center = [-752.0, -480.0]
+half = [68.0, 40.0]
+feather_m = 25.0
+
+[[spots.flatten]]
+shape = "box"
+center = [-152.0, -1260.0]
+half = [68.0, 40.0]
+feather_m = 25.0
+
+[[spots.flatten]]
+shape = "box"
+center = [368.0, -1240.0]
+half = [68.0, 40.0]
+feather_m = 25.0
+
+[[spots.flatten]]
+shape = "box"
+center = [788.0, -820.0]
+half = [68.0, 40.0]
+feather_m = 25.0
+
+[[spots.flatten]]
+shape = "box"
+center = [-590.0, 535.0]
+half = [125.0, 92.0]
+feather_m = 35.0

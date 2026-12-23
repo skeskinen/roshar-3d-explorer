@@ -1,0 +1,615 @@
+# Hero Spot & Orbital/Regional Macro Landmark: URITHIRU
+# Colossal 10-tiered stepped stone tower carved into the Tower Mountains.
+# CANONICAL ORIENTATION (RoW sketchbook urithiru.jpg, OB Ch. 64, RoW Ch. 30/65):
+# - Flat sheer mountain-anchored back & towering vertical Atrium window face EAST (+X)
+#   toward the Origin of Highstorms.
+# - Ten semicircular stepped tiers & the U-shaped 10-Oathgate Plateau face WEST (-X)
+#   overlooking the deep western glacial valleys.
+# - Awakened Towerlight glows pale cyan-green ([0.45, 1.0, 0.78]).
+# World center: (2,420,736.0, 1,257,472.0)
+
+[[landmarks]]
+name = "Urithiru Tower Complex"
+pos = [2420736.0, 1257472.0, 0.0]
+
+# Deep mountain-anchored foundation plinth on the EASTERN (+X) side (top +90 m, bottom -180 m)
+[[landmarks.solids]]
+pos = [230.0, 0.0, -175.0]
+half = [480.0, 560.0, 265.0]
+shape = "Box"
+material = "DarkAshlar"
+tint = [0.74, 0.76, 0.80]
+min_lod = 0
+
+# Sheer Flat Eastern Back Wall rising straight into the mountain flank (+X face)
+[[landmarks.solids]]
+pos = [420.0, 0.0, 270.0]
+half = [42.0, 310.0, 625.0]
+shape = "Box"
+material = "DarkAshlar"
+tint = [0.72, 0.75, 0.78]
+min_lod = 0
+
+# Towering Vertical Atrium Window slit on the sheer EASTERN (+X) face (cyan-green Towerlight)
+[[landmarks.solids]]
+pos = [464.0, 0.0, 220.0]
+half = [8.0, 34.0, 580.0]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.45, 1.00, 0.78]
+min_lod = 1
+
+# ============================================================================
+# TEN SEMICIRCULAR STEPPED TIERS FACING WEST (-X)
+# Swirling multicolored strata: dark slate, pale green-tinted stone, warm ochre bands.
+# Each tier pairs a stepped terrace block with a curved semicircular western facade drum.
+# ============================================================================
+
+# Tier 1 — Broadest base tier (stepping westward from east back wall)
+[[landmarks.solids]]
+pos = [220.0, 0.0, 125.0]
+half = [240.0, 470.0, 55.0]
+shape = "SteppedTier"
+material = "DarkAshlar"
+tint = [0.78, 0.80, 0.84]
+min_lod = 0
+
+[[landmarks.solids]]
+pos = [165.0, 0.0, 125.0]
+half = [310.0, 450.0, 52.0]
+shape = "Cylinder"
+material = "DarkAshlar"
+tint = [0.76, 0.80, 0.82]
+min_lod = 1
+
+# Tier 2
+[[landmarks.solids]]
+pos = [245.0, 0.0, 225.0]
+half = [215.0, 420.0, 50.0]
+shape = "SteppedTier"
+material = "CremStone"
+tint = [0.80, 0.78, 0.76]
+min_lod = 0
+
+[[landmarks.solids]]
+pos = [195.0, 0.0, 225.0]
+half = [275.0, 400.0, 48.0]
+shape = "Cylinder"
+material = "DarkAshlar"
+tint = [0.78, 0.82, 0.83]
+min_lod = 1
+
+# Tier 3 — Pale green-veined limestone stratum
+[[landmarks.solids]]
+pos = [265.0, 0.0, 320.0]
+half = [195.0, 370.0, 48.0]
+shape = "SteppedTier"
+material = "PaleLimestone"
+tint = [0.78, 0.84, 0.82]
+min_lod = 0
+
+[[landmarks.solids]]
+pos = [220.0, 0.0, 320.0]
+half = [245.0, 355.0, 46.0]
+shape = "Cylinder"
+material = "PaleLimestone"
+tint = [0.78, 0.84, 0.82]
+min_lod = 1
+
+# Tier 4
+[[landmarks.solids]]
+pos = [285.0, 0.0, 410.0]
+half = [175.0, 325.0, 45.0]
+shape = "SteppedTier"
+material = "DarkAshlar"
+tint = [0.80, 0.81, 0.86]
+min_lod = 0
+
+[[landmarks.solids]]
+pos = [242.0, 0.0, 410.0]
+half = [215.0, 312.0, 43.0]
+shape = "Cylinder"
+material = "DarkAshlar"
+tint = [0.80, 0.81, 0.86]
+min_lod = 1
+
+# Tier 5 — Warm ochre-banded stratum
+[[landmarks.solids]]
+pos = [302.0, 0.0, 495.0]
+half = [158.0, 282.0, 44.0]
+shape = "SteppedTier"
+material = "CremStone"
+tint = [0.84, 0.78, 0.72]
+min_lod = 0
+
+[[landmarks.solids]]
+pos = [265.0, 0.0, 495.0]
+half = [188.0, 270.0, 42.0]
+shape = "Cylinder"
+material = "CremStone"
+tint = [0.84, 0.79, 0.74]
+min_lod = 1
+
+# Tier 6
+[[landmarks.solids]]
+pos = [318.0, 0.0, 578.0]
+half = [142.0, 242.0, 42.0]
+shape = "SteppedTier"
+material = "PaleLimestone"
+tint = [0.80, 0.86, 0.85]
+min_lod = 0
+
+[[landmarks.solids]]
+pos = [285.0, 0.0, 578.0]
+half = [165.0, 232.0, 40.0]
+shape = "Cylinder"
+material = "PaleLimestone"
+tint = [0.80, 0.86, 0.85]
+min_lod = 1
+
+# Tier 7
+[[landmarks.solids]]
+pos = [334.0, 0.0, 658.0]
+half = [126.0, 204.0, 40.0]
+shape = "SteppedTier"
+material = "DarkAshlar"
+tint = [0.84, 0.85, 0.90]
+min_lod = 0
+
+[[landmarks.solids]]
+pos = [304.0, 0.0, 658.0]
+half = [142.0, 195.0, 38.0]
+shape = "Cylinder"
+material = "DarkAshlar"
+tint = [0.84, 0.85, 0.90]
+min_lod = 1
+
+# Tier 8
+[[landmarks.solids]]
+pos = [348.0, 0.0, 735.0]
+half = [110.0, 168.0, 38.0]
+shape = "SteppedTier"
+material = "DarkAshlar"
+tint = [0.85, 0.86, 0.91]
+min_lod = 0
+
+# Tier 9
+[[landmarks.solids]]
+pos = [362.0, 0.0, 808.0]
+half = [95.0, 134.0, 36.0]
+shape = "SteppedTier"
+material = "PaleLimestone"
+tint = [0.84, 0.89, 0.90]
+min_lod = 0
+
+# Tier 10 — Crown Sanctuary & Sibling Pillar Pinnacle (~960 m above plateau)
+[[landmarks.solids]]
+pos = [375.0, 0.0, 882.0]
+half = [82.0, 104.0, 40.0]
+shape = "SteppedTier"
+material = "DarkAshlar"
+tint = [0.87, 0.89, 0.95]
+min_lod = 0
+
+# Radiant Towerlight-infused crystal crown spire atop Tier 10 (cyan-green Towerlight)
+[[landmarks.solids]]
+pos = [375.0, 0.0, 960.0]
+half = [44.0, 18.0, 48.0]
+shape = "Cylinder"
+material = "StormlightGlass"
+tint = [0.45, 1.00, 0.78]
+min_lod = 0
+
+# Western sunlit Towerlight gallery bands along Tiers 1, 3, 5, 7 (facing -X)
+[[landmarks.solids]]
+pos = [-142.0, 0.0, 135.0]
+half = [14.0, 290.0, 20.0]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.45, 1.00, 0.78]
+min_lod = 3
+
+[[landmarks.solids]]
+pos = [-22.0, 0.0, 325.0]
+half = [14.0, 235.0, 18.0]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.45, 1.00, 0.78]
+min_lod = 3
+
+[[landmarks.solids]]
+pos = [78.0, 0.0, 500.0]
+half = [12.0, 185.0, 16.0]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.45, 1.00, 0.78]
+min_lod = 3
+
+[[landmarks.solids]]
+pos = [164.0, 0.0, 662.0]
+half = [10.0, 135.0, 14.0]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.45, 1.00, 0.78]
+min_lod = 3
+
+# Flanking Mountain Bastion Wings (anchored deep into cliffside on N & S flanks)
+[[landmarks.solids]]
+pos = [180.0, 540.0, -15.0]
+half = [195.0, 125.0, 335.0]
+shape = "StormWedge"
+material = "DarkAshlar"
+tint = [0.74, 0.76, 0.80]
+min_lod = 2
+
+[[landmarks.solids]]
+pos = [180.0, -540.0, -15.0]
+half = [195.0, 125.0, 335.0]
+shape = "StormWedge"
+material = "DarkAshlar"
+tint = [0.74, 0.76, 0.80]
+min_lod = 2
+
+# ============================================================================
+# GRAND WESTERN (-X) OATHGATE PLATEAU & CLIFFSIDE WOODEN DOCKS
+# ============================================================================
+
+# Deep-Anchored Cliff Substructure Supporting the Western Oathgate Plateau
+# (top at +20 m, bottom at -280 m so it never floats above the glacial valley slope!)
+[[landmarks.solids]]
+pos = [-460.0, 0.0, -130.0]
+half = [465.0, 515.0, 150.0]
+shape = "Box"
+material = "DarkAshlar"
+tint = [0.68, 0.70, 0.74]
+min_lod = 2
+
+# Pale Limestone Oathgate Plateau Deck Slab (top cleanly at +26.5 m)
+[[landmarks.solids]]
+pos = [-460.0, 0.0, 23.0]
+half = [475.0, 525.0, 3.5]
+shape = "Box"
+material = "PaleLimestone"
+tint = [0.80, 0.81, 0.84]
+min_lod = 2
+
+# Grand Western Threshold Hall connecting Tier 1 base to the Oathgate Plateau
+[[landmarks.solids]]
+pos = [-155.0, 0.0, 56.0]
+half = [58.0, 145.0, 32.0]
+shape = "Box"
+material = "PaleLimestone"
+tint = [0.82, 0.84, 0.87]
+min_lod = 3
+
+# Compact Grounded Stone Cliffside Dock Balconies flush against the N & S plateau flanks
+[[landmarks.solids]]
+pos = [-460.0, 508.0, -72.0]
+half = [68.0, 18.0, 95.0]
+shape = "Box"
+material = "DarkAshlar"
+tint = [0.68, 0.70, 0.74]
+min_lod = 5
+
+[[landmarks.solids]]
+pos = [-460.0, 508.0, 23.0]
+half = [72.0, 20.0, 3.5]
+shape = "Box"
+material = "PaleLimestone"
+tint = [0.78, 0.80, 0.83]
+min_lod = 5
+
+[[landmarks.solids]]
+pos = [-460.0, 508.0, 27.0]
+half = [62.0, 13.0, 1.0]
+shape = "Box"
+material = "Timber"
+tint = [0.66, 0.54, 0.42]
+min_lod = 6
+
+[[landmarks.solids]]
+pos = [-460.0, -508.0, -72.0]
+half = [68.0, 18.0, 95.0]
+shape = "Box"
+material = "DarkAshlar"
+tint = [0.68, 0.70, 0.74]
+min_lod = 5
+
+[[landmarks.solids]]
+pos = [-460.0, -508.0, 23.0]
+half = [72.0, 20.0, 3.5]
+shape = "Box"
+material = "PaleLimestone"
+tint = [0.78, 0.80, 0.83]
+min_lod = 5
+
+[[landmarks.solids]]
+pos = [-460.0, -508.0, 27.0]
+half = [62.0, 13.0, 1.0]
+shape = "Box"
+material = "Timber"
+tint = [0.66, 0.54, 0.42]
+min_lod = 6
+
+# ============================================================================
+# TEN U-SHAPED OATHGATE PLATFORMS ON THE WESTERN PLATEAU (5 NORTH + 5 SOUTH)
+# Each has its own ~8 m round Oathgate control housing + cyan-green Towerlight cap.
+# ============================================================================
+
+# --- North Arc (Panatham, Rall Elorim, Shinovar, Akinah, Azimir) ---
+[[landmarks.solids]]
+pos = [-260.0, 355.0, 32.5]
+half = [52.0, 42.0, 6.0]
+shape = "OathgateRing"
+material = "Bronze"
+tint = [0.92, 0.76, 0.44]
+min_lod = 3
+
+[[landmarks.solids]]
+pos = [-260.0, 355.0, 34.5]
+half = [8.0, 8.0, 5.5]
+shape = "Cylinder"
+material = "PaleLimestone"
+tint = [0.88, 0.89, 0.90]
+min_lod = 5
+
+[[landmarks.solids]]
+pos = [-260.0, 355.0, 41.5]
+half = [4.5, 4.5, 2.2]
+shape = "Dome"
+material = "StormlightGlass"
+tint = [0.45, 1.00, 0.78]
+min_lod = 5
+
+[[landmarks.solids]]
+pos = [-415.0, 345.0, 32.5]
+half = [52.0, 42.0, 6.0]
+shape = "OathgateRing"
+material = "Bronze"
+tint = [0.92, 0.76, 0.44]
+min_lod = 3
+
+[[landmarks.solids]]
+pos = [-415.0, 345.0, 34.5]
+half = [8.0, 8.0, 5.5]
+shape = "Cylinder"
+material = "PaleLimestone"
+tint = [0.88, 0.89, 0.90]
+min_lod = 5
+
+[[landmarks.solids]]
+pos = [-415.0, 345.0, 41.5]
+half = [4.5, 4.5, 2.2]
+shape = "Dome"
+material = "StormlightGlass"
+tint = [0.45, 1.00, 0.78]
+min_lod = 5
+
+[[landmarks.solids]]
+pos = [-565.0, 305.0, 32.5]
+half = [52.0, 42.0, 6.0]
+shape = "OathgateRing"
+material = "Bronze"
+tint = [0.92, 0.76, 0.44]
+min_lod = 3
+
+[[landmarks.solids]]
+pos = [-565.0, 305.0, 34.5]
+half = [8.0, 8.0, 5.5]
+shape = "Cylinder"
+material = "PaleLimestone"
+tint = [0.88, 0.89, 0.90]
+min_lod = 5
+
+[[landmarks.solids]]
+pos = [-565.0, 305.0, 41.5]
+half = [4.5, 4.5, 2.2]
+shape = "Dome"
+material = "StormlightGlass"
+tint = [0.45, 1.00, 0.78]
+min_lod = 5
+
+[[landmarks.solids]]
+pos = [-695.0, 215.0, 32.5]
+half = [52.0, 42.0, 6.0]
+shape = "OathgateRing"
+material = "Bronze"
+tint = [0.92, 0.76, 0.44]
+min_lod = 3
+
+[[landmarks.solids]]
+pos = [-695.0, 215.0, 34.5]
+half = [8.0, 8.0, 5.5]
+shape = "Cylinder"
+material = "PaleLimestone"
+tint = [0.88, 0.89, 0.90]
+min_lod = 5
+
+[[landmarks.solids]]
+pos = [-695.0, 215.0, 41.5]
+half = [4.5, 4.5, 2.2]
+shape = "Dome"
+material = "StormlightGlass"
+tint = [0.45, 1.00, 0.78]
+min_lod = 5
+
+[[landmarks.solids]]
+pos = [-775.0, 82.0, 32.5]
+half = [52.0, 42.0, 6.0]
+shape = "OathgateRing"
+material = "Bronze"
+tint = [0.92, 0.76, 0.44]
+min_lod = 3
+
+[[landmarks.solids]]
+pos = [-775.0, 82.0, 34.5]
+half = [8.0, 8.0, 5.5]
+shape = "Cylinder"
+material = "PaleLimestone"
+tint = [0.88, 0.89, 0.90]
+min_lod = 5
+
+[[landmarks.solids]]
+pos = [-775.0, 82.0, 41.5]
+half = [4.5, 4.5, 2.2]
+shape = "Dome"
+material = "StormlightGlass"
+tint = [0.45, 1.00, 0.78]
+min_lod = 5
+
+# --- South Arc (Kurth, Vedenar, Kholinar, Narak, Thaylen City) ---
+[[landmarks.solids]]
+pos = [-775.0, -82.0, 32.5]
+half = [52.0, 42.0, 6.0]
+shape = "OathgateRing"
+material = "Bronze"
+tint = [0.92, 0.76, 0.44]
+min_lod = 3
+
+[[landmarks.solids]]
+pos = [-775.0, -82.0, 34.5]
+half = [8.0, 8.0, 5.5]
+shape = "Cylinder"
+material = "PaleLimestone"
+tint = [0.88, 0.89, 0.90]
+min_lod = 5
+
+[[landmarks.solids]]
+pos = [-775.0, -82.0, 41.5]
+half = [4.5, 4.5, 2.2]
+shape = "Dome"
+material = "StormlightGlass"
+tint = [0.45, 1.00, 0.78]
+min_lod = 5
+
+[[landmarks.solids]]
+pos = [-695.0, -215.0, 32.5]
+half = [52.0, 42.0, 6.0]
+shape = "OathgateRing"
+material = "Bronze"
+tint = [0.92, 0.76, 0.44]
+min_lod = 3
+
+[[landmarks.solids]]
+pos = [-695.0, -215.0, 34.5]
+half = [8.0, 8.0, 5.5]
+shape = "Cylinder"
+material = "PaleLimestone"
+tint = [0.88, 0.89, 0.90]
+min_lod = 5
+
+[[landmarks.solids]]
+pos = [-695.0, -215.0, 41.5]
+half = [4.5, 4.5, 2.2]
+shape = "Dome"
+material = "StormlightGlass"
+tint = [0.45, 1.00, 0.78]
+min_lod = 5
+
+[[landmarks.solids]]
+pos = [-565.0, -305.0, 32.5]
+half = [52.0, 42.0, 6.0]
+shape = "OathgateRing"
+material = "Bronze"
+tint = [0.92, 0.76, 0.44]
+min_lod = 3
+
+[[landmarks.solids]]
+pos = [-565.0, -305.0, 34.5]
+half = [8.0, 8.0, 5.5]
+shape = "Cylinder"
+material = "PaleLimestone"
+tint = [0.88, 0.89, 0.90]
+min_lod = 5
+
+[[landmarks.solids]]
+pos = [-565.0, -305.0, 41.5]
+half = [4.5, 4.5, 2.2]
+shape = "Dome"
+material = "StormlightGlass"
+tint = [0.45, 1.00, 0.78]
+min_lod = 5
+
+[[landmarks.solids]]
+pos = [-415.0, -345.0, 32.5]
+half = [52.0, 42.0, 6.0]
+shape = "OathgateRing"
+material = "Bronze"
+tint = [0.92, 0.76, 0.44]
+min_lod = 3
+
+[[landmarks.solids]]
+pos = [-415.0, -345.0, 34.5]
+half = [8.0, 8.0, 5.5]
+shape = "Cylinder"
+material = "PaleLimestone"
+tint = [0.88, 0.89, 0.90]
+min_lod = 5
+
+[[landmarks.solids]]
+pos = [-415.0, -345.0, 41.5]
+half = [4.5, 4.5, 2.2]
+shape = "Dome"
+material = "StormlightGlass"
+tint = [0.45, 1.00, 0.78]
+min_lod = 5
+
+[[landmarks.solids]]
+pos = [-260.0, -355.0, 32.5]
+half = [52.0, 42.0, 6.0]
+shape = "OathgateRing"
+material = "Bronze"
+tint = [0.92, 0.76, 0.44]
+min_lod = 3
+
+[[landmarks.solids]]
+pos = [-260.0, -355.0, 34.5]
+half = [8.0, 8.0, 5.5]
+shape = "Cylinder"
+material = "PaleLimestone"
+tint = [0.88, 0.89, 0.90]
+min_lod = 5
+
+[[landmarks.solids]]
+pos = [-260.0, -355.0, 41.5]
+half = [4.5, 4.5, 2.2]
+shape = "Dome"
+material = "StormlightGlass"
+tint = [0.45, 1.00, 0.78]
+min_lod = 5
+
+# Plateau Perimeter Guard Towers (North-West & South-West corners of western deck)
+[[landmarks.solids]]
+pos = [-885.0, -460.0, 68.0]
+half = [24.0, 20.0, 42.0]
+shape = "Cylinder"
+material = "DarkAshlar"
+tint = [0.76, 0.78, 0.82]
+min_lod = 3
+
+[[landmarks.solids]]
+pos = [-885.0, 460.0, 68.0]
+half = [24.0, 20.0, 42.0]
+shape = "Cylinder"
+material = "DarkAshlar"
+tint = [0.76, 0.78, 0.82]
+min_lod = 3
+
+# ============================================================================
+# SPOT OVERRIDE — CLEAR FLORA & PAINT STONE PLAZA AROUND URITHIRU
+# ============================================================================
+
+[[spots]]
+name = "Urithiru Oathgate Plateau"
+center = [2420736.0, 1257472.0]
+radius_m = 1400.0
+ground = "Cobble"
+clear_flora = true
+
+# Oathgate platform and the footing of the tower's west front.
+[[spots.flatten]]
+shape = "box"
+center = [-460.0, 0.0]
+half = [480.0, 530.0]
+feather_m = 260.0
+offset_m = 0.0

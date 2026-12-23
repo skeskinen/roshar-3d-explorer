@@ -1,0 +1,13 @@
+[package]
+name = "roshar-render"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+bytemuck.workspace = true
+glam.workspace = true
+half.workspace = true
+rayon.workspace = true
+roshar-gen = { path = "../roshar-gen" }
+roshar-pack = { path = "../roshar-pack" }
+wgpu.workspace = true

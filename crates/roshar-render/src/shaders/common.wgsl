@@ -1,0 +1,259 @@
+// Shared frame uniforms, lighting, shadows, sky dome, altitude-aware haze,
+// and ACES filmic tone mapping for Simulated Roshar.
+//
+// All positions passed to clip/shadow matrices are camera-relative (`world - eye`),
+// computed in f64 on CPU so orbital views (3,500 km) and ground views (1.7 m)
+// both retain crisp precision across the 5,242 km continent.
+
+struct Frame {
+    view_proj: mat4x4<f32>,
+    view_proj_inv: mat4x4<f32>,
+    shadow: array<mat4x4<f32>, 2>,
+    // xyz: unit vector toward sun; w: camera altitude above terrain (metres)
+    sun_dir_alt: vec4<f32>,
+    // rgb: linear sun light; w: cascade 0 end distance (metres)
+    sun_light_c0: vec4<f32>,
+    // rgb: linear sky ambient light; w: cascade 1 end distance (metres)
+    sky_light_c1: vec4<f32>,
+    // rgb: haze color; w: haze density at sea level (1/metre)
+    haze_density: vec4<f32>,
+    // xy: wind dir; z: wall clock seconds; w: highstorm intensity (0..1)
+    wind_time_storm: vec4<f32>,
+    // x: eye.z (f32); y: shadow strength (0..1); z: shadow texel (1/size); w: detail scale
+    eye_z_shadow: vec4<f32>,
+    // xy: eye world UV (0..1); zw: (1/WORLD_WIDTH_M, 1/WORLD_HEIGHT_M)
+    world_uv_eye: vec4<f32>,
+    // xy: texel size in metres (c0, c1); zw: depth scale (1/span) (c0, c1)
+    cascade_scale: vec4<f32>,
+    // xyz: point terrain detail is measured from, relative to the camera (normally zero)
+    lod_eye: vec4<f32>,
+}
+
+@group(0) @binding(0) var<uniform> frame: Frame;
+@group(0) @binding(1) var shadow_map: texture_depth_2d_array;
+@group(0) @binding(2) var shadow_sampler: sampler_comparison;
+
+fn rel_clip(rel: vec3<f32>) -> vec4<f32> {
+    return frame.view_proj * vec4<f32>(rel, 1.0);
+}
+
+fn hash2(p: vec2<f32>) -> f32 {
+    var q = fract(p * vec2<f32>(0.1031, 0.1030));
+    q += dot(q, q.yx + 33.33);
+    return fract((q.x + q.y) * q.x);
+}
+
+fn noise2(p: vec2<f32>) -> f32 {
+    let i = floor(p);
+    let f = fract(p);
+    let s = f * f * (3.0 - 2.0 * f);
+    return mix(
+        mix(hash2(i), hash2(i + vec2<f32>(1.0, 0.0)), s.x),
+        mix(hash2(i + vec2<f32>(0.0, 1.0)), hash2(i + vec2<f32>(1.0, 1.0)), s.x),
+        s.y,
+    );
+}
+
+fn fbm2(p: vec2<f32>) -> f32 {
+    var q = p;
+    var sum = 0.0;
+    var amp = 0.5;
+    for (var i = 0; i < 4; i++) {
+        sum += amp * noise2(q);
+        q = vec2<f32>(q.x * 1.6 - q.y * 1.2, q.x * 1.2 + q.y * 1.6) + vec2<f32>(13.7, 29.3);
+        amp *= 0.5;
+    }
+    return sum;
+}
+
+fn shadow_layer(rel: vec3<f32>, normal: vec3<f32>, layer: i32) -> f32 {
+    let texel_m = select(frame.cascade_scale.y, frame.cascade_scale.x, layer == 0);
+    let depth_scale = select(frame.cascade_scale.w, frame.cascade_scale.z, layer == 0);
+    let ndl = clamp(dot(normal, frame.sun_dir_alt.xyz), 0.0, 1.0);
+    let sin_t = sqrt(max(1.0 - ndl * ndl, 0.0));
+    let bias_m = min(texel_m * (0.45 + 1.35 * sin_t), max(texel_m * 2.5, 0.35));
+    let at = rel + normal * bias_m;
+    let clip = frame.shadow[layer] * vec4<f32>(at, 1.0);
+    let uv = clip.xy * vec2<f32>(0.5, -0.5) + 0.5;
+    if uv.x <= 0.005 || uv.x >= 0.995 || uv.y <= 0.005 || uv.y >= 0.995 || clip.z <= 0.0 || clip.z >= 1.0 {
+        return 1.0;
+    }
+    let depth = clip.z - 0.35 * texel_m * depth_scale;
+    let t = frame.eye_z_shadow.z;
+    let lo = uv - 0.5 * t;
+    let hi = uv + 0.5 * t;
+    let a = textureSampleCompareLevel(shadow_map, shadow_sampler, lo, layer, depth);
+    let b = textureSampleCompareLevel(shadow_map, shadow_sampler, vec2<f32>(hi.x, lo.y), layer, depth);
+    let c = textureSampleCompareLevel(shadow_map, shadow_sampler, vec2<f32>(lo.x, hi.y), layer, depth);
+    let d = textureSampleCompareLevel(shadow_map, shadow_sampler, hi, layer, depth);
+    return (a + b + c + d) * 0.25;
+}
+
+fn sunlit(rel: vec3<f32>, normal: vec3<f32>, fallback_shade: f32) -> f32 {
+    let strength = frame.eye_z_shadow.y;
+    if strength <= 0.001 {
+        return fallback_shade;
+    }
+    let dist = length(rel);
+    let c0 = frame.sun_light_c0.w;
+    let c1 = frame.sky_light_c1.w;
+    if dist >= c1 {
+        return fallback_shade;
+    }
+    var lit = 1.0;
+    let c0_fade = c0 * 0.80;
+    if dist < c0 {
+        lit = shadow_layer(rel, normal, 0);
+        if dist <= c0_fade {
+            return mix(fallback_shade, lit, strength);
+        }
+    }
+    let far = shadow_layer(rel, normal, 1);
+    if dist < c0 {
+        lit = mix(lit, far, smoothstep(c0_fade, c0, dist));
+    } else {
+        lit = far;
+    }
+    let out_fade = smoothstep(c1 * 0.80, c1, dist);
+    let final_lit = mix(lit, fallback_shade, out_fade);
+    return mix(fallback_shade, final_lit, strength);
+}
+
+fn lit_colour(albedo: vec3<f32>, normal: vec3<f32>, sun: f32, occlusion: f32) -> vec3<f32> {
+    let direct = max(dot(normal, frame.sun_dir_alt.xyz), 0.0) * sun;
+    let up = normal.z * 0.5 + 0.5;
+    let storm = frame.wind_time_storm.w;
+    // Warm cremstone ground bounce on clear days; cool slate bounce in a Highstorm
+    let bounce_tint = mix(vec3<f32>(0.26, 0.22, 0.16), vec3<f32>(0.12, 0.14, 0.20), storm);
+    let bounce = bounce_tint * length(frame.sky_light_c1.rgb);
+    let ambient = mix(bounce, frame.sky_light_c1.rgb, up)
+        * (1.0 + 0.22 * dot(normal.xy, frame.sun_dir_alt.xy) * (1.0 - storm));
+    return albedo * (frame.sun_light_c0.rgb * direct + ambient * occlusion);
+}
+
+fn foliage_light(normal: vec3<f32>, shade: f32, sun: f32) -> vec3<f32> {
+    let facing = dot(normal, frame.sun_dir_alt.xyz);
+    let front = 0.20 + 0.80 * max(facing, 0.0);
+    let through = max(-facing, 0.0) * vec3<f32>(0.55, 0.50, 0.22);
+    let direct = frame.sun_light_c0.rgb * (front + through) * (sun * shade);
+    let ambient = frame.sky_light_c1.rgb * (0.30 + 0.70 * shade) * (normal.z * 0.28 + 0.72);
+    return direct + ambient;
+}
+
+fn sky_dome(direction: vec3<f32>) -> vec3<f32> {
+    let alt = frame.sun_dir_alt.w;
+    let storm = frame.wind_time_storm.w;
+    let impact = smoothstep(0.80, 0.98, storm);
+    let space = smoothstep(35000.0, 280000.0, alt);
+
+    let elev = clamp(direction.z, 0.0, 1.0);
+    let high = 1.0 - elev;
+
+    let clear_zenith = vec3<f32>(0.065, 0.205, 0.60);
+    let storm_zenith = mix(vec3<f32>(0.026, 0.036, 0.078), vec3<f32>(0.012, 0.017, 0.034), impact);
+    let ground_zenith = mix(clear_zenith, storm_zenith, storm);
+
+    let clear_horizon = frame.haze_density.rgb * vec3<f32>(0.92, 0.98, 1.04);
+    let east_w = smoothstep(-0.25, 0.65, direction.x);
+    let storm_horizon = mix(
+        vec3<f32>(0.13, 0.16, 0.23),
+        vec3<f32>(0.055, 0.070, 0.115),
+        max(east_w * 0.72, impact * 0.85),
+    );
+    let ground_horizon = mix(clear_horizon, storm_horizon, storm);
+
+    // Space backdrop: deep velvety orbital blue-black with luminous blue limb
+    let space_zenith = vec3<f32>(0.002, 0.005, 0.015);
+    let space_limb = vec3<f32>(0.045, 0.14, 0.34);
+
+    let zenith = mix(ground_zenith, space_zenith, space);
+    let horizon = mix(ground_horizon, space_limb, space);
+    let power = mix(3.0, 6.0, space);
+    var col = mix(zenith, horizon, pow(high, power));
+
+    // Mie solar forward scattering (muted in Highstorms)
+    let toward = clamp(dot(direction, frame.sun_dir_alt.xyz), 0.0, 1.0);
+    let glow = toward * toward;
+    col += vec3<f32>(1.0, 0.78, 0.46) * (glow * glow * 0.34 * (1.0 - storm * 0.88) * (1.0 - space * 0.75));
+
+    // Subtle cool electric sky-flash bounce along the eastern stormwall horizon for wet reflections
+    if storm > 0.01 && space < 0.5 {
+        let east_band = smoothstep(0.15, 0.90, direction.x) * (1.0 - smoothstep(0.02, 0.45, elev)) * (1.0 - space * 2.0);
+        col += vec3<f32>(0.06, 0.09, 0.17) * east_band * storm;
+    }
+    return col;
+}
+
+fn sky_colour(direction: vec3<f32>) -> vec3<f32> {
+    let storm = frame.wind_time_storm.w;
+    let toward = clamp(dot(direction, frame.sun_dir_alt.xyz), 0.0, 1.0);
+    let sun_disc = pow(toward, 7500.0) * 11.0 + pow(toward, 180.0) * 0.65;
+    return sky_dome(direction) + frame.sun_light_c0.rgb * sun_disc * (1.0 - storm * 0.92);
+}
+
+// Mean of `exp(-z / scale)` along a straight path between heights `a` and `b`.
+fn layer_mean(a: f32, b: f32, scale: f32) -> f32 {
+    let d = (b - a) / scale;
+    if abs(d) < 0.02 {
+        return exp(-(a + b) * 0.5 / scale);
+    }
+    return (exp(-a / scale) - exp(-b / scale)) / d;
+}
+
+// Clear air is hazy down low and thin above, so valleys fill first and peaks stand clear of it.
+fn air_density(rel_z: f32) -> f32 {
+    let eye = max(frame.eye_z_shadow.x, 0.0);
+    let end = max(frame.eye_z_shadow.x + rel_z, 0.0);
+    return 0.62 * layer_mean(eye, end, 1100.0) + 0.38 * layer_mean(eye, end, 7000.0);
+}
+
+fn haze_at(rel: vec3<f32>) -> vec4<f32> {
+    let alt = frame.sun_dir_alt.w;
+    let storm = frame.wind_time_storm.w;
+    let time = frame.wind_time_storm.z;
+    let dist = length(rel);
+    let dir = rel / max(dist, 0.001);
+    let space = smoothstep(30000.0, 260000.0, alt);
+    let max_haze = mix(0.92, 0.16, space);
+
+    // Directional eastern storm-curtain fog & wind-sheared rain mist during Highstorms
+    var eff_density = frame.haze_density.w * mix(air_density(rel.z), 1.0, min(storm * 2.0, 1.0));
+    var horizon = sky_dome(vec3<f32>(dir.xy, max(dir.z * 0.35, 0.02)));
+
+    if storm > 0.01 && space < 0.35 {
+        let ground_w = 1.0 - space / 0.35;
+        let east_look = smoothstep(-0.15, 0.85, dir.x);
+        let impact = smoothstep(0.78, 1.0, storm);
+
+        // Looking east (+X) stares into the solid advancing curtain of torrential rain
+        eff_density *= 1.0 + storm * east_look * 0.95 + impact * 0.55;
+
+        // Wind-sheared billowing rain mist & spray sweeping east -> west across the landscape
+        let mist_p = vec2<f32>(dir.y * 4.5 + dir.x * 1.4 - time * 0.28, dir.z * 5.2 + dist * 0.0018);
+        let mist_wisp = noise2(mist_p) * 0.65 + noise2(mist_p * 2.2 + vec2<f32>(-time * 0.42, 3.7)) * 0.35;
+        let rain_wall_col = mix(
+            vec3<f32>(0.072, 0.092, 0.138),
+            vec3<f32>(0.038, 0.050, 0.082),
+            impact,
+        ) * (0.84 + 0.32 * mist_wisp);
+        horizon = mix(horizon, rain_wall_col, clamp(storm * (0.48 + 0.46 * east_look) * ground_w, 0.0, 0.94));
+    }
+
+    let raw_amount = 1.0 - exp(-dist * eff_density);
+    let amount = min(raw_amount, max_haze);
+    return vec4<f32>(horizon, amount);
+}
+
+fn hazed(colour: vec3<f32>, rel: vec3<f32>) -> vec3<f32> {
+    let h = haze_at(rel);
+    return mix(colour, h.rgb, h.a);
+}
+
+// ACES filmic tone curve (linear scene -> linear display before sRGB encode)
+fn display(colour: vec3<f32>) -> vec3<f32> {
+    // Clear days sit low enough that snow and white walls keep detail; storm light is lifted
+    // so drenched ground and buildings stay readable.
+    let exposure = mix(0.76, 1.02, frame.wind_time_storm.w);
+    let x = max(colour, vec3<f32>(0.0)) * exposure;
+    return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), vec3<f32>(0.0), vec3<f32>(1.0));
+}

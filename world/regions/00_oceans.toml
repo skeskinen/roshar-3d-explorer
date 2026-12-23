@@ -1,0 +1,9 @@
+# Canonical Roshar Region: Oceans
+id = 0
+slug = "oceans"
+name = "Oceans"
+primary_biome = "Ocean"
+pop_density = 0.0
+storm_exposure = 0.90
+arch_tint = [0.45, 0.58, 0.72]
+center = [331776.0, 2813952.0]

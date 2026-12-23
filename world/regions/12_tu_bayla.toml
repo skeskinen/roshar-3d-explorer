@@ -1,0 +1,9 @@
+# Canonical Roshar Region: Tu Bayla / Triax / Tu Fallia
+id = 12
+slug = "tu_bayla"
+name = "Tu Bayla / Triax / Tu Fallia"
+primary_biome = "VedenHighlands"
+pop_density = 28.0
+storm_exposure = 0.62
+arch_tint = [0.82, 0.79, 0.72]
+center = [2838528.0, 1552384.0]

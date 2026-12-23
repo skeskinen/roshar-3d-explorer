@@ -1,0 +1,68 @@
+# Hero Spot: THE VALLEY — PILGRIMS' EDGE CAMP (Outside the NE Breach)
+# Canonical lore (Oathbringer Ch. 114):
+# - Nightwatcher's Valley itself ((2,347,008.0, 1,105,920.0)) is a wild, sacred,
+#   impenetrable closed-canopy rainforest hollow with ZERO buildings or habitation inside!
+# - Caravans and pilgrims halt strictly OUTSIDE the NE mountain breach at (2,376,000.0, 1,130,000.0),
+#   pitching a tiny storm-sheltered camp before walking into the emerald gorge alone at dusk.
+# Note: clear_flora = false & no `ground` override so surrounding wind-bent Hexi rock stays wild.
+
+[[spots]]
+name = "Nightwatcher Valley — Pilgrims' Edge Camp"
+center = [2376000.0, 1130000.0]
+radius_m = 75.0
+clear_flora = false
+
+# Wind-Sheltering Eastern Cremstone Boulder Outcrop shielding the Pilgrims' Camp
+[[spots.solids]]
+pos = [22.0, 4.0, 4.0]
+yaw_deg = 12.0
+half = [8.5, 16.0, 6.5]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.66, 0.64, 0.60]
+min_lod = 7
+
+# Three Canvas Pilgrim Tents / Covered Caravan Wagons huddled in the lee of the rock
+[[spots.solids]]
+pos = [-6.0, 8.0, 2.2]
+yaw_deg = 35.0
+half = [4.2, 2.8, 2.6]
+shape = "GableHouse"
+material = "Canvas"
+tint = [0.84, 0.78, 0.66]
+min_lod = 8
+
+[[spots.solids]]
+pos = [-12.0, -7.0, 2.0]
+yaw_deg = -18.0
+half = [3.8, 2.5, 2.4]
+shape = "GableHouse"
+material = "Canvas"
+tint = [0.78, 0.70, 0.56]
+min_lod = 8
+
+[[spots.solids]]
+pos = [4.0, -14.0, 2.0]
+yaw_deg = 52.0
+half = [4.0, 2.4, 2.4]
+shape = "GableHouse"
+material = "Timber"
+tint = [0.66, 0.54, 0.40]
+min_lod = 8
+
+# Pilgrim Lantern / Campfire Stone Ring facing SW toward the NE Valley Breach
+[[spots.solids]]
+pos = [-2.0, -1.0, 0.5]
+half = [1.8, 1.8, 0.7]
+shape = "OathgateRing"
+material = "FieldStone"
+tint = [0.62, 0.60, 0.56]
+min_lod = 9
+
+[[spots.solids]]
+pos = [-2.0, -1.0, 1.0]
+half = [0.7, 0.7, 0.8]
+shape = "Dome"
+material = "StormlightGlass"
+tint = [1.00, 0.72, 0.36]
+min_lod = 9

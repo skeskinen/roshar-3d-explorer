@@ -1,0 +1,11 @@
+[package]
+name = "roshar-gen"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+glam.workspace = true
+miniz_oxide.workspace = true
+rayon.workspace = true
+roshar-lore = { path = "../roshar-lore" }
+roshar-pack = { path = "../roshar-pack" }

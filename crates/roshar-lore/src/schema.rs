@@ -1,0 +1,469 @@
+//! Declarative TOML schemas for `world/world.toml`, `world/regions/*.toml`,
+//! and `world/spots/*.toml`, converting into `roshar-pack` structs.
+
+use anyhow::{Context, Result, bail};
+use glam::{DVec2, DVec3, Quat, Vec2, Vec3, Vec4};
+use roshar_pack::{
+    Biome, CityPlan, Flatten, FlattenHeight, FlattenShape, Ground, MacroLandmark, Material,
+    NationMeta, RoadSpline, Settlement, SettlementKind, Shape, Solid, SpotOverride, Stream,
+    Windblade,
+};
+use serde::Deserialize;
+
+#[derive(Debug, Deserialize)]
+pub struct WorldFile {
+    pub seed: u64,
+    #[serde(default)]
+    pub settlements: Vec<SettlementDef>,
+    #[serde(default)]
+    pub roads: Vec<RoadDef>,
+    #[serde(default)]
+    pub landmarks: Vec<LandmarkDef>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct RegionFile {
+    pub id: u16,
+    pub slug: String,
+    pub name: String,
+    pub primary_biome: String,
+    pub pop_density: f32,
+    pub storm_exposure: f32,
+    pub arch_tint: [f32; 3],
+    pub center: [f64; 2],
+}
+
+#[derive(Debug, Deserialize)]
+pub struct SettlementDef {
+    pub name: String,
+    pub region_id: u16,
+    pub pos: [f64; 2],
+    pub kind: String,
+    pub population: u32,
+    #[serde(default)]
+    pub has_oathgate: bool,
+    pub seed: u32,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct RoadDef {
+    pub name: String,
+    pub width_m: f32,
+    #[serde(default)]
+    pub paved: bool,
+    pub points: Vec<[f64; 2]>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct SpotFile {
+    #[serde(default)]
+    pub spots: Vec<SpotDef>,
+    #[serde(default)]
+    pub landmarks: Vec<LandmarkDef>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct SpotDef {
+    pub name: String,
+    pub center: [f64; 2],
+    pub radius_m: f32,
+    #[serde(default)]
+    pub flatten: Vec<FlattenDef>,
+    #[serde(default)]
+    pub ground: Option<String>,
+    #[serde(default = "default_true")]
+    pub clear_flora: bool,
+    #[serde(default)]
+    pub solids: Vec<SolidDef>,
+    #[serde(default)]
+    pub streams: Vec<StreamDef>,
+}
+
+/// `world/cities/*.toml`: see `CityPlan`.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CityFile {
+    pub settlement: String,
+    pub wall: Vec<Vec2>,
+    pub gates: Vec<Vec2>,
+    pub parks: Vec<Vec<Vec2>>,
+    pub temples: Vec<Vec3>,
+    pub blocks: Vec<Vec<Vec2>>,
+    pub windblades: Vec<WindbladeDef>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct WindbladeDef {
+    /// Line of the crest.
+    pub points: Vec<Vec2>,
+    pub half_m: f32,
+    pub height_m: f32,
+}
+
+impl CityFile {
+    pub fn into_plan(self, settlements: &[Settlement]) -> Result<CityPlan> {
+        let Some(site) = settlements.iter().find(|s| s.name == self.settlement) else {
+            bail!("city plan for unknown settlement '{}'", self.settlement);
+        };
+        let areas = self.blocks.iter().chain(&self.parks).chain([&self.wall]);
+        if areas.into_iter().any(|a| a.len() < 3)
+            || self.windblades.iter().any(|b| b.points.len() < 2)
+        {
+            bail!(
+                "city plan of '{}' has a degenerate outline",
+                self.settlement
+            );
+        }
+        Ok(CityPlan {
+            center: site.pos,
+            settlement: self.settlement,
+            wall: self.wall,
+            gates: self.gates,
+            parks: self.parks,
+            temples: self.temples,
+            blocks: self.blocks,
+            windblades: (self.windblades.into_iter())
+                .map(|b| Windblade {
+                    crest: b.points,
+                    half_m: b.half_m,
+                    height_m: b.height_m,
+                })
+                .collect(),
+        })
+    }
+}
+
+/// `[[spots.streams]]`: running water over hand-placed geometry.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StreamDef {
+    /// `x, y` from the spot centre, `z` above the ground under the first point, width; source first.
+    pub points: Vec<[f32; 4]>,
+}
+
+/// `[[spots.flatten]]`: an area levelled for hand-placed geometry.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct FlattenDef {
+    /// `circle`, `box` or `polygon`.
+    pub shape: String,
+    /// Relative to the spot centre, metres. Ground height is taken here.
+    #[serde(default)]
+    pub center: [f32; 2],
+    pub radius_m: Option<f32>,
+    pub half: Option<[f32; 2]>,
+    #[serde(default)]
+    pub yaw_deg: f32,
+    /// Polygon corners relative to `center`.
+    pub points: Option<Vec<[f32; 2]>>,
+    pub feather_m: f32,
+    #[serde(default)]
+    pub height: FlattenHeightDef,
+    /// Added to the ground height.
+    pub offset_m: Option<f32>,
+}
+
+/// `"ground"` or an absolute elevation in metres.
+#[derive(Debug, Deserialize)]
+#[serde(untagged)]
+pub enum FlattenHeightDef {
+    Named(String),
+    Absolute(f32),
+}
+
+impl Default for FlattenHeightDef {
+    fn default() -> Self {
+        Self::Named("ground".into())
+    }
+}
+
+impl FlattenDef {
+    pub fn into_flatten(self) -> Result<Flatten> {
+        let shape = match (self.shape.as_str(), self.radius_m, self.half, self.points) {
+            ("circle", Some(radius_m), None, None) => FlattenShape::Circle { radius_m },
+            ("box", None, Some(half), None) => FlattenShape::Box {
+                half: Vec2::from_array(half),
+                yaw: self.yaw_deg.to_radians(),
+            },
+            ("polygon", None, None, Some(p)) if p.len() >= 3 => {
+                FlattenShape::Polygon(p.into_iter().map(Vec2::from_array).collect())
+            }
+            _ => bail!(
+                "expected shape = \"circle\" with radius_m, \"box\" with half, \
+                 or \"polygon\" with at least 3 points"
+            ),
+        };
+        let height = match (self.height, self.offset_m) {
+            (FlattenHeightDef::Named(s), o) if s == "ground" => {
+                FlattenHeight::Ground(o.unwrap_or(0.0))
+            }
+            (FlattenHeightDef::Absolute(z), None) => FlattenHeight::Absolute(z),
+            _ => bail!("height must be \"ground\" (optionally with offset_m) or metres"),
+        };
+        Ok(Flatten {
+            shape,
+            center: Vec2::from_array(self.center),
+            feather_m: self.feather_m,
+            height,
+            level_m: 0.0,
+        })
+    }
+}
+
+#[derive(Debug, Deserialize)]
+pub struct LandmarkDef {
+    pub name: String,
+    pub pos: [f64; 3],
+    #[serde(default)]
+    pub solids: Vec<SolidDef>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct SolidDef {
+    pub pos: [f32; 3],
+    /// Optional Euler yaw in degrees (around +Z up) for human-friendly authoring.
+    #[serde(default)]
+    pub yaw_deg: f32,
+    /// Optional pitch in degrees (around +Y).
+    #[serde(default)]
+    pub pitch_deg: f32,
+    /// Optional roll in degrees (around +X).
+    #[serde(default)]
+    pub roll_deg: f32,
+    pub half: [f32; 3],
+    pub shape: String,
+    pub material: String,
+    #[serde(default = "default_tint")]
+    pub tint: [f32; 3],
+    #[serde(default = "default_min_lod")]
+    pub min_lod: u8,
+}
+
+fn default_true() -> bool {
+    true
+}
+
+fn default_tint() -> [f32; 3] {
+    [1.0, 1.0, 1.0]
+}
+
+fn default_min_lod() -> u8 {
+    8
+}
+
+impl RegionFile {
+    pub fn into_meta(self) -> Result<NationMeta> {
+        Ok(NationMeta {
+            id: self.id,
+            slug: self.slug,
+            name: self.name,
+            primary_biome: parse_biome(&self.primary_biome)?,
+            pop_density: self.pop_density,
+            storm_exposure: self.storm_exposure,
+            arch_tint: self.arch_tint,
+            center: DVec2::new(self.center[0], self.center[1]),
+        })
+    }
+}
+
+impl SettlementDef {
+    pub fn into_settlement(self) -> Result<Settlement> {
+        Ok(Settlement {
+            name: self.name,
+            region_id: self.region_id,
+            pos: DVec2::new(self.pos[0], self.pos[1]),
+            kind: parse_settlement_kind(&self.kind)?,
+            population: self.population,
+            has_oathgate: self.has_oathgate,
+            seed: self.seed,
+        })
+    }
+}
+
+impl RoadDef {
+    pub fn into_road(self) -> RoadSpline {
+        RoadSpline {
+            name: self.name,
+            width_m: self.width_m,
+            paved: self.paved,
+            points: self
+                .points
+                .into_iter()
+                .map(|p| DVec2::new(p[0], p[1]))
+                .collect(),
+        }
+    }
+}
+
+impl SolidDef {
+    pub fn into_solid(self) -> Result<Solid> {
+        let rot = Quat::from_rotation_z(self.yaw_deg.to_radians())
+            * Quat::from_rotation_y(self.pitch_deg.to_radians())
+            * Quat::from_rotation_x(self.roll_deg.to_radians());
+        Ok(Solid {
+            pos: Vec3::from_array(self.pos),
+            rot,
+            half: Vec3::from_array(self.half),
+            shape: parse_shape(&self.shape)?,
+            material: parse_material(&self.material)?,
+            tint: self.tint,
+            min_lod: self.min_lod,
+        })
+    }
+}
+
+impl SpotDef {
+    pub fn into_spot(self) -> Result<SpotOverride> {
+        let ground = match self.ground {
+            Some(ref g) => Some(parse_ground(g)?),
+            None => None,
+        };
+        let solids = self
+            .solids
+            .into_iter()
+            .map(SolidDef::into_solid)
+            .collect::<Result<Vec<_>>>()
+            .with_context(|| format!("invalid solid in spot '{}'", self.name))?;
+        let flatten = self
+            .flatten
+            .into_iter()
+            .map(FlattenDef::into_flatten)
+            .collect::<Result<Vec<_>>>()
+            .with_context(|| format!("invalid flatten entry in spot '{}'", self.name))?;
+        let streams = (self.streams.into_iter())
+            .map(|s| {
+                if s.points.len() < 2 || s.points.iter().any(|p| p[3] <= 0.0) {
+                    bail!(
+                        "spot '{}': a stream needs two points with widths",
+                        self.name
+                    );
+                }
+                let points = s.points.into_iter().map(Vec4::from_array).collect();
+                Ok(Stream { points })
+            })
+            .collect::<Result<Vec<_>>>()?;
+        Ok(SpotOverride {
+            name: self.name,
+            center: DVec2::new(self.center[0], self.center[1]),
+            radius_m: self.radius_m,
+            flatten,
+            ground,
+            clear_flora: self.clear_flora,
+            solids,
+            streams,
+        })
+    }
+}
+
+impl LandmarkDef {
+    pub fn into_landmark(self) -> Result<MacroLandmark> {
+        let solids = self
+            .solids
+            .into_iter()
+            .map(SolidDef::into_solid)
+            .collect::<Result<Vec<_>>>()
+            .with_context(|| format!("invalid solid in landmark '{}'", self.name))?;
+        Ok(MacroLandmark {
+            name: self.name,
+            pos: DVec3::new(self.pos[0], self.pos[1], self.pos[2]),
+            solids,
+        })
+    }
+}
+
+pub fn parse_biome(s: &str) -> Result<Biome> {
+    match s {
+        "Ocean" => Ok(Biome::Ocean),
+        "AlethiHeartland" => Ok(Biome::AlethiHeartland),
+        "ShatteredPlains" => Ok(Biome::ShatteredPlains),
+        "StormBarrens" => Ok(Biome::StormBarrens),
+        "Frostlands" => Ok(Biome::Frostlands),
+        "VedenHighlands" => Ok(Biome::VedenHighlands),
+        "HorneaterPeaks" => Ok(Biome::HorneaterPeaks),
+        "TowerMountains" => Ok(Biome::TowerMountains),
+        "Purelake" => Ok(Biome::Purelake),
+        "MakabakSteppe" => Ok(Biome::MakabakSteppe),
+        "Shinovar" => Ok(Biome::Shinovar),
+        "MistedMountains" => Ok(Biome::MistedMountains),
+        "StormCoast" => Ok(Biome::StormCoast),
+        "ReshiArchipelago" => Ok(Biome::ReshiArchipelago),
+        "AimianRuins" => Ok(Biome::AimianRuins),
+        "NightwatcherValley" => Ok(Biome::NightwatcherValley),
+        _ => bail!("unknown Biome variant '{s}'"),
+    }
+}
+
+pub fn parse_ground(s: &str) -> Result<Ground> {
+    match s {
+        "Ocean" => Ok(Ground::Ocean),
+        "PurelakeWater" => Ok(Ground::PurelakeWater),
+        "Cremstone" => Ok(Ground::Cremstone),
+        "Shale" => Ok(Ground::Shale),
+        "ChasmRock" => Ok(Ground::ChasmRock),
+        "HighlandRock" => Ok(Ground::HighlandRock),
+        "SteppeSoil" => Ok(Ground::SteppeSoil),
+        "ShinGrass" => Ok(Ground::ShinGrass),
+        "Farmland" => Ok(Ground::Farmland),
+        "Snow" => Ok(Ground::Snow),
+        "VolcanicRock" => Ok(Ground::VolcanicRock),
+        "Sand" => Ok(Ground::Sand),
+        "Cobble" => Ok(Ground::Cobble),
+        "Road" => Ok(Ground::Road),
+        "TroddenEarth" => Ok(Ground::TroddenEarth),
+        "Foundation" => Ok(Ground::Foundation),
+        _ => bail!("unknown Ground variant '{s}'"),
+    }
+}
+
+pub fn parse_settlement_kind(s: &str) -> Result<SettlementKind> {
+    match s {
+        "ShepherdHut" => Ok(SettlementKind::ShepherdHut),
+        "Hamlet" => Ok(SettlementKind::Hamlet),
+        "Village" => Ok(SettlementKind::Village),
+        "Town" => Ok(SettlementKind::Town),
+        "City" => Ok(SettlementKind::City),
+        "Capital" => Ok(SettlementKind::Capital),
+        "Warcamp" => Ok(SettlementKind::Warcamp),
+        "PurelakeStiltVillage" => Ok(SettlementKind::PurelakeStiltVillage),
+        "Monastery" => Ok(SettlementKind::Monastery),
+        "Urithiru" => Ok(SettlementKind::Urithiru),
+        _ => bail!("unknown SettlementKind variant '{s}'"),
+    }
+}
+
+pub fn parse_shape(s: &str) -> Result<Shape> {
+    match s {
+        "Box" => Ok(Shape::Box),
+        "Cylinder" => Ok(Shape::Cylinder),
+        "Rock" => Ok(Shape::Rock),
+        "StormWedge" => Ok(Shape::StormWedge),
+        "Dome" => Ok(Shape::Dome),
+        "GableHouse" => Ok(Shape::GableHouse),
+        "OathgateRing" => Ok(Shape::OathgateRing),
+        "SteppedTier" => Ok(Shape::SteppedTier),
+        "Fin" => Ok(Shape::Fin),
+        "GableRoof" => Ok(Shape::GableRoof),
+        "HipRoof" => Ok(Shape::HipRoof),
+        "Battlement" => Ok(Shape::Battlement),
+        _ => bail!("unknown Shape variant '{s}'"),
+    }
+}
+
+pub fn parse_material(s: &str) -> Result<Material> {
+    match s {
+        "CremStone" => Ok(Material::CremStone),
+        "DarkAshlar" => Ok(Material::DarkAshlar),
+        "PaleLimestone" => Ok(Material::PaleLimestone),
+        "Timber" => Ok(Material::Timber),
+        "StormRoof" => Ok(Material::StormRoof),
+        "Canvas" => Ok(Material::Canvas),
+        "Bronze" => Ok(Material::Bronze),
+        "FieldStone" => Ok(Material::FieldStone),
+        "OchrePlaster" => Ok(Material::OchrePlaster),
+        "StormlightGlass" => Ok(Material::StormlightGlass),
+        "Facade" => Ok(Material::Facade),
+        "Strata" => Ok(Material::Strata),
+        _ => bail!("unknown Material variant '{s}'"),
+    }
+}

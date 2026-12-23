@@ -1,0 +1,384 @@
+# Hero Spot: RATHALAS ("The Rift", Alethkar — NE Shore of the Sea of Spears)
+# Canonical layout (OB Ch. 11, 71, 76, 97; TWoK Ch. 46):
+# - Entire city built inside a deep (-85 m) E-W V-shaped tectonic rift canyon opening
+#   west directly onto the Sea of Spears lake
+# - Low 12-ft horseshoe rim curtain wall ringing the North, East, and South rims (open WEST!)
+# - Cantilevered cliff-wall dwellings & timber stilt walkways clinging to both V-walls
+#   (dark soot-charred ashlar + surviving cremstone tiers)
+# - Six cross-rift suspension bridges with Soulcast bronze anchor pylons
+# - Rifter Highlord Keep wedged into the narrow eastern apex of the Rift
+# Note: `ground` omitted & `clear_flora = false` so the carved -85 m Rift canyon stays crisp!
+# World center: (4,138,000.0, 1,272,000.0)
+
+[[spots]]
+name = "Rathalas (The Rift)"
+center = [4138000.0, 1272000.0]
+radius_m = 1050.0
+clear_flora = false
+
+# ============================================================================
+# 12-FOOT HORSESHOE RIM CURTAIN WALL (North, East & South rims; OPEN WEST to lake!)
+# ============================================================================
+
+# North Rim Wall
+[[spots.solids]]
+pos = [40.0, 152.0, 4.0]
+half = [540.0, 4.5, 5.0]
+shape = "Box"
+material = "DarkAshlar"
+tint = [0.52, 0.50, 0.48]
+min_lod = 5
+
+# South Rim Wall
+[[spots.solids]]
+pos = [40.0, -152.0, 4.0]
+half = [540.0, 4.5, 5.0]
+shape = "Box"
+material = "DarkAshlar"
+tint = [0.52, 0.50, 0.48]
+min_lod = 5
+
+# Eastern Apex Rim Wall closing off the narrow east tip of the Rift
+[[spots.solids]]
+pos = [585.0, 0.0, 5.0]
+half = [5.5, 154.0, 6.0]
+shape = "StormWedge"
+material = "DarkAshlar"
+tint = [0.50, 0.48, 0.46]
+min_lod = 5
+
+# Rim Gatehouse Watchtowers
+[[spots.solids]]
+pos = [-495.0, 152.0, 12.0]
+half = [10.0, 9.0, 13.0]
+shape = "Cylinder"
+material = "DarkAshlar"
+tint = [0.46, 0.44, 0.42]
+min_lod = 6
+
+[[spots.solids]]
+pos = [-495.0, -152.0, 12.0]
+half = [10.0, 9.0, 13.0]
+shape = "Cylinder"
+material = "DarkAshlar"
+tint = [0.46, 0.44, 0.42]
+min_lod = 6
+
+# ============================================================================
+# RIFTER HIGHLORD KEEP (Narrow Eastern Apex of the Rift)
+# ============================================================================
+
+[[spots.solids]]
+pos = [475.0, 0.0, 18.0]
+half = [52.0, 34.0, 22.0]
+shape = "StormWedge"
+material = "DarkAshlar"
+tint = [0.40, 0.38, 0.37]
+min_lod = 5
+
+# ============================================================================
+# CANTILEVERED CLIFF DWELLINGS & TIMBER STILT DECKS ALONG NORTH & SOUTH V-WALLS
+# Soot-charred ashlar ruins + surviving cremstone ledges gripping the canyon walls.
+# ============================================================================
+
+# North Cliff Wall Cantilevered Tiers
+[[spots.solids]]
+pos = [-320.0, 92.0, 9.0]
+half = [48.0, 18.0, 14.0]
+shape = "Box"
+material = "DarkAshlar"
+tint = [0.38, 0.36, 0.35]
+min_lod = 6
+
+[[spots.solids]]
+pos = [-165.0, 88.0, 9.0]
+half = [52.0, 18.0, 14.0]
+shape = "StormWedge"
+material = "DarkAshlar"
+tint = [0.40, 0.38, 0.36]
+min_lod = 6
+
+[[spots.solids]]
+pos = [10.0, 84.0, 9.0]
+half = [52.0, 18.0, 14.0]
+shape = "Box"
+material = "CremStone"
+tint = [0.58, 0.54, 0.50]
+min_lod = 6
+
+[[spots.solids]]
+pos = [175.0, 74.0, 9.0]
+half = [48.0, 16.0, 14.0]
+shape = "Box"
+material = "DarkAshlar"
+tint = [0.38, 0.36, 0.35]
+min_lod = 6
+
+[[spots.solids]]
+pos = [325.0, 62.0, 9.0]
+half = [42.0, 15.0, 14.0]
+shape = "StormWedge"
+material = "DarkAshlar"
+tint = [0.42, 0.40, 0.38]
+min_lod = 6
+
+# South Cliff Wall Cantilevered Tiers
+[[spots.solids]]
+pos = [-320.0, -92.0, 9.0]
+half = [48.0, 18.0, 14.0]
+shape = "Box"
+material = "DarkAshlar"
+tint = [0.38, 0.36, 0.35]
+min_lod = 6
+
+[[spots.solids]]
+pos = [-165.0, -88.0, 9.0]
+half = [52.0, 18.0, 14.0]
+shape = "Box"
+material = "CremStone"
+tint = [0.56, 0.52, 0.48]
+min_lod = 6
+
+[[spots.solids]]
+pos = [10.0, -84.0, 9.0]
+half = [52.0, 18.0, 14.0]
+shape = "StormWedge"
+material = "DarkAshlar"
+tint = [0.40, 0.38, 0.36]
+min_lod = 6
+
+[[spots.solids]]
+pos = [175.0, -74.0, 9.0]
+half = [48.0, 16.0, 14.0]
+shape = "Box"
+material = "DarkAshlar"
+tint = [0.38, 0.36, 0.35]
+min_lod = 6
+
+[[spots.solids]]
+pos = [325.0, -62.0, 9.0]
+half = [42.0, 15.0, 14.0]
+shape = "StormWedge"
+material = "DarkAshlar"
+tint = [0.42, 0.40, 0.38]
+min_lod = 6
+
+# Timber Cantilevered Cliff-Walkway Balconies
+[[spots.solids]]
+pos = [-80.0, 68.0, 6.0]
+half = [95.0, 8.0, 2.2]
+shape = "Box"
+material = "Timber"
+tint = [0.54, 0.44, 0.34]
+min_lod = 7
+
+[[spots.solids]]
+pos = [-80.0, -68.0, 6.0]
+half = [95.0, 8.0, 2.2]
+shape = "Box"
+material = "Timber"
+tint = [0.54, 0.44, 0.34]
+min_lod = 7
+
+# ============================================================================
+# SIX CROSS-RIFT SUSPENSION BRIDGES (Rim-anchored twin meeting half-spans +
+# Bronze Soulcast-metal rope anchor pylons on both canyon rims!)
+# ============================================================================
+
+# Bridge 1 (x = -380 m — Western Lake Approach Span)
+[[spots.solids]]
+pos = [-380.0, 122.0, 2.5]
+half = [5.5, 124.0, 1.8]
+shape = "Box"
+material = "Timber"
+tint = [0.64, 0.50, 0.36]
+min_lod = 5
+
+[[spots.solids]]
+pos = [-380.0, -122.0, 2.5]
+half = [5.5, 124.0, 1.8]
+shape = "Box"
+material = "Timber"
+tint = [0.64, 0.50, 0.36]
+min_lod = 5
+
+[[spots.solids]]
+pos = [-380.0, 134.0, 12.0]
+half = [3.2, 3.2, 12.0]
+shape = "Cylinder"
+material = "Bronze"
+tint = [0.84, 0.70, 0.42]
+min_lod = 6
+
+[[spots.solids]]
+pos = [-380.0, -134.0, 12.0]
+half = [3.2, 3.2, 12.0]
+shape = "Cylinder"
+material = "Bronze"
+tint = [0.84, 0.70, 0.42]
+min_lod = 6
+
+# Bridge 2 (x = -230 m)
+[[spots.solids]]
+pos = [-230.0, 118.0, 2.5]
+half = [5.5, 120.0, 1.8]
+shape = "Box"
+material = "Timber"
+tint = [0.64, 0.50, 0.36]
+min_lod = 5
+
+[[spots.solids]]
+pos = [-230.0, -118.0, 2.5]
+half = [5.5, 120.0, 1.8]
+shape = "Box"
+material = "Timber"
+tint = [0.64, 0.50, 0.36]
+min_lod = 5
+
+[[spots.solids]]
+pos = [-230.0, 130.0, 12.0]
+half = [3.2, 3.2, 12.0]
+shape = "Cylinder"
+material = "Bronze"
+tint = [0.84, 0.70, 0.42]
+min_lod = 6
+
+[[spots.solids]]
+pos = [-230.0, -130.0, 12.0]
+half = [3.2, 3.2, 12.0]
+shape = "Cylinder"
+material = "Bronze"
+tint = [0.84, 0.70, 0.42]
+min_lod = 6
+
+# Bridge 3 (x = -80 m — Central Grand Span)
+[[spots.solids]]
+pos = [-80.0, 112.0, 2.5]
+half = [6.5, 114.0, 2.0]
+shape = "Box"
+material = "Timber"
+tint = [0.66, 0.52, 0.38]
+min_lod = 5
+
+[[spots.solids]]
+pos = [-80.0, -112.0, 2.5]
+half = [6.5, 114.0, 2.0]
+shape = "Box"
+material = "Timber"
+tint = [0.66, 0.52, 0.38]
+min_lod = 5
+
+[[spots.solids]]
+pos = [-80.0, 124.0, 13.0]
+half = [3.5, 3.5, 13.0]
+shape = "Cylinder"
+material = "Bronze"
+tint = [0.84, 0.70, 0.42]
+min_lod = 6
+
+[[spots.solids]]
+pos = [-80.0, -124.0, 13.0]
+half = [3.5, 3.5, 13.0]
+shape = "Cylinder"
+material = "Bronze"
+tint = [0.84, 0.70, 0.42]
+min_lod = 6
+
+# Bridge 4 (x = +70 m)
+[[spots.solids]]
+pos = [70.0, 102.0, 2.5]
+half = [5.5, 104.0, 1.8]
+shape = "Box"
+material = "Timber"
+tint = [0.64, 0.50, 0.36]
+min_lod = 5
+
+[[spots.solids]]
+pos = [70.0, -102.0, 2.5]
+half = [5.5, 104.0, 1.8]
+shape = "Box"
+material = "Timber"
+tint = [0.64, 0.50, 0.36]
+min_lod = 5
+
+[[spots.solids]]
+pos = [70.0, 114.0, 12.0]
+half = [3.2, 3.2, 12.0]
+shape = "Cylinder"
+material = "Bronze"
+tint = [0.84, 0.70, 0.42]
+min_lod = 6
+
+[[spots.solids]]
+pos = [70.0, -114.0, 12.0]
+half = [3.2, 3.2, 12.0]
+shape = "Cylinder"
+material = "Bronze"
+tint = [0.84, 0.70, 0.42]
+min_lod = 6
+
+# Bridge 5 (x = +210 m)
+[[spots.solids]]
+pos = [210.0, 90.0, 2.5]
+half = [5.0, 92.0, 1.8]
+shape = "Box"
+material = "Timber"
+tint = [0.64, 0.50, 0.36]
+min_lod = 5
+
+[[spots.solids]]
+pos = [210.0, -90.0, 2.5]
+half = [5.0, 92.0, 1.8]
+shape = "Box"
+material = "Timber"
+tint = [0.64, 0.50, 0.36]
+min_lod = 5
+
+[[spots.solids]]
+pos = [210.0, 102.0, 11.0]
+half = [3.0, 3.0, 11.0]
+shape = "Cylinder"
+material = "Bronze"
+tint = [0.84, 0.70, 0.42]
+min_lod = 6
+
+[[spots.solids]]
+pos = [210.0, -102.0, 11.0]
+half = [3.0, 3.0, 11.0]
+shape = "Cylinder"
+material = "Bronze"
+tint = [0.84, 0.70, 0.42]
+min_lod = 6
+
+# Bridge 6 (x = +340 m — Eastern Highlord Keep Approach Span)
+[[spots.solids]]
+pos = [340.0, 74.0, 2.5]
+half = [5.0, 76.0, 1.8]
+shape = "Box"
+material = "Timber"
+tint = [0.64, 0.50, 0.36]
+min_lod = 5
+
+[[spots.solids]]
+pos = [340.0, -74.0, 2.5]
+half = [5.0, 76.0, 1.8]
+shape = "Box"
+material = "Timber"
+tint = [0.64, 0.50, 0.36]
+min_lod = 5
+
+[[spots.solids]]
+pos = [340.0, 86.0, 11.0]
+half = [3.0, 3.0, 11.0]
+shape = "Cylinder"
+material = "Bronze"
+tint = [0.84, 0.70, 0.42]
+min_lod = 6
+
+[[spots.solids]]
+pos = [340.0, -86.0, 11.0]
+half = [3.0, 3.0, 11.0]
+shape = "Cylinder"
+material = "Bronze"
+tint = [0.84, 0.70, 0.42]
+min_lod = 6

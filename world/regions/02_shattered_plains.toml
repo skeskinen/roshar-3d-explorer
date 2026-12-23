@@ -1,0 +1,9 @@
+# Canonical Roshar Region: Shattered Plains
+id = 2
+slug = "shattered_plains"
+name = "Shattered Plains"
+primary_biome = "ShatteredPlains"
+pop_density = 14.0
+storm_exposure = 0.96
+arch_tint = [0.68, 0.62, 0.55]
+center = [4427776.0, 946176.0]

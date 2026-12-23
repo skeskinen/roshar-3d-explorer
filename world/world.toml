@@ -1,0 +1,591 @@
+# Simulated Roshar — Canonical World Manifest
+# Coordinate frame: x east [0..5,242,880 m], y north [0..3,145,728 m], z up.
+# All settlements, Oathgates, and trade highways are aligned with the coastline and
+# rivers in terrain/, which tools/trace-map traces from a map of Roshar.
+
+seed = 11730901
+
+# ============================================================================
+# CANONICAL SETTLEMENTS & OATHGATES (Urithiru Hub + 10 Outer Oathgates + Cities)
+# ============================================================================
+
+[[settlements]]
+name = "Urithiru"
+region_id = 7
+pos = [2420736.0, 1257472.0]
+kind = "Urithiru"
+population = 180000
+has_oathgate = true
+seed = 1001
+
+[[settlements]]
+name = "Kholinar"
+region_id = 1
+pos = [4108288.0, 1699840.0]
+kind = "Capital"
+population = 320000
+has_oathgate = true
+seed = 1002
+
+[[settlements]]
+name = "Narak (Stormseat)"
+region_id = 2
+pos = [4501504.0, 937984.0]
+kind = "City"
+population = 45000
+has_oathgate = true
+seed = 1003
+
+[[settlements]]
+name = "Alethi Warcamps"
+region_id = 2
+pos = [4362240.0, 970752.0]
+kind = "Warcamp"
+population = 140000
+has_oathgate = false
+seed = 1004
+
+[[settlements]]
+name = "Vedenar"
+region_id = 5
+pos = [3303600.0, 1096000.0]
+kind = "Capital"
+population = 210000
+has_oathgate = true
+seed = 1005
+
+[[settlements]]
+name = "Kharbranth"
+region_id = 8
+pos = [3083650.0, 839800.0]
+kind = "Capital"
+population = 260000
+has_oathgate = false
+seed = 1006
+
+[[settlements]]
+name = "Thaylen City"
+region_id = 9
+pos = [3157150.0, 472000.0]
+kind = "Capital"
+population = 240000
+has_oathgate = true
+seed = 1007
+
+[[settlements]]
+name = "Azimir"
+region_id = 14
+pos = [1937408.0, 1126400.0]
+kind = "Capital"
+population = 360000
+has_oathgate = true
+seed = 1008
+
+[[settlements]]
+name = "Panatham"
+region_id = 11
+pos = [1765376.0, 1724416.0]
+kind = "Capital"
+population = 135000
+has_oathgate = true
+seed = 1009
+
+[[settlements]]
+name = "Kurth"
+region_id = 20
+pos = [2178800.0, 2385300.0]
+kind = "City"
+population = 65000
+has_oathgate = true
+seed = 1010
+
+[[settlements]]
+name = "Rall Elorim"
+region_id = 19
+pos = [1593344.0, 2650112.0]
+kind = "Capital"
+population = 160000
+has_oathgate = true
+seed = 1011
+
+[[settlements]]
+name = "Akinah"
+region_id = 21
+pos = [419060.0, 1496828.0]
+kind = "City"
+population = 100
+has_oathgate = true
+seed = 1012
+
+[[settlements]]
+name = "Shinovar Oathgate"
+region_id = 17
+pos = [1060864.0, 1626112.0]
+kind = "City"
+population = 95000
+has_oathgate = true
+seed = 1013
+
+[[settlements]]
+name = "Shinovar Stone Monastery"
+region_id = 17
+pos = [1011712.0, 1773568.0]
+kind = "Monastery"
+population = 4500
+has_oathgate = false
+seed = 1014
+
+[[settlements]]
+name = "Ayabiza"
+region_id = 17
+pos = [1008904.0, 1903948.0]
+kind = "City"
+population = 42000
+has_oathgate = false
+seed = 1044
+
+[[settlements]]
+name = "Fu Abra (Purelake Village)"
+region_id = 10
+pos = [2281472.0, 1691648.0]
+kind = "PurelakeStiltVillage"
+population = 4200
+has_oathgate = false
+seed = 1015
+
+[[settlements]]
+name = "Fu Ralis (Purelake East Hamlet)"
+region_id = 10
+pos = [2428928.0, 1716224.0]
+kind = "PurelakeStiltVillage"
+population = 2100
+has_oathgate = false
+seed = 1016
+
+[[settlements]]
+name = "Fu Namir"
+region_id = 11
+pos = [2453504.0, 1536000.0]
+kind = "Town"
+population = 32000
+has_oathgate = false
+seed = 1017
+
+[[settlements]]
+name = "Kasitor"
+region_id = 19
+pos = [1272050.0, 2383500.0]
+kind = "City"
+population = 115000
+has_oathgate = false
+seed = 1018
+
+[[settlements]]
+name = "Eila"
+region_id = 19
+pos = [1363968.0, 2011136.0]
+kind = "Town"
+population = 48000
+has_oathgate = false
+seed = 1019
+
+[[settlements]]
+name = "Revolar"
+region_id = 1
+pos = [4059136.0, 1921024.0]
+kind = "City"
+population = 92000
+has_oathgate = false
+seed = 1020
+
+[[settlements]]
+name = "Varikev"
+region_id = 1
+pos = [4662450.0, 1973000.0]
+kind = "Town"
+population = 42000
+has_oathgate = false
+seed = 1021
+
+[[settlements]]
+name = "Shulin"
+region_id = 1
+pos = [4411392.0, 1601536.0]
+kind = "Town"
+population = 36000
+has_oathgate = false
+seed = 1022
+
+[[settlements]]
+name = "Rathalas (The Rift)"
+region_id = 1
+pos = [4138000.0, 1272000.0]
+kind = "City"
+population = 84000
+has_oathgate = false
+seed = 1023
+
+[[settlements]]
+name = "Hearthstone"
+region_id = 1
+pos = [3925000.0, 1915000.0]
+kind = "Town"
+population = 8500
+has_oathgate = false
+seed = 1042
+
+[[settlements]]
+name = "Karanak"
+region_id = 1
+pos = [3649536.0, 978944.0]
+kind = "Town"
+population = 29000
+has_oathgate = false
+seed = 1024
+
+[[settlements]]
+name = "New Natanan"
+region_id = 3
+pos = [4898150.0, 822000.0]
+kind = "City"
+population = 65000
+has_oathgate = false
+seed = 1025
+
+[[settlements]]
+name = "Dawn's Shadow"
+region_id = 3
+pos = [4845568.0, 1306624.0]
+kind = "Town"
+population = 18000
+has_oathgate = false
+seed = 1026
+
+[[settlements]]
+name = "The Shallow Crypts"
+region_id = 4
+pos = [4388550.0, 443600.0]
+kind = "Town"
+population = 12000
+has_oathgate = false
+seed = 1027
+
+[[settlements]]
+name = "Valath"
+region_id = 5
+pos = [3362816.0, 1568768.0]
+kind = "City"
+population = 105000
+has_oathgate = false
+seed = 1028
+
+[[settlements]]
+name = "Elanar"
+region_id = 5
+pos = [3166208.0, 1757184.0]
+kind = "Town"
+population = 46000
+has_oathgate = false
+seed = 1029
+
+[[settlements]]
+name = "Silnasen"
+region_id = 5
+pos = [3135040.0, 1250272.0]
+kind = "Town"
+population = 54000
+has_oathgate = false
+seed = 1030
+
+[[settlements]]
+name = "Dumadari"
+region_id = 5
+pos = [3502080.0, 1100424.0]
+kind = "Town"
+population = 38000
+has_oathgate = false
+seed = 1031
+
+[[settlements]]
+name = "Horneater Peaks Oasis"
+region_id = 6
+pos = [3601792.0, 1534400.0]
+kind = "Village"
+population = 7400
+has_oathgate = false
+seed = 1032
+
+[[settlements]]
+name = "Ru Parat"
+region_id = 12
+pos = [2772992.0, 1888256.0]
+kind = "Town"
+population = 41000
+has_oathgate = false
+seed = 1033
+
+[[settlements]]
+name = "Northgrip"
+region_id = 13
+pos = [3495000.0, 2216600.0]
+kind = "Town"
+population = 34000
+has_oathgate = false
+seed = 1034
+
+[[settlements]]
+name = "Mourn's Vault"
+region_id = 13
+pos = [4131464.0, 2166784.0]
+kind = "Town"
+population = 44000
+has_oathgate = false
+seed = 1035
+
+[[settlements]]
+name = "Zawfix"
+region_id = 11
+pos = [2299648.0, 1375552.0]
+kind = "Town"
+population = 28000
+has_oathgate = false
+seed = 1036
+
+[[settlements]]
+name = "Berizhet"
+region_id = 16
+pos = [1511424.0, 1077248.0]
+kind = "Town"
+population = 52000
+has_oathgate = false
+seed = 1037
+
+[[settlements]]
+name = "Yeddaw"
+region_id = 16
+pos = [1765376.0, 1044480.0]
+kind = "City"
+population = 128000
+has_oathgate = false
+seed = 1038
+
+[[settlements]]
+name = "Sesemalex Dar"
+region_id = 15
+pos = [1826000.0, 893850.0]
+kind = "City"
+population = 98000
+has_oathgate = false
+seed = 1039
+
+[[settlements]]
+name = "Icewater"
+region_id = 16
+pos = [1216512.0, 741376.0]
+kind = "Town"
+population = 19000
+has_oathgate = false
+seed = 1040
+
+[[settlements]]
+name = "Ironsway (Bavland)"
+region_id = 5
+pos = [3211800.0, 1409200.0]
+kind = "Town"
+population = 14000
+has_oathgate = false
+seed = 1041
+
+[[settlements]]
+name = "Relu-na"
+region_id = 20
+pos = [2666496.0, 2281472.0]
+kind = "Village"
+population = 900
+has_oathgate = false
+seed = 1043
+
+# ============================================================================
+# CANONICAL TRADE ROADS & IMPERIAL HIGHWAYS
+# ============================================================================
+
+[[roads]]
+name = "Alethi Royal Highway"
+width_m = 20.0
+paved = true
+points = [
+    [4662450.0, 1973000.0], # Varikev
+    [4380000.0, 1935000.0],
+    [4059136.0, 1921024.0], # Revolar
+    [4107630.5, 1700670.7], # Kholinar
+    [4107815.1, 1700564.2], # north-western gate
+    [4108288.0, 1699840.0], # city centre
+    [4108209.9, 1698978.1], # southern gate
+    [4108221.3, 1698765.1], # Kholinar
+    [4145000.0, 1490000.0],
+    [4138000.0, 1272000.0], # Rathalas (The Rift)
+    [4265000.0, 1110000.0],
+    [4362240.0, 970752.0],  # Alethi Warcamps
+    [4501504.0, 937984.0],  # Narak (Stormseat)
+]
+
+[[roads]]
+name = "Hearthstone Spur Road"
+width_m = 10.0
+paved = false
+points = [
+    [4059136.0, 1921024.0], # Revolar
+    [3925000.0, 1915000.0], # Hearthstone
+]
+
+[[roads]]
+name = "Eastern Frontier Road"
+width_m = 12.0
+paved = false
+points = [
+    [4109232.3, 1699594.3], # Kholinar, eastern gate
+    [4109445.3, 1699658.2], # Kholinar
+    [4411392.0, 1601536.0], # Shulin
+    [4640000.0, 1460000.0],
+    [4845568.0, 1306624.0], # Dawn's Shadow
+    [4720000.0, 1060000.0],
+    [4898150.0, 822000.0],  # New Natanan
+]
+
+[[roads]]
+name = "Southern Frostlands Trade Road"
+width_m = 10.0
+paved = false
+points = [
+    [4138000.0, 1272000.0], # Rathalas (The Rift)
+    [3900000.0, 1120000.0],
+    [3649536.0, 978944.0],  # Karanak
+    [3950000.0, 760000.0],
+    [4388550.0, 443600.0],  # The Shallow Crypts
+    [4620000.0, 660000.0],
+    [4898150.0, 822000.0],  # New Natanan
+]
+
+[[roads]]
+name = "Vorin Heartland Highway"
+width_m = 18.0
+paved = true
+points = [
+    [4107525.5, 1699957.9], # Kholinar, western gate
+    [4107326.7, 1700043.1], # Kholinar
+    [3820000.0, 1790000.0], # Northern Horneater pass
+    [3540000.0, 1740000.0],
+    [3362816.0, 1568768.0], # Valath
+    [3166208.0, 1757184.0], # Elanar
+    [2772992.0, 1888256.0], # Ru Parat
+]
+
+[[roads]]
+name = "Tarat Coastal Highway"
+width_m = 16.0
+paved = true
+points = [
+    [3649536.0, 978944.0],  # Karanak
+    [3502080.0, 1100424.0], # Dumadari
+    [3303600.0, 1096000.0], # Vedenar
+    [3135040.0, 1250272.0], # Silnasen
+    [2960000.0, 1080000.0], # Triax / Tu Fallia
+]
+
+[[roads]]
+name = "Kharbranth Road"
+width_m = 14.0
+paved = true
+points = [
+    [3649536.0, 978944.0],  # Karanak
+    [3083650.0, 839800.0],  # Kharbranth
+]
+
+[[roads]]
+name = "Bavland Quarry Road"
+width_m = 10.0
+paved = false
+points = [
+    [3135040.0, 1250272.0], # Silnasen
+    [3211800.0, 1409200.0], # Ironsway (Bavland)
+]
+
+[[roads]]
+name = "Tower Mountains High Pass"
+width_m = 14.0
+paved = true
+points = [
+    [3135040.0, 1250272.0], # Silnasen
+    [2780000.0, 1265000.0],
+    [2420736.0, 1257472.0], # Urithiru
+    [2299648.0, 1375552.0], # Zawfix
+    [2120000.0, 1260000.0],
+    [1937408.0, 1126400.0], # Azimir
+]
+
+[[roads]]
+name = "Makabaki Imperial Highway"
+width_m = 22.0
+paved = true
+points = [
+    [1937408.0, 1126400.0], # Azimir
+    [1765376.0, 1044480.0], # Yeddaw
+    [1511424.0, 1077248.0], # Berizhet
+    [1680000.0, 940000.0],
+    [1826000.0, 893850.0],  # Sesemalex Dar
+    [2180000.0, 920000.0],  # Emul / Marat
+    [2520000.0, 1020000.0],
+]
+
+[[roads]]
+name = "Purelake Rim Road"
+width_m = 12.0
+paved = false
+points = [
+    [2772992.0, 1888256.0], # Ru Parat
+    [2640000.0, 1680000.0],
+    [2453504.0, 1536000.0], # Fu Namir
+    [2299648.0, 1375552.0], # Zawfix
+    [1980000.0, 1560000.0],
+    [1765376.0, 1724416.0], # Panatham
+    [1540000.0, 1860000.0],
+    [1363968.0, 2011136.0], # Eila
+]
+
+[[roads]]
+name = "Iriali Northern Highway"
+width_m = 14.0
+paved = true
+points = [
+    [1363968.0, 2011136.0], # Eila
+    [1340000.0, 2190000.0],
+    [1272050.0, 2383500.0], # Kasitor
+    [1460000.0, 2510000.0],
+    [1593344.0, 2650112.0], # Rall Elorim
+]
+
+[[roads]]
+name = "Shinovar Mountain Pass"
+width_m = 12.0
+paved = false
+points = [
+    [1765376.0, 1724416.0], # Panatham
+    [1460000.0, 1680000.0], # Misted Mountains Pass
+    [1220000.0, 1650000.0],
+    [1060864.0, 1626112.0], # Shinovar Oathgate
+    [1011712.0, 1773568.0], # Shinovar Stone Monastery
+    [1008904.0, 1903948.0], # Ayabiza
+]
+
+[[roads]]
+name = "Herdazian Trade Road"
+width_m = 12.0
+paved = false
+points = [
+    [4059136.0, 1921024.0], # Revolar
+    [4131464.0, 2166784.0], # Mourn's Vault
+    [3820000.0, 2210000.0],
+    [3495000.0, 2216600.0], # Northgrip
+    [3320000.0, 1980000.0],
+    [3166208.0, 1757184.0], # Elanar
+]

@@ -1,0 +1,350 @@
+//! `roshar-view`: Headless offscreen wgpu verification renderer for Simulated Roshar.
+//!
+//! Renders single camera views or the complete verification preset suite
+//! in a single GPU session, settling all quadtree LODs before each capture and
+//! reporting per-shot `FrameStats`.
+
+mod bench;
+#[path = "../../camera.rs"]
+mod camera;
+mod gpu;
+mod presets;
+mod sequence;
+
+use std::{
+    path::{Path, PathBuf},
+    sync::Arc,
+    time::Instant,
+};
+
+use anyhow::{Context, Result, bail};
+use clap::Parser;
+use image::RgbaImage;
+use roshar_render::{FrameStats, Weather, lod::TerrainConfig};
+
+use crate::{
+    gpu::HeadlessGpu,
+    presets::{PRESET_NAMES, ShotSpec, all_presets, build_preset},
+};
+
+#[derive(Parser, Debug)]
+#[command(
+    name = "roshar-view",
+    about = "Headless offscreen wgpu renderer for Simulated Roshar"
+)]
+struct Args {
+    /// Path to compiled `WorldPack` binary (`.world`).
+    #[arg(long, default_value = "world/build/roshar.world")]
+    world: PathBuf,
+
+    /// Named camera preset to render (see `--list-presets`).
+    #[arg(long, conflicts_with_all = ["all_presets", "eye"])]
+    preset: Option<String>,
+
+    /// Render the entire verification suite in one GPU process launch.
+    #[arg(long, conflicts_with = "eye")]
+    all_presets: bool,
+
+    /// Fly paced 60 Hz camera paths through the interactive streaming path and report timings.
+    #[arg(long, conflicts_with_all = ["all_presets", "preset", "eye"])]
+    bench_fly: bool,
+
+    /// With --bench-fly, run selection, streaming and uploads without submitting drawing passes.
+    #[arg(long, requires = "bench_fly")]
+    prepare_only: bool,
+
+    /// Measure main-pass GPU cost per render layer at 720p, 1080p and 4K.
+    #[arg(long, conflicts_with_all = ["all_presets", "preset", "eye", "bench_fly"])]
+    bench_layers: bool,
+
+    /// Terrain tiles kept in video memory, about 0.27 MB each (900 desktop, 450 low tier).
+    #[arg(long, default_value_t = 900)]
+    terrain_slots: usize,
+
+    /// Capture consecutive 60 Hz frames along a named camera path (`zoom`, `fly`, `turn`, `peaks`, `chasms`) and report
+    /// how much each frame deviates from smooth motion. Frames go to `--out-dir` if given.
+    #[arg(long, value_name = "PATH", conflicts_with_all = ["all_presets", "preset", "eye", "bench_fly", "bench_layers"])]
+    sequence: Option<String>,
+
+    /// Number of frames of `--sequence` (at least three).
+    #[arg(long, default_value_t = 240)]
+    frames: usize,
+
+    /// Fully load every `--sequence` frame, so only detail-level changes remain, not streaming.
+    #[arg(long)]
+    settled: bool,
+
+    /// List available camera preset names and exit.
+    #[arg(long)]
+    list_presets: bool,
+
+    #[command(flatten)]
+    camera: camera::Camera,
+
+    /// Wall clock seconds for water ripples, wind sway, and clouds.
+    #[arg(long, default_value_t = 12.5)]
+    time: f32,
+
+    /// Enable approaching Highstorm weather.
+    #[arg(long, conflicts_with = "highstorm_impact")]
+    highstorm: bool,
+
+    /// Enable full Highstorm stormwall impact weather.
+    #[arg(long, conflicts_with = "highstorm")]
+    highstorm_impact: bool,
+
+    /// Output PNG path for single-shot mode (`--preset` or `--eye`).
+    #[arg(long)]
+    out: Option<PathBuf>,
+
+    /// Output directory for `--all-presets` mode.
+    #[arg(long)]
+    out_dir: Option<PathBuf>,
+
+    /// Output image width in pixels.
+    #[arg(long, default_value_t = 1280)]
+    width: u32,
+
+    /// Output image height in pixels.
+    #[arg(long, default_value_t = 720)]
+    height: u32,
+}
+
+fn save_png(path: &Path, width: u32, height: u32, pixels: Vec<u8>) -> Result<()> {
+    if let Some(parent) = path.parent()
+        && !parent.as_os_str().is_empty()
+    {
+        std::fs::create_dir_all(parent)
+            .with_context(|| format!("failed to create output directory {}", parent.display()))?;
+    }
+    let img = RgbaImage::from_raw(width, height, pixels)
+        .context("pixel buffer size mismatch for image dimensions")?;
+    img.save(path)
+        .with_context(|| format!("failed to save PNG to {}", path.display()))?;
+    Ok(())
+}
+
+fn print_stats(spec: &ShotSpec, out_path: &Path, elapsed_ms: f64, stats: &FrameStats) {
+    println!(
+        "[{}] {} -> {} ({elapsed_ms:.1} ms)\n  \
+         eye=({:.1}, {:.1}, {:.1}) yaw={:.1}° pitch={:.1}° fov={:.1}°\n  \
+         FrameStats {{ lod0_regions_drawn: {}, detail_nodes_drawn: {}, max_lod_active: {}, \
+         terrain_triangles: {}, solid_instances: {}, flora_instances: {}, cached_zones: {}/{}, \
+         tiles: {}/{} exact, texel_px: {:.2} }}",
+        spec.name,
+        spec.description,
+        out_path.display(),
+        spec.view.eye.x,
+        spec.view.eye.y,
+        spec.view.eye.z,
+        spec.view.yaw.to_degrees(),
+        spec.view.pitch.to_degrees(),
+        spec.view.fov.to_degrees(),
+        stats.lod0_regions_drawn,
+        stats.detail_nodes_drawn,
+        stats.max_lod_active,
+        stats.terrain_triangles,
+        stats.solid_instances,
+        stats.flora_instances,
+        stats.cached_zones,
+        stats.terrain_slots,
+        stats.tiles_exact,
+        stats.tiles_wanted,
+        stats.texel_px,
+    );
+}
+
+fn main() -> Result<()> {
+    let args = Args::parse();
+
+    if args.list_presets {
+        for (i, name) in PRESET_NAMES.iter().enumerate() {
+            println!("{:02}_{name}.png  ({name})", i + 1);
+        }
+        return Ok(());
+    }
+
+    if args.width < 16 || args.height < 16 || args.width > 8192 || args.height > 8192 {
+        bail!("--width and --height must be within 16..=8192");
+    }
+
+    let t_load = Instant::now();
+    let raw = std::fs::read(&args.world)
+        .with_context(|| format!("failed to read world pack {}", args.world.display()))?;
+    let world = Arc::new(
+        roshar_pack::codec::decode_world(&raw)
+            .with_context(|| format!("failed to decode world pack {}", args.world.display()))?,
+    );
+    roshar_gen::prepare_world(&world).map_err(anyhow::Error::msg)?;
+    println!(
+        "Loaded {} ({} regions, {} nations, {} settlements, {} landmarks, {} spots) in {:.1} ms",
+        args.world.display(),
+        world.regions.len(),
+        world.nations.len(),
+        world.settlements.len(),
+        world.landmarks.len(),
+        world.spots.len(),
+        t_load.elapsed().as_secs_f64() * 1000.0
+    );
+
+    let aspect = args.width as f32 / args.height as f32;
+
+    let terrain = TerrainConfig {
+        slots: args.terrain_slots,
+        ..TerrainConfig::default()
+    };
+    if let Some(path) = &args.sequence {
+        return sequence::run(
+            world,
+            path,
+            args.frames,
+            args.settled,
+            args.width,
+            args.height,
+            args.out_dir.as_deref(),
+            terrain,
+        );
+    }
+    if args.bench_layers {
+        return bench::run_layers(world, args.time, terrain);
+    }
+    if args.bench_fly {
+        return bench::run(
+            world,
+            args.width,
+            args.height,
+            args.time,
+            terrain,
+            args.prepare_only,
+        );
+    }
+
+    // Build shot list BEFORE opening GPU so any CLI or preset errors fail fast without touching GPU.
+    let shots: Vec<(ShotSpec, PathBuf)> = if args.all_presets {
+        let out_dir = args
+            .out_dir
+            .clone()
+            .unwrap_or_else(|| PathBuf::from("shots"));
+        all_presets(&world, aspect, args.time)
+            .into_iter()
+            .map(|mut spec| {
+                if args.highstorm_impact {
+                    spec.weather = Weather::highstorm_impact();
+                } else if args.highstorm {
+                    spec.weather = Weather::highstorm();
+                }
+                let path = out_dir.join(spec.filename);
+                (spec, path)
+            })
+            .collect()
+    } else if let Some(preset_name) = args.preset.as_deref() {
+        let mut spec = build_preset(&world, preset_name, aspect, args.time)?;
+        if args.highstorm_impact {
+            spec.weather = Weather::highstorm_impact();
+        } else if args.highstorm {
+            spec.weather = Weather::highstorm();
+        }
+        let path = args
+            .out
+            .clone()
+            .or_else(|| args.out_dir.as_ref().map(|d| d.join(spec.filename)))
+            .unwrap_or_else(|| PathBuf::from(spec.filename));
+        vec![(spec, path)]
+    } else if let Some(view) = args.camera.view(aspect, args.time) {
+        let weather = if args.highstorm_impact {
+            Weather::highstorm_impact()
+        } else if args.highstorm {
+            Weather::highstorm()
+        } else {
+            Weather::default()
+        };
+        let path = args
+            .out
+            .clone()
+            .unwrap_or_else(|| PathBuf::from("roshar_shot.png"));
+        let spec = ShotSpec {
+            name: "custom",
+            filename: "roshar_shot.png",
+            description: "Custom camera view",
+            view,
+            weather,
+        };
+        vec![(spec, path)]
+    } else {
+        bail!(
+            "specify --all-presets, --preset NAME, or --eye X,Y,Z (try --help or --list-presets)"
+        );
+    };
+
+    let t_gpu = Instant::now();
+    let mut gpu = HeadlessGpu::new(Arc::clone(&world), terrain)?;
+    println!(
+        "Initialized headless GPU [{}] in {:.1} ms",
+        gpu.adapter_name(),
+        t_gpu.elapsed().as_secs_f64() * 1000.0
+    );
+
+    let t_total = Instant::now();
+    for (spec, out_path) in &shots {
+        let t_shot = Instant::now();
+        let (pixels, stats) = gpu.render(&spec.view, spec.weather, args.width, args.height)?;
+        save_png(out_path, args.width, args.height, pixels)?;
+        let elapsed_ms = t_shot.elapsed().as_secs_f64() * 1000.0;
+        print_stats(spec, out_path, elapsed_ms, &stats);
+    }
+
+    println!(
+        "Rendered {} shot(s) at {}x{} in {:.2} s total.",
+        shots.len(),
+        args.width,
+        args.height,
+        t_total.elapsed().as_secs_f64()
+    );
+
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn replay_explorer_heading_with_custom_eye() {
+        let args = ["roshar-view", "--eye", "2624182.8,1118038.6,109.0"];
+        let with = |extra: &[&str]| Args::try_parse_from(args.iter().chain(extra));
+        assert_eq!(with(&[]).unwrap().camera.view(1.0, 0.0).unwrap().yaw, 0.0);
+        assert_eq!(
+            with(&["--heading", "050.0"])
+                .unwrap()
+                .camera
+                .view(1.0, 0.0)
+                .unwrap()
+                .yaw,
+            40f32.to_radians()
+        );
+        assert_eq!(
+            with(&["--heading", "0"])
+                .unwrap()
+                .camera
+                .view(1.0, 0.0)
+                .unwrap()
+                .yaw,
+            90f32.to_radians()
+        );
+        assert_eq!(
+            with(&["--yaw", "-140"])
+                .unwrap()
+                .camera
+                .view(1.0, 0.0)
+                .unwrap()
+                .yaw,
+            -140f32.to_radians()
+        );
+        assert!(with(&["--heading", "50", "--yaw", "40"]).is_err());
+        assert!(with(&["--pitch", "NaN"]).is_err());
+        assert!(with(&["--fov", "180"]).is_err());
+        assert!(with(&["--preset", "urithiru"]).is_err());
+        assert!(Args::try_parse_from(["roshar-view", "--eye", "0,0,inf"]).is_err());
+        assert!(Args::try_parse_from(["roshar-view", "--eye", "0,0"]).is_err());
+    }
+}

@@ -1,0 +1,12 @@
+[package]
+name = "roshar-lore"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+glam.workspace = true
+miniz_oxide.workspace = true
+roshar-pack = { path = "../roshar-pack" }
+serde.workspace = true
+toml.workspace = true

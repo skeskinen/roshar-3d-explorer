@@ -1,0 +1,9 @@
+# Canonical Roshar Region: Emul / Tukar / Marat
+id = 15
+slug = "emul_tukar_marat"
+name = "Emul / Tukar / Marat"
+primary_biome = "MakabakSteppe"
+pop_density = 38.0
+storm_exposure = 0.46
+arch_tint = [0.86, 0.68, 0.50]
+center = [2183168.0, 913408.0]

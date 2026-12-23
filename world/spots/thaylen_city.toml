@@ -1,0 +1,455 @@
+# Hero Spot: THAYLEN CITY (Capital of Thaylenah)
+# Canonical W -> E Stepped Layout (OB Ch. 58-59, 115-121; battle_of_thaylen_field.jpg;
+# analysis_of_four_world_cities.jpg):
+# - Snapped to natural W/NW Thaylenah bay at (3,157,150.0, 472,000.0)
+# - WEST (-X): Ocean Bay, curved breakwater, harbor lighthouse, 4 timber quay piers & Thaylen Field
+# - x = -180 m: Straight N-S 20-ft City Wall with WaT bronze-repaired Thunderclast breach!
+# - Low Ward & vaulted Gemstone Reserve (SW corner of Ancient Ward)
+# - Raised 4-Pointed Star cymatic Ancient Ward (+170, 0)
+# - Stepped Loft Wards with protective west-facing storm walls & steep-pitched merchant roofs
+# - Eastern Ridge Royal Ward: Royal Palace + Ten Domed Temples of the Heralds + fallen
+#   Simulacrum of Paralet beside the Temple of Battah
+# - Northern Sea-Cliff Oathgate Platform (+720, +450) overlooking Longbrow's Straits
+# Note: `ground` omitted so the western bay remains Ground::Ocean.
+
+[[spots]]
+name = "Thaylen City Harbor, Wards & Royal Ridge"
+center = [3157150.0, 472000.0]
+radius_m = 1550.0
+clear_flora = true
+
+# ============================================================================
+# WESTERN HARBOR BAY, BREAKWATER, LIGHTHOUSE & TIMBER QUAY PIERS
+# ============================================================================
+
+# Curved Western Stone Harbor Breakwater arm shielding the bay mouth
+[[spots.solids]]
+pos = [-485.0, 190.0, 12.0]
+yaw_deg = -18.0
+half = [18.0, 210.0, 16.0]
+shape = "StormWedge"
+material = "DarkAshlar"
+tint = [0.68, 0.70, 0.74]
+min_lod = 5
+
+[[spots.solids]]
+pos = [-475.0, -230.0, 12.0]
+yaw_deg = 20.0
+half = [18.0, 175.0, 16.0]
+shape = "StormWedge"
+material = "DarkAshlar"
+tint = [0.68, 0.70, 0.74]
+min_lod = 5
+
+# Harbor Mouth Lighthouse Tower on northern breakwater tip
+[[spots.solids]]
+pos = [-445.0, -15.0, 38.0]
+half = [13.0, 10.0, 42.0]
+shape = "Cylinder"
+material = "PaleLimestone"
+tint = [0.92, 0.90, 0.86]
+min_lod = 5
+
+[[spots.solids]]
+pos = [-445.0, -15.0, 84.0]
+half = [10.0, 10.0, 8.5]
+shape = "Dome"
+material = "StormlightGlass"
+tint = [0.72, 0.90, 1.00]
+min_lod = 5
+
+# Stone Harbor Quay Seawall along the dry shoreline (x = -380 m)
+[[spots.solids]]
+pos = [-376.0, 0.0, 3.0]
+half = [22.0, 235.0, 9.5]
+shape = "Box"
+material = "DarkAshlar"
+tint = [0.70, 0.72, 0.75]
+min_lod = 5
+
+# Four Timber Quay Piers embedded deeply into the dry stone quay (x = -310) jutting west to x = -475
+[[spots.solids]]
+pos = [-392.0, 165.0, 4.5]
+half = [92.0, 12.0, 8.5]
+shape = "Box"
+material = "Timber"
+tint = [0.66, 0.54, 0.42]
+min_lod = 6
+
+[[spots.solids]]
+pos = [-395.0, 65.0, 4.5]
+half = [98.0, 12.0, 8.5]
+shape = "Box"
+material = "Timber"
+tint = [0.66, 0.54, 0.42]
+min_lod = 6
+
+[[spots.solids]]
+pos = [-395.0, -45.0, 4.5]
+half = [98.0, 12.0, 8.5]
+shape = "Box"
+material = "Timber"
+tint = [0.66, 0.54, 0.42]
+min_lod = 6
+
+[[spots.solids]]
+pos = [-392.0, -155.0, 4.5]
+half = [92.0, 12.0, 8.5]
+shape = "Box"
+material = "Timber"
+tint = [0.66, 0.54, 0.42]
+min_lod = 6
+
+# ============================================================================
+# STRAIGHT N-S CITY WALL (x = -180 m) WITH BRONZE-REPAIRED THUNDERCLAST BREACH!
+# ============================================================================
+
+# Northern Wall Span (y = +40..+440)
+[[spots.solids]]
+pos = [-180.0, 240.0, 12.0]
+half = [10.0, 200.0, 14.0]
+shape = "Box"
+material = "DarkAshlar"
+tint = [0.70, 0.72, 0.74]
+min_lod = 5
+
+# Central Gatehouse Bastion Towers flanking main harbor gate (y = 0)
+[[spots.solids]]
+pos = [-180.0, 28.0, 18.0]
+half = [15.0, 14.0, 20.0]
+shape = "Cylinder"
+material = "DarkAshlar"
+tint = [0.72, 0.74, 0.76]
+min_lod = 5
+
+[[spots.solids]]
+pos = [-180.0, -28.0, 18.0]
+half = [15.0, 14.0, 20.0]
+shape = "Cylinder"
+material = "DarkAshlar"
+tint = [0.72, 0.74, 0.76]
+min_lod = 5
+
+# Mid-South Wall Span between gate and breach (y = -40..-74)
+[[spots.solids]]
+pos = [-180.0, -57.0, 12.0]
+half = [10.0, 18.0, 14.0]
+shape = "Box"
+material = "DarkAshlar"
+tint = [0.70, 0.72, 0.74]
+min_lod = 5
+
+# Iconic WaT Bronze-Repaired Thunderclast Breach Section (28 m wide at y = -90)
+[[spots.solids]]
+pos = [-180.0, -90.0, 12.5]
+half = [11.5, 16.0, 14.5]
+shape = "Box"
+material = "Bronze"
+tint = [0.90, 0.74, 0.40]
+min_lod = 5
+
+# Southern Wall Span (y = -106..-440)
+[[spots.solids]]
+pos = [-180.0, -273.0, 12.0]
+half = [10.0, 168.0, 14.0]
+shape = "Box"
+material = "DarkAshlar"
+tint = [0.70, 0.72, 0.74]
+min_lod = 5
+
+# ============================================================================
+# LOW WARD & THAYLEN GEMSTONE RESERVE (SW Low/Ancient Ward Boundary)
+# ============================================================================
+
+# Thaylen Gemstone Reserve (massive vaulted treasury fortress at [-45, -155])
+[[spots.solids]]
+pos = [-45.0, -155.0, 20.0]
+half = [48.0, 42.0, 22.0]
+shape = "SteppedTier"
+material = "PaleLimestone"
+tint = [0.88, 0.86, 0.82]
+min_lod = 5
+
+[[spots.solids]]
+pos = [-45.0, -155.0, 50.0]
+half = [30.0, 30.0, 16.0]
+shape = "Dome"
+material = "Bronze"
+tint = [0.90, 0.76, 0.44]
+min_lod = 5
+
+# Low Ward Merchant Warehouses (steep-pitched timber & slate roofs)
+[[spots.solids]]
+pos = [-95.0, 95.0, 11.0]
+half = [32.0, 20.0, 12.5]
+shape = "GableHouse"
+material = "Timber"
+tint = [0.72, 0.62, 0.50]
+min_lod = 6
+
+[[spots.solids]]
+pos = [-95.0, 185.0, 11.0]
+half = [32.0, 20.0, 12.5]
+shape = "GableHouse"
+material = "StormRoof"
+tint = [0.46, 0.52, 0.60]
+min_lod = 6
+
+[[spots.solids]]
+pos = [-95.0, -25.0, 11.0]
+half = [30.0, 20.0, 12.5]
+shape = "GableHouse"
+material = "Timber"
+tint = [0.70, 0.60, 0.48]
+min_lod = 6
+
+# ============================================================================
+# ANCIENT WARD — RAISED 4-POINTED STAR CYMATIC CORE ([+170, 0])
+# ============================================================================
+
+# Central Diamond-Star Plinth (two crossed rotated stepped tiers forming 4-pointed star!)
+[[spots.solids]]
+pos = [170.0, 0.0, 14.0]
+yaw_deg = 0.0
+half = [135.0, 46.0, 16.0]
+shape = "SteppedTier"
+material = "PaleLimestone"
+tint = [0.88, 0.86, 0.82]
+min_lod = 4
+
+[[spots.solids]]
+pos = [170.0, 0.0, 14.0]
+yaw_deg = 90.0
+half = [135.0, 46.0, 16.0]
+shape = "SteppedTier"
+material = "PaleLimestone"
+tint = [0.88, 0.86, 0.82]
+min_lod = 4
+
+[[spots.solids]]
+pos = [170.0, 0.0, 18.0]
+yaw_deg = 45.0
+half = [72.0, 72.0, 18.0]
+shape = "SteppedTier"
+material = "PaleLimestone"
+tint = [0.90, 0.88, 0.84]
+min_lod = 4
+
+# Star-Ward Civic Hall Crown Dome
+[[spots.solids]]
+pos = [170.0, 0.0, 44.0]
+half = [32.0, 32.0, 16.0]
+shape = "Dome"
+material = "Bronze"
+tint = [0.86, 0.72, 0.44]
+min_lod = 5
+
+# ============================================================================
+# STEPPED LOFT WARDS (x = +360, +450, +540) — RETAINING WALLS + MERCHANT HOUSES
+# ============================================================================
+
+# Three Ascending West-Facing Protective Ward Storm-Retaining Walls (OB Ch. 59)
+[[spots.solids]]
+pos = [360.0, 0.0, 10.0]
+half = [8.0, 260.0, 14.0]
+shape = "Box"
+material = "DarkAshlar"
+tint = [0.72, 0.74, 0.76]
+min_lod = 5
+
+[[spots.solids]]
+pos = [450.0, 0.0, 10.0]
+half = [8.0, 250.0, 14.0]
+shape = "Box"
+material = "DarkAshlar"
+tint = [0.72, 0.74, 0.76]
+min_lod = 5
+
+[[spots.solids]]
+pos = [540.0, 0.0, 10.0]
+half = [8.0, 240.0, 14.0]
+shape = "Box"
+material = "DarkAshlar"
+tint = [0.72, 0.74, 0.76]
+min_lod = 5
+
+# Clustered Steep-Pitched Thaylen Merchant Houses on the Loft Tiers
+[[spots.solids]]
+pos = [405.0, 120.0, 11.0]
+half = [24.0, 18.0, 13.0]
+shape = "GableHouse"
+material = "StormRoof"
+tint = [0.42, 0.48, 0.56]
+min_lod = 6
+
+[[spots.solids]]
+pos = [405.0, -110.0, 11.0]
+half = [24.0, 18.0, 13.0]
+shape = "GableHouse"
+material = "Timber"
+tint = [0.74, 0.64, 0.52]
+min_lod = 6
+
+[[spots.solids]]
+pos = [495.0, 150.0, 11.0]
+half = [24.0, 18.0, 13.0]
+shape = "GableHouse"
+material = "Timber"
+tint = [0.74, 0.64, 0.52]
+min_lod = 6
+
+[[spots.solids]]
+pos = [495.0, 20.0, 11.0]
+half = [24.0, 18.0, 13.0]
+shape = "GableHouse"
+material = "StormRoof"
+tint = [0.44, 0.50, 0.58]
+min_lod = 6
+
+[[spots.solids]]
+pos = [495.0, -135.0, 11.0]
+half = [24.0, 18.0, 13.0]
+shape = "GableHouse"
+material = "StormRoof"
+tint = [0.42, 0.48, 0.56]
+min_lod = 6
+
+# ============================================================================
+# EASTERN RIDGE ROYAL WARD: PALACE, TEN DOMED HERALD TEMPLES & SIMULACRUM
+# ============================================================================
+
+# Queen Fen's Royal Palace on the Eastern Summit Ridge ([+760, +20])
+[[spots.solids]]
+pos = [760.0, 20.0, 26.0]
+half = [64.0, 86.0, 28.0]
+shape = "SteppedTier"
+material = "PaleLimestone"
+tint = [0.90, 0.88, 0.84]
+min_lod = 4
+
+[[spots.solids]]
+pos = [760.0, 20.0, 62.0]
+half = [36.0, 36.0, 18.0]
+shape = "Dome"
+material = "Bronze"
+tint = [0.90, 0.76, 0.44]
+min_lod = 4
+
+# Ten Domed Temples of the Heralds lining the Royal Ward Ridge (5 north-side, 5 south-side)
+[[spots.solids]]
+pos = [685.0, 285.0, 18.0]
+half = [24.0, 24.0, 20.0]
+shape = "Dome"
+material = "PaleLimestone"
+tint = [0.92, 0.90, 0.86]
+min_lod = 5
+
+[[spots.solids]]
+pos = [750.0, 235.0, 18.0]
+half = [24.0, 24.0, 20.0]
+shape = "Dome"
+material = "PaleLimestone"
+tint = [0.90, 0.88, 0.84]
+min_lod = 5
+
+[[spots.solids]]
+pos = [675.0, 180.0, 18.0]
+half = [24.0, 24.0, 20.0]
+shape = "Dome"
+material = "PaleLimestone"
+tint = [0.92, 0.90, 0.86]
+min_lod = 5
+
+[[spots.solids]]
+pos = [755.0, 140.0, 18.0]
+half = [22.0, 22.0, 19.0]
+shape = "Dome"
+material = "Bronze"
+tint = [0.88, 0.74, 0.44]
+min_lod = 5
+
+[[spots.solids]]
+pos = [665.0, 95.0, 18.0]
+half = [22.0, 22.0, 19.0]
+shape = "Dome"
+material = "PaleLimestone"
+tint = [0.92, 0.90, 0.86]
+min_lod = 5
+
+[[spots.solids]]
+pos = [665.0, -75.0, 18.0]
+half = [24.0, 24.0, 20.0]
+shape = "Dome"
+material = "PaleLimestone"
+tint = [0.92, 0.90, 0.86]
+min_lod = 5
+
+[[spots.solids]]
+pos = [750.0, -120.0, 18.0]
+half = [24.0, 24.0, 20.0]
+shape = "Dome"
+material = "Bronze"
+tint = [0.88, 0.74, 0.44]
+min_lod = 5
+
+[[spots.solids]]
+pos = [675.0, -175.0, 18.0]
+half = [24.0, 24.0, 20.0]
+shape = "Dome"
+material = "PaleLimestone"
+tint = [0.90, 0.88, 0.84]
+min_lod = 5
+
+[[spots.solids]]
+pos = [750.0, -230.0, 18.0]
+half = [24.0, 24.0, 20.0]
+shape = "Dome"
+material = "PaleLimestone"
+tint = [0.92, 0.90, 0.86]
+min_lod = 5
+
+[[spots.solids]]
+pos = [685.0, -285.0, 18.0]
+half = [24.0, 24.0, 20.0]
+shape = "Dome"
+material = "PaleLimestone"
+tint = [0.92, 0.90, 0.86]
+min_lod = 5
+
+# Fallen Simulacrum of Paralet outside the Temple of Battah (broken plinth + giant feet!)
+[[spots.solids]]
+pos = [698.0, -110.0, 3.5]
+half = [9.0, 9.0, 4.5]
+shape = "Box"
+material = "PaleLimestone"
+tint = [0.88, 0.86, 0.82]
+min_lod = 7
+
+[[spots.solids]]
+pos = [698.0, -110.0, 9.5]
+half = [5.5, 6.0, 3.0]
+shape = "Rock"
+material = "PaleLimestone"
+tint = [0.92, 0.90, 0.86]
+min_lod = 7
+
+# ============================================================================
+# NORTHERN SEA-CLIFF OATHGATE PLATFORM ([+720, +450])
+# Overlooking Longbrow's Straits at the north edge of the Royal Ward level.
+# ============================================================================
+
+[[spots.solids]]
+pos = [720.0, 450.0, 4.5]
+half = [60.0, 46.0, 5.0]
+shape = "OathgateRing"
+material = "Bronze"
+tint = [0.90, 0.76, 0.44]
+min_lod = 4
+
+[[spots.solids]]
+pos = [720.0, 450.0, 8.5]
+half = [9.0, 9.0, 5.0]
+shape = "Cylinder"
+material = "PaleLimestone"
+tint = [0.92, 0.90, 0.86]
+min_lod = 5

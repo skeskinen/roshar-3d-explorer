@@ -1,0 +1,157 @@
+# Hero Spot: NEW NATANAN (Fortified Eastern Port City of Natanatan)
+# Canonical lore (TWoK Ch. 58; WoR Ch. 1, 87; OB Ch. 22, 96; WaT part0154):
+# - Major eastern coastal port city taking the FULL initial fury of every Highstorm
+#   straight off the Ocean of Origins (storm_exposure = 1.00)!
+# - Colossal curved +X eastern ocean storm-seawalls (28 m StormWedge ramparts)
+# - Pale slate-blue granite Citadel of the Granite Kingdom & ancient weathered Natan
+#   colonnade ruins integrated into the upper terrace
+# - Recessed storm-harbor lock & granite breakwater piers opening SW in the headland lee
+# Note: `ground` omitted so eastern ocean and storm-harbor waters remain ocean.
+# World center: (4,898,150.0, 822,000.0)
+
+[[spots]]
+name = "New Natanan Storm-Port & Citadel"
+center = [4898150.0, 822000.0]
+radius_m = 1100.0
+clear_flora = true
+
+# ============================================================================
+# COLOSSAL CURVED +X EASTERN OCEAN STORM-SEAWALLS (28 m StormWedge Ramparts!)
+# Facing straight into the Origin of Highstorms!
+# ============================================================================
+
+[[spots.solids]]
+pos = [325.0, 0.0, 24.0]
+half = [38.0, 225.0, 28.0]
+shape = "StormWedge"
+material = "DarkAshlar"
+tint = [0.60, 0.66, 0.74]
+min_lod = 4
+
+[[spots.solids]]
+pos = [235.0, 275.0, 22.0]
+yaw_deg = 28.0
+half = [34.0, 165.0, 26.0]
+shape = "StormWedge"
+material = "DarkAshlar"
+tint = [0.60, 0.66, 0.74]
+min_lod = 4
+
+[[spots.solids]]
+pos = [235.0, -275.0, 22.0]
+yaw_deg = -28.0
+half = [34.0, 165.0, 26.0]
+shape = "StormWedge"
+material = "DarkAshlar"
+tint = [0.60, 0.66, 0.74]
+min_lod = 4
+
+# Storm-Beacon Citadel Bastion Towers anchored behind the Eastern Seawall
+[[spots.solids]]
+pos = [265.0, 180.0, 36.0]
+half = [18.0, 16.0, 38.0]
+shape = "Cylinder"
+material = "DarkAshlar"
+tint = [0.64, 0.70, 0.78]
+min_lod = 5
+
+[[spots.solids]]
+pos = [265.0, -180.0, 36.0]
+half = [18.0, 16.0, 38.0]
+shape = "Cylinder"
+material = "DarkAshlar"
+tint = [0.64, 0.70, 0.78]
+min_lod = 5
+
+# ============================================================================
+# GRANITE CITADEL OF NEW NATANAN & ANCIENT NATAN COLONNADE RUINS
+# ============================================================================
+
+[[spots.solids]]
+pos = [65.0, 20.0, 28.0]
+half = [78.0, 64.0, 30.0]
+shape = "SteppedTier"
+material = "DarkAshlar"
+tint = [0.62, 0.68, 0.76]
+min_lod = 4
+
+[[spots.solids]]
+pos = [65.0, 20.0, 66.0]
+half = [42.0, 36.0, 18.0]
+shape = "StormWedge"
+material = "PaleLimestone"
+tint = [0.76, 0.80, 0.86]
+min_lod = 5
+
+# Ancient Weathered Granite Monolith Pillars on the Upper Natan Terrace
+[[spots.solids]]
+pos = [-65.0, 135.0, 16.0]
+half = [7.5, 7.5, 18.0]
+shape = "Cylinder"
+material = "CremStone"
+tint = [0.68, 0.70, 0.72]
+min_lod = 6
+
+[[spots.solids]]
+pos = [-105.0, 135.0, 14.0]
+half = [7.5, 7.5, 16.0]
+shape = "Cylinder"
+material = "CremStone"
+tint = [0.68, 0.70, 0.72]
+min_lod = 6
+
+[[spots.solids]]
+pos = [-145.0, 135.0, 12.0]
+half = [7.5, 7.5, 14.0]
+shape = "Cylinder"
+material = "CremStone"
+tint = [0.68, 0.70, 0.72]
+min_lod = 6
+
+# Leeward Fortified Bunker-District Blocks (sheltered behind the colossal eastern wall)
+[[spots.solids]]
+pos = [-95.0, -35.0, 14.0]
+half = [46.0, 28.0, 15.0]
+shape = "StormWedge"
+material = "DarkAshlar"
+tint = [0.64, 0.68, 0.74]
+min_lod = 6
+
+[[spots.solids]]
+pos = [-195.0, 45.0, 13.0]
+half = [44.0, 26.0, 14.0]
+shape = "StormWedge"
+material = "CremStone"
+tint = [0.72, 0.74, 0.76]
+min_lod = 6
+
+# ============================================================================
+# RECESSED SW LEEWARD STORM-HARBOR LOCK & BREAKWATER PIERS
+# ============================================================================
+
+[[spots.solids]]
+pos = [-115.0, -245.0, 12.0]
+yaw_deg = 22.0
+half = [18.0, 145.0, 15.0]
+shape = "StormWedge"
+material = "DarkAshlar"
+tint = [0.60, 0.66, 0.74]
+min_lod = 5
+
+[[spots.solids]]
+pos = [-215.0, -210.0, 5.5]
+yaw_deg = 22.0
+half = [15.0, 88.0, 7.5]
+shape = "Box"
+material = "Timber"
+tint = [0.66, 0.56, 0.44]
+min_lod = 6
+
+[[spots.solids]]
+pos = [-285.0, -185.0, 5.5]
+yaw_deg = 22.0
+half = [15.0, 82.0, 7.5]
+shape = "Box"
+material = "Timber"
+tint = [0.66, 0.56, 0.44]
+min_lod = 6

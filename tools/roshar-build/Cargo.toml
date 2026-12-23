@@ -1,0 +1,13 @@
+[package]
+name = "roshar-build"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+clap.workspace = true
+glam.workspace = true
+image.workspace = true
+roshar-gen = { path = "../../crates/roshar-gen" }
+roshar-lore = { path = "../../crates/roshar-lore" }
+roshar-pack = { path = "../../crates/roshar-pack" }

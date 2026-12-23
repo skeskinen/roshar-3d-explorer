@@ -1,0 +1,464 @@
+# Hero Spot & Regional Landmark: AZIMIR (Imperial Capital of Azir)
+# Canonical layout (WoR Int-3, WaT plan_of_the_city_of_azimir.jpg, oathgate_dome_of_azimir.jpg):
+# - SE Grand Market Plaza ([+310, -290]): Colossal ~200 m 12-buttressed Oathgate Dome of Azimir
+#   (10-ft stone drum, 12 radially spaced exterior tapered buttresses, low-profile ribbed bronze
+#   dome + apex skylight cupola, 4 baffled dog-leg entrances, replacing the old open OathgateRing!)
+# - Central Compound ([0, +160]): Bulbous rockbud-curved Bronze Palace (zero straight boxes!)
+#   set on Soulcast solid-bronze grounds with Soulcast bronze trees & 4 curved satellite domes
+# - Star-radial Makabaki avenues, tall thin apartment clusters, and outer defensive walls
+# World center: (1,937,408.0, 1,126,400.0)
+
+[[landmarks]]
+name = "Azimir Bronze Palace & Oathgate Dome"
+pos = [1937408.0, 1126400.0, 0.0]
+
+# Bulbous Great Dome of the Bronze Palace (curved flared drum + bulging bronze dome)
+[[landmarks.solids]]
+pos = [0.0, 160.0, 22.0]
+half = [86.0, 86.0, 26.0]
+shape = "Cylinder"
+material = "Bronze"
+tint = [0.90, 0.74, 0.40]
+min_lod = 3
+
+[[landmarks.solids]]
+pos = [0.0, 160.0, 84.0]
+half = [96.0, 96.0, 62.0]
+shape = "Dome"
+material = "Bronze"
+tint = [0.96, 0.80, 0.44]
+min_lod = 3
+
+# Colossal ~200 m Oathgate Dome of Azimir (SE Grand Market Plaza, visible from regional LOD!)
+[[landmarks.solids]]
+pos = [310.0, -290.0, 12.0]
+half = [104.0, 104.0, 16.0]
+shape = "Cylinder"
+material = "PaleLimestone"
+tint = [0.92, 0.88, 0.78]
+min_lod = 3
+
+[[landmarks.solids]]
+pos = [310.0, -290.0, 48.0]
+half = [106.0, 106.0, 36.0]
+shape = "Dome"
+material = "Bronze"
+tint = [0.96, 0.80, 0.44]
+min_lod = 3
+
+# ============================================================================
+# DETAILED SPOT OVERRIDE — AZIMIR IMPERIAL DISTRICT
+# ============================================================================
+
+[[spots]]
+name = "Azimir Imperial Complex & Oathgate Dome"
+center = [1937408.0, 1126400.0]
+radius_m = 2100.0
+ground = "Cobble"
+clear_flora = true
+
+# ============================================================================
+# OATHGATE DOME OF AZIMIR (SE GRAND MARKET PLAZA [+310, -290])
+# 200 m ribbed bronze dome, 10-ft stone drum, 12 exterior buttresses, apex skylight,
+# 4 baffled dog-leg wagon entrances, enclosing the interior Oathgate platform.
+# ============================================================================
+
+# Enclosed Oathgate Ring inside the Dome base (also signals habitation.rs not to spawn a duplicate)
+[[spots.solids]]
+pos = [310.0, -290.0, 4.0]
+half = [88.0, 74.0, 4.5]
+shape = "OathgateRing"
+material = "Bronze"
+tint = [0.94, 0.78, 0.44]
+min_lod = 5
+
+# Central Apex Cupola Skylight Lantern atop the ~200 m Dome
+[[spots.solids]]
+pos = [310.0, -290.0, 88.0]
+half = [18.0, 18.0, 8.0]
+shape = "Cylinder"
+material = "StormlightGlass"
+tint = [0.94, 0.86, 0.62]
+min_lod = 4
+
+# 12 Evenly Spaced Exterior Tapered Buttresses (every 30 deg at r = 108 m)
+[[spots.solids]]
+pos = [418.0, -290.0, 15.0]
+yaw_deg = 0.0
+half = [14.0, 6.5, 17.0]
+shape = "StormWedge"
+material = "PaleLimestone"
+tint = [0.92, 0.88, 0.78]
+min_lod = 5
+
+[[spots.solids]]
+pos = [403.5, -236.0, 15.0]
+yaw_deg = 30.0
+half = [14.0, 6.5, 17.0]
+shape = "StormWedge"
+material = "PaleLimestone"
+tint = [0.92, 0.88, 0.78]
+min_lod = 5
+
+[[spots.solids]]
+pos = [364.0, -196.5, 15.0]
+yaw_deg = 60.0
+half = [14.0, 6.5, 17.0]
+shape = "StormWedge"
+material = "PaleLimestone"
+tint = [0.92, 0.88, 0.78]
+min_lod = 5
+
+[[spots.solids]]
+pos = [310.0, -182.0, 15.0]
+yaw_deg = 90.0
+half = [14.0, 6.5, 17.0]
+shape = "StormWedge"
+material = "PaleLimestone"
+tint = [0.92, 0.88, 0.78]
+min_lod = 5
+
+[[spots.solids]]
+pos = [256.0, -196.5, 15.0]
+yaw_deg = 120.0
+half = [14.0, 6.5, 17.0]
+shape = "StormWedge"
+material = "PaleLimestone"
+tint = [0.92, 0.88, 0.78]
+min_lod = 5
+
+[[spots.solids]]
+pos = [216.5, -236.0, 15.0]
+yaw_deg = 150.0
+half = [14.0, 6.5, 17.0]
+shape = "StormWedge"
+material = "PaleLimestone"
+tint = [0.92, 0.88, 0.78]
+min_lod = 5
+
+[[spots.solids]]
+pos = [202.0, -290.0, 15.0]
+yaw_deg = 180.0
+half = [14.0, 6.5, 17.0]
+shape = "StormWedge"
+material = "PaleLimestone"
+tint = [0.92, 0.88, 0.78]
+min_lod = 5
+
+[[spots.solids]]
+pos = [216.5, -344.0, 15.0]
+yaw_deg = -150.0
+half = [14.0, 6.5, 17.0]
+shape = "StormWedge"
+material = "PaleLimestone"
+tint = [0.92, 0.88, 0.78]
+min_lod = 5
+
+[[spots.solids]]
+pos = [256.0, -383.5, 15.0]
+yaw_deg = -120.0
+half = [14.0, 6.5, 17.0]
+shape = "StormWedge"
+material = "PaleLimestone"
+tint = [0.92, 0.88, 0.78]
+min_lod = 5
+
+[[spots.solids]]
+pos = [310.0, -398.0, 15.0]
+yaw_deg = -90.0
+half = [14.0, 6.5, 17.0]
+shape = "StormWedge"
+material = "PaleLimestone"
+tint = [0.92, 0.88, 0.78]
+min_lod = 5
+
+[[spots.solids]]
+pos = [364.0, -383.5, 15.0]
+yaw_deg = -60.0
+half = [14.0, 6.5, 17.0]
+shape = "StormWedge"
+material = "PaleLimestone"
+tint = [0.92, 0.88, 0.78]
+min_lod = 5
+
+[[spots.solids]]
+pos = [403.5, -344.0, 15.0]
+yaw_deg = -30.0
+half = [14.0, 6.5, 17.0]
+shape = "StormWedge"
+material = "PaleLimestone"
+tint = [0.92, 0.88, 0.78]
+min_lod = 5
+
+# Four Baffled Dog-Leg Wagon Entrances (N/S/E/W perimeter of the Dome)
+[[spots.solids]]
+pos = [310.0, -172.0, 9.0]
+half = [24.0, 10.0, 10.0]
+shape = "Box"
+material = "PaleLimestone"
+tint = [0.90, 0.86, 0.76]
+min_lod = 6
+
+[[spots.solids]]
+pos = [310.0, -408.0, 9.0]
+half = [24.0, 10.0, 10.0]
+shape = "Box"
+material = "PaleLimestone"
+tint = [0.90, 0.86, 0.76]
+min_lod = 6
+
+[[spots.solids]]
+pos = [428.0, -290.0, 9.0]
+half = [10.0, 24.0, 10.0]
+shape = "Box"
+material = "PaleLimestone"
+tint = [0.90, 0.86, 0.76]
+min_lod = 6
+
+[[spots.solids]]
+pos = [192.0, -290.0, 9.0]
+half = [10.0, 24.0, 10.0]
+shape = "Box"
+material = "PaleLimestone"
+tint = [0.90, 0.86, 0.76]
+min_lod = 6
+
+# ============================================================================
+# BULBOUS BRONZE PALACE COMPOUND ON SOULCAST BRONZE GROUNDS ([0, +160])
+# Zero straight boxy wings — curved bulging domes & Soulcast bronze trees!
+# ============================================================================
+
+# Soulcast Solid-Bronze Palace Courtyard Plinth
+[[spots.solids]]
+pos = [0.0, 160.0, 1.5]
+half = [188.0, 188.0, 2.5]
+shape = "Cylinder"
+material = "Bronze"
+tint = [0.84, 0.68, 0.38]
+min_lod = 5
+
+# Four Curved Satellite Bronze Domes flanking the Great Bulbous Dome
+[[spots.solids]]
+pos = [115.0, 160.0, 16.0]
+half = [44.0, 44.0, 18.0]
+shape = "Cylinder"
+material = "Bronze"
+tint = [0.88, 0.72, 0.40]
+min_lod = 5
+
+[[spots.solids]]
+pos = [115.0, 160.0, 56.0]
+half = [48.0, 48.0, 32.0]
+shape = "Dome"
+material = "Bronze"
+tint = [0.94, 0.78, 0.42]
+min_lod = 5
+
+[[spots.solids]]
+pos = [-115.0, 160.0, 16.0]
+half = [44.0, 44.0, 18.0]
+shape = "Cylinder"
+material = "Bronze"
+tint = [0.88, 0.72, 0.40]
+min_lod = 5
+
+[[spots.solids]]
+pos = [-115.0, 160.0, 56.0]
+half = [48.0, 48.0, 32.0]
+shape = "Dome"
+material = "Bronze"
+tint = [0.94, 0.78, 0.42]
+min_lod = 5
+
+[[spots.solids]]
+pos = [0.0, 275.0, 15.0]
+half = [40.0, 40.0, 17.0]
+shape = "Cylinder"
+material = "Bronze"
+tint = [0.88, 0.72, 0.40]
+min_lod = 5
+
+[[spots.solids]]
+pos = [0.0, 275.0, 52.0]
+half = [44.0, 44.0, 28.0]
+shape = "Dome"
+material = "Bronze"
+tint = [0.94, 0.78, 0.42]
+min_lod = 5
+
+[[spots.solids]]
+pos = [0.0, 45.0, 15.0]
+half = [40.0, 40.0, 17.0]
+shape = "Cylinder"
+material = "Bronze"
+tint = [0.88, 0.72, 0.40]
+min_lod = 5
+
+[[spots.solids]]
+pos = [0.0, 45.0, 52.0]
+half = [44.0, 44.0, 28.0]
+shape = "Dome"
+material = "Bronze"
+tint = [0.94, 0.78, 0.42]
+min_lod = 5
+
+# Soulcast Solid-Bronze Palace Courtyard Trees (Northern & Western Palace Gardens)
+[[spots.solids]]
+pos = [-78.0, 285.0, 8.0]
+half = [2.2, 2.2, 7.0]
+shape = "Cylinder"
+material = "Bronze"
+tint = [0.80, 0.64, 0.34]
+min_lod = 7
+
+[[spots.solids]]
+pos = [-78.0, 285.0, 17.0]
+half = [9.5, 9.5, 6.5]
+shape = "Dome"
+material = "Bronze"
+tint = [0.94, 0.78, 0.42]
+min_lod = 7
+
+[[spots.solids]]
+pos = [78.0, 285.0, 8.0]
+half = [2.2, 2.2, 7.0]
+shape = "Cylinder"
+material = "Bronze"
+tint = [0.80, 0.64, 0.34]
+min_lod = 7
+
+[[spots.solids]]
+pos = [78.0, 285.0, 17.0]
+half = [9.5, 9.5, 6.5]
+shape = "Dome"
+material = "Bronze"
+tint = [0.94, 0.78, 0.42]
+min_lod = 7
+
+[[spots.solids]]
+pos = [-145.0, 235.0, 8.0]
+half = [2.0, 2.0, 6.5]
+shape = "Cylinder"
+material = "Bronze"
+tint = [0.80, 0.64, 0.34]
+min_lod = 7
+
+[[spots.solids]]
+pos = [-145.0, 235.0, 16.5]
+half = [8.5, 8.5, 6.0]
+shape = "Dome"
+material = "Bronze"
+tint = [0.94, 0.78, 0.42]
+min_lod = 7
+
+[[spots.solids]]
+pos = [145.0, 235.0, 8.0]
+half = [2.0, 2.0, 6.5]
+shape = "Cylinder"
+material = "Bronze"
+tint = [0.80, 0.64, 0.34]
+min_lod = 7
+
+[[spots.solids]]
+pos = [145.0, 235.0, 16.5]
+half = [8.5, 8.5, 6.0]
+shape = "Dome"
+material = "Bronze"
+tint = [0.94, 0.78, 0.42]
+min_lod = 7
+
+# ============================================================================
+# STAR-RADIAL IMPERIAL AVENUES, TALL THIN APARTMENTS & SEA OF BRONZE DOMES
+# ============================================================================
+
+# Vizier Ministry Domed Rotundas flanking the Grand Diagonal Star-Avenues
+[[spots.solids]]
+pos = [-255.0, -45.0, 20.0]
+half = [42.0, 42.0, 22.0]
+shape = "Dome"
+material = "OchrePlaster"
+tint = [0.92, 0.76, 0.52]
+min_lod = 5
+
+[[spots.solids]]
+pos = [-255.0, 365.0, 20.0]
+half = [42.0, 42.0, 22.0]
+shape = "Dome"
+material = "Bronze"
+tint = [0.92, 0.76, 0.44]
+min_lod = 5
+
+[[spots.solids]]
+pos = [265.0, 365.0, 20.0]
+half = [42.0, 42.0, 22.0]
+shape = "Dome"
+material = "OchrePlaster"
+tint = [0.92, 0.76, 0.52]
+min_lod = 5
+
+# Tall Thin Clustered Azish Apartment Blocks lining the Star-Radial Boulevards
+[[spots.solids]]
+pos = [-155.0, -145.0, 22.0]
+yaw_deg = 45.0
+half = [14.0, 14.0, 24.0]
+shape = "Box"
+material = "OchrePlaster"
+tint = [0.90, 0.76, 0.54]
+min_lod = 6
+
+[[spots.solids]]
+pos = [-120.0, -180.0, 26.0]
+yaw_deg = 45.0
+half = [13.0, 13.0, 28.0]
+shape = "Box"
+material = "PaleLimestone"
+tint = [0.94, 0.88, 0.76]
+min_lod = 6
+
+[[spots.solids]]
+pos = [135.0, -105.0, 22.0]
+yaw_deg = -45.0
+half = [14.0, 14.0, 24.0]
+shape = "Box"
+material = "OchrePlaster"
+tint = [0.90, 0.76, 0.54]
+min_lod = 6
+
+[[spots.solids]]
+pos = [95.0, -145.0, 25.0]
+yaw_deg = -45.0
+half = [13.0, 13.0, 27.0]
+shape = "Box"
+material = "PaleLimestone"
+tint = [0.94, 0.88, 0.76]
+min_lod = 6
+
+# Twin Imperial Watchpost Towers along Southern Star Avenue
+[[spots.solids]]
+pos = [-95.0, -340.0, 44.0]
+half = [13.0, 11.0, 46.0]
+shape = "Cylinder"
+material = "OchrePlaster"
+tint = [0.92, 0.76, 0.54]
+min_lod = 5
+
+[[spots.solids]]
+pos = [95.0, -340.0, 44.0]
+half = [13.0, 11.0, 46.0]
+shape = "Cylinder"
+material = "OchrePlaster"
+tint = [0.92, 0.76, 0.54]
+min_lod = 5
+
+# Dome and palace plaza.
+[[spots.flatten]]
+shape = "circle"
+center = [0.0, 160.0]
+radius_m = 115.0
+feather_m = 40.0
+
+[[spots.flatten]]
+shape = "circle"
+center = [310.0, -290.0]
+radius_m = 118.0
+feather_m = 40.0

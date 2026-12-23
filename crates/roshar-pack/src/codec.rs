@@ -1,0 +1,859 @@
+//! Deflated binary codec for `WorldPack` (`RSHW`) and `ZonePack` (`RSHZ`).
+//!
+//! Heights are quantized to
+//! decimetres (for LOD 0) or centimetres (for zones) and zigzag-delta encoded
+//! along rows so `miniz_oxide` deflate achieves very tight compression.
+
+use glam::{DVec2, DVec3, Quat, Vec2, Vec3, Vec4};
+
+use crate::{
+    Biome, CityPlan, Flatten, FlattenHeight, FlattenShape, Ground, LOD0_COVER_SIDE, LOD0_VERTS,
+    MacroLandmark, Material, NODE_QUADS, NODE_VERTS, NationMeta, NodeId, REGION_COUNT, RegionLod0,
+    RiverMouth, RiverSpline, RoadSpline, Settlement, SettlementKind, Shape, Solid, SpotOverride,
+    Stream, TerrainPack, Windblade, WorldPack, ZonePack,
+};
+
+pub const WORLD_MAGIC: [u8; 4] = *b"RSHW";
+pub const ZONE_MAGIC: [u8; 4] = *b"RSHZ";
+/// 3: eroded base terrain and `flatten` entries.
+/// 4: `streams` of spots.
+/// 5: city plans.
+pub const PACK_VERSION: u32 = 5;
+/// Zone packs dropped their object lists in version 3; world packs are unaffected.
+pub const ZONE_VERSION: u32 = 3;
+
+#[derive(Debug)]
+pub struct DecodeError(pub String);
+
+impl std::fmt::Display for DecodeError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.0)
+    }
+}
+
+impl std::error::Error for DecodeError {}
+
+#[derive(Default)]
+struct Writer(Vec<u8>);
+
+impl Writer {
+    fn u8(&mut self, v: u8) {
+        self.0.push(v);
+    }
+    fn u16(&mut self, v: u16) {
+        self.0.extend_from_slice(&v.to_le_bytes());
+    }
+    fn u32(&mut self, v: u32) {
+        self.0.extend_from_slice(&v.to_le_bytes());
+    }
+    fn u64(&mut self, v: u64) {
+        self.0.extend_from_slice(&v.to_le_bytes());
+    }
+    fn f32(&mut self, v: f32) {
+        self.0.extend_from_slice(&v.to_le_bytes());
+    }
+    fn f64(&mut self, v: f64) {
+        self.0.extend_from_slice(&v.to_le_bytes());
+    }
+    fn bytes(&mut self, v: &[u8]) {
+        self.0.extend_from_slice(v);
+    }
+    fn text(&mut self, s: &str) {
+        self.u32(s.len() as u32);
+        self.bytes(s.as_bytes());
+    }
+    fn vec2s(&mut self, v: &[Vec2]) {
+        self.u32(v.len() as u32);
+        v.iter()
+            .flat_map(|p| p.to_array())
+            .for_each(|c| self.f32(c));
+    }
+    fn dvec2(&mut self, v: DVec2) {
+        self.f64(v.x);
+        self.f64(v.y);
+    }
+    fn dvec3(&mut self, v: DVec3) {
+        self.f64(v.x);
+        self.f64(v.y);
+        self.f64(v.z);
+    }
+    fn vec3(&mut self, v: Vec3) {
+        self.f32(v.x);
+        self.f32(v.y);
+        self.f32(v.z);
+    }
+    fn quat(&mut self, q: Quat) {
+        self.f32(q.x);
+        self.f32(q.y);
+        self.f32(q.z);
+        self.f32(q.w);
+    }
+    fn write_heights_delta(&mut self, heights: &[f32], scale: f32) {
+        self.u32(heights.len() as u32);
+        let mut prev: i32 = 0;
+        for &h in heights {
+            let q = (h * scale).round() as i32;
+            let d = q.wrapping_sub(prev);
+            prev = q;
+            self.u32(zigzag_i32(d));
+        }
+    }
+    /// Positions to the decimetre as differences along the line.
+    fn write_points_delta(&mut self, points: &[DVec2]) {
+        let mut prev = (0i32, 0i32);
+        for p in points {
+            let q = ((p.x * 10.0).round() as i32, (p.y * 10.0).round() as i32);
+            self.u32(zigzag_i32(q.0 - prev.0));
+            self.u32(zigzag_i32(q.1 - prev.1));
+            prev = q;
+        }
+    }
+    fn vec2(&mut self, v: Vec2) {
+        self.f32(v.x);
+        self.f32(v.y);
+    }
+    fn write_flatten(&mut self, f: &Flatten) {
+        match &f.shape {
+            FlattenShape::Circle { radius_m } => {
+                self.u8(0);
+                self.f32(*radius_m);
+            }
+            FlattenShape::Box { half, yaw } => {
+                self.u8(1);
+                self.vec2(*half);
+                self.f32(*yaw);
+            }
+            FlattenShape::Polygon(pts) => {
+                self.u8(2);
+                self.u32(pts.len() as u32);
+                pts.iter().for_each(|p| self.vec2(*p));
+            }
+        }
+        self.vec2(f.center);
+        self.f32(f.feather_m);
+        let (tag, v) = match f.height {
+            FlattenHeight::Ground(v) => (0, v),
+            FlattenHeight::Absolute(v) => (1, v),
+        };
+        self.u8(tag);
+        self.f32(v);
+        self.f32(f.level_m);
+    }
+    fn write_solid(&mut self, s: &Solid) {
+        self.vec3(s.pos);
+        self.quat(s.rot);
+        self.vec3(s.half);
+        self.u8(s.shape as u8);
+        self.u8(s.material as u8);
+        self.u8(s.min_lod);
+        self.f32(s.tint[0]);
+        self.f32(s.tint[1]);
+        self.f32(s.tint[2]);
+    }
+}
+
+struct Reader<'a> {
+    bytes: &'a [u8],
+    at: usize,
+}
+
+impl<'a> Reader<'a> {
+    fn new(bytes: &'a [u8]) -> Self {
+        Self { bytes, at: 0 }
+    }
+    fn take(&mut self, n: usize) -> Result<&'a [u8], DecodeError> {
+        let end = self
+            .at
+            .checked_add(n)
+            .filter(|&e| e <= self.bytes.len())
+            .ok_or_else(|| DecodeError("pack ends early".into()))?;
+        let s = &self.bytes[self.at..end];
+        self.at = end;
+        Ok(s)
+    }
+    fn has(&self, n: usize) -> Result<(), DecodeError> {
+        if n > self.bytes.len() - self.at {
+            return Err(DecodeError("pack ends early".into()));
+        }
+        Ok(())
+    }
+    fn u8(&mut self) -> Result<u8, DecodeError> {
+        Ok(self.take(1)?[0])
+    }
+    fn u16(&mut self) -> Result<u16, DecodeError> {
+        Ok(u16::from_le_bytes(self.take(2)?.try_into().unwrap()))
+    }
+    fn u32(&mut self) -> Result<u32, DecodeError> {
+        Ok(u32::from_le_bytes(self.take(4)?.try_into().unwrap()))
+    }
+    fn u64(&mut self) -> Result<u64, DecodeError> {
+        Ok(u64::from_le_bytes(self.take(8)?.try_into().unwrap()))
+    }
+    fn f32(&mut self) -> Result<f32, DecodeError> {
+        Ok(f32::from_le_bytes(self.take(4)?.try_into().unwrap()))
+    }
+    fn f64(&mut self) -> Result<f64, DecodeError> {
+        Ok(f64::from_le_bytes(self.take(8)?.try_into().unwrap()))
+    }
+    fn text(&mut self) -> Result<String, DecodeError> {
+        let n = self.u32()? as usize;
+        let raw = self.take(n)?;
+        String::from_utf8(raw.to_vec()).map_err(|_| DecodeError("invalid utf8".into()))
+    }
+    fn vec2s(&mut self) -> Result<Vec<Vec2>, DecodeError> {
+        let n = self.u32()? as usize;
+        self.has(n.saturating_mul(8))?;
+        (0..n)
+            .map(|_| Ok(Vec2::new(self.f32()?, self.f32()?)))
+            .collect()
+    }
+    fn dvec2(&mut self) -> Result<DVec2, DecodeError> {
+        Ok(DVec2::new(self.f64()?, self.f64()?))
+    }
+    fn dvec3(&mut self) -> Result<DVec3, DecodeError> {
+        Ok(DVec3::new(self.f64()?, self.f64()?, self.f64()?))
+    }
+    fn vec3(&mut self) -> Result<Vec3, DecodeError> {
+        Ok(Vec3::new(self.f32()?, self.f32()?, self.f32()?))
+    }
+    fn quat(&mut self) -> Result<Quat, DecodeError> {
+        Ok(Quat::from_xyzw(
+            self.f32()?,
+            self.f32()?,
+            self.f32()?,
+            self.f32()?,
+        ))
+    }
+    fn read_heights_delta(&mut self, scale: f32) -> Result<Vec<f32>, DecodeError> {
+        let n = self.u32()? as usize;
+        let mut out = Vec::with_capacity(n);
+        let mut prev: i32 = 0;
+        let inv = 1.0 / scale;
+        for _ in 0..n {
+            let d = unzigzag_i32(self.u32()?);
+            prev = prev.wrapping_add(d);
+            out.push(prev as f32 * inv);
+        }
+        Ok(out)
+    }
+    fn read_points_delta(&mut self, points: &mut [DVec2]) -> Result<(), DecodeError> {
+        let mut at = (0i32, 0i32);
+        for p in points {
+            at.0 = at.0.wrapping_add(unzigzag_i32(self.u32()?));
+            at.1 = at.1.wrapping_add(unzigzag_i32(self.u32()?));
+            *p = DVec2::new(at.0 as f64 * 0.1, at.1 as f64 * 0.1);
+        }
+        Ok(())
+    }
+    fn vec2(&mut self) -> Result<Vec2, DecodeError> {
+        Ok(Vec2::new(self.f32()?, self.f32()?))
+    }
+    fn read_flatten(&mut self) -> Result<Flatten, DecodeError> {
+        let shape = match self.u8()? {
+            0 => FlattenShape::Circle {
+                radius_m: self.f32()?,
+            },
+            1 => FlattenShape::Box {
+                half: self.vec2()?,
+                yaw: self.f32()?,
+            },
+            2 => {
+                let n = self.u32()? as usize;
+                FlattenShape::Polygon((0..n).map(|_| self.vec2()).collect::<Result<_, _>>()?)
+            }
+            _ => return Err(DecodeError("bad flatten shape".into())),
+        };
+        let center = self.vec2()?;
+        let feather_m = self.f32()?;
+        let height = match self.u8()? {
+            0 => FlattenHeight::Ground(self.f32()?),
+            1 => FlattenHeight::Absolute(self.f32()?),
+            _ => return Err(DecodeError("bad flatten height".into())),
+        };
+        Ok(Flatten {
+            shape,
+            center,
+            feather_m,
+            height,
+            level_m: self.f32()?,
+        })
+    }
+    fn read_solid(&mut self) -> Result<Solid, DecodeError> {
+        let pos = self.vec3()?;
+        let rot = self.quat()?;
+        let half = self.vec3()?;
+        let shape = Shape::from_u8(self.u8()?).ok_or_else(|| DecodeError("bad shape".into()))?;
+        let material =
+            Material::from_u8(self.u8()?).ok_or_else(|| DecodeError("bad material".into()))?;
+        let min_lod = self.u8()?;
+        let tint = [self.f32()?, self.f32()?, self.f32()?];
+        Ok(Solid {
+            pos,
+            rot,
+            half,
+            shape,
+            material,
+            tint,
+            min_lod,
+        })
+    }
+}
+
+fn zigzag_i32(d: i32) -> u32 {
+    ((d << 1) ^ (d >> 31)) as u32
+}
+
+fn unzigzag_i32(z: u32) -> i32 {
+    ((z >> 1) as i32) ^ -((z & 1) as i32)
+}
+
+/// Encode a `WorldPack` into a deflated binary blob.
+pub fn encode_world(world: &WorldPack) -> Vec<u8> {
+    let mut w = Writer::default();
+    w.u64(world.seed);
+
+    // Nations
+    w.u32(world.nations.len() as u32);
+    for n in &world.nations {
+        w.u16(n.id);
+        w.text(&n.slug);
+        w.text(&n.name);
+        w.u8(n.primary_biome as u8);
+        w.f32(n.pop_density);
+        w.f32(n.storm_exposure);
+        w.f32(n.arch_tint[0]);
+        w.f32(n.arch_tint[1]);
+        w.f32(n.arch_tint[2]);
+        w.dvec2(n.center);
+    }
+
+    // Regions (LOD 0)
+    assert_eq!(world.regions.len(), REGION_COUNT);
+    w.u32(world.regions.len() as u32);
+    for r in &world.regions {
+        w.u8(r.id.lod);
+        w.u32(r.id.x);
+        w.u32(r.id.y);
+        w.u16(r.nation_id);
+        w.u8(r.dominant_biome as u8);
+        w.f32(r.min_z);
+        w.f32(r.max_z);
+        w.write_heights_delta(&r.heights, 10.0); // decimetres
+        for &g in &r.cover {
+            w.u8(g as u8);
+        }
+        for &b in &r.biomes {
+            w.u8(b as u8);
+        }
+        w.bytes(&r.population);
+        w.bytes(&r.storm_exposure);
+    }
+
+    // Settlements
+    w.u32(world.settlements.len() as u32);
+    for s in &world.settlements {
+        w.text(&s.name);
+        w.u16(s.region_id);
+        w.dvec2(s.pos);
+        w.u8(s.kind as u8);
+        w.u32(s.population);
+        w.u8(u8::from(s.has_oathgate));
+        w.u32(s.seed);
+    }
+
+    // Roads
+    w.u32(world.roads.len() as u32);
+    for road in &world.roads {
+        w.text(&road.name);
+        w.f32(road.width_m);
+        w.u8(u8::from(road.paved));
+        w.u32(road.points.len() as u32);
+        w.write_points_delta(&road.points);
+    }
+
+    // Rivers
+    w.u32(world.rivers.len() as u32);
+    for riv in &world.rivers {
+        w.text(&riv.name);
+        w.f32(riv.width_m);
+        w.u8(riv.strahler);
+        match riv.mouth {
+            RiverMouth::Ocean => {
+                w.u8(0);
+                w.u32(0);
+            }
+            RiverMouth::Purelake => {
+                w.u8(1);
+                w.u32(0);
+            }
+            RiverMouth::Confluence(parent) => {
+                w.u8(2);
+                w.u32(parent);
+            }
+            RiverMouth::Chasm => {
+                w.u8(3);
+                w.u32(0);
+            }
+        }
+        w.u32(riv.points.len() as u32);
+        w.write_points_delta(&riv.points);
+        w.write_heights_delta(&riv.heights_m, 100.0);
+        w.write_heights_delta(&riv.widths_m, 10.0);
+    }
+
+    // Spot overrides
+    w.u32(world.spots.len() as u32);
+    for sp in &world.spots {
+        w.text(&sp.name);
+        w.dvec2(sp.center);
+        w.f32(sp.radius_m);
+        w.u32(sp.flatten.len() as u32);
+        for f in &sp.flatten {
+            w.write_flatten(f);
+        }
+        match sp.ground {
+            Some(g) => {
+                w.u8(1);
+                w.u8(g as u8);
+            }
+            None => w.u8(0),
+        }
+        w.u8(u8::from(sp.clear_flora));
+        w.u32(sp.solids.len() as u32);
+        for s in &sp.solids {
+            w.write_solid(s);
+        }
+        w.u32(sp.streams.len() as u32);
+        for s in &sp.streams {
+            w.u32(s.points.len() as u32);
+            for v in s.points.iter().flat_map(|p| p.to_array()) {
+                w.f32(v);
+            }
+        }
+    }
+
+    // Macro landmarks
+    w.u32(world.landmarks.len() as u32);
+    for lm in &world.landmarks {
+        w.text(&lm.name);
+        w.dvec3(lm.pos);
+        w.u32(lm.solids.len() as u32);
+        for s in &lm.solids {
+            w.write_solid(s);
+        }
+    }
+
+    w.u32(world.cities.len() as u32);
+    for c in &world.cities {
+        w.text(&c.settlement);
+        w.dvec2(c.center);
+        w.vec2s(&c.wall);
+        w.vec2s(&c.gates);
+        for areas in [&c.parks, &c.blocks] {
+            w.u32(areas.len() as u32);
+            areas.iter().for_each(|a| w.vec2s(a));
+        }
+        w.u32(c.temples.len() as u32);
+        for v in c.temples.iter().flat_map(|t| t.to_array()) {
+            w.f32(v);
+        }
+        w.u32(c.windblades.len() as u32);
+        for b in &c.windblades {
+            w.vec2s(&b.crest);
+            w.f32(b.half_m);
+            w.f32(b.height_m);
+        }
+    }
+
+    let t = &world.terrain;
+    w.dvec2(t.shattered_center);
+    w.f64(t.shattered_radius_km);
+    w.f32(t.shattered_elevation_m);
+    w.f32(t.shattered_relief_m);
+    w.u32(t.plains.len() as u32);
+    for (center, radius_km) in &t.plains {
+        w.dvec2(*center);
+        w.f64(*radius_km);
+    }
+    w.u32(t.base.len() as u32);
+    w.bytes(&t.base);
+
+    let compressed = miniz_oxide::deflate::compress_to_vec(&w.0, 6);
+    let mut out = Vec::with_capacity(12 + compressed.len());
+    out.extend_from_slice(&WORLD_MAGIC);
+    out.extend_from_slice(&PACK_VERSION.to_le_bytes());
+    out.extend_from_slice(&(compressed.len() as u32).to_le_bytes());
+    out.extend_from_slice(&compressed);
+    out
+}
+
+/// Decode a `WorldPack` from a deflated binary blob.
+pub fn decode_world(bytes: &[u8]) -> Result<WorldPack, DecodeError> {
+    if bytes.len() < 12 {
+        return Err(DecodeError("world pack too short".into()));
+    }
+    if bytes[0..4] != WORLD_MAGIC {
+        return Err(DecodeError("bad world pack magic".into()));
+    }
+    let version = u32::from_le_bytes(bytes[4..8].try_into().unwrap());
+    if version != PACK_VERSION {
+        return Err(DecodeError(format!(
+            "world pack has version {version} but this build needs {PACK_VERSION}; \
+             rebuild it with `cargo run --release -p roshar-build`"
+        )));
+    }
+    let len = u32::from_le_bytes(bytes[8..12].try_into().unwrap()) as usize;
+    if 12 + len > bytes.len() {
+        return Err(DecodeError("truncated world pack payload".into()));
+    }
+    let raw = miniz_oxide::inflate::decompress_to_vec(&bytes[12..12 + len])
+        .map_err(|e| DecodeError(format!("inflate world pack failed: {e:?}")))?;
+    let mut r = Reader::new(&raw);
+
+    let seed = r.u64()?;
+    let n_nations = r.u32()? as usize;
+    let mut nations = Vec::with_capacity(n_nations);
+    for _ in 0..n_nations {
+        let id = r.u16()?;
+        let slug = r.text()?;
+        let name = r.text()?;
+        let primary_biome =
+            Biome::from_u8(r.u8()?).ok_or_else(|| DecodeError("bad biome".into()))?;
+        let pop_density = r.f32()?;
+        let storm_exposure = r.f32()?;
+        let arch_tint = [r.f32()?, r.f32()?, r.f32()?];
+        let center = r.dvec2()?;
+        nations.push(NationMeta {
+            id,
+            slug,
+            name,
+            primary_biome,
+            pop_density,
+            storm_exposure,
+            arch_tint,
+            center,
+        });
+    }
+
+    let n_regions = r.u32()? as usize;
+    if n_regions != REGION_COUNT {
+        return Err(DecodeError(format!(
+            "expected {REGION_COUNT} regions, got {n_regions}"
+        )));
+    }
+    let cover_len = (LOD0_COVER_SIDE * LOD0_COVER_SIDE) as usize;
+    let mut regions = Vec::with_capacity(n_regions);
+    for _ in 0..n_regions {
+        let id = NodeId::new(r.u8()?, r.u32()?, r.u32()?);
+        let nation_id = r.u16()?;
+        let dominant_biome =
+            Biome::from_u8(r.u8()?).ok_or_else(|| DecodeError("bad region biome".into()))?;
+        let min_z = r.f32()?;
+        let max_z = r.f32()?;
+        let heights = r.read_heights_delta(10.0)?;
+        if heights.len() != LOD0_VERTS * LOD0_VERTS {
+            return Err(DecodeError("bad lod0 height grid length".into()));
+        }
+        let mut cover = Vec::with_capacity(cover_len);
+        for _ in 0..cover_len {
+            cover.push(Ground::from_u8(r.u8()?).ok_or_else(|| DecodeError("bad ground".into()))?);
+        }
+        let mut biomes = Vec::with_capacity(cover_len);
+        for _ in 0..cover_len {
+            biomes.push(Biome::from_u8(r.u8()?).ok_or_else(|| DecodeError("bad biome".into()))?);
+        }
+        let population = r.take(cover_len)?.to_vec();
+        let storm_exposure = r.take(cover_len)?.to_vec();
+        regions.push(RegionLod0 {
+            id,
+            nation_id,
+            dominant_biome,
+            heights,
+            cover,
+            biomes,
+            population,
+            storm_exposure,
+            min_z,
+            max_z,
+        });
+    }
+
+    let n_settlements = r.u32()? as usize;
+    let mut settlements = Vec::with_capacity(n_settlements);
+    for _ in 0..n_settlements {
+        let name = r.text()?;
+        let region_id = r.u16()?;
+        let pos = r.dvec2()?;
+        let kind = SettlementKind::from_u8(r.u8()?)
+            .ok_or_else(|| DecodeError("bad settlement kind".into()))?;
+        let population = r.u32()?;
+        let has_oathgate = r.u8()? != 0;
+        let seed = r.u32()?;
+        settlements.push(Settlement {
+            name,
+            region_id,
+            pos,
+            kind,
+            population,
+            has_oathgate,
+            seed,
+        });
+    }
+
+    let n_roads = r.u32()? as usize;
+    let mut roads = Vec::with_capacity(n_roads);
+    for _ in 0..n_roads {
+        let name = r.text()?;
+        let width_m = r.f32()?;
+        let paved = r.u8()? != 0;
+        let np = r.u32()? as usize;
+        r.has(np.saturating_mul(8))?;
+        let mut points = vec![DVec2::ZERO; np];
+        r.read_points_delta(&mut points)?;
+        roads.push(RoadSpline {
+            name,
+            width_m,
+            paved,
+            points,
+        });
+    }
+
+    let n_rivers = r.u32()? as usize;
+    let mut rivers = Vec::with_capacity(n_rivers);
+    for _ in 0..n_rivers {
+        let name = r.text()?;
+        let width_m = r.f32()?;
+        let strahler = r.u8()?;
+        let mouth_tag = r.u8()?;
+        let mouth_arg = r.u32()?;
+        let mouth = match mouth_tag {
+            0 => RiverMouth::Ocean,
+            1 => RiverMouth::Purelake,
+            2 => RiverMouth::Confluence(mouth_arg),
+            3 => RiverMouth::Chasm,
+            _ => return Err(DecodeError("bad river mouth tag".into())),
+        };
+        let np = r.u32()? as usize;
+        // Each point takes 8 bytes, so a corrupt count fails before it allocates.
+        r.has(np.saturating_mul(8))?;
+        let mut points = vec![DVec2::ZERO; np];
+        r.read_points_delta(&mut points)?;
+        let heights_m = r.read_heights_delta(100.0)?;
+        let widths_m = r.read_heights_delta(10.0)?;
+        rivers.push(RiverSpline {
+            name,
+            width_m,
+            points,
+            heights_m,
+            widths_m,
+            strahler,
+            mouth,
+        });
+    }
+
+    let n_spots = r.u32()? as usize;
+    let mut spots = Vec::with_capacity(n_spots);
+    for _ in 0..n_spots {
+        let name = r.text()?;
+        let center = r.dvec2()?;
+        let radius_m = r.f32()?;
+        let nf = r.u32()? as usize;
+        let mut flatten = Vec::new();
+        for _ in 0..nf {
+            flatten.push(r.read_flatten()?);
+        }
+        let ground = if r.u8()? != 0 {
+            Some(Ground::from_u8(r.u8()?).ok_or_else(|| DecodeError("bad spot ground".into()))?)
+        } else {
+            None
+        };
+        let clear_flora = r.u8()? != 0;
+        let ns = r.u32()? as usize;
+        let mut solids = Vec::with_capacity(ns);
+        for _ in 0..ns {
+            solids.push(r.read_solid()?);
+        }
+        let mut streams = Vec::new();
+        for _ in 0..r.u32()? {
+            let mut points = Vec::new();
+            for _ in 0..r.u32()? {
+                points.push(Vec4::new(r.f32()?, r.f32()?, r.f32()?, r.f32()?));
+            }
+            streams.push(Stream { points });
+        }
+        spots.push(SpotOverride {
+            name,
+            center,
+            radius_m,
+            flatten,
+            ground,
+            clear_flora,
+            solids,
+            streams,
+        });
+    }
+
+    let n_landmarks = r.u32()? as usize;
+    let mut landmarks = Vec::with_capacity(n_landmarks);
+    for _ in 0..n_landmarks {
+        let name = r.text()?;
+        let pos = r.dvec3()?;
+        let ns = r.u32()? as usize;
+        let mut solids = Vec::with_capacity(ns);
+        for _ in 0..ns {
+            solids.push(r.read_solid()?);
+        }
+        landmarks.push(MacroLandmark { name, pos, solids });
+    }
+
+    let mut cities = Vec::new();
+    for _ in 0..r.u32()? {
+        let settlement = r.text()?;
+        let center = r.dvec2()?;
+        let (wall, gates) = (r.vec2s()?, r.vec2s()?);
+        let mut areas = [Vec::new(), Vec::new()];
+        for list in &mut areas {
+            for _ in 0..r.u32()? {
+                list.push(r.vec2s()?);
+            }
+        }
+        let [parks, blocks] = areas;
+        let mut temples = Vec::new();
+        for _ in 0..r.u32()? {
+            temples.push(Vec3::new(r.f32()?, r.f32()?, r.f32()?));
+        }
+        let mut windblades = Vec::new();
+        for _ in 0..r.u32()? {
+            windblades.push(Windblade {
+                crest: r.vec2s()?,
+                half_m: r.f32()?,
+                height_m: r.f32()?,
+            });
+        }
+        cities.push(CityPlan {
+            settlement,
+            center,
+            wall,
+            gates,
+            parks,
+            temples,
+            blocks,
+            windblades,
+        });
+    }
+
+    let terrain = TerrainPack {
+        shattered_center: r.dvec2()?,
+        shattered_radius_km: r.f64()?,
+        shattered_elevation_m: r.f32()?,
+        shattered_relief_m: r.f32()?,
+        plains: {
+            let n = r.u32()? as usize;
+            r.has(n * 24)?;
+            (0..n)
+                .map(|_| Ok((r.dvec2()?, r.f64()?)))
+                .collect::<Result<_, DecodeError>>()?
+        },
+        base: {
+            let n = r.u32()? as usize;
+            r.take(n)?.to_vec()
+        },
+    };
+
+    Ok(WorldPack {
+        terrain,
+        derived: Default::default(),
+        seed,
+        nations,
+        regions,
+        settlements,
+        roads,
+        rivers,
+        spots,
+        landmarks,
+        cities,
+    })
+}
+
+/// Encode a `ZonePack` (`LOD 1..=12`) into a deflated binary blob.
+pub fn encode_zone(zone: &ZonePack) -> Vec<u8> {
+    let mut w = Writer::default();
+    w.u8(zone.id.lod);
+    w.u32(zone.id.x);
+    w.u32(zone.id.y);
+    w.f32(zone.min_z);
+    w.f32(zone.max_z);
+    w.write_heights_delta(&zone.heights, 100.0); // centimetres
+    for &g in &zone.cover {
+        w.u8(g as u8);
+    }
+    for &b in &zone.biomes {
+        w.u8(b as u8);
+    }
+    w.bytes(&zone.canopy);
+    w.bytes(&zone.wetness);
+    w.bytes(&zone.shore_sdf);
+    w.bytes(&zone.water_flow);
+
+    let compressed = miniz_oxide::deflate::compress_to_vec(&w.0, 6);
+    let mut out = Vec::with_capacity(12 + compressed.len());
+    out.extend_from_slice(&ZONE_MAGIC);
+    out.extend_from_slice(&ZONE_VERSION.to_le_bytes());
+    out.extend_from_slice(&(compressed.len() as u32).to_le_bytes());
+    out.extend_from_slice(&compressed);
+    out
+}
+
+/// Decode a `ZonePack` from a deflated binary blob.
+pub fn decode_zone(bytes: &[u8]) -> Result<ZonePack, DecodeError> {
+    if bytes.len() < 12 || bytes[0..4] != ZONE_MAGIC {
+        return Err(DecodeError("bad zone pack header".into()));
+    }
+    let version = u32::from_le_bytes(bytes[4..8].try_into().unwrap());
+    if version != ZONE_VERSION {
+        return Err(DecodeError(format!(
+            "unsupported zone pack version {version}"
+        )));
+    }
+    let len = u32::from_le_bytes(bytes[8..12].try_into().unwrap()) as usize;
+    if 12 + len > bytes.len() {
+        return Err(DecodeError("truncated zone pack payload".into()));
+    }
+    let raw = miniz_oxide::inflate::decompress_to_vec(&bytes[12..12 + len])
+        .map_err(|e| DecodeError(format!("inflate zone pack failed: {e:?}")))?;
+    let mut r = Reader::new(&raw);
+
+    let id = NodeId::new(r.u8()?, r.u32()?, r.u32()?);
+    let min_z = r.f32()?;
+    let max_z = r.f32()?;
+    let heights = r.read_heights_delta(100.0)?;
+    if heights.len() != NODE_VERTS * NODE_VERTS {
+        return Err(DecodeError("bad zone height grid length".into()));
+    }
+    let cells = (NODE_QUADS * NODE_QUADS) as usize;
+    let mut cover = Vec::with_capacity(cells);
+    for _ in 0..cells {
+        cover.push(Ground::from_u8(r.u8()?).ok_or_else(|| DecodeError("bad zone ground".into()))?);
+    }
+    let mut biomes = Vec::with_capacity(cells);
+    for _ in 0..cells {
+        biomes.push(Biome::from_u8(r.u8()?).ok_or_else(|| DecodeError("bad zone biome".into()))?);
+    }
+    let canopy = r.take(NODE_VERTS * NODE_VERTS)?.to_vec();
+    let wetness = r.take(cells)?.to_vec();
+    let shore_sdf = r.take(NODE_VERTS * NODE_VERTS)?.to_vec();
+    let water_flow = r.take(NODE_VERTS * NODE_VERTS)?.to_vec();
+
+    Ok(ZonePack {
+        id,
+        heights,
+        cover,
+        biomes,
+        canopy,
+        wetness,
+        shore_sdf,
+        water_flow,
+        min_z,
+        max_z,
+    })
+}

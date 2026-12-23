@@ -1,0 +1,9 @@
+# Canonical Roshar Region: Urithiru / Tower Mountains
+id = 7
+slug = "urithiru_tower_mountains"
+name = "Urithiru / Tower Mountains"
+primary_biome = "TowerMountains"
+pop_density = 4.5
+storm_exposure = 0.58
+arch_tint = [0.62, 0.65, 0.70]
+center = [2420736.0, 1257472.0]

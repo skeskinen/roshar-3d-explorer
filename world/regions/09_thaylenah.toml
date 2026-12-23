@@ -1,0 +1,9 @@
+# Canonical Roshar Region: Thaylenah
+id = 9
+slug = "thaylenah"
+name = "Thaylenah"
+primary_biome = "StormCoast"
+pop_density = 72.0
+storm_exposure = 0.76
+arch_tint = [0.80, 0.78, 0.74]
+center = [3280896.0, 446464.0]

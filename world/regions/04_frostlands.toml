@@ -1,0 +1,9 @@
+# Canonical Roshar Region: Frostlands
+id = 4
+slug = "frostlands"
+name = "Frostlands"
+primary_biome = "Frostlands"
+pop_density = 2.5
+storm_exposure = 0.85
+arch_tint = [0.76, 0.78, 0.80]
+center = [3969024.0, 700416.0]

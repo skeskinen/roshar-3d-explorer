@@ -1,0 +1,9 @@
+/target
+/tmp
+/books
+/illustrations
+/references
+/world/build
+*.world
+*.zone
+*.png

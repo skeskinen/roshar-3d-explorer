@@ -1,0 +1,169 @@
+# Hand-tuned controls for the eroded base terrain. Metres unless the key says otherwise.
+# Range outlines come from mountains.bin (traced from the map); these entries only say how high
+# the summits near each point are. Distances between entries are interpolated. `broken` (0..1) turns
+# a continuous range into separate hill groups with basins between them.
+
+[[range]]
+name = "Shinovar coastal range"
+peak_m = 3200
+points_km = [[881, 2135], [836, 1808], [851, 1600], [919, 1363]]
+
+[[range]]
+name = "Misted Mountains north"
+peak_m = 4300
+points_km = [[1163, 2016], [1371, 1868], [1489, 1719]]
+
+[[range]]
+name = "Misted Mountains core"
+peak_m = 4500
+points_km = [[1460, 1630], [1371, 1511], [1341, 1393]]
+
+[[range]]
+name = "Misted Mountains south"
+peak_m = 3300
+points_km = [[1222, 1244]]
+
+[[range]]
+name = "Misted Mountains Yulay arm"
+peak_m = 2700
+points_km = [[1727, 1615], [1876, 1571], [2039, 1496]]
+
+[[range]]
+name = "Tower range west (Zawfix)"
+peak_m = 3600
+points_km = [[2202, 1481], [2351, 1422]]
+
+[[range]]
+name = "Tower range (Urithiru)"
+peak_m = 5200
+points_km = [[2440, 1333], [2455, 1214]]
+
+[[range]]
+name = "Valley spur"
+peak_m = 3000
+points_km = [[2351, 1080], [2380, 977]]
+
+[[range]]
+name = "Tower range east"
+peak_m = 4000
+points_km = [[2707, 1333], [2945, 1318]]
+
+[[range]]
+name = "Triax-Bavland end"
+peak_m = 2700
+points_km = [[3152, 1303]]
+
+[[range]]
+name = "Horneater Peaks"
+peak_m = 5300
+points_km = [[3568, 1867], [3524, 1600], [3479, 1392]]
+
+[[range]]
+name = "Sunmaker range"
+peak_m = 2600
+broken = 0.3
+points_km = [[3746, 1511], [3954, 1585], [4162, 1615]]
+
+[[range]]
+name = "Unclaimed Hills north"
+peak_m = 1900
+broken = 0.9
+points_km = [[4845, 1807], [4697, 1629]]
+
+[[range]]
+name = "Unclaimed Hills"
+peak_m = 2000
+broken = 0.9
+points_km = [[4548, 1392], [4489, 1154]]
+
+[[range]]
+name = "Unclaimed Hills south"
+peak_m = 1600
+broken = 0.9
+points_km = [[4429, 1006], [4548, 857]]
+
+[[range]]
+name = "Iri range"
+peak_m = 2800
+points_km = [[1579, 2610], [1430, 2447]]
+
+[[range]]
+name = "Rira range"
+peak_m = 1700
+points_km = [[1742, 2254], [1965, 2387]]
+
+[[range]]
+name = "Thaylen range"
+peak_m = 2600
+points_km = [[3360, 457]]
+
+# Naturally flat country, applied before erosion. relief_m is the intended relief within ~10 km.
+[[plain]]
+name = "Azimir basin"
+center = [1937408.0, 1126400.0]
+radius_km = 130.0
+relief_m = 40.0
+
+# The grain plain of Tashikk extends beyond Yeddaw's cut streets.
+[[plain]]
+name = "Tashikki grain plain"
+center = [1760000.0, 1045000.0]
+radius_km = 32.0
+relief_m = 36.0
+
+# Landforms of open country; what no entry covers is rolling hills. `points_km` are centres of discs
+# with frayed edges.
+[[country]]
+name = "Jah Keved highlands"
+style = "highland"
+radius_km = 190.0
+points_km = [[3180, 1640], [3300, 1480], [3280, 1820]]
+
+[[country]]
+name = "Triax and Bavland highlands"
+style = "highland"
+radius_km = 130.0
+points_km = [[2930, 1180], [3200, 1160]]
+
+[[country]]
+name = "Storm lands"
+style = "storm"
+radius_km = 230.0
+points_km = [[4900, 1650], [4830, 1330], [4750, 1050], [4600, 760]]
+
+[[country]]
+name = "Frostlands"
+style = "storm"
+radius_km = 230.0
+points_km = [[3650, 880], [3950, 730], [4300, 580]]
+
+[[country]]
+name = "Azir and Makabak tablelands"
+style = "mesa"
+radius_km = 260.0
+points_km = [[1620, 1130], [1950, 1330], [2180, 930], [2500, 830]]
+
+[[country]]
+name = "Shinovar valley"
+style = "soft"
+radius_km = 170.0
+points_km = [[1030, 1880], [1040, 1640], [1120, 1420]]
+
+# Inland lakes of the traced coastline. The Alethkar lake drains 390 km down the Deathbend to the
+# sea, so it stands well above it; the Iri lake has no drawn outlet and lies behind a low isthmus.
+[[lake]]
+name = "Alethkar lake"
+at = [4036000.0, 1178000.0]
+level_m = 64.0
+
+[[lake]]
+name = "Iri lake"
+at = [1589000.0, 2113000.0]
+level_m = 9.0
+
+# Chasm country: starts at the warcamps, centred on Narak.
+[shattered_plains]
+center = [4501504.0, 937984.0]
+radius_km = 143.0
+elevation_m = 330.0
+relief_m = 25.0

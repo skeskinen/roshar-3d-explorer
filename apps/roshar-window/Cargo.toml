@@ -1,0 +1,16 @@
+[package]
+name = "roshar-window"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+bytemuck.workspace = true
+clap.workspace = true
+glam.workspace = true
+pollster.workspace = true
+roshar-gen = { path = "../../crates/roshar-gen" }
+roshar-pack = { path = "../../crates/roshar-pack" }
+roshar-render = { path = "../../crates/roshar-render" }
+wgpu.workspace = true
+winit.workspace = true

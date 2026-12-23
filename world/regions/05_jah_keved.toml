@@ -1,0 +1,9 @@
+# Canonical Roshar Region: Jah Keved
+id = 5
+slug = "jah_keved"
+name = "Jah Keved"
+primary_biome = "VedenHighlands"
+pop_density = 36.0
+storm_exposure = 0.72
+arch_tint = [0.75, 0.68, 0.64]
+center = [3297280.0, 1552384.0]

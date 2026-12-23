@@ -1,0 +1,204 @@
+// Instanced rendering of procedural architectural & rock shapes (`MeshLibrary::shapes`)
+// for both `WorldPack::landmarks` (Urithiru spire, major city silhouettes) and active
+// `ZonePack::solids`. All instance centers are camera-relative (f64 -> f32 on CPU).
+
+@group(1) @binding(0) var surface_array: texture_2d_array<f32>;
+@group(1) @binding(1) var material_sampler: sampler;
+
+struct SolidVert {
+    @location(0) position: vec3<f32>,
+    @location(1) normal: vec3<f32>,
+    @location(2) uv: vec2<f32>,
+}
+
+struct SolidInst {
+    // xyz: camera-relative center (m); w: material index (0..11)
+    @location(3) pos_mat: vec4<f32>,
+    // xyzw: orientation quaternion
+    @location(4) rot: vec4<f32>,
+    // xyz: half extents (m); w: UV tiling scale
+    @location(5) half_uv: vec4<f32>,
+    // rgb: linear tint; w: emissive boost (for StormlightGlass)
+    @location(6) tint_emissive: vec4<f32>,
+}
+
+struct SolidOut {
+    @builtin(position) clip: vec4<f32>,
+    @location(0) rel_pos: vec3<f32>,
+    @location(1) normal: vec3<f32>,
+    @location(2) uv: vec2<f32>,
+    @location(3) tint: vec3<f32>,
+    @location(4) @interpolate(flat) mat_emissive: vec2<f32>,
+}
+
+fn quat_rotate(q: vec4<f32>, v: vec3<f32>) -> vec3<f32> {
+    let t = 2.0 * cross(q.xyz, v);
+    return v + q.w * t + cross(q.xyz, t);
+}
+
+fn solid_local_pos_and_normal(v: SolidVert, inst: SolidInst) -> array<vec3<f32>, 2> {
+    let is_cyl = inst.pos_mat.w >= 32.0;
+    if is_cyl {
+        let t = clamp(v.position.z * 0.5 + 0.5, 0.0, 1.0);
+        let r = mix(inst.half_uv.x, inst.half_uv.y, t);
+        let scaled = vec3<f32>(v.position.x * r, v.position.y * r, v.position.z * inst.half_uv.z);
+        var n = v.normal;
+        if abs(v.normal.z) < 0.9 {
+            let slope = (inst.half_uv.x - inst.half_uv.y) / max(2.0 * inst.half_uv.z, 0.01);
+            n = normalize(vec3<f32>(v.normal.xy, slope));
+        }
+        return array<vec3<f32>, 2>(scaled, n);
+    }
+    let scaled = v.position * inst.half_uv.xyz;
+    let safe_half = max(abs(inst.half_uv.xyz), vec3<f32>(0.001));
+    let n = normalize(v.normal / safe_half);
+    return array<vec3<f32>, 2>(scaled, n);
+}
+
+// Material and texture coordinates. Facades and strata are laid out in metres.
+fn surface_of(v: SolidVert, inst: SolidInst, mat: f32, rel_z: f32) -> vec3<f32> {
+    let half = inst.half_uv.xyz;
+    if mat == 10.0 {
+        if abs(v.normal.z) > 0.5 {
+            return vec3<f32>(v.position.xy * half.xy * 0.25, 0.0);
+        }
+        let on_x = abs(v.normal.x) > 0.5;
+        let width = 2.0 * select(half.x, half.y, on_x);
+        let along = select(v.position.x, v.position.y, on_x) * 0.5 + 0.5;
+        let bays = max(round(width / 3.0), 1.0);
+        let storeys = max(round(2.0 * half.z / 3.3), 1.0);
+        let shift = floor(fract(half.x * 7.31 + half.z * 3.17) * 4.0);
+        let up = (v.position.z * 0.5 + 0.5) * storeys;
+        return vec3<f32>((along * bays + shift) * 0.25, 1.0 - up * 0.25, mat);
+    }
+    if mat == 11.0 {
+        let along = select(v.position.x * half.x, v.position.y * half.y, abs(v.normal.x) > 0.5);
+        // The layers lie level through the whole city.
+        return vec3<f32>(along / 40.0, -(rel_z + frame.sun_dir_alt.w) / 48.0, mat);
+    }
+    return vec3<f32>(v.uv * inst.half_uv.w, mat);
+}
+
+@vertex
+fn vs_main(v: SolidVert, inst: SolidInst) -> SolidOut {
+    let pn = solid_local_pos_and_normal(v, inst);
+    let rel_pos = inst.pos_mat.xyz + quat_rotate(inst.rot, pn[0]);
+    let world_n = normalize(quat_rotate(inst.rot, pn[1]));
+    let mat_f = select(inst.pos_mat.w, inst.pos_mat.w - 64.0, inst.pos_mat.w >= 32.0);
+
+    var out: SolidOut;
+    out.clip = rel_clip(rel_pos);
+    out.rel_pos = rel_pos;
+    out.normal = world_n;
+    let surface = surface_of(v, inst, mat_f, rel_pos.z);
+    out.uv = surface.xy;
+    out.tint = inst.tint_emissive.rgb;
+    out.mat_emissive = vec2<f32>(surface.z, inst.tint_emissive.w);
+    return out;
+}
+
+@vertex
+fn vs_shadow(v: SolidVert, inst: SolidInst) -> @builtin(position) vec4<f32> {
+    let pn = solid_local_pos_and_normal(v, inst);
+    let rel_pos = inst.pos_mat.xyz + quat_rotate(inst.rot, pn[0]);
+    return rel_clip(rel_pos);
+}
+
+@fragment
+fn fs_main(in: SolidOut) -> @location(0) vec4<f32> {
+    let n = normalize(in.normal);
+    let mat = u32(clamp(round(in.mat_emissive.x), 0.0, 11.0));
+    let tex = textureSample(surface_array, material_sampler, in.uv, mat).rgb;
+    let storm = frame.wind_time_storm.w;
+    let time = frame.wind_time_storm.z;
+    let is_stormlight = mat == 9u || in.mat_emissive.y > 0.01;
+
+    var albedo = tex * in.tint;
+
+    // Highstorm rain drenching on masonry, cremstone, timber, and storm-sloped roofs
+    var wet = 0.0;
+    if storm > 0.01 && !is_stormlight {
+        // Roofs (+Z) and eastern stormward faces (+X) take the brunt of the Highstorm deluge
+        let rain_hit = clamp(n.z * 0.78 + max(n.x, 0.0) * 0.55 + 0.30, 0.25, 1.0);
+        let porous = select(0.90, 0.50, mat == 5u || mat == 6u);
+        wet = storm * rain_hit * porous;
+        albedo *= mix(vec3<f32>(1.0), vec3<f32>(0.54, 0.56, 0.60), wet);
+    }
+
+    let sun = sunlit(in.rel_pos, n, 1.0);
+    // Subtle vertical ambient occlusion toward building undersides
+    let occ = 0.72 + 0.28 * clamp(n.z * 0.5 + 0.5, 0.0, 1.0);
+    var colour = lit_colour(albedo, n, sun, occ);
+
+    // Metallic bronze sheen on Oathgate rings & domes (Material::Bronze = 6)
+    if mat == 6u {
+        let view = normalize(-in.rel_pos);
+        let half_v = normalize(view + frame.sun_dir_alt.xyz);
+        let spec = pow(max(dot(n, half_v), 0.0), 42.0) * sun;
+        let fresnel = 0.08 + 0.45 * pow(1.0 - max(dot(view, n), 0.0), 3.5);
+        let refl = sky_dome(reflect(-view, n));
+        colour = mix(colour, refl * albedo * 1.4, fresnel * 0.55)
+            + frame.sun_light_c0.rgb * vec3<f32>(1.0, 0.84, 0.55) * spec * 0.75;
+    }
+
+    // Rain-slick specular sky glint & flowing sheet sheen on drenched roofs and walls in Highstorms
+    if wet > 0.02 && mat != 6u {
+        let view = normalize(-in.rel_pos);
+        let ndv = max(dot(view, n), 0.0);
+        let fresnel = 0.045 + 0.55 * pow(1.0 - ndv, 3.6);
+        let refl_dir = reflect(-view, n);
+        let refl = sky_dome(vec3<f32>(refl_dir.xy, max(refl_dir.z, 0.03)));
+        let half_v = normalize(view + frame.sun_dir_alt.xyz);
+        let is_stone_or_roof = mat == 0u || mat == 1u || mat == 2u || mat == 4u || mat == 7u;
+        let spec_pow = select(26.0, 58.0, is_stone_or_roof);
+        let spec = pow(max(dot(n, half_v), 0.0), spec_pow) * (0.35 + 0.65 * sun);
+        let roof_shine = mix(0.55, 1.0, smoothstep(0.15, 0.72, n.z));
+        let streak = 0.80 + 0.35 * noise2(vec2<f32>(in.uv.x * 2.2, in.uv.y * 0.7 + time * 1.8));
+        // Subtle eastern lightning/stormwall specular reflection on wet stone & slate roofs
+        let east_flash = smoothstep(-0.1, 0.85, refl_dir.x) * storm * 0.30;
+        colour += (refl * 0.95 + vec3<f32>(0.24, 0.34, 0.62) * east_flash)
+            * (fresnel * wet * roof_shine * streak * 0.78)
+            + frame.sun_light_c0.rgb * (spec * wet * roof_shine * 0.60);
+    }
+
+    // Luminous infused Stormlight glass, Towerlight windows & trench lanterns (Material::StormlightGlass = 9):
+    // Default/cool-blue tints blaze classic electric sapphire-cyan tuned for ACES; custom green/warm tints
+    // (Urithiru cyan-green Towerlight [0.45, 1.0, 0.78], Yeddaw warm lanterns) preserve hue without ACES white-clipping!
+    if is_stormlight {
+        let pulse = 0.90 + 0.10 * sin(time * 2.5 + in.uv.x * 1.9);
+        let storm_boost = 1.0 + storm * 1.35 + storm * storm * 0.45;
+
+        let raw_tint = max(in.tint, vec3<f32>(0.02));
+        let tint_max = max(max(raw_tint.r, raw_tint.g), raw_tint.b);
+        let tint_norm = raw_tint / tint_max;
+        let tint_gain = clamp(tint_max, 0.35, 1.15);
+
+        // Preserve classic electric sapphire-cyan for default [1,1,1] and standard blue-dominant Stormlight tints,
+        // smoothly transitioning to hue-faithful saturated emission when green (Towerlight) or red (warm lantern) leads blue.
+        let custom_hue = clamp(max(tint_norm.r - tint_norm.b, tint_norm.g - tint_norm.b) * 7.0, 0.0, 1.0);
+        let sapphire_emit = vec3<f32>(0.035, 0.34, 1.50);
+        let custom_sat = pow(tint_norm, vec3<f32>(3.2));
+        let custom_lum = max(dot(custom_sat, vec3<f32>(0.2126, 0.7152, 0.0722)), 0.12);
+        let custom_emit = custom_sat * (1.22 / max(pow(custom_lum, 0.30), 0.75)) * tint_gain;
+        let emit_col = mix(sapphire_emit, custom_emit, custom_hue);
+
+        let facet_lum = dot(tex, vec3<f32>(0.2126, 0.7152, 0.0722));
+        let tex_mod = mix(tex, vec3<f32>(facet_lum), custom_hue);
+        let glow = emit_col * pulse * storm_boost * max(in.mat_emissive.y, 1.0);
+        let core_mask = mix(smoothstep(0.45, 0.90, tex.b), smoothstep(0.55, 0.92, facet_lum), custom_hue);
+        let core_col = mix(vec3<f32>(0.04, 0.24, 0.65), emit_col * 0.42, custom_hue);
+        let hot_core = core_col * core_mask * storm * 0.48;
+
+        // Keep base diffuse subtle so Stormlight / Towerlight / warm lanterns stay rich & saturated through ACES
+        colour = colour * 0.28 + glow * (0.76 + 0.24 * tex_mod) + hot_core;
+    }
+
+    var out_col = hazed(colour, in.rel_pos);
+    if is_stormlight && storm > 0.01 {
+        // Let blazing Stormlight gem-windows pierce partially through storm rain-mist
+        let h = haze_at(in.rel_pos);
+        out_col = mix(colour, h.rgb, h.a * 0.38);
+    }
+
+    return vec4<f32>(display(out_col), 1.0);
+}

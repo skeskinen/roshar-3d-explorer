@@ -1,0 +1,9 @@
+# Canonical Roshar Region: Misted Mountains
+id = 18
+slug = "misted_mountains"
+name = "Misted Mountains"
+primary_biome = "MistedMountains"
+pop_density = 0.8
+storm_exposure = 0.25
+arch_tint = [0.64, 0.66, 0.68]
+center = [1363968.0, 1585152.0]

@@ -1,0 +1,9 @@
+# Canonical Roshar Region: Herdaz
+id = 13
+slug = "herdaz"
+name = "Herdaz"
+primary_biome = "StormCoast"
+pop_density = 30.0
+storm_exposure = 0.82
+arch_tint = [0.78, 0.70, 0.58]
+center = [3854336.0, 2142208.0]

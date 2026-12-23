@@ -1,0 +1,9 @@
+# Canonical Roshar Region: Aimia
+id = 21
+slug = "aimia"
+name = "Aimia"
+primary_biome = "AimianRuins"
+pop_density = 0.0
+storm_exposure = 0.30
+arch_tint = [0.58, 0.62, 0.60]
+center = [450560.0, 1507328.0]

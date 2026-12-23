@@ -1,0 +1,9 @@
+# Canonical Roshar Region: Purelake
+id = 10
+slug = "purelake"
+name = "Purelake"
+primary_biome = "Purelake"
+pop_density = 22.0
+storm_exposure = 0.48
+arch_tint = [0.66, 0.76, 0.74]
+center = [2281472.0, 1691648.0]

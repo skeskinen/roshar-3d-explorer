@@ -1,0 +1,281 @@
+# Hero Spot: KASITOR (Iriali Coastal City & Cusicesh Bay)
+# Canonical description (TWoK Interlude I-5, WaT part0107):
+# - Warm golden-ochre & pale limestone 4-story stepped coastal city
+# - Busy dockside waterfront with purpose-built viewing promenade overlooking the NW bay
+# - FOUR GOLDEN PEDESTALS OF CUSICESH standing in the bay shallows where the 100-ft
+#   sea-blue spren rests its four hands every morning at 7:46!
+# Note: `ground` omitted so the NW bay remains ocean water beneath the golden pedestals.
+# World center: (1,272,050.0, 2,383,500.0)
+
+[[spots]]
+name = "Kasitor Harbor & Cusicesh Bay"
+center = [1272050.0, 2383500.0]
+radius_m = 1400.0
+clear_flora = true
+
+# ============================================================================
+# FOUR GOLDEN PEDESTALS OF CUSICESH (Arranged in an arc in the NW Bay!)
+# ============================================================================
+
+# Pedestal 1 (North-East Bay)
+[[spots.solids]]
+pos = [-320.0, 420.0, 4.0]
+half = [14.0, 14.0, 10.0]
+shape = "SteppedTier"
+material = "Bronze"
+tint = [1.14, 0.90, 0.42]
+min_lod = 4
+
+[[spots.solids]]
+pos = [-320.0, 420.0, 20.0]
+half = [7.5, 7.5, 12.0]
+shape = "Cylinder"
+material = "Bronze"
+tint = [1.18, 0.94, 0.44]
+min_lod = 4
+
+[[spots.solids]]
+pos = [-320.0, 420.0, 33.5]
+half = [10.0, 10.0, 2.5]
+shape = "Box"
+material = "Bronze"
+tint = [1.20, 0.96, 0.46]
+min_lod = 4
+
+# Pedestal 2 (North-Center Bay)
+[[spots.solids]]
+pos = [-420.0, 340.0, 4.0]
+half = [14.0, 14.0, 10.0]
+shape = "SteppedTier"
+material = "Bronze"
+tint = [1.14, 0.90, 0.42]
+min_lod = 4
+
+[[spots.solids]]
+pos = [-420.0, 340.0, 20.0]
+half = [7.5, 7.5, 12.0]
+shape = "Cylinder"
+material = "Bronze"
+tint = [1.18, 0.94, 0.44]
+min_lod = 4
+
+[[spots.solids]]
+pos = [-420.0, 340.0, 33.5]
+half = [10.0, 10.0, 2.5]
+shape = "Box"
+material = "Bronze"
+tint = [1.20, 0.96, 0.46]
+min_lod = 4
+
+# Pedestal 3 (West Bay)
+[[spots.solids]]
+pos = [-490.0, 230.0, 4.0]
+half = [14.0, 14.0, 10.0]
+shape = "SteppedTier"
+material = "Bronze"
+tint = [1.14, 0.90, 0.42]
+min_lod = 4
+
+[[spots.solids]]
+pos = [-490.0, 230.0, 20.0]
+half = [7.5, 7.5, 12.0]
+shape = "Cylinder"
+material = "Bronze"
+tint = [1.18, 0.94, 0.44]
+min_lod = 4
+
+[[spots.solids]]
+pos = [-490.0, 230.0, 33.5]
+half = [10.0, 10.0, 2.5]
+shape = "Box"
+material = "Bronze"
+tint = [1.20, 0.96, 0.46]
+min_lod = 4
+
+# Pedestal 4 (Outer NW Bay)
+[[spots.solids]]
+pos = [-510.0, 360.0, 4.0]
+half = [14.0, 14.0, 10.0]
+shape = "SteppedTier"
+material = "Bronze"
+tint = [1.14, 0.90, 0.42]
+min_lod = 4
+
+[[spots.solids]]
+pos = [-510.0, 360.0, 20.0]
+half = [7.5, 7.5, 12.0]
+shape = "Cylinder"
+material = "Bronze"
+tint = [1.18, 0.94, 0.44]
+min_lod = 4
+
+[[spots.solids]]
+pos = [-510.0, 360.0, 33.5]
+half = [10.0, 10.0, 2.5]
+shape = "Box"
+material = "Bronze"
+tint = [1.20, 0.96, 0.46]
+min_lod = 4
+
+# ============================================================================
+# WATERFRONT VIEWING PROMENADE, STONE QUAY BULKHEAD & HARBOR QUAYS
+# Dry shore lies at dot(local, (-0.707, 0.707)) <= 255 m; wooden piers extend deeply
+# landward into the stone quay bulkhead so ZERO floating gaps appear!
+# ============================================================================
+
+[[spots.solids]]
+pos = [-172.0, 172.0, 4.0]
+yaw_deg = 45.0
+half = [145.0, 22.0, 9.0]
+shape = "Box"
+material = "PaleLimestone"
+tint = [0.96, 0.88, 0.68]
+min_lod = 5
+
+[[spots.solids]]
+pos = [-182.0, 182.0, 13.0]
+yaw_deg = 45.0
+half = [110.0, 13.0, 1.5]
+shape = "Box"
+material = "Timber"
+tint = [0.76, 0.62, 0.44]
+min_lod = 6
+
+# Three Coastal Quays embedded deeply into the dry stone promenade extending NW into Cusicesh Bay
+[[spots.solids]]
+pos = [-155.0, 275.0, 4.0]
+yaw_deg = -45.0
+half = [92.0, 11.0, 8.5]
+shape = "Box"
+material = "Timber"
+tint = [0.74, 0.60, 0.42]
+min_lod = 6
+
+[[spots.solids]]
+pos = [-215.0, 215.0, 4.0]
+yaw_deg = -45.0
+half = [96.0, 12.0, 8.5]
+shape = "Box"
+material = "Timber"
+tint = [0.74, 0.60, 0.42]
+min_lod = 6
+
+[[spots.solids]]
+pos = [-275.0, 155.0, 4.0]
+yaw_deg = -45.0
+half = [92.0, 11.0, 8.5]
+shape = "Box"
+material = "Timber"
+tint = [0.74, 0.60, 0.42]
+min_lod = 6
+
+# ============================================================================
+# FOUR-STORY STEPPED GOLDEN-OCHRE IRIALI COASTAL CITY TERRACES
+# ============================================================================
+
+# Grand Golden Civic Hall & Guild Exchange (upper terrace)
+[[spots.solids]]
+pos = [65.0, -45.0, 24.0]
+yaw_deg = 45.0
+half = [64.0, 48.0, 26.0]
+shape = "SteppedTier"
+material = "PaleLimestone"
+tint = [0.98, 0.88, 0.64]
+min_lod = 4
+
+[[spots.solids]]
+pos = [65.0, -45.0, 60.0]
+half = [34.0, 34.0, 18.0]
+shape = "Dome"
+material = "Bronze"
+tint = [1.10, 0.88, 0.42]
+min_lod = 4
+
+# Stepped 4-Story Golden-Ochre Waterfront Buildings (climbing SE from bay)
+[[spots.solids]]
+pos = [-145.0, 115.0, 16.0]
+yaw_deg = 45.0
+half = [38.0, 22.0, 18.0]
+shape = "Box"
+material = "OchrePlaster"
+tint = [0.94, 0.80, 0.50]
+min_lod = 5
+
+[[spots.solids]]
+pos = [-145.0, 115.0, 38.0]
+yaw_deg = 45.0
+half = [26.0, 16.0, 8.0]
+shape = "SteppedTier"
+material = "PaleLimestone"
+tint = [0.98, 0.88, 0.64]
+min_lod = 6
+
+[[spots.solids]]
+pos = [-65.0, 195.0, 16.0]
+yaw_deg = 45.0
+half = [36.0, 20.0, 18.0]
+shape = "Box"
+material = "PaleLimestone"
+tint = [0.96, 0.86, 0.62]
+min_lod = 5
+
+[[spots.solids]]
+pos = [-215.0, 45.0, 16.0]
+yaw_deg = 45.0
+half = [36.0, 20.0, 18.0]
+shape = "Box"
+material = "OchrePlaster"
+tint = [0.92, 0.76, 0.46]
+min_lod = 5
+
+[[spots.solids]]
+pos = [-45.0, 45.0, 18.0]
+yaw_deg = 45.0
+half = [42.0, 24.0, 20.0]
+shape = "Box"
+material = "OchrePlaster"
+tint = [0.96, 0.82, 0.52]
+min_lod = 5
+
+[[spots.solids]]
+pos = [-45.0, 45.0, 44.0]
+half = [18.0, 18.0, 11.0]
+shape = "Dome"
+material = "Bronze"
+tint = [1.08, 0.86, 0.42]
+min_lod = 5
+
+[[spots.solids]]
+pos = [55.0, 125.0, 18.0]
+yaw_deg = 45.0
+half = [38.0, 22.0, 20.0]
+shape = "Box"
+material = "PaleLimestone"
+tint = [0.98, 0.88, 0.64]
+min_lod = 6
+
+[[spots.solids]]
+pos = [-125.0, -55.0, 18.0]
+yaw_deg = 45.0
+half = [38.0, 22.0, 20.0]
+shape = "Box"
+material = "OchrePlaster"
+tint = [0.94, 0.78, 0.48]
+min_lod = 6
+
+# Golden Sun-Spire Lighthouse overlooking the bay entrance
+[[spots.solids]]
+pos = [-110.0, 325.0, 32.0]
+half = [11.0, 9.0, 34.0]
+shape = "Cylinder"
+material = "PaleLimestone"
+tint = [0.98, 0.88, 0.64]
+min_lod = 5
+
+[[spots.solids]]
+pos = [-110.0, 325.0, 70.0]
+half = [8.5, 8.5, 8.0]
+shape = "Dome"
+material = "Bronze"
+tint = [1.14, 0.90, 0.42]
+min_lod = 5

@@ -1,0 +1,518 @@
+# Hero Spot: KHARBRANTH (City of Bells)
+# Canonical layout (TWoK Ch. 3, 7, 8, 29, 33, 36; kharbranth_city_view.jpg):
+# - Snapped to SW-facing coastal peninsula indentation at (3,083,650.0, 839,800.0)
+# - Wedge-shaped coastal mountain crack opening SSW (axis s along NNE +60 deg: (+0.50, +0.866))
+# - Washed-out polychrome blocky crem houses (muted red, orange, blue, yellow, violet tints)
+# - Switchback arched Raliusa viaducts climbing from Port to Conclave
+# - Scattered slender bronze-domed Bell Towers
+# - Apex white pillared cliff-carved Conclave with squat metallic bronze domes and dark
+#   underground entry maw to the hidden Palanaeum (NO exterior Palanaeum dome!)
+# - Note: `ground` omitted and `clear_flora = false` so the carved SSW ocean harbor cove
+#   and ornamental Conclave shalebark gardens remain intact.
+
+[[spots]]
+name = "Kharbranth (City of Bells)"
+center = [3083650.0, 839800.0]
+radius_m = 1450.0
+clear_flora = false
+
+# ============================================================================
+# APEX WHITE CLIFF-CARVED CONCLAVE (s ~ +780 m -> pos [+390, +675])
+# Pillars grow seamlessly from the rock face; 3 squat metallic bronze domes;
+# recessed dark cavernous portal leading underground to the hidden Palanaeum.
+# ============================================================================
+
+# Main White Rock-Carved Conclave Facade Block
+[[spots.solids]]
+pos = [395.0, 684.0, 26.0]
+yaw_deg = -30.0
+half = [115.0, 48.0, 30.0]
+shape = "Box"
+material = "PaleLimestone"
+tint = [0.97, 0.96, 0.93]
+min_lod = 4
+
+# Recessed Dark Underground Maw (hidden Palanaeum entrance behind the Conclave portico)
+[[spots.solids]]
+pos = [372.0, 644.0, 14.0]
+yaw_deg = -30.0
+half = [28.0, 12.0, 16.0]
+shape = "Box"
+material = "DarkAshlar"
+tint = [0.24, 0.24, 0.26]
+min_lod = 5
+
+# Six Seamless White Carved Front Pillars framing the Conclave Portico
+[[spots.solids]]
+pos = [308.0, 668.0, 22.0]
+half = [5.5, 5.5, 25.0]
+shape = "Cylinder"
+material = "PaleLimestone"
+tint = [0.97, 0.96, 0.93]
+min_lod = 5
+
+[[spots.solids]]
+pos = [332.0, 654.0, 22.0]
+half = [5.5, 5.5, 25.0]
+shape = "Cylinder"
+material = "PaleLimestone"
+tint = [0.97, 0.96, 0.93]
+min_lod = 5
+
+[[spots.solids]]
+pos = [356.0, 640.0, 22.0]
+half = [5.5, 5.5, 25.0]
+shape = "Cylinder"
+material = "PaleLimestone"
+tint = [0.97, 0.96, 0.93]
+min_lod = 5
+
+[[spots.solids]]
+pos = [384.0, 624.0, 22.0]
+half = [5.5, 5.5, 25.0]
+shape = "Cylinder"
+material = "PaleLimestone"
+tint = [0.97, 0.96, 0.93]
+min_lod = 5
+
+[[spots.solids]]
+pos = [408.0, 610.0, 22.0]
+half = [5.5, 5.5, 25.0]
+shape = "Cylinder"
+material = "PaleLimestone"
+tint = [0.97, 0.96, 0.93]
+min_lod = 5
+
+[[spots.solids]]
+pos = [432.0, 596.0, 22.0]
+half = [5.5, 5.5, 25.0]
+shape = "Cylinder"
+material = "PaleLimestone"
+tint = [0.97, 0.96, 0.93]
+min_lod = 5
+
+# Three Squat Metallic Bronze Roof Domes atop the Conclave (TWoK Ch. 3)
+[[spots.solids]]
+pos = [395.0, 684.0, 64.0]
+half = [38.0, 38.0, 14.0]
+shape = "Dome"
+material = "Bronze"
+tint = [0.88, 0.74, 0.46]
+min_lod = 4
+
+[[spots.solids]]
+pos = [335.0, 718.0, 60.0]
+half = [22.0, 22.0, 10.0]
+shape = "Dome"
+material = "Bronze"
+tint = [0.84, 0.72, 0.50]
+min_lod = 4
+
+[[spots.solids]]
+pos = [455.0, 650.0, 60.0]
+half = [22.0, 22.0, 10.0]
+shape = "Dome"
+material = "Bronze"
+tint = [0.84, 0.72, 0.50]
+min_lod = 4
+
+# ============================================================================
+# THE RALIUSA — SWITCHBACK ARCHED VIADUCTS FROM PORT TO CONCLAVE
+# ============================================================================
+
+# Lower Raliusa Switchback Viaduct Deck & Piers
+[[spots.solids]]
+pos = [20.0, 90.0, 14.0]
+yaw_deg = -14.0
+half = [135.0, 11.0, 4.0]
+shape = "Box"
+material = "PaleLimestone"
+tint = [0.93, 0.91, 0.86]
+min_lod = 5
+
+[[spots.solids]]
+pos = [-65.0, 110.0, 4.0]
+half = [6.5, 6.5, 14.0]
+shape = "Cylinder"
+material = "PaleLimestone"
+tint = [0.91, 0.89, 0.84]
+min_lod = 6
+
+[[spots.solids]]
+pos = [20.0, 90.0, 4.0]
+half = [6.5, 6.5, 14.0]
+shape = "Cylinder"
+material = "PaleLimestone"
+tint = [0.91, 0.89, 0.84]
+min_lod = 6
+
+[[spots.solids]]
+pos = [105.0, 70.0, 4.0]
+half = [6.5, 6.5, 14.0]
+shape = "Cylinder"
+material = "PaleLimestone"
+tint = [0.91, 0.89, 0.84]
+min_lod = 6
+
+# Middle Raliusa Switchback Viaduct Deck & Piers
+[[spots.solids]]
+pos = [145.0, 295.0, 14.0]
+yaw_deg = -46.0
+half = [135.0, 11.0, 4.0]
+shape = "Box"
+material = "PaleLimestone"
+tint = [0.93, 0.91, 0.86]
+min_lod = 5
+
+[[spots.solids]]
+pos = [85.0, 355.0, 4.0]
+half = [6.5, 6.5, 14.0]
+shape = "Cylinder"
+material = "PaleLimestone"
+tint = [0.91, 0.89, 0.84]
+min_lod = 6
+
+[[spots.solids]]
+pos = [145.0, 295.0, 4.0]
+half = [6.5, 6.5, 14.0]
+shape = "Cylinder"
+material = "PaleLimestone"
+tint = [0.91, 0.89, 0.84]
+min_lod = 6
+
+[[spots.solids]]
+pos = [205.0, 235.0, 4.0]
+half = [6.5, 6.5, 14.0]
+shape = "Cylinder"
+material = "PaleLimestone"
+tint = [0.91, 0.89, 0.84]
+min_lod = 6
+
+# Upper Raliusa Switchback Viaduct approaching the Conclave
+[[spots.solids]]
+pos = [265.0, 490.0, 14.0]
+yaw_deg = -16.0
+half = [118.0, 10.5, 4.0]
+shape = "Box"
+material = "PaleLimestone"
+tint = [0.94, 0.92, 0.88]
+min_lod = 5
+
+[[spots.solids]]
+pos = [205.0, 506.0, 4.0]
+half = [6.0, 6.0, 14.0]
+shape = "Cylinder"
+material = "PaleLimestone"
+tint = [0.91, 0.89, 0.84]
+min_lod = 6
+
+[[spots.solids]]
+pos = [325.0, 474.0, 4.0]
+half = [6.0, 6.0, 14.0]
+shape = "Cylinder"
+material = "PaleLimestone"
+tint = [0.91, 0.89, 0.84]
+min_lod = 6
+
+# ============================================================================
+# WASHED-OUT POLYCHROME BLOCKY CREM HOUSES (Color-Grouped Districts!)
+# Muted terracotta red, warm ochre-orange, azure blue, pale saffron, violet.
+# ============================================================================
+
+# Lower Terracotta-Red Harbor Warehouse District (with stepped parapets & bronze roof trim)
+[[spots.solids]]
+pos = [-95.0, 20.0, 13.0]
+yaw_deg = -30.0
+half = [34.0, 26.0, 16.0]
+shape = "Box"
+material = "OchrePlaster"
+tint = [0.86, 0.44, 0.36]
+min_lod = 6
+
+[[spots.solids]]
+pos = [-95.0, 20.0, 31.0]
+yaw_deg = -30.0
+half = [36.0, 28.0, 2.2]
+shape = "SteppedTier"
+material = "PaleLimestone"
+tint = [0.92, 0.88, 0.80]
+min_lod = 6
+
+[[spots.solids]]
+pos = [-165.0, 58.0, 12.0]
+yaw_deg = -30.0
+half = [28.0, 22.0, 15.0]
+shape = "GableHouse"
+material = "OchrePlaster"
+tint = [0.84, 0.46, 0.38]
+min_lod = 6
+
+# Foreground Harborfront Quayside Warehouses (along s ~ -80 m, facing the harbor piers)
+[[spots.solids]]
+pos = [-108.0, -48.0, 10.5]
+yaw_deg = -30.0
+half = [30.0, 16.0, 12.0]
+shape = "Box"
+material = "OchrePlaster"
+tint = [0.86, 0.48, 0.36]
+min_lod = 6
+
+[[spots.solids]]
+pos = [-108.0, -48.0, 24.0]
+yaw_deg = -30.0
+half = [26.0, 14.0, 3.2]
+shape = "SteppedTier"
+material = "StormRoof"
+tint = [0.68, 0.38, 0.30]
+min_lod = 6
+
+[[spots.solids]]
+pos = [-16.0, -96.0, 11.0]
+yaw_deg = -30.0
+half = [32.0, 16.0, 12.5]
+shape = "Box"
+material = "OchrePlaster"
+tint = [0.90, 0.64, 0.36]
+min_lod = 6
+
+[[spots.solids]]
+pos = [-16.0, -96.0, 25.0]
+yaw_deg = -30.0
+half = [28.0, 14.0, 3.2]
+shape = "SteppedTier"
+material = "Bronze"
+tint = [0.84, 0.70, 0.46]
+min_lod = 6
+
+[[spots.solids]]
+pos = [68.0, -142.0, 10.5]
+yaw_deg = -30.0
+half = [28.0, 16.0, 12.0]
+shape = "GableHouse"
+material = "OchrePlaster"
+tint = [0.52, 0.66, 0.80]
+min_lod = 6
+
+# Lower Warm Ochre-Orange District
+[[spots.solids]]
+pos = [95.0, -35.0, 13.0]
+yaw_deg = -30.0
+half = [36.0, 26.0, 16.0]
+shape = "Box"
+material = "OchrePlaster"
+tint = [0.92, 0.62, 0.34]
+min_lod = 6
+
+[[spots.solids]]
+pos = [95.0, -35.0, 31.0]
+yaw_deg = -30.0
+half = [38.0, 28.0, 2.2]
+shape = "SteppedTier"
+material = "PaleLimestone"
+tint = [0.92, 0.88, 0.80]
+min_lod = 6
+
+[[spots.solids]]
+pos = [165.0, -10.0, 12.0]
+yaw_deg = -30.0
+half = [30.0, 22.0, 15.0]
+shape = "Box"
+material = "OchrePlaster"
+tint = [0.90, 0.66, 0.38]
+min_lod = 6
+
+# Mid-Slope Muted Azure-Blue District
+[[spots.solids]]
+pos = [-25.0, 235.0, 14.0]
+yaw_deg = -30.0
+half = [32.0, 24.0, 17.0]
+shape = "Box"
+material = "OchrePlaster"
+tint = [0.48, 0.64, 0.80]
+min_lod = 6
+
+[[spots.solids]]
+pos = [-95.0, 265.0, 13.0]
+yaw_deg = -30.0
+half = [28.0, 20.0, 16.0]
+shape = "Box"
+material = "OchrePlaster"
+tint = [0.52, 0.66, 0.82]
+min_lod = 6
+
+# Mid-Slope Pale Saffron-Yellow District
+[[spots.solids]]
+pos = [225.0, 165.0, 14.0]
+yaw_deg = -30.0
+half = [34.0, 24.0, 17.0]
+shape = "Box"
+material = "OchrePlaster"
+tint = [0.92, 0.84, 0.50]
+min_lod = 6
+
+[[spots.solids]]
+pos = [155.0, 195.0, 13.0]
+yaw_deg = -30.0
+half = [28.0, 22.0, 16.0]
+shape = "Box"
+material = "OchrePlaster"
+tint = [0.90, 0.82, 0.52]
+min_lod = 6
+
+# Upper Muted Violet Clothing & Artisan Quarter
+[[spots.solids]]
+pos = [125.0, 445.0, 14.0]
+yaw_deg = -30.0
+half = [30.0, 24.0, 17.0]
+shape = "Box"
+material = "OchrePlaster"
+tint = [0.66, 0.50, 0.72]
+min_lod = 6
+
+[[spots.solids]]
+pos = [325.0, 375.0, 14.0]
+yaw_deg = -30.0
+half = [30.0, 22.0, 17.0]
+shape = "Box"
+material = "OchrePlaster"
+tint = [0.88, 0.52, 0.36]
+min_lod = 6
+
+# ============================================================================
+# ICONIC KHARBRANTH BELL TOWERS (Slender Spires + Bronze Belfry Domes)
+# ============================================================================
+
+[[spots.solids]]
+pos = [-15.0, 145.0, 38.0]
+half = [9.5, 9.5, 42.0]
+shape = "Cylinder"
+material = "PaleLimestone"
+tint = [0.95, 0.93, 0.88]
+min_lod = 5
+
+[[spots.solids]]
+pos = [-15.0, 145.0, 84.0]
+half = [9.0, 9.0, 9.0]
+shape = "Dome"
+material = "Bronze"
+tint = [0.92, 0.78, 0.42]
+min_lod = 5
+
+[[spots.solids]]
+pos = [195.0, 275.0, 36.0]
+half = [9.0, 9.0, 40.0]
+shape = "Cylinder"
+material = "PaleLimestone"
+tint = [0.95, 0.93, 0.88]
+min_lod = 5
+
+[[spots.solids]]
+pos = [195.0, 275.0, 80.0]
+half = [8.5, 8.5, 8.5]
+shape = "Dome"
+material = "Bronze"
+tint = [0.92, 0.78, 0.42]
+min_lod = 5
+
+[[spots.solids]]
+pos = [220.0, 560.0, 34.0]
+half = [8.5, 8.5, 38.0]
+shape = "Cylinder"
+material = "PaleLimestone"
+tint = [0.95, 0.93, 0.88]
+min_lod = 5
+
+[[spots.solids]]
+pos = [220.0, 560.0, 76.0]
+half = [8.0, 8.0, 8.0]
+shape = "Dome"
+material = "Bronze"
+tint = [0.92, 0.78, 0.42]
+min_lod = 5
+
+# ============================================================================
+# SSW HARBOR PORT QUAY BULKHEAD, TIMBER PIERS & FLANKING HEADLAND LIGHTHOUSES
+# Dry stone quay sits along s = -132 m; piers extend deeply landward to s = -105 m
+# and project out into the carved SSW harbor cove (s = -295 m) with ZERO floating gap!
+# ============================================================================
+
+# Continuous Stone Harbor Quay Bulkhead Wall (along s = -132 m)
+[[spots.solids]]
+pos = [-66.0, -114.0, 3.0]
+yaw_deg = -30.0
+half = [235.0, 18.0, 10.0]
+shape = "Box"
+material = "PaleLimestone"
+tint = [0.88, 0.85, 0.80]
+min_lod = 5
+
+# Four Timber & Stone Harbor Quays extending seamlessly from the dry stone quay into the bay
+[[spots.solids]]
+pos = [-150.0, -142.0, 5.0]
+yaw_deg = 60.0
+half = [98.0, 11.0, 8.5]
+shape = "Box"
+material = "Timber"
+tint = [0.68, 0.56, 0.42]
+min_lod = 6
+
+[[spots.solids]]
+pos = [-90.0, -177.0, 5.0]
+yaw_deg = 60.0
+half = [102.0, 11.0, 8.5]
+shape = "Box"
+material = "Timber"
+tint = [0.68, 0.56, 0.42]
+min_lod = 6
+
+[[spots.solids]]
+pos = [-30.0, -212.0, 5.0]
+yaw_deg = 60.0
+half = [102.0, 11.0, 8.5]
+shape = "Box"
+material = "Timber"
+tint = [0.68, 0.56, 0.42]
+min_lod = 6
+
+[[spots.solids]]
+pos = [30.0, -247.0, 5.0]
+yaw_deg = 60.0
+half = [96.0, 11.0, 8.5]
+shape = "Box"
+material = "Timber"
+tint = [0.68, 0.56, 0.42]
+min_lod = 6
+
+# Western Headland Harbor Lighthouse & Bell Watchtower
+[[spots.solids]]
+pos = [-325.0, -155.0, 32.0]
+half = [12.0, 10.0, 36.0]
+shape = "Cylinder"
+material = "PaleLimestone"
+tint = [0.96, 0.94, 0.90]
+min_lod = 5
+
+[[spots.solids]]
+pos = [-325.0, -155.0, 72.0]
+half = [9.5, 9.5, 8.0]
+shape = "Dome"
+material = "StormlightGlass"
+tint = [0.76, 0.92, 1.00]
+min_lod = 5
+
+# Eastern Headland Harbor Lighthouse & Bell Watchtower
+[[spots.solids]]
+pos = [145.0, -345.0, 32.0]
+half = [12.0, 10.0, 36.0]
+shape = "Cylinder"
+material = "PaleLimestone"
+tint = [0.96, 0.94, 0.90]
+min_lod = 5
+
+[[spots.solids]]
+pos = [145.0, -345.0, 72.0]
+half = [9.5, 9.5, 8.0]
+shape = "Dome"
+material = "StormlightGlass"
+tint = [0.76, 0.92, 1.00]
+min_lod = 5

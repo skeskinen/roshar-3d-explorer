@@ -1,0 +1,9 @@
+# Canonical Roshar Region: Alethkar
+id = 1
+slug = "alethkar"
+name = "Alethkar"
+primary_biome = "AlethiHeartland"
+pop_density = 68.0
+storm_exposure = 0.88
+arch_tint = [0.74, 0.72, 0.68]
+center = [4108288.0, 1626112.0]

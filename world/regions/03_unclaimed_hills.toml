@@ -1,0 +1,9 @@
+# Canonical Roshar Region: Unclaimed Hills / New Natanan
+id = 3
+slug = "unclaimed_hills"
+name = "Unclaimed Hills / New Natanan"
+primary_biome = "StormBarrens"
+pop_density = 3.5
+storm_exposure = 1.00
+arch_tint = [0.64, 0.60, 0.56]
+center = [4722688.0, 1355776.0]

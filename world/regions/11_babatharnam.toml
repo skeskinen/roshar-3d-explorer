@@ -1,0 +1,9 @@
+# Canonical Roshar Region: Babatharnam / Marabethia / Yulay
+id = 11
+slug = "babatharnam"
+name = "Babatharnam / Marabethia / Yulay"
+primary_biome = "VedenHighlands"
+pop_density = 32.0
+storm_exposure = 0.45
+arch_tint = [0.78, 0.74, 0.66]
+center = [1789952.0, 1724416.0]

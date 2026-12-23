@@ -1,0 +1,156 @@
+# Hero Spot: THE SHALLOW CRYPTS (Southern Frostlands Coastal Port Town)
+# Canonical description (WoR Ch. 1, 11, 14, 17; map_of_the_southern_frostlands.jpg):
+# - Snapped to the rugged southern Frostlands coast at (4,388,550.0, 443,600.0)
+# - Fortified Harbormaster's Citadel & tall coastal beacon watchtower
+# - Low-slung cold-slate ice-rimed StormWedge warehouses & slave-trade market yards
+# - Heavy timber wharves jutting south into the frigid southern ocean cove
+# - Recessed northern cliff-crypt stone bunker entrances cut into the rocky coastal bluff
+# Note: `ground` omitted so southern ocean water & frostlands tundra snow drifts survive!
+
+[[spots]]
+name = "The Shallow Crypts Harbor"
+center = [4388550.0, 443600.0]
+radius_m = 650.0
+clear_flora = true
+
+# ============================================================================
+# HARBORMASTER'S CITADEL & COASTAL BEACON WATCHTOWER
+# ============================================================================
+
+[[spots.solids]]
+pos = [85.0, 45.0, 18.0]
+half = [42.0, 32.0, 20.0]
+shape = "StormWedge"
+material = "DarkAshlar"
+tint = [0.64, 0.68, 0.74]
+min_lod = 5
+
+# Tall Southern Frostlands Coastal Watchtower (map_of_the_southern_frostlands.jpg)
+[[spots.solids]]
+pos = [165.0, -40.0, 32.0]
+half = [12.0, 10.0, 34.0]
+shape = "Cylinder"
+material = "DarkAshlar"
+tint = [0.68, 0.72, 0.78]
+min_lod = 5
+
+[[spots.solids]]
+pos = [165.0, -40.0, 70.0]
+half = [8.5, 8.5, 7.5]
+shape = "Dome"
+material = "StormlightGlass"
+tint = [0.76, 0.90, 1.00]
+min_lod = 5
+
+# ============================================================================
+# LOW-SLUNG FROST-RIMED STONE WAREHOUSES & HARBOR FORTIFICATION WALL
+# ============================================================================
+
+# Eastern Storm-Shielding Curtain Wall
+[[spots.solids]]
+pos = [210.0, 65.0, 11.0]
+half = [12.0, 165.0, 13.0]
+shape = "StormWedge"
+material = "DarkAshlar"
+tint = [0.62, 0.66, 0.72]
+min_lod = 5
+
+[[spots.solids]]
+pos = [-55.0, 25.0, 10.0]
+half = [34.0, 20.0, 11.5]
+shape = "StormWedge"
+material = "DarkAshlar"
+tint = [0.66, 0.70, 0.76]
+min_lod = 6
+
+[[spots.solids]]
+pos = [-135.0, 45.0, 9.5]
+half = [32.0, 18.0, 11.0]
+shape = "StormWedge"
+material = "FieldStone"
+tint = [0.68, 0.72, 0.76]
+min_lod = 6
+
+[[spots.solids]]
+pos = [10.0, 115.0, 9.0]
+half = [30.0, 18.0, 10.5]
+shape = "StormWedge"
+material = "DarkAshlar"
+tint = [0.66, 0.70, 0.76]
+min_lod = 6
+
+[[spots.solids]]
+pos = [-85.0, 125.0, 9.0]
+half = [28.0, 18.0, 10.5]
+shape = "StormWedge"
+material = "FieldStone"
+tint = [0.68, 0.72, 0.78]
+min_lod = 6
+
+# ============================================================================
+# RECESSED NORTHERN CLIFF-CRYPT STONE BUNKER PORTALS (Namesake Crypts!)
+# ============================================================================
+
+[[spots.solids]]
+pos = [-40.0, 210.0, 12.0]
+half = [38.0, 18.0, 14.0]
+shape = "Box"
+material = "DarkAshlar"
+tint = [0.54, 0.58, 0.64]
+min_lod = 6
+
+[[spots.solids]]
+pos = [65.0, 205.0, 12.0]
+half = [38.0, 18.0, 14.0]
+shape = "Box"
+material = "DarkAshlar"
+tint = [0.54, 0.58, 0.64]
+min_lod = 6
+
+# ============================================================================
+# STONE HARBOR QUAY BULKHEAD & HEAVY TIMBER WHARVES JUTTING SOUTH INTO THE COVE
+# Dry town shore sits at y >= -65 m; wharves extend deeply landward to y = -45 m
+# and jut south into the open southern bay (y = -205 m) with ZERO floating gap!
+# ============================================================================
+
+[[spots.solids]]
+pos = [0.0, -68.0, 3.0]
+half = [155.0, 16.0, 10.0]
+shape = "Box"
+material = "DarkAshlar"
+tint = [0.60, 0.64, 0.70]
+min_lod = 5
+
+[[spots.solids]]
+pos = [-90.0, -120.0, 4.5]
+half = [14.0, 82.0, 8.5]
+shape = "Box"
+material = "Timber"
+tint = [0.60, 0.52, 0.44]
+min_lod = 6
+
+[[spots.solids]]
+pos = [0.0, -125.0, 4.5]
+half = [16.0, 88.0, 8.5]
+shape = "Box"
+material = "Timber"
+tint = [0.60, 0.52, 0.44]
+min_lod = 6
+
+[[spots.solids]]
+pos = [85.0, -120.0, 4.5]
+half = [14.0, 82.0, 8.5]
+shape = "Box"
+material = "Timber"
+tint = [0.60, 0.52, 0.44]
+min_lod = 6
+
+# Jagged Eastern Cove Granite Breakwater
+[[spots.solids]]
+pos = [185.0, -165.0, 9.0]
+yaw_deg = -15.0
+half = [16.0, 115.0, 12.0]
+shape = "StormWedge"
+material = "DarkAshlar"
+tint = [0.58, 0.62, 0.68]
+min_lod = 5

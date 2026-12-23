@@ -1,0 +1,9 @@
+# Canonical Roshar Region: Tashikk / Yezier / Alm / Liafor / Steen / Desh
+id = 16
+slug = "tashikk_west_makabak"
+name = "Tashikk / Yezier / Alm / Liafor / Steen / Desh"
+primary_biome = "MakabakSteppe"
+pop_density = 46.0
+storm_exposure = 0.34
+arch_tint = [0.85, 0.74, 0.58]
+center = [1576960.0, 1110016.0]

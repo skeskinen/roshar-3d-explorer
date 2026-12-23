@@ -1,0 +1,9 @@
+# Canonical Roshar Region: Shinovar
+id = 17
+slug = "shinovar"
+name = "Shinovar"
+primary_biome = "Shinovar"
+pop_density = 64.0
+storm_exposure = 0.05
+arch_tint = [0.84, 0.82, 0.76]
+center = [1036288.0, 1650688.0]

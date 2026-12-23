@@ -1,0 +1,9 @@
+# Canonical Roshar Region: Reshi Isles
+id = 20
+slug = "reshi_isles"
+name = "Reshi Isles"
+primary_biome = "ReshiArchipelago"
+pop_density = 18.0
+storm_exposure = 0.56
+arch_tint = [0.76, 0.70, 0.54]
+center = [2543616.0, 2600960.0]

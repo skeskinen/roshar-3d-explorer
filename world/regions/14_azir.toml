@@ -1,0 +1,9 @@
+# Canonical Roshar Region: Azir
+id = 14
+slug = "azir"
+name = "Azir"
+primary_biome = "MakabakSteppe"
+pop_density = 74.0
+storm_exposure = 0.42
+arch_tint = [0.88, 0.76, 0.56]
+center = [1937408.0, 1224704.0]

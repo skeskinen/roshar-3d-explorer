@@ -1,0 +1,9 @@
+# Canonical Roshar Region: Horneater Peaks
+id = 6
+slug = "horneater_peaks"
+name = "Horneater Peaks"
+primary_biome = "HorneaterPeaks"
+pop_density = 1.8
+storm_exposure = 0.78
+arch_tint = [0.48, 0.46, 0.48]
+center = [3592192.0, 1536000.0]

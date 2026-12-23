@@ -1,0 +1,9 @@
+[package]
+name = "roshar-pack"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+glam.workspace = true
+miniz_oxide.workspace = true
+serde.workspace = true

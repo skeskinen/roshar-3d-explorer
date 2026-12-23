@@ -1,0 +1,9 @@
+# Canonical Roshar Region: Kharbranth
+id = 8
+slug = "kharbranth"
+name = "Kharbranth"
+primary_biome = "StormCoast"
+pop_density = 85.0
+storm_exposure = 0.70
+arch_tint = [0.92, 0.90, 0.84]
+center = [3074000.0, 764000.0]
