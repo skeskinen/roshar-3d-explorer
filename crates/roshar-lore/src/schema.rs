@@ -148,8 +148,8 @@ pub struct StreamDef {
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct EffectDef {
-    /// `smoke`, `fire`, `embers`, `dust`, `stormlight` or `voidlight`, or `blaze` for a fire with its
-    /// smoke and embers.
+    /// `smoke`, `fire`, `embers`, `dust`, `stormlight`, `voidlight` or `lightning`, or `blaze` for a
+    /// fire with its smoke and embers.
     pub kind: String,
     /// `z` above the ground.
     pub pos: Vec3,
@@ -159,7 +159,7 @@ pub struct EffectDef {
     pub height_m: f32,
     #[serde(default = "one")]
     pub strength: f32,
-    /// Colour of smoke and dust.
+    /// Colour of smoke, dust and lightning.
     pub tint: Option<[f32; 3]>,
 }
 
@@ -183,6 +183,7 @@ impl EffectDef {
             "dust" => vec![(Dust, r, h, 1.0)],
             "stormlight" => vec![(Stormlight, r, h, 1.0)],
             "voidlight" => vec![(Voidlight, r, h, 1.0)],
+            "lightning" => vec![(Lightning, r, h, 1.0)],
             "blaze" => vec![
                 (Smoke, r, h * 14.0, 1.0),
                 (Fire, r, h, 1.0),
@@ -193,6 +194,7 @@ impl EffectDef {
         out.extend(parts.into_iter().map(|(kind, radius_m, height_m, share)| {
             let tint = match kind {
                 Dust => [0.42, 0.34, 0.25],
+                Lightning => [0.55, 0.75, 1.60],
                 _ => [0.085, 0.080, 0.078],
             };
             Effect {

@@ -1,0 +1,3030 @@
+# The Battle of Narak (Words of Radiance ch. 81-87): the Everstorm, called by the singing listeners, comes
+# from the west and meets a highstorm over the middle of the Shattered Plains.
+#
+# From the book: the two storms with red and white lightning, the ruined city under its crem, bridges laid
+# by the Alethi army, and the Oathgate still hidden in a mound on a round plateau until Shallan opens it.
+# Ours: the places of the ruins, bridges and tents, and where lightning strikes.
+
+# The settlement.
+center = [4501504.0, 937984.0]
+radius_m = 2500.0
+
+[camera]
+eye = [-120.0, -640.0, 118.0]
+target = [-40.0, 60.0, 48.0]
+
+[light]
+sky = "clash"
+
+# Nothing of the coalition's city is there yet, nor its road.
+[[hide]]
+what = "solids"
+shape = "circle"
+radius_m = 2350.0
+
+[[paint]]
+ground = "ChasmRock"
+shape = "polygon"
+points = [[-285.0, -90.0], [-285.0, 140.0], [-820.0, 430.0], [-820.0, 100.0]]
+
+# Bare crem instead of the coalition's paving.
+[[paint]]
+ground = "Cremstone"
+shape = "circle"
+center = [-160.0, 0.0]
+radius_m = 116.0
+
+[[paint]]
+ground = "Cremstone"
+shape = "circle"
+center = [-120.0, 270.0]
+radius_m = 109.0
+
+[[paint]]
+ground = "Cremstone"
+shape = "circle"
+center = [-340.0, -210.0]
+radius_m = 116.0
+
+[[paint]]
+ground = "Cremstone"
+shape = "polygon"
+points = [[-275.0, -462.0], [-175.0, -476.0], [-74.0, -468.0], [23.0, -439.0], [112.0, -391.0], [189.0, -324.0], [249.0, -243.0], [291.0, -151.0], [313.0, -52.0], [313.0, 49.0], [292.0, 148.0], [251.0, 241.0], [191.0, 322.0], [114.0, 389.0], [26.0, 438.0], [-89.0, 168.0], [-33.0, 130.0], [6.0, 75.0], [22.0, 9.0], [13.0, -58.0], [-20.0, -117.0], [-72.0, -160.0], [-137.0, -180.0], [-204.0, -177.0]]
+
+# --- The ruins on the great crescent, in rings around the round plateau -------------------------
+
+[[solids]]
+pos = [-152.9, -231.9, 3.3]
+yaw_deg = 3
+pitch_deg = 0
+half = [11.3, 8.8, 7.4]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.41, 0.54, 0.77]
+min_lod = 7
+
+[[solids]]
+pos = [-144.0, -228.8, 2.2]
+yaw_deg = 35
+pitch_deg = 0
+half = [6.8, 7.0, 4.5]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.43, 0.57, 0.82]
+min_lod = 7
+
+[[solids]]
+pos = [-88.7, -220.8, 3.0]
+yaw_deg = 14
+pitch_deg = 0
+half = [14.1, 8.2, 6.6]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.38, 0.50, 0.71]
+min_lod = 7
+
+[[solids]]
+pos = [-78.4, -215.6, 2.0]
+yaw_deg = 54
+pitch_deg = 0
+half = [8.5, 6.6, 4.0]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.48, 0.63, 0.90]
+min_lod = 7
+
+[[solids]]
+pos = [-95.5, -222.5, 5.0]
+yaw_deg = 14
+pitch_deg = 3
+half = [0.9, 6.6, 6.6]
+shape = "Box"
+material = "CremStone"
+tint = [0.36, 0.34, 0.31]
+min_lod = 8
+
+[[solids]]
+pos = [-90.1, -215.2, 3.6]
+yaw_deg = 14
+pitch_deg = -1
+half = [8.5, 0.9, 5.6]
+shape = "Box"
+material = "CremStone"
+tint = [0.36, 0.34, 0.31]
+min_lod = 8
+
+[[solids]]
+pos = [-23.9, -187.9, 3.7]
+yaw_deg = 31
+pitch_deg = 0
+half = [13.6, 9.2, 8.3]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.46, 0.61, 0.87]
+min_lod = 7
+
+[[solids]]
+pos = [-16.0, -179.9, 2.5]
+yaw_deg = 58
+pitch_deg = 0
+half = [8.1, 7.4, 5.0]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.45, 0.59, 0.85]
+min_lod = 7
+
+[[solids]]
+pos = [-29.7, -191.4, 6.2]
+yaw_deg = 31
+pitch_deg = -2
+half = [0.9, 7.4, 8.3]
+shape = "Box"
+material = "CremStone"
+tint = [0.36, 0.34, 0.31]
+min_lod = 8
+
+[[solids]]
+pos = [-27.3, -182.4, 4.6]
+yaw_deg = 31
+pitch_deg = -1
+half = [8.1, 0.9, 7.1]
+shape = "Box"
+material = "CremStone"
+tint = [0.36, 0.34, 0.31]
+min_lod = 8
+
+[[solids]]
+pos = [33.0, -128.8, 2.3]
+yaw_deg = 60
+pitch_deg = 0
+half = [13.4, 8.2, 5.2]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.37, 0.49, 0.71]
+min_lod = 7
+
+[[solids]]
+pos = [36.1, -118.3, 1.6]
+yaw_deg = 94
+pitch_deg = 0
+half = [8.1, 6.6, 3.1]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.46, 0.60, 0.87]
+min_lod = 7
+
+[[solids]]
+pos = [29.6, -134.6, 3.9]
+yaw_deg = 60
+pitch_deg = -3
+half = [0.9, 6.6, 5.2]
+shape = "Box"
+material = "CremStone"
+tint = [0.36, 0.34, 0.31]
+min_lod = 8
+
+[[solids]]
+pos = [28.0, -125.9, 2.9]
+yaw_deg = 60
+pitch_deg = -2
+half = [8.1, 0.9, 4.4]
+shape = "Box"
+material = "CremStone"
+tint = [0.36, 0.34, 0.31]
+min_lod = 8
+
+[[solids]]
+pos = [57.5, -80.7, 2.1]
+yaw_deg = 74
+pitch_deg = 0
+half = [10.1, 9.1, 4.6]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.41, 0.54, 0.77]
+min_lod = 7
+
+[[solids]]
+pos = [57.1, -72.2, 1.4]
+yaw_deg = 64
+pitch_deg = 0
+half = [6.1, 7.3, 2.8]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.46, 0.61, 0.88]
+min_lod = 7
+
+[[solids]]
+pos = [71.8, -10.6, 2.0]
+yaw_deg = 94
+pitch_deg = 0
+half = [17.2, 8.7, 4.4]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.36, 0.48, 0.69]
+min_lod = 7
+
+[[solids]]
+pos = [68.2, 3.0, 1.3]
+yaw_deg = 130
+pitch_deg = 0
+half = [10.3, 6.9, 2.7]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.47, 0.62, 0.90]
+min_lod = 7
+
+[[solids]]
+pos = [72.4, -19.2, 3.3]
+yaw_deg = 94
+pitch_deg = -1
+half = [0.9, 6.9, 4.4]
+shape = "Box"
+material = "CremStone"
+tint = [0.36, 0.34, 0.31]
+min_lod = 8
+
+[[solids]]
+pos = [65.7, -11.0, 2.4]
+yaw_deg = 94
+pitch_deg = -2
+half = [10.3, 0.9, 3.8]
+shape = "Box"
+material = "CremStone"
+tint = [0.36, 0.34, 0.31]
+min_lod = 8
+
+[[solids]]
+pos = [65.5, 54.4, 3.0]
+yaw_deg = 108
+pitch_deg = 0
+half = [12.8, 8.1, 6.6]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.45, 0.59, 0.85]
+min_lod = 7
+
+[[solids]]
+pos = [60.0, 63.3, 2.0]
+yaw_deg = 106
+pitch_deg = 0
+half = [7.7, 6.5, 4.0]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.46, 0.60, 0.86]
+min_lod = 7
+
+[[solids]]
+pos = [32.5, 129.5, 2.6]
+yaw_deg = 130
+pitch_deg = 0
+half = [17.7, 10.3, 5.8]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.47, 0.63, 0.90]
+min_lod = 7
+
+[[solids]]
+pos = [21.1, 138.4, 1.7]
+yaw_deg = 145
+pitch_deg = 0
+half = [10.6, 8.2, 3.5]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.39, 0.52, 0.74]
+min_lod = 7
+
+[[solids]]
+pos = [38.2, 122.7, 4.4]
+yaw_deg = 130
+pitch_deg = 0
+half = [0.9, 8.2, 5.8]
+shape = "Box"
+material = "CremStone"
+tint = [0.36, 0.34, 0.31]
+min_lod = 8
+
+[[solids]]
+pos = [27.0, 124.9, 3.2]
+yaw_deg = 130
+pitch_deg = 1
+half = [10.6, 0.9, 4.9]
+shape = "Box"
+material = "CremStone"
+tint = [0.36, 0.34, 0.31]
+min_lod = 8
+
+[[solids]]
+pos = [-24.4, 188.3, 2.3]
+yaw_deg = 148
+pitch_deg = 0
+half = [10.6, 10.3, 5.1]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.42, 0.56, 0.80]
+min_lod = 7
+
+[[solids]]
+pos = [-33.2, 190.2, 1.5]
+yaw_deg = 132
+pitch_deg = 0
+half = [6.4, 8.2, 3.1]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.44, 0.58, 0.84]
+min_lod = 7
+
+[[solids]]
+pos = [-19.9, 185.4, 3.9]
+yaw_deg = 148
+pitch_deg = -3
+half = [0.9, 8.2, 5.1]
+shape = "Box"
+material = "CremStone"
+tint = [0.36, 0.34, 0.31]
+min_lod = 8
+
+[[solids]]
+pos = [-28.2, 182.2, 2.8]
+yaw_deg = 148
+pitch_deg = 1
+half = [6.4, 0.9, 4.4]
+shape = "Box"
+material = "CremStone"
+tint = [0.36, 0.34, 0.31]
+min_lod = 8
+
+[[solids]]
+pos = [-86.1, -264.9, 3.3]
+yaw_deg = 13
+pitch_deg = 0
+half = [16.4, 7.9, 7.3]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.45, 0.60, 0.86]
+min_lod = 7
+
+[[solids]]
+pos = [-73.9, -259.6, 2.2]
+yaw_deg = -18
+pitch_deg = 0
+half = [9.8, 6.3, 4.4]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.45, 0.59, 0.86]
+min_lod = 7
+
+[[solids]]
+pos = [-94.0, -266.7, 5.5]
+yaw_deg = 13
+pitch_deg = -1
+half = [0.9, 6.3, 7.3]
+shape = "Box"
+material = "CremStone"
+tint = [0.36, 0.34, 0.31]
+min_lod = 8
+
+[[solids]]
+pos = [-87.3, -259.5, 4.0]
+yaw_deg = 13
+pitch_deg = 2
+half = [9.8, 0.9, 6.2]
+shape = "Box"
+material = "CremStone"
+tint = [0.36, 0.34, 0.31]
+min_lod = 8
+
+[[solids]]
+pos = [-40.9, -247.9, 3.1]
+yaw_deg = 18
+pitch_deg = 0
+half = [17.9, 9.1, 7.0]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.38, 0.50, 0.72]
+min_lod = 7
+
+[[solids]]
+pos = [-28.1, -240.9, 2.1]
+yaw_deg = 53
+pitch_deg = 0
+half = [10.7, 7.3, 4.2]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.38, 0.50, 0.71]
+min_lod = 7
+
+[[solids]]
+pos = [15.2, -212.0, 2.2]
+yaw_deg = 46
+pitch_deg = 0
+half = [13.8, 8.2, 4.8]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.39, 0.51, 0.74]
+min_lod = 7
+
+[[solids]]
+pos = [21.0, -202.4, 1.4]
+yaw_deg = 21
+pitch_deg = 0
+half = [8.3, 6.6, 2.9]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.45, 0.59, 0.85]
+min_lod = 7
+
+[[solids]]
+pos = [50.3, -177.2, 3.4]
+yaw_deg = 49
+pitch_deg = 0
+half = [17.8, 7.4, 7.6]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.41, 0.55, 0.78]
+min_lod = 7
+
+[[solids]]
+pos = [58.0, -165.1, 2.3]
+yaw_deg = 45
+pitch_deg = 0
+half = [10.7, 5.9, 4.6]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.45, 0.59, 0.86]
+min_lod = 7
+
+[[solids]]
+pos = [44.4, -183.9, 5.7]
+yaw_deg = 49
+pitch_deg = -2
+half = [0.9, 5.9, 7.6]
+shape = "Box"
+material = "CremStone"
+tint = [0.36, 0.34, 0.31]
+min_lod = 8
+
+[[solids]]
+pos = [46.4, -173.8, 4.2]
+yaw_deg = 49
+pitch_deg = 2
+half = [10.7, 0.9, 6.4]
+shape = "Box"
+material = "CremStone"
+tint = [0.36, 0.34, 0.31]
+min_lod = 8
+
+[[solids]]
+pos = [92.1, -109.9, 2.1]
+yaw_deg = 73
+pitch_deg = 0
+half = [17.7, 8.5, 4.7]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.44, 0.58, 0.83]
+min_lod = 7
+
+[[solids]]
+pos = [93.7, -95.6, 1.4]
+yaw_deg = 94
+pitch_deg = 0
+half = [10.6, 6.8, 2.8]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.47, 0.63, 0.90]
+min_lod = 7
+
+[[solids]]
+pos = [89.5, -118.4, 3.5]
+yaw_deg = 73
+pitch_deg = -0
+half = [0.9, 6.8, 4.7]
+shape = "Box"
+material = "CremStone"
+tint = [0.36, 0.34, 0.31]
+min_lod = 8
+
+[[solids]]
+pos = [86.4, -108.2, 2.6]
+yaw_deg = 73
+pitch_deg = 0
+half = [10.6, 0.9, 4.0]
+shape = "Box"
+material = "CremStone"
+tint = [0.36, 0.34, 0.31]
+min_lod = 8
+
+[[solids]]
+pos = [109.1, -56.8, 2.6]
+yaw_deg = 71
+pitch_deg = 0
+half = [11.3, 8.4, 5.8]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.44, 0.58, 0.83]
+min_lod = 7
+
+[[solids]]
+pos = [109.7, -47.4, 1.7]
+yaw_deg = 53
+pitch_deg = 0
+half = [6.8, 6.8, 3.5]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.37, 0.48, 0.70]
+min_lod = 7
+
+[[solids]]
+pos = [107.2, -62.2, 4.4]
+yaw_deg = 71
+pitch_deg = -2
+half = [0.9, 6.8, 5.8]
+shape = "Box"
+material = "CremStone"
+tint = [0.36, 0.34, 0.31]
+min_lod = 8
+
+[[solids]]
+pos = [103.5, -54.8, 3.2]
+yaw_deg = 71
+pitch_deg = -2
+half = [6.8, 0.9, 4.9]
+shape = "Box"
+material = "CremStone"
+tint = [0.36, 0.34, 0.31]
+min_lod = 8
+
+[[solids]]
+pos = [106.6, 67.3, 3.1]
+yaw_deg = 100
+pitch_deg = 0
+half = [11.0, 7.5, 7.0]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.44, 0.58, 0.83]
+min_lod = 7
+
+[[solids]]
+pos = [102.9, 75.5, 2.1]
+yaw_deg = 73
+pitch_deg = 0
+half = [6.6, 6.0, 4.2]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.40, 0.53, 0.77]
+min_lod = 7
+
+[[solids]]
+pos = [87.3, 120.3, 1.9]
+yaw_deg = 111
+pitch_deg = 0
+half = [17.0, 7.0, 4.1]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.36, 0.48, 0.69]
+min_lod = 7
+
+[[solids]]
+pos = [80.4, 132.2, 1.2]
+yaw_deg = 115
+pitch_deg = 0
+half = [10.2, 5.6, 2.5]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.38, 0.50, 0.72]
+min_lod = 7
+
+[[solids]]
+pos = [90.4, 112.4, 3.1]
+yaw_deg = 111
+pitch_deg = -2
+half = [0.9, 5.6, 4.1]
+shape = "Box"
+material = "CremStone"
+tint = [0.36, 0.34, 0.31]
+min_lod = 8
+
+[[solids]]
+pos = [82.7, 118.5, 2.3]
+yaw_deg = 111
+pitch_deg = 1
+half = [10.2, 0.9, 3.5]
+shape = "Box"
+material = "CremStone"
+tint = [0.36, 0.34, 0.31]
+min_lod = 8
+
+[[solids]]
+pos = [45.1, 183.2, 3.6]
+yaw_deg = 131
+pitch_deg = 0
+half = [11.0, 8.6, 7.9]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.46, 0.61, 0.88]
+min_lod = 7
+
+[[solids]]
+pos = [37.3, 188.1, 2.4]
+yaw_deg = 124
+pitch_deg = 0
+half = [6.6, 6.9, 4.8]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.44, 0.58, 0.83]
+min_lod = 7
+
+[[solids]]
+pos = [-1.4, 224.6, 3.4]
+yaw_deg = 151
+pitch_deg = 0
+half = [16.3, 8.7, 7.5]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.37, 0.49, 0.70]
+min_lod = 7
+
+[[solids]]
+pos = [-14.0, 228.6, 2.3]
+yaw_deg = 171
+pitch_deg = 0
+half = [9.8, 7.0, 4.5]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.47, 0.62, 0.89]
+min_lod = 7
+
+[[solids]]
+pos = [5.8, 220.7, 5.6]
+yaw_deg = 151
+pitch_deg = 1
+half = [0.9, 7.0, 7.5]
+shape = "Box"
+material = "CremStone"
+tint = [0.36, 0.34, 0.31]
+min_lod = 8
+
+[[solids]]
+pos = [-4.3, 219.3, 4.1]
+yaw_deg = 151
+pitch_deg = -1
+half = [9.8, 0.9, 6.4]
+shape = "Box"
+material = "CremStone"
+tint = [0.36, 0.34, 0.31]
+min_lod = 8
+
+[[solids]]
+pos = [-167.4, -317.9, 3.8]
+yaw_deg = 4
+pitch_deg = 0
+half = [14.3, 10.3, 8.3]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.48, 0.63, 0.91]
+min_lod = 7
+
+[[solids]]
+pos = [-156.3, -313.9, 2.5]
+yaw_deg = 0
+pitch_deg = 0
+half = [8.6, 8.3, 5.0]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.41, 0.54, 0.77]
+min_lod = 7
+
+[[solids]]
+pos = [-174.6, -318.5, 6.3]
+yaw_deg = 4
+pitch_deg = -2
+half = [0.9, 8.3, 8.3]
+shape = "Box"
+material = "CremStone"
+tint = [0.36, 0.34, 0.31]
+min_lod = 8
+
+[[solids]]
+pos = [-168.0, -310.7, 4.6]
+yaw_deg = 4
+pitch_deg = -3
+half = [8.6, 0.9, 7.1]
+shape = "Box"
+material = "CremStone"
+tint = [0.36, 0.34, 0.31]
+min_lod = 8
+
+[[solids]]
+pos = [-115.2, -314.8, 3.6]
+yaw_deg = 13
+pitch_deg = 0
+half = [10.3, 8.7, 8.0]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.48, 0.63, 0.91]
+min_lod = 7
+
+[[solids]]
+pos = [-107.8, -310.4, 2.4]
+yaw_deg = 40
+pitch_deg = 0
+half = [6.2, 7.0, 4.8]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.43, 0.56, 0.81]
+min_lod = 7
+
+[[solids]]
+pos = [-61.1, -302.2, 3.5]
+yaw_deg = 17
+pitch_deg = 0
+half = [15.9, 10.1, 7.8]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.41, 0.55, 0.79]
+min_lod = 7
+
+[[solids]]
+pos = [-49.8, -295.6, 2.3]
+yaw_deg = -16
+pitch_deg = 0
+half = [9.6, 8.1, 4.7]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.41, 0.54, 0.78]
+min_lod = 7
+
+[[solids]]
+pos = [-68.7, -304.5, 5.8]
+yaw_deg = 17
+pitch_deg = 0
+half = [0.9, 8.1, 7.8]
+shape = "Box"
+material = "CremStone"
+tint = [0.36, 0.34, 0.31]
+min_lod = 8
+
+[[solids]]
+pos = [-63.1, -295.4, 4.3]
+yaw_deg = 17
+pitch_deg = 2
+half = [9.6, 0.9, 6.6]
+shape = "Box"
+material = "CremStone"
+tint = [0.36, 0.34, 0.31]
+min_lod = 8
+
+[[solids]]
+pos = [54.7, -234.6, 3.4]
+yaw_deg = 33
+pitch_deg = 0
+half = [16.5, 10.7, 7.6]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.44, 0.58, 0.83]
+min_lod = 7
+
+[[solids]]
+pos = [63.9, -224.6, 2.3]
+yaw_deg = 49
+pitch_deg = 0
+half = [9.9, 8.6, 4.6]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.45, 0.60, 0.86]
+min_lod = 7
+
+[[solids]]
+pos = [47.8, -239.1, 5.7]
+yaw_deg = 33
+pitch_deg = 3
+half = [0.9, 8.6, 7.6]
+shape = "Box"
+material = "CremStone"
+tint = [0.36, 0.34, 0.31]
+min_lod = 8
+
+[[solids]]
+pos = [50.5, -228.3, 4.2]
+yaw_deg = 33
+pitch_deg = 0
+half = [9.9, 0.9, 6.5]
+shape = "Box"
+material = "CremStone"
+tint = [0.36, 0.34, 0.31]
+min_lod = 8
+
+[[solids]]
+pos = [129.8, -130.9, 2.9]
+yaw_deg = 58
+pitch_deg = 0
+half = [14.2, 10.6, 6.5]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.41, 0.54, 0.77]
+min_lod = 7
+
+[[solids]]
+pos = [133.2, -119.7, 2.0]
+yaw_deg = 93
+pitch_deg = 0
+half = [8.5, 8.5, 3.9]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.40, 0.53, 0.77]
+min_lod = 7
+
+[[solids]]
+pos = [149.0, -75.0, 3.2]
+yaw_deg = 80
+pitch_deg = 0
+half = [16.0, 7.2, 7.1]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.48, 0.63, 0.91]
+min_lod = 7
+
+[[solids]]
+pos = [149.1, -62.1, 2.1]
+yaw_deg = 59
+pitch_deg = 0
+half = [9.6, 5.8, 4.3]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.36, 0.48, 0.69]
+min_lod = 7
+
+[[solids]]
+pos = [158.0, -0.9, 3.0]
+yaw_deg = 86
+pitch_deg = 0
+half = [10.8, 7.6, 6.8]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.44, 0.58, 0.83]
+min_lod = 7
+
+[[solids]]
+pos = [156.3, 7.8, 2.0]
+yaw_deg = 61
+pitch_deg = 0
+half = [6.5, 6.1, 4.1]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.45, 0.59, 0.85]
+min_lod = 7
+
+[[solids]]
+pos = [141.2, 102.0, 2.8]
+yaw_deg = 106
+pitch_deg = 0
+half = [14.4, 8.9, 6.3]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.43, 0.57, 0.82]
+min_lod = 7
+
+[[solids]]
+pos = [135.4, 112.2, 1.9]
+yaw_deg = 119
+pitch_deg = 0
+half = [8.6, 7.1, 3.8]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.38, 0.50, 0.72]
+min_lod = 7
+
+[[solids]]
+pos = [106.1, 174.2, 2.7]
+yaw_deg = 121
+pitch_deg = 0
+half = [10.8, 8.8, 5.9]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.45, 0.60, 0.86]
+min_lod = 7
+
+[[solids]]
+pos = [99.3, 180.2, 1.8]
+yaw_deg = 159
+pitch_deg = 0
+half = [6.5, 7.1, 3.6]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.40, 0.53, 0.76]
+min_lod = 7
+
+[[solids]]
+pos = [108.9, 169.6, 4.4]
+yaw_deg = 121
+pitch_deg = 3
+half = [0.9, 7.1, 5.9]
+shape = "Box"
+material = "CremStone"
+tint = [0.36, 0.34, 0.31]
+min_lod = 8
+
+[[solids]]
+pos = [100.8, 171.0, 3.3]
+yaw_deg = 121
+pitch_deg = -0
+half = [6.5, 0.9, 5.0]
+shape = "Box"
+material = "CremStone"
+tint = [0.36, 0.34, 0.31]
+min_lod = 8
+
+[[solids]]
+pos = [68.9, 220.7, 3.1]
+yaw_deg = 138
+pitch_deg = 0
+half = [14.8, 9.2, 6.8]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.45, 0.59, 0.86]
+min_lod = 7
+
+[[solids]]
+pos = [58.3, 226.6, 2.1]
+yaw_deg = 130
+pitch_deg = 0
+half = [8.9, 7.3, 4.1]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.36, 0.48, 0.69]
+min_lod = 7
+
+[[solids]]
+pos = [74.4, 215.8, 5.1]
+yaw_deg = 138
+pitch_deg = -5
+half = [0.9, 7.3, 6.8]
+shape = "Box"
+material = "CremStone"
+tint = [0.36, 0.34, 0.31]
+min_lod = 8
+
+[[solids]]
+pos = [64.6, 216.0, 3.8]
+yaw_deg = 138
+pitch_deg = 0
+half = [8.9, 0.9, 5.8]
+shape = "Box"
+material = "CremStone"
+tint = [0.36, 0.34, 0.31]
+min_lod = 8
+
+[[solids]]
+pos = [28.3, 256.2, 2.3]
+yaw_deg = 135
+pitch_deg = 0
+half = [14.6, 9.3, 5.2]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.39, 0.52, 0.74]
+min_lod = 7
+
+[[solids]]
+pos = [18.1, 262.5, 1.6]
+yaw_deg = 97
+pitch_deg = 0
+half = [8.8, 7.4, 3.1]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.47, 0.62, 0.89]
+min_lod = 7
+
+[[solids]]
+pos = [33.5, 251.0, 3.9]
+yaw_deg = 135
+pitch_deg = 2
+half = [0.9, 7.4, 5.2]
+shape = "Box"
+material = "CremStone"
+tint = [0.36, 0.34, 0.31]
+min_lod = 8
+
+[[solids]]
+pos = [23.7, 251.6, 2.8]
+yaw_deg = 135
+pitch_deg = 2
+half = [8.8, 0.9, 4.4]
+shape = "Box"
+material = "CremStone"
+tint = [0.36, 0.34, 0.31]
+min_lod = 8
+
+[[solids]]
+pos = [-111.0, -357.7, 1.9]
+yaw_deg = 0
+pitch_deg = 0
+half = [14.1, 10.7, 4.3]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.43, 0.56, 0.81]
+min_lod = 7
+
+[[solids]]
+pos = [-99.8, -354.4, 1.3]
+yaw_deg = -10
+pitch_deg = 0
+half = [8.4, 8.5, 2.6]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.46, 0.60, 0.87]
+min_lod = 7
+
+[[solids]]
+pos = [22.0, -311.8, 1.9]
+yaw_deg = 30
+pitch_deg = 0
+half = [18.0, 10.8, 4.3]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.41, 0.54, 0.78]
+min_lod = 7
+
+[[solids]]
+pos = [32.7, -301.7, 1.3]
+yaw_deg = 17
+pitch_deg = 0
+half = [10.8, 8.7, 2.6]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.39, 0.52, 0.74]
+min_lod = 7
+
+[[solids]]
+pos = [52.1, -292.1, 2.7]
+yaw_deg = 31
+pitch_deg = 0
+half = [11.2, 10.3, 6.1]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.36, 0.48, 0.69]
+min_lod = 7
+
+[[solids]]
+pos = [58.1, -284.8, 1.8]
+yaw_deg = 65
+pitch_deg = 0
+half = [6.7, 8.3, 3.7]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.43, 0.57, 0.82]
+min_lod = 7
+
+[[solids]]
+pos = [112.8, -236.5, 3.6]
+yaw_deg = 42
+pitch_deg = 0
+half = [16.8, 8.4, 7.9]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.43, 0.56, 0.81]
+min_lod = 7
+
+[[solids]]
+pos = [121.0, -225.6, 2.4]
+yaw_deg = 62
+pitch_deg = 0
+half = [10.1, 6.7, 4.8]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.43, 0.57, 0.82]
+min_lod = 7
+
+[[solids]]
+pos = [135.1, -208.0, 2.3]
+yaw_deg = 53
+pitch_deg = 0
+half = [15.7, 10.2, 5.2]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.42, 0.56, 0.81]
+min_lod = 7
+
+[[solids]]
+pos = [140.2, -196.1, 1.6]
+yaw_deg = 66
+pitch_deg = 0
+half = [9.4, 8.2, 3.1]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.40, 0.53, 0.76]
+min_lod = 7
+
+[[solids]]
+pos = [130.3, -214.3, 3.9]
+yaw_deg = 53
+pitch_deg = 3
+half = [0.9, 8.2, 5.2]
+shape = "Box"
+material = "CremStone"
+tint = [0.36, 0.34, 0.31]
+min_lod = 8
+
+[[solids]]
+pos = [129.3, -203.7, 2.8]
+yaw_deg = 53
+pitch_deg = 0
+half = [9.4, 0.9, 4.4]
+shape = "Box"
+material = "CremStone"
+tint = [0.36, 0.34, 0.31]
+min_lod = 8
+
+[[solids]]
+pos = [168.2, -150.4, 2.5]
+yaw_deg = 74
+pitch_deg = 0
+half = [10.6, 10.2, 5.5]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.37, 0.48, 0.70]
+min_lod = 7
+
+[[solids]]
+pos = [167.5, -141.4, 1.7]
+yaw_deg = 50
+pitch_deg = 0
+half = [6.4, 8.2, 3.3]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.47, 0.62, 0.90]
+min_lod = 7
+
+[[solids]]
+pos = [190.0, -88.6, 2.5]
+yaw_deg = 79
+pitch_deg = 0
+half = [12.2, 8.0, 5.6]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.44, 0.58, 0.84]
+min_lod = 7
+
+[[solids]]
+pos = [189.4, -78.6, 1.7]
+yaw_deg = 46
+pitch_deg = 0
+half = [7.3, 6.4, 3.3]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.43, 0.57, 0.82]
+min_lod = 7
+
+[[solids]]
+pos = [198.8, -40.0, 3.7]
+yaw_deg = 86
+pitch_deg = 0
+half = [15.4, 10.3, 8.2]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.44, 0.58, 0.83]
+min_lod = 7
+
+[[solids]]
+pos = [196.6, -27.5, 2.5]
+yaw_deg = 88
+pitch_deg = 0
+half = [9.2, 8.2, 4.9]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.46, 0.61, 0.87]
+min_lod = 7
+
+[[solids]]
+pos = [199.3, 35.4, 2.5]
+yaw_deg = 90
+pitch_deg = 0
+half = [10.6, 10.0, 5.5]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.36, 0.48, 0.69]
+min_lod = 7
+
+[[solids]]
+pos = [196.3, 43.9, 1.6]
+yaw_deg = 113
+pitch_deg = 0
+half = [6.4, 8.0, 3.3]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.40, 0.52, 0.75]
+min_lod = 7
+
+[[solids]]
+pos = [199.2, 30.1, 4.1]
+yaw_deg = 90
+pitch_deg = -2
+half = [0.9, 8.0, 5.5]
+shape = "Box"
+material = "CremStone"
+tint = [0.36, 0.34, 0.31]
+min_lod = 8
+
+[[solids]]
+pos = [192.2, 35.4, 3.0]
+yaw_deg = 90
+pitch_deg = -2
+half = [6.4, 0.9, 4.7]
+shape = "Box"
+material = "CremStone"
+tint = [0.36, 0.34, 0.31]
+min_lod = 8
+
+[[solids]]
+pos = [189.3, 91.3, 3.3]
+yaw_deg = 107
+pitch_deg = 0
+half = [11.6, 8.6, 7.4]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.43, 0.56, 0.81]
+min_lod = 7
+
+[[solids]]
+pos = [184.1, 99.5, 2.2]
+yaw_deg = 99
+pitch_deg = 0
+half = [6.9, 6.9, 4.4]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.40, 0.53, 0.77]
+min_lod = 7
+
+[[solids]]
+pos = [165.9, 155.3, 3.3]
+yaw_deg = 122
+pitch_deg = 0
+half = [13.3, 7.6, 7.3]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.41, 0.54, 0.78]
+min_lod = 7
+
+[[solids]]
+pos = [158.2, 163.0, 2.2]
+yaw_deg = 139
+pitch_deg = 0
+half = [8.0, 6.1, 4.4]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.40, 0.52, 0.76]
+min_lod = 7
+
+[[solids]]
+pos = [144.5, 193.9, 2.7]
+yaw_deg = 122
+pitch_deg = 0
+half = [11.8, 7.5, 5.9]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.43, 0.57, 0.82]
+min_lod = 7
+
+[[solids]]
+pos = [137.5, 200.7, 1.8]
+yaw_deg = 161
+pitch_deg = 0
+half = [7.1, 6.0, 3.6]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.40, 0.53, 0.77]
+min_lod = 7
+
+[[solids]]
+pos = [89.2, 261.2, 2.0]
+yaw_deg = 138
+pitch_deg = 0
+half = [11.3, 7.7, 4.4]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.40, 0.53, 0.77]
+min_lod = 7
+
+[[solids]]
+pos = [81.0, 265.6, 1.3]
+yaw_deg = 145
+pitch_deg = 0
+half = [6.8, 6.1, 2.6]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.42, 0.56, 0.80]
+min_lod = 7
+
+[[solids]]
+pos = [47.0, 295.8, 3.8]
+yaw_deg = 152
+pitch_deg = 0
+half = [11.0, 10.5, 8.4]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.41, 0.55, 0.79]
+min_lod = 7
+
+[[solids]]
+pos = [37.7, 297.1, 2.5]
+yaw_deg = 153
+pitch_deg = 0
+half = [6.6, 8.4, 5.0]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.37, 0.49, 0.70]
+min_lod = 7
+
+[[solids]]
+pos = [-94.8, -398.7, 2.4]
+yaw_deg = 18
+pitch_deg = 0
+half = [11.1, 8.7, 5.3]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.45, 0.60, 0.86]
+min_lod = 7
+
+[[solids]]
+pos = [-87.1, -393.5, 1.6]
+yaw_deg = 40
+pitch_deg = 0
+half = [6.7, 7.0, 3.2]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.44, 0.59, 0.84]
+min_lod = 7
+
+[[solids]]
+pos = [-100.2, -400.4, 4.0]
+yaw_deg = 18
+pitch_deg = -2
+half = [0.9, 7.0, 5.3]
+shape = "Box"
+material = "CremStone"
+tint = [0.36, 0.34, 0.31]
+min_lod = 8
+
+[[solids]]
+pos = [-96.7, -392.9, 2.9]
+yaw_deg = 18
+pitch_deg = 2
+half = [6.7, 0.9, 4.5]
+shape = "Box"
+material = "CremStone"
+tint = [0.36, 0.34, 0.31]
+min_lod = 8
+
+[[solids]]
+pos = [-54.0, -389.9, 2.8]
+yaw_deg = 8
+pitch_deg = 0
+half = [13.7, 7.7, 6.1]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.46, 0.61, 0.87]
+min_lod = 7
+
+[[solids]]
+pos = [-43.5, -386.1, 1.8]
+yaw_deg = -10
+pitch_deg = 0
+half = [8.2, 6.2, 3.7]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.45, 0.60, 0.86]
+min_lod = 7
+
+[[solids]]
+pos = [-1.5, -371.6, 3.1]
+yaw_deg = 14
+pitch_deg = 0
+half = [15.2, 8.6, 6.9]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.37, 0.49, 0.71]
+min_lod = 7
+
+[[solids]]
+pos = [9.7, -366.1, 2.1]
+yaw_deg = -6
+pitch_deg = 0
+half = [9.1, 6.9, 4.2]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.44, 0.58, 0.83]
+min_lod = 7
+
+[[solids]]
+pos = [-8.9, -373.5, 5.2]
+yaw_deg = 14
+pitch_deg = 2
+half = [0.9, 6.9, 6.9]
+shape = "Box"
+material = "CremStone"
+tint = [0.36, 0.34, 0.31]
+min_lod = 8
+
+[[solids]]
+pos = [-3.0, -365.8, 3.8]
+yaw_deg = 14
+pitch_deg = -1
+half = [9.1, 0.9, 5.9]
+shape = "Box"
+material = "CremStone"
+tint = [0.36, 0.34, 0.31]
+min_lod = 8
+
+[[solids]]
+pos = [53.8, -342.8, 3.0]
+yaw_deg = 37
+pitch_deg = 0
+half = [15.5, 10.2, 6.7]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.47, 0.62, 0.89]
+min_lod = 7
+
+[[solids]]
+pos = [61.8, -332.9, 2.0]
+yaw_deg = 57
+pitch_deg = 0
+half = [9.3, 8.1, 4.0]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.47, 0.62, 0.89]
+min_lod = 7
+
+[[solids]]
+pos = [47.7, -347.5, 5.0]
+yaw_deg = 37
+pitch_deg = 2
+half = [0.9, 8.1, 6.7]
+shape = "Box"
+material = "CremStone"
+tint = [0.36, 0.34, 0.31]
+min_lod = 8
+
+[[solids]]
+pos = [49.5, -337.1, 3.7]
+yaw_deg = 37
+pitch_deg = -1
+half = [9.3, 0.9, 5.7]
+shape = "Box"
+material = "CremStone"
+tint = [0.36, 0.34, 0.31]
+min_lod = 8
+
+[[solids]]
+pos = [123.5, -287.8, 3.3]
+yaw_deg = 40
+pitch_deg = 0
+half = [16.3, 8.5, 7.4]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.47, 0.62, 0.89]
+min_lod = 7
+
+[[solids]]
+pos = [131.8, -277.4, 2.2]
+yaw_deg = 10
+pitch_deg = 0
+half = [9.8, 6.8, 4.4]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.43, 0.57, 0.82]
+min_lod = 7
+
+[[solids]]
+pos = [192.5, -197.4, 2.7]
+yaw_deg = 54
+pitch_deg = 0
+half = [17.9, 8.6, 5.9]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.41, 0.54, 0.78]
+min_lod = 7
+
+[[solids]]
+pos = [198.7, -184.3, 1.8]
+yaw_deg = 73
+pitch_deg = 0
+half = [10.7, 6.9, 3.6]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.38, 0.50, 0.72]
+min_lod = 7
+
+[[solids]]
+pos = [229.2, -108.2, 2.4]
+yaw_deg = 67
+pitch_deg = 0
+half = [11.5, 7.2, 5.3]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.39, 0.52, 0.74]
+min_lod = 7
+
+[[solids]]
+pos = [230.8, -99.0, 1.6]
+yaw_deg = 31
+pitch_deg = 0
+half = [6.9, 5.8, 3.2]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.47, 0.62, 0.90]
+min_lod = 7
+
+[[solids]]
+pos = [236.5, -77.5, 2.4]
+yaw_deg = 85
+pitch_deg = 0
+half = [15.4, 8.0, 5.4]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.41, 0.54, 0.78]
+min_lod = 7
+
+[[solids]]
+pos = [235.2, -65.0, 1.6]
+yaw_deg = 120
+pitch_deg = 0
+half = [9.2, 6.4, 3.3]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.45, 0.59, 0.85]
+min_lod = 7
+
+[[solids]]
+pos = [235.8, -85.1, 4.1]
+yaw_deg = 85
+pitch_deg = -2
+half = [0.9, 6.4, 5.4]
+shape = "Box"
+material = "CremStone"
+tint = [0.36, 0.34, 0.31]
+min_lod = 8
+
+[[solids]]
+pos = [230.9, -77.0, 3.0]
+yaw_deg = 85
+pitch_deg = 0
+half = [9.2, 0.9, 4.6]
+shape = "Box"
+material = "CremStone"
+tint = [0.36, 0.34, 0.31]
+min_lod = 8
+
+[[solids]]
+pos = [243.9, 10.2, 2.0]
+yaw_deg = 90
+pitch_deg = 0
+half = [16.4, 9.0, 4.5]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.43, 0.56, 0.81]
+min_lod = 7
+
+[[solids]]
+pos = [241.3, 23.4, 1.3]
+yaw_deg = 111
+pitch_deg = 0
+half = [9.9, 7.2, 2.7]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.45, 0.60, 0.86]
+min_lod = 7
+
+[[solids]]
+pos = [243.8, 2.0, 3.4]
+yaw_deg = 90
+pitch_deg = 4
+half = [0.9, 7.2, 4.5]
+shape = "Box"
+material = "CremStone"
+tint = [0.36, 0.34, 0.31]
+min_lod = 8
+
+[[solids]]
+pos = [237.6, 10.3, 2.5]
+yaw_deg = 90
+pitch_deg = -1
+half = [9.9, 0.9, 3.8]
+shape = "Box"
+material = "CremStone"
+tint = [0.36, 0.34, 0.31]
+min_lod = 8
+
+[[solids]]
+pos = [236.7, 76.4, 2.5]
+yaw_deg = 105
+pitch_deg = 0
+half = [15.3, 8.1, 5.6]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.44, 0.58, 0.83]
+min_lod = 7
+
+[[solids]]
+pos = [231.3, 87.7, 1.7]
+yaw_deg = 72
+pitch_deg = 0
+half = [9.2, 6.5, 3.4]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.36, 0.48, 0.69]
+min_lod = 7
+
+[[solids]]
+pos = [238.6, 69.0, 4.2]
+yaw_deg = 105
+pitch_deg = -0
+half = [0.9, 6.5, 5.6]
+shape = "Box"
+material = "CremStone"
+tint = [0.36, 0.34, 0.31]
+min_lod = 8
+
+[[solids]]
+pos = [231.2, 75.0, 3.1]
+yaw_deg = 105
+pitch_deg = 1
+half = [9.2, 0.9, 4.8]
+shape = "Box"
+material = "CremStone"
+tint = [0.36, 0.34, 0.31]
+min_lod = 8
+
+[[solids]]
+pos = [227.8, 113.4, 2.1]
+yaw_deg = 111
+pitch_deg = 0
+half = [10.4, 10.1, 4.7]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.45, 0.60, 0.86]
+min_lod = 7
+
+[[solids]]
+pos = [221.9, 120.1, 1.4]
+yaw_deg = 129
+pitch_deg = 0
+half = [6.2, 8.1, 2.8]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.40, 0.53, 0.76]
+min_lod = 7
+
+[[solids]]
+pos = [195.1, 192.7, 3.5]
+yaw_deg = 119
+pitch_deg = 0
+half = [11.8, 10.6, 7.8]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.37, 0.49, 0.71]
+min_lod = 7
+
+[[solids]]
+pos = [187.7, 199.4, 2.4]
+yaw_deg = 114
+pitch_deg = 0
+half = [7.1, 8.5, 4.7]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.47, 0.62, 0.89]
+min_lod = 7
+
+[[solids]]
+pos = [198.0, 187.5, 5.9]
+yaw_deg = 119
+pitch_deg = 1
+half = [0.9, 8.5, 7.8]
+shape = "Box"
+material = "CremStone"
+tint = [0.36, 0.34, 0.31]
+min_lod = 8
+
+[[solids]]
+pos = [188.6, 189.0, 4.3]
+yaw_deg = 119
+pitch_deg = 2
+half = [7.1, 0.9, 6.7]
+shape = "Box"
+material = "CremStone"
+tint = [0.36, 0.34, 0.31]
+min_lod = 8
+
+[[solids]]
+pos = [117.6, 293.5, 2.6]
+yaw_deg = 143
+pitch_deg = 0
+half = [17.2, 7.6, 5.8]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.47, 0.62, 0.89]
+min_lod = 7
+
+[[solids]]
+pos = [105.2, 299.9, 1.7]
+yaw_deg = 150
+pitch_deg = 0
+half = [10.3, 6.1, 3.5]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.39, 0.52, 0.75]
+min_lod = 7
+
+[[solids]]
+pos = [124.5, 288.4, 4.3]
+yaw_deg = 143
+pitch_deg = -4
+half = [0.9, 6.1, 5.8]
+shape = "Box"
+material = "CremStone"
+tint = [0.36, 0.34, 0.31]
+min_lod = 8
+
+[[solids]]
+pos = [114.4, 289.3, 3.2]
+yaw_deg = 143
+pitch_deg = -0
+half = [10.3, 0.9, 4.9]
+shape = "Box"
+material = "CremStone"
+tint = [0.36, 0.34, 0.31]
+min_lod = 8
+
+[[solids]]
+pos = [55.6, 341.7, 2.7]
+yaw_deg = 140
+pitch_deg = 0
+half = [14.0, 10.7, 6.1]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.41, 0.54, 0.78]
+min_lod = 7
+
+[[solids]]
+pos = [44.9, 346.3, 1.8]
+yaw_deg = 166
+pitch_deg = 0
+half = [8.4, 8.5, 3.7]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.42, 0.55, 0.80]
+min_lod = 7
+
+[[solids]]
+pos = [61.0, 337.2, 4.6]
+yaw_deg = 140
+pitch_deg = -3
+half = [0.9, 8.5, 6.1]
+shape = "Box"
+material = "CremStone"
+tint = [0.36, 0.34, 0.31]
+min_lod = 8
+
+[[solids]]
+pos = [50.8, 335.9, 3.3]
+yaw_deg = 140
+pitch_deg = -2
+half = [8.4, 0.9, 5.2]
+shape = "Box"
+material = "CremStone"
+tint = [0.36, 0.34, 0.31]
+min_lod = 8
+
+[[solids]]
+pos = [-186.9, -446.2, 2.3]
+yaw_deg = 5
+pitch_deg = 0
+half = [13.9, 8.6, 5.0]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.39, 0.52, 0.74]
+min_lod = 7
+
+[[solids]]
+pos = [-176.0, -442.6, 1.5]
+yaw_deg = -17
+pitch_deg = 0
+half = [8.4, 6.8, 3.0]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.40, 0.53, 0.77]
+min_lod = 7
+
+[[solids]]
+pos = [-125.8, -445.7, 2.6]
+yaw_deg = 6
+pitch_deg = 0
+half = [13.0, 8.0, 5.7]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.44, 0.58, 0.83]
+min_lod = 7
+
+[[solids]]
+pos = [-115.7, -442.2, 1.7]
+yaw_deg = -21
+pitch_deg = 0
+half = [7.8, 6.4, 3.4]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.46, 0.60, 0.87]
+min_lod = 7
+
+[[solids]]
+pos = [-132.2, -446.4, 4.3]
+yaw_deg = 6
+pitch_deg = 5
+half = [0.9, 6.4, 5.7]
+shape = "Box"
+material = "CremStone"
+tint = [0.36, 0.34, 0.31]
+min_lod = 8
+
+[[solids]]
+pos = [-126.4, -440.1, 3.2]
+yaw_deg = 6
+pitch_deg = -2
+half = [7.8, 0.9, 4.9]
+shape = "Box"
+material = "CremStone"
+tint = [0.36, 0.34, 0.31]
+min_lod = 8
+
+[[solids]]
+pos = [-33.9, -428.9, 3.6]
+yaw_deg = 11
+pitch_deg = 0
+half = [15.3, 8.4, 8.0]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.37, 0.48, 0.70]
+min_lod = 7
+
+[[solids]]
+pos = [-22.4, -424.1, 2.4]
+yaw_deg = 13
+pitch_deg = 0
+half = [9.2, 6.7, 4.8]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.42, 0.55, 0.79]
+min_lod = 7
+
+[[solids]]
+pos = [-41.4, -430.3, 6.0]
+yaw_deg = 11
+pitch_deg = -5
+half = [0.9, 6.7, 8.0]
+shape = "Box"
+material = "CremStone"
+tint = [0.36, 0.34, 0.31]
+min_lod = 8
+
+[[solids]]
+pos = [-35.0, -423.1, 4.4]
+yaw_deg = 11
+pitch_deg = 2
+half = [9.2, 0.9, 6.8]
+shape = "Box"
+material = "CremStone"
+tint = [0.36, 0.34, 0.31]
+min_lod = 8
+
+[[solids]]
+pos = [15.1, -411.3, 3.6]
+yaw_deg = 28
+pitch_deg = 0
+half = [11.7, 8.5, 8.0]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.37, 0.49, 0.71]
+min_lod = 7
+
+[[solids]]
+pos = [22.2, -404.6, 2.4]
+yaw_deg = 15
+pitch_deg = 0
+half = [7.0, 6.8, 4.8]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.44, 0.58, 0.84]
+min_lod = 7
+
+[[solids]]
+pos = [9.9, -414.0, 6.0]
+yaw_deg = 28
+pitch_deg = -3
+half = [0.9, 6.8, 8.0]
+shape = "Box"
+material = "CremStone"
+tint = [0.36, 0.34, 0.31]
+min_lod = 8
+
+[[solids]]
+pos = [12.3, -406.0, 4.4]
+yaw_deg = 28
+pitch_deg = -2
+half = [7.0, 0.9, 6.8]
+shape = "Box"
+material = "CremStone"
+tint = [0.36, 0.34, 0.31]
+min_lod = 8
+
+[[solids]]
+pos = [81.3, -376.3, 2.1]
+yaw_deg = 40
+pitch_deg = 0
+half = [10.8, 8.4, 4.7]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.41, 0.54, 0.77]
+min_lod = 7
+
+[[solids]]
+pos = [86.3, -368.8, 1.4]
+yaw_deg = 13
+pitch_deg = 0
+half = [6.5, 6.7, 2.8]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.38, 0.50, 0.72]
+min_lod = 7
+
+[[solids]]
+pos = [158.7, -313.5, 3.6]
+yaw_deg = 49
+pitch_deg = 0
+half = [15.0, 7.7, 8.1]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.41, 0.54, 0.78]
+min_lod = 7
+
+[[solids]]
+pos = [164.8, -302.9, 2.4]
+yaw_deg = 29
+pitch_deg = 0
+half = [9.0, 6.2, 4.8]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.46, 0.60, 0.87]
+min_lod = 7
+
+[[solids]]
+pos = [200.9, -263.8, 1.9]
+yaw_deg = 51
+pitch_deg = 0
+half = [14.1, 7.5, 4.2]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.45, 0.59, 0.85]
+min_lod = 7
+
+[[solids]]
+pos = [206.3, -253.6, 1.3]
+yaw_deg = 88
+pitch_deg = 0
+half = [8.5, 6.0, 2.5]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.43, 0.57, 0.82]
+min_lod = 7
+
+[[solids]]
+pos = [279.7, -80.5, 3.8]
+yaw_deg = 84
+pitch_deg = 0
+half = [15.8, 8.6, 8.4]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.37, 0.49, 0.71]
+min_lod = 7
+
+[[solids]]
+pos = [278.6, -67.6, 2.5]
+yaw_deg = 59
+pitch_deg = 0
+half = [9.5, 6.8, 5.0]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.36, 0.48, 0.68]
+min_lod = 7
+
+[[solids]]
+pos = [278.8, -88.3, 6.3]
+yaw_deg = 84
+pitch_deg = 2
+half = [0.9, 6.8, 8.4]
+shape = "Box"
+material = "CremStone"
+tint = [0.36, 0.34, 0.31]
+min_lod = 8
+
+[[solids]]
+pos = [273.7, -79.8, 4.6]
+yaw_deg = 84
+pitch_deg = -3
+half = [9.5, 0.9, 7.1]
+shape = "Box"
+material = "CremStone"
+tint = [0.36, 0.34, 0.31]
+min_lod = 8
+
+[[solids]]
+pos = [286.9, -11.1, 2.1]
+yaw_deg = 86
+pitch_deg = 0
+half = [16.9, 8.8, 4.7]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.41, 0.54, 0.78]
+min_lod = 7
+
+[[solids]]
+pos = [285.2, 2.5, 1.4]
+yaw_deg = 112
+pitch_deg = 0
+half = [10.1, 7.1, 2.8]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.41, 0.55, 0.79]
+min_lod = 7
+
+[[solids]]
+pos = [286.2, -19.5, 3.5]
+yaw_deg = 86
+pitch_deg = -3
+half = [0.9, 7.1, 4.7]
+shape = "Box"
+material = "CremStone"
+tint = [0.36, 0.34, 0.31]
+min_lod = 8
+
+[[solids]]
+pos = [280.7, -10.7, 2.6]
+yaw_deg = 86
+pitch_deg = 1
+half = [10.1, 0.9, 4.0]
+shape = "Box"
+material = "CremStone"
+tint = [0.36, 0.34, 0.31]
+min_lod = 8
+
+[[solids]]
+pos = [283.0, 59.6, 3.1]
+yaw_deg = 92
+pitch_deg = 0
+half = [17.0, 9.6, 6.9]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.46, 0.61, 0.88]
+min_lod = 7
+
+[[solids]]
+pos = [279.8, 73.1, 2.1]
+yaw_deg = 90
+pitch_deg = 0
+half = [10.2, 7.7, 4.2]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.40, 0.52, 0.75]
+min_lod = 7
+
+[[solids]]
+pos = [263.0, 144.5, 2.6]
+yaw_deg = 109
+pitch_deg = 0
+half = [17.6, 9.9, 5.7]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.46, 0.61, 0.88]
+min_lod = 7
+
+[[solids]]
+pos = [255.7, 156.9, 1.7]
+yaw_deg = 74
+pitch_deg = 0
+half = [10.6, 7.9, 3.4]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.48, 0.63, 0.90]
+min_lod = 7
+
+[[solids]]
+pos = [265.8, 136.2, 4.3]
+yaw_deg = 109
+pitch_deg = -2
+half = [0.9, 7.9, 5.7]
+shape = "Box"
+material = "CremStone"
+tint = [0.36, 0.34, 0.31]
+min_lod = 8
+
+[[solids]]
+pos = [256.5, 142.3, 3.2]
+yaw_deg = 109
+pitch_deg = 2
+half = [10.6, 0.9, 4.9]
+shape = "Box"
+material = "CremStone"
+tint = [0.36, 0.34, 0.31]
+min_lod = 8
+
+[[solids]]
+pos = [244.9, 189.3, 2.1]
+yaw_deg = 108
+pitch_deg = 0
+half = [16.9, 8.9, 4.6]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.43, 0.57, 0.81]
+min_lod = 7
+
+[[solids]]
+pos = [238.3, 201.4, 1.4]
+yaw_deg = 71
+pitch_deg = 0
+half = [10.1, 7.1, 2.8]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.37, 0.49, 0.70]
+min_lod = 7
+
+[[solids]]
+pos = [208.3, 253.4, 2.9]
+yaw_deg = 129
+pitch_deg = 0
+half = [17.2, 7.3, 6.4]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.41, 0.54, 0.78]
+min_lod = 7
+
+[[solids]]
+pos = [197.9, 262.7, 1.9]
+yaw_deg = 119
+pitch_deg = 0
+half = [10.3, 5.9, 3.8]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.43, 0.57, 0.83]
+min_lod = 7
+
+[[solids]]
+pos = [138.0, 333.2, 2.5]
+yaw_deg = 140
+pitch_deg = 0
+half = [12.3, 10.0, 5.6]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.47, 0.62, 0.90]
+min_lod = 7
+
+[[solids]]
+pos = [128.5, 337.2, 1.7]
+yaw_deg = 142
+pitch_deg = 0
+half = [7.4, 8.0, 3.3]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.42, 0.55, 0.80]
+min_lod = 7
+
+[[solids]]
+pos = [142.7, 329.3, 4.2]
+yaw_deg = 140
+pitch_deg = 5
+half = [0.9, 8.0, 5.6]
+shape = "Box"
+material = "CremStone"
+tint = [0.36, 0.34, 0.31]
+min_lod = 8
+
+[[solids]]
+pos = [133.5, 327.8, 3.1]
+yaw_deg = 140
+pitch_deg = 1
+half = [7.4, 0.9, 4.7]
+shape = "Box"
+material = "CremStone"
+tint = [0.36, 0.34, 0.31]
+min_lod = 8
+
+[[solids]]
+pos = [90.6, 370.2, 3.1]
+yaw_deg = 140
+pitch_deg = 0
+half = [16.0, 9.2, 6.8]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.40, 0.53, 0.76]
+min_lod = 7
+
+[[solids]]
+pos = [79.0, 376.3, 2.0]
+yaw_deg = 111
+pitch_deg = 0
+half = [9.6, 7.4, 4.1]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.47, 0.62, 0.90]
+min_lod = 7
+
+# Towers of the old city.
+
+[[solids]]
+pos = [133.4, -62.4, 17.0]
+yaw_deg = -12
+pitch_deg = 0
+half = [6.5, 6.0, 20.4]
+shape = "Cylinder"
+material = "CremStone"
+tint = [0.42, 0.40, 0.36]
+min_lod = 5
+
+[[solids]]
+pos = [134.4, -62.4, 4.1]
+yaw_deg = 28
+pitch_deg = 0
+half = [16.0, 13.0, 10.9]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.37, 0.49, 0.71]
+min_lod = 5
+
+[[solids]]
+pos = [131.9, -61.4, 36.7]
+yaw_deg = 8
+pitch_deg = 8
+half = [6.2, 5.6, 5.8]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.37, 0.49, 0.71]
+min_lod = 5
+
+[[solids]]
+pos = [154.9, 44.3, 11.0]
+yaw_deg = 8
+pitch_deg = -3
+half = [6.5, 6.0, 13.2]
+shape = "Cylinder"
+material = "CremStone"
+tint = [0.42, 0.40, 0.36]
+min_lod = 5
+
+[[solids]]
+pos = [155.9, 44.3, 2.6]
+yaw_deg = 48
+pitch_deg = 0
+half = [16.0, 13.0, 7.0]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.45, 0.59, 0.86]
+min_lod = 5
+
+[[solids]]
+pos = [153.4, 45.3, 23.8]
+yaw_deg = 28
+pitch_deg = 8
+half = [6.2, 5.6, 3.7]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.45, 0.59, 0.86]
+min_lod = 5
+
+[[solids]]
+pos = [114.4, -284.1, 13.5]
+yaw_deg = -46
+pitch_deg = -1
+half = [6.5, 6.0, 16.2]
+shape = "Cylinder"
+material = "CremStone"
+tint = [0.42, 0.40, 0.36]
+min_lod = 5
+
+[[solids]]
+pos = [115.4, -284.1, 3.2]
+yaw_deg = -6
+pitch_deg = 0
+half = [16.0, 13.0, 8.6]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.38, 0.50, 0.72]
+min_lod = 5
+
+[[solids]]
+pos = [112.9, -283.1, 29.2]
+yaw_deg = -26
+pitch_deg = 8
+half = [6.2, 5.6, 4.6]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.38, 0.50, 0.72]
+min_lod = 5
+
+[[solids]]
+pos = [-67.7, -253.7, 9.0]
+yaw_deg = -70
+pitch_deg = -1
+half = [6.5, 6.0, 10.8]
+shape = "Cylinder"
+material = "CremStone"
+tint = [0.42, 0.40, 0.36]
+min_lod = 5
+
+[[solids]]
+pos = [-66.7, -253.7, 2.2]
+yaw_deg = -30
+pitch_deg = 0
+half = [16.0, 13.0, 5.8]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.40, 0.53, 0.76]
+min_lod = 5
+
+[[solids]]
+pos = [-69.2, -252.7, 19.4]
+yaw_deg = -50
+pitch_deg = 8
+half = [6.2, 5.6, 3.1]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.40, 0.53, 0.76]
+min_lod = 5
+
+[[solids]]
+pos = [192.2, 228.7, 12.0]
+yaw_deg = 33
+pitch_deg = -0
+half = [6.5, 6.0, 14.4]
+shape = "Cylinder"
+material = "CremStone"
+tint = [0.42, 0.40, 0.36]
+min_lod = 5
+
+[[solids]]
+pos = [193.2, 228.7, 2.9]
+yaw_deg = 73
+pitch_deg = 0
+half = [16.0, 13.0, 7.7]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.38, 0.51, 0.73]
+min_lod = 5
+
+[[solids]]
+pos = [190.7, 229.7, 25.9]
+yaw_deg = 53
+pitch_deg = 8
+half = [6.2, 5.6, 4.1]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.38, 0.51, 0.73]
+min_lod = 5
+
+# --- The northern plateau ----------------------------------------------------------------------
+
+[[solids]]
+pos = [-165.0, 300.0, 2.5]
+yaw_deg = 126
+pitch_deg = 0
+half = [13.0, 7.1, 5.6]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.46, 0.61, 0.88]
+min_lod = 7
+
+[[solids]]
+pos = [-172.8, 307.2, 1.7]
+yaw_deg = 118
+pitch_deg = 0
+half = [7.8, 5.7, 3.4]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.37, 0.49, 0.71]
+min_lod = 7
+
+[[solids]]
+pos = [-161.2, 294.7, 4.2]
+yaw_deg = 126
+pitch_deg = -3
+half = [0.9, 5.7, 5.6]
+shape = "Box"
+material = "CremStone"
+tint = [0.36, 0.34, 0.31]
+min_lod = 8
+
+[[solids]]
+pos = [-169.0, 297.1, 3.1]
+yaw_deg = 126
+pitch_deg = 2
+half = [7.8, 0.9, 4.8]
+shape = "Box"
+material = "CremStone"
+tint = [0.36, 0.34, 0.31]
+min_lod = 8
+
+[[solids]]
+pos = [-120.0, 318.0, 3.1]
+yaw_deg = 27
+pitch_deg = 0
+half = [10.7, 8.5, 6.8]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.45, 0.60, 0.86]
+min_lod = 7
+
+[[solids]]
+pos = [-113.6, 324.2, 2.0]
+yaw_deg = 27
+pitch_deg = 0
+half = [6.4, 6.8, 4.1]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.39, 0.51, 0.74]
+min_lod = 7
+
+[[solids]]
+pos = [-124.7, 315.5, 5.1]
+yaw_deg = 27
+pitch_deg = -4
+half = [0.9, 6.8, 6.8]
+shape = "Box"
+material = "CremStone"
+tint = [0.36, 0.34, 0.31]
+min_lod = 8
+
+[[solids]]
+pos = [-122.7, 323.3, 3.7]
+yaw_deg = 27
+pitch_deg = 2
+half = [6.4, 0.9, 5.8]
+shape = "Box"
+material = "CremStone"
+tint = [0.36, 0.34, 0.31]
+min_lod = 8
+
+[[solids]]
+pos = [-72.0, 300.0, 2.6]
+yaw_deg = 134
+pitch_deg = 0
+half = [11.9, 8.5, 5.8]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.40, 0.53, 0.76]
+min_lod = 7
+
+[[solids]]
+pos = [-80.4, 305.1, 1.7]
+yaw_deg = 125
+pitch_deg = 0
+half = [7.1, 6.8, 3.5]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.40, 0.53, 0.77]
+min_lod = 7
+
+[[solids]]
+pos = [-60.0, 250.0, 2.4]
+yaw_deg = 139
+pitch_deg = 0
+half = [9.6, 10.2, 5.4]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.47, 0.62, 0.89]
+min_lod = 7
+
+[[solids]]
+pos = [-67.8, 252.7, 1.6]
+yaw_deg = 140
+pitch_deg = 0
+half = [5.8, 8.1, 3.2]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.37, 0.49, 0.71]
+min_lod = 7
+
+[[solids]]
+pos = [-56.4, 246.9, 4.1]
+yaw_deg = 139
+pitch_deg = 3
+half = [0.9, 8.1, 5.4]
+shape = "Box"
+material = "CremStone"
+tint = [0.36, 0.34, 0.31]
+min_lod = 8
+
+[[solids]]
+pos = [-64.7, 244.6, 3.0]
+yaw_deg = 139
+pitch_deg = -1
+half = [5.8, 0.9, 4.6]
+shape = "Box"
+material = "CremStone"
+tint = [0.36, 0.34, 0.31]
+min_lod = 8
+
+[[solids]]
+pos = [-178.0, 248.0, 3.0]
+yaw_deg = 89
+pitch_deg = 0
+half = [13.4, 8.3, 6.7]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.41, 0.54, 0.78]
+min_lod = 7
+
+[[solids]]
+pos = [-180.3, 258.8, 2.0]
+yaw_deg = 49
+pitch_deg = 0
+half = [8.0, 6.6, 4.0]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.37, 0.49, 0.70]
+min_lod = 7
+
+[[solids]]
+pos = [-118.0, 262.0, 2.2]
+yaw_deg = 48
+pitch_deg = 0
+half = [11.5, 10.0, 4.9]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.47, 0.62, 0.89]
+min_lod = 7
+
+[[solids]]
+pos = [-114.1, 270.8, 1.5]
+yaw_deg = 75
+pitch_deg = 0
+half = [6.9, 8.0, 2.9]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.41, 0.54, 0.78]
+min_lod = 7
+
+# --- The round plateau with the Oathgate in its mound -------------------------------------------
+
+[[solids]]
+pos = [-160.0, 0.0, 7.0]
+yaw_deg = 20
+pitch_deg = 0
+half = [25.0, 23.0, 14.0]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.45, 0.60, 0.86]
+min_lod = 4
+
+[[solids]]
+pos = [-141.0, -12.0, 3.0]
+yaw_deg = 70
+pitch_deg = 0
+half = [13.0, 10.0, 7.0]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.42, 0.56, 0.80]
+min_lod = 6
+
+[[solids]]
+pos = [-172.0, -20.5, 3.0]
+yaw_deg = -28
+pitch_deg = 0
+half = [3.0, 2.5, 4.0]
+shape = "Box"
+material = "DarkAshlar"
+tint = [0.12, 0.12, 0.15]
+min_lod = 8
+
+[[solids]]
+pos = [-73.3, 15.3, 2.0]
+yaw_deg = 0
+pitch_deg = 0
+half = [7.0, 5.5, 5.0]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.42, 0.55, 0.79]
+min_lod = 7
+
+[[solids]]
+pos = [-98.9, 63.3, 2.0]
+yaw_deg = 36
+pitch_deg = 0
+half = [7.0, 5.5, 5.0]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.47, 0.61, 0.88]
+min_lod = 7
+
+[[solids]]
+pos = [-147.8, 87.1, 2.0]
+yaw_deg = 72
+pitch_deg = 0
+half = [7.0, 5.5, 5.0]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.47, 0.62, 0.89]
+min_lod = 7
+
+[[solids]]
+pos = [-201.3, 77.7, 2.0]
+yaw_deg = 108
+pitch_deg = 0
+half = [7.0, 5.5, 5.0]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.41, 0.54, 0.77]
+min_lod = 7
+
+[[solids]]
+pos = [-239.1, 38.6, 2.0]
+yaw_deg = 144
+pitch_deg = 0
+half = [7.0, 5.5, 5.0]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.39, 0.51, 0.74]
+min_lod = 7
+
+[[solids]]
+pos = [-246.7, -15.3, 2.0]
+yaw_deg = 180
+pitch_deg = 0
+half = [7.0, 5.5, 5.0]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.47, 0.62, 0.89]
+min_lod = 7
+
+[[solids]]
+pos = [-221.1, -63.3, 2.0]
+yaw_deg = 216
+pitch_deg = 0
+half = [7.0, 5.5, 5.0]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.44, 0.58, 0.83]
+min_lod = 7
+
+[[solids]]
+pos = [-172.2, -87.1, 2.0]
+yaw_deg = 252
+pitch_deg = 0
+half = [7.0, 5.5, 5.0]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.40, 0.52, 0.75]
+min_lod = 7
+
+[[solids]]
+pos = [-118.7, -77.7, 2.0]
+yaw_deg = 288
+pitch_deg = 0
+half = [7.0, 5.5, 5.0]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.43, 0.57, 0.82]
+min_lod = 7
+
+[[solids]]
+pos = [-80.9, -38.6, 2.0]
+yaw_deg = 324
+pitch_deg = 0
+half = [7.0, 5.5, 5.0]
+shape = "Rock"
+material = "OchrePlaster"
+tint = [0.39, 0.51, 0.73]
+min_lod = 7
+
+[[effects]]
+kind = "stormlight"
+pos = [-174.0, -24.0, 0.0]
+radius_m = 4.0
+height_m = 9.0
+
+# --- The army: bridges laid over the chasms, and what the wind left of a camp ---------------------
+
+[[solids]]
+pos = [-130.2, 105.8, 1.1]
+yaw_deg = 82
+pitch_deg = 0
+half = [32.1, 3.2, 0.5]
+shape = "Box"
+material = "Timber"
+tint = [0.50, 0.40, 0.28]
+min_lod = 6
+
+[[solids]]
+pos = [-121.0, 168.0, 1.1]
+yaw_deg = 82
+pitch_deg = 0
+half = [32.1, 3.2, 0.5]
+shape = "Box"
+material = "Timber"
+tint = [0.50, 0.40, 0.28]
+min_lod = 6
+
+[[solids]]
+pos = [-144.0, 107.8, 1.1]
+yaw_deg = 82
+pitch_deg = 0
+half = [32.1, 3.2, 0.5]
+shape = "Box"
+material = "Timber"
+tint = [0.50, 0.40, 0.28]
+min_lod = 6
+
+[[solids]]
+pos = [-134.8, 170.1, 1.1]
+yaw_deg = 82
+pitch_deg = 0
+half = [32.1, 3.2, 0.5]
+shape = "Box"
+material = "Timber"
+tint = [0.50, 0.40, 0.28]
+min_lod = 6
+
+[[solids]]
+pos = [-157.9, 109.9, 1.1]
+yaw_deg = 82
+pitch_deg = 0
+half = [32.1, 3.2, 0.5]
+shape = "Box"
+material = "Timber"
+tint = [0.50, 0.40, 0.28]
+min_lod = 6
+
+[[solids]]
+pos = [-148.7, 172.1, 1.1]
+yaw_deg = 82
+pitch_deg = 0
+half = [32.1, 3.2, 0.5]
+shape = "Box"
+material = "Timber"
+tint = [0.50, 0.40, 0.28]
+min_lod = 6
+
+[[solids]]
+pos = [-238.5, -76.3, 1.1]
+yaw_deg = -131
+pitch_deg = 0
+half = [30.4, 3.2, 0.5]
+shape = "Box"
+material = "Timber"
+tint = [0.50, 0.40, 0.28]
+min_lod = 6
+
+[[solids]]
+pos = [-277.3, -121.5, 1.1]
+yaw_deg = -131
+pitch_deg = 0
+half = [30.4, 3.2, 0.5]
+shape = "Box"
+material = "Timber"
+tint = [0.50, 0.40, 0.28]
+min_lod = 6
+
+[[solids]]
+pos = [-227.9, -85.4, 1.1]
+yaw_deg = -131
+pitch_deg = 0
+half = [30.4, 3.2, 0.5]
+shape = "Box"
+material = "Timber"
+tint = [0.50, 0.40, 0.28]
+min_lod = 6
+
+[[solids]]
+pos = [-266.7, -130.6, 1.1]
+yaw_deg = -131
+pitch_deg = 0
+half = [30.4, 3.2, 0.5]
+shape = "Box"
+material = "Timber"
+tint = [0.50, 0.40, 0.28]
+min_lod = 6
+
+[[solids]]
+pos = [-92.3, -86.7, 1.1]
+yaw_deg = -52
+pitch_deg = 0
+half = [37.0, 3.2, 0.5]
+shape = "Box"
+material = "Timber"
+tint = [0.50, 0.40, 0.28]
+min_lod = 6
+
+[[solids]]
+pos = [-46.7, -145.0, 1.1]
+yaw_deg = -52
+pitch_deg = 0
+half = [37.0, 3.2, 0.5]
+shape = "Box"
+material = "Timber"
+tint = [0.50, 0.40, 0.28]
+min_lod = 6
+
+[[solids]]
+pos = [-51.1, -15.3, 1.1]
+yaw_deg = -8
+pitch_deg = 0
+half = [37.0, 3.2, 0.5]
+shape = "Box"
+material = "Timber"
+tint = [0.50, 0.40, 0.28]
+min_lod = 6
+
+[[solids]]
+pos = [22.2, -25.6, 1.1]
+yaw_deg = -8
+pitch_deg = 0
+half = [37.0, 3.2, 0.5]
+shape = "Box"
+material = "Timber"
+tint = [0.50, 0.40, 0.28]
+min_lod = 6
+
+[[solids]]
+pos = [-50.3, 7.7, 1.1]
+yaw_deg = 4
+pitch_deg = 0
+half = [37.0, 3.2, 0.5]
+shape = "Box"
+material = "Timber"
+tint = [0.50, 0.40, 0.28]
+min_lod = 6
+
+[[solids]]
+pos = [23.6, 12.8, 1.1]
+yaw_deg = 4
+pitch_deg = 0
+half = [37.0, 3.2, 0.5]
+shape = "Box"
+material = "Timber"
+tint = [0.50, 0.40, 0.28]
+min_lod = 6
+
+[[solids]]
+pos = [-75.7, 70.7, 1.1]
+yaw_deg = 40
+pitch_deg = 0
+half = [37.0, 3.2, 0.5]
+shape = "Box"
+material = "Timber"
+tint = [0.50, 0.40, 0.28]
+min_lod = 6
+
+[[solids]]
+pos = [-19.0, 118.3, 1.1]
+yaw_deg = 40
+pitch_deg = 0
+half = [37.0, 3.2, 0.5]
+shape = "Box"
+material = "Timber"
+tint = [0.50, 0.40, 0.28]
+min_lod = 6
+
+[[paint]]
+ground = "TroddenEarth"
+shape = "circle"
+center = [-340.0, -210.0]
+radius_m = 88.0
+
+[[camps]]
+shape = "circle"
+center = [-340.0, -210.0]
+radius_m = 84.0
+rows_deg = 40.0
+spacing_m = 15.0
+fires = 0
+tints = [[0.20, 0.27, 0.46], [0.62, 0.60, 0.55], [0.30, 0.36, 0.50]]
+
+# --- Lightning: red from the west, white from the east -------------------------------------------
+
+[[effects]]
+kind = "lightning"
+pos = [-1500, 500, 0.0]
+radius_m = 198
+height_m = 900
+tint = [1.75, 0.10, 0.06]
+
+[[effects]]
+kind = "lightning"
+pos = [-1050, 1500, 0.0]
+radius_m = 220
+height_m = 1000
+tint = [1.75, 0.10, 0.06]
+
+[[effects]]
+kind = "lightning"
+pos = [-760, 260, 0.0]
+radius_m = 154
+height_m = 700
+tint = [1.75, 0.10, 0.06]
+
+[[effects]]
+kind = "lightning"
+pos = [-520, 1050, 0.0]
+radius_m = 176
+height_m = 800
+tint = [1.75, 0.10, 0.06]
+
+[[effects]]
+kind = "lightning"
+pos = [-900, -300, 0.0]
+radius_m = 154
+height_m = 700
+tint = [1.75, 0.10, 0.06]
+
+[[effects]]
+kind = "lightning"
+pos = [-330, 420, 0.0]
+radius_m = 123
+height_m = 560
+tint = [1.75, 0.10, 0.06]
+
+[[effects]]
+kind = "lightning"
+pos = [-1800, -700, 0.0]
+radius_m = 198
+height_m = 900
+tint = [1.75, 0.10, 0.06]
+
+[[effects]]
+kind = "lightning"
+pos = [-1300, -1500, 0.0]
+radius_m = 198
+height_m = 900
+tint = [1.75, 0.10, 0.06]
+
+[[effects]]
+kind = "lightning"
+pos = [1500, 700, 0.0]
+radius_m = 198
+height_m = 900
+tint = [0.75, 0.90, 1.55]
+
+[[effects]]
+kind = "lightning"
+pos = [1000, 1500, 0.0]
+radius_m = 220
+height_m = 1000
+tint = [0.75, 0.90, 1.55]
+
+[[effects]]
+kind = "lightning"
+pos = [620, 360, 0.0]
+radius_m = 143
+height_m = 650
+tint = [0.75, 0.90, 1.55]
+
+[[effects]]
+kind = "lightning"
+pos = [560, 1100, 0.0]
+radius_m = 176
+height_m = 800
+tint = [0.75, 0.90, 1.55]
+
+[[effects]]
+kind = "lightning"
+pos = [950, -250, 0.0]
+radius_m = 154
+height_m = 700
+tint = [0.75, 0.90, 1.55]
+
+[[effects]]
+kind = "lightning"
+pos = [330, 560, 0.0]
+radius_m = 123
+height_m = 560
+tint = [0.75, 0.90, 1.55]
+
+[[effects]]
+kind = "lightning"
+pos = [1700, -500, 0.0]
+radius_m = 198
+height_m = 900
+tint = [0.75, 0.90, 1.55]
+
+[[effects]]
+kind = "lightning"
+pos = [1200, -1400, 0.0]
+radius_m = 198
+height_m = 900
+tint = [0.75, 0.90, 1.55]
+
+# Dust and crem that the wind tears off the plateaus.
+[[effects]]
+kind = "dust"
+pos = [60.0, -120.0, 0.0]
+radius_m = 130.0
+height_m = 30.0
+
+[[effects]]
+kind = "dust"
+pos = [-60.0, 260.0, 0.0]
+radius_m = 90.0
+height_m = 24.0

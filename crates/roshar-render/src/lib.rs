@@ -106,6 +106,18 @@ impl View {
     }
 }
 
+/// Which storm `Weather::highstorm` tells the strength of.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
+#[repr(u8)]
+pub enum Storm {
+    #[default]
+    High = 0,
+    /// From the west, with red lightning.
+    Ever = 1,
+    /// Each from its own side.
+    Both = 2,
+}
+
 /// Lighting and atmospheric state on Roshar.
 #[derive(Clone, Copy, Debug)]
 pub struct Weather {
@@ -119,8 +131,7 @@ pub struct Weather {
     pub highstorm: f32,
     /// Share of the sky behind a layer of cloud in the colour of the haze.
     pub overcast: f32,
-    /// The storm is the Everstorm: it comes from the west, with red lightning.
-    pub everstorm: bool,
+    pub storm: Storm,
 }
 
 impl Default for Weather {
@@ -134,7 +145,7 @@ impl Default for Weather {
             wind: Vec2::new(-1.0, 0.12).normalize(),
             highstorm: 0.0,
             overcast: 0.0,
-            everstorm: false,
+            storm: Storm::High,
         }
     }
 }
@@ -152,7 +163,7 @@ impl Weather {
             wind: Vec2::new(-1.0, 0.06).normalize(),
             highstorm: 0.78,
             overcast: 0.0,
-            everstorm: false,
+            storm: Storm::High,
         }
     }
 
@@ -167,7 +178,22 @@ impl Weather {
             wind: Vec2::new(1.0, 0.06).normalize(),
             highstorm: 0.78,
             overcast: 0.0,
-            everstorm: true,
+            storm: Storm::Ever,
+        }
+    }
+
+    /// Where the Everstorm runs into a Highstorm.
+    pub fn clash() -> Self {
+        Self {
+            sun: Vec3::new(0.10, -0.52, 0.60).normalize(),
+            sun_light: Vec3::new(0.46, 0.44, 0.52),
+            sky_light: Vec3::new(0.135, 0.135, 0.175),
+            haze: Vec3::new(0.10, 0.09, 0.115),
+            haze_per_metre: 0.00016,
+            wind: Vec2::new(-0.3, 1.0).normalize(),
+            highstorm: 0.86,
+            storm: Storm::Both,
+            ..Self::default()
         }
     }
 
@@ -182,7 +208,7 @@ impl Weather {
             wind: Vec2::NEG_X,
             highstorm: 0.0,
             overcast: 0.0,
-            everstorm: false,
+            storm: Storm::High,
         }
     }
 
@@ -199,11 +225,11 @@ impl Weather {
             highstorm: mix(self.highstorm, other.highstorm),
             overcast: mix(self.overcast, other.overcast),
             // Of the one that has a storm, or the nearer one.
-            everstorm: match (self.highstorm > 0.0, other.highstorm > 0.0) {
-                (true, false) => self.everstorm,
-                (false, true) => other.everstorm,
-                _ if share < 0.5 => self.everstorm,
-                _ => other.everstorm,
+            storm: match (self.highstorm > 0.0, other.highstorm > 0.0) {
+                (true, false) => self.storm,
+                (false, true) => other.storm,
+                _ if share < 0.5 => self.storm,
+                _ => other.storm,
             },
         }
     }
@@ -215,6 +241,7 @@ impl Weather {
             SceneSky::Highstorm => Self::highstorm(),
             SceneSky::HighstormImpact => Self::highstorm_impact(),
             SceneSky::Everstorm => Self::everstorm(),
+            SceneSky::Clash => Self::clash(),
         };
         Self {
             sun: light.sun.unwrap_or(sky.sun).normalize_or(sky.sun),
@@ -240,7 +267,7 @@ impl Weather {
             wind: Vec2::new(-1.0, 0.04).normalize(),
             highstorm: 1.0,
             overcast: 0.0,
-            everstorm: false,
+            storm: Storm::High,
         }
     }
 }
@@ -798,7 +825,7 @@ impl Renderer {
             realm: [self.realm, (alt_f * 1.2).max(150.0), dark, 0.0],
             extra: [
                 lights.len() as f32,
-                f32::from(u8::from(weather.everstorm)),
+                weather.storm as u8 as f32,
                 1.0 / focal_px as f32,
                 weather.overcast,
             ],

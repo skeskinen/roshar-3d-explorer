@@ -147,7 +147,9 @@ Arriving at a place through an event shows the place as it was then.
   `[[barricades]]` and `[[ladders]]` in `roshar_lore::props` fill an area from one entry, `[[ruin]]` burns
   a share of the houses of a planned city, and `clouds` in `[light]` closes the sky.
 - [ ] **4.4 More scenes**, one at a time. *Needs 4.3.*
-  - [ ] `battle-of-narak-and-the-everstorm`: two storms meeting over the central plateau
+  - [x] `battle-of-narak-and-the-everstorm`: two storms meeting over the central plateau. Left for
+    figures: the singing listeners and the army. New for all scenes: `sky = "clash"` and the effect
+    `lightning`, whose `tint` is its colour.
   - [ ] `the-battle-of-thaylen-field`: the broken wall, the fleet, the red mist, the thunderclast
   - [ ] `battle-of-the-tower`: the plateau, bridges, both armies
   - [ ] `return-to-the-rift`: Rathalas burning, with the city as it stood before
@@ -179,6 +181,8 @@ Arriving at a place through an event shows the place as it was then.
   covers little of it and the way in is not a gorge.
 - [ ] **5.7 River banks**: saw-toothed shadows along the edge from close by, and straight corners where
   rivers meet (presets `river_valley_lait` and `river_confluence`).
+  Seen from about a kilometre, the feet of steep cliffs have black teeth of shadow too (the scene of
+  `battle-of-narak-and-the-everstorm` from [-250, -820, 150]); they are gone from nearby.
 
 ## 6. Characters
 

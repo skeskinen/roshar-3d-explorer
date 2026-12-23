@@ -621,6 +621,8 @@ pub enum EffectKind {
     Dust = 3,
     Stormlight = 4,
     Voidlight = 5,
+    /// Strikes again and again.
+    Lightning = 6,
 }
 
 impl EffectKind {
@@ -632,6 +634,7 @@ impl EffectKind {
             Self::Dust,
             Self::Stormlight,
             Self::Voidlight,
+            Self::Lightning,
         ]
         .get(v as usize)
         .copied()
@@ -650,7 +653,7 @@ pub struct Effect {
     pub height_m: f32,
     /// Density or brightness, normally 1.
     pub strength: f32,
-    /// Colour of smoke and dust.
+    /// Colour of smoke, dust and lightning.
     pub tint: [f32; 3],
 }
 

@@ -1339,7 +1339,7 @@ fn preset_akinah_rosette(world: &WorldPack, aspect: f32, time: f32) -> ShotSpec 
         wind: glam::Vec2::new(-0.85, 0.25).normalize(),
         highstorm: 0.12,
         overcast: 0.0,
-        everstorm: false,
+        storm: roshar_render::Storm::High,
     };
     ShotSpec {
         name: "akinah_rosette",

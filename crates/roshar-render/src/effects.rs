@@ -16,7 +16,7 @@ const MAX_PARTICLES: usize = 8_192;
 const MIN_PX: f32 = 1.5;
 /// Lights that surfaces are lit by, as in `Frame` in common.wgsl.
 pub const LIGHTS: usize = 12;
-const HALO: f32 = 6.0;
+const HALO: f32 = 7.0;
 
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Pod, Zeroable)]
@@ -72,7 +72,15 @@ fn full_count(e: &Effect) -> f32 {
         EffectKind::Embers => (18.0 + e.radius_m * 6.0).min(90.0),
         EffectKind::Dust => (6.0 + 1.6 * spread * spread).min(60.0),
         EffectKind::Stormlight | EffectKind::Voidlight => 14.0,
+        EffectKind::Lightning => 1.0,
     }
+}
+
+/// Brightness of lightning, as `flash` in effects.wgsl. `seed` is its phase as well.
+fn flash(seed: f32, time: f32) -> f32 {
+    let age = (time / (1.7 + 1.9 * seed) + seed).fract();
+    // One flash that fades and never flickers, for the sake of photosensitive people.
+    (1.0 - age / 0.13).max(0.0).sqrt()
 }
 
 fn density(e: &Effect) -> f32 {
@@ -94,6 +102,10 @@ fn light(e: &Effect, seed: f32, time: f32) -> Option<(Vec3, f32)> {
         EffectKind::Fire => Vec3::new(5.0, 1.75, 0.38) * flicker,
         EffectKind::Stormlight => Vec3::new(1.1, 2.4, 5.0) * pulse,
         EffectKind::Voidlight => Vec3::new(0.55, 0.07, 1.5) * pulse,
+        EffectKind::Lightning => {
+            let colour = Vec3::from_array(e.tint) * 3.0 * flash(seed, time);
+            return Some((colour * e.strength, e.height_m * 0.09));
+        }
         _ => return None,
     };
     Some((colour * e.strength, size))
@@ -205,8 +217,9 @@ impl EffectRenderer {
         seen.sort_by(|a, b| a.0.total_cmp(&b.0));
         let mut budget = MAX_PARTICLES;
         // Fewer of them far away; the last one fades in and out with the distance.
-        let count =
-            |e: &Effect, px: f32| (full_count(e) * (px / 110.0).sqrt().clamp(0.16, 1.0)).max(3.0);
+        let count = |e: &Effect, px: f32| {
+            (full_count(e) * (px / 110.0).sqrt().clamp(0.16, 1.0)).max(full_count(e).min(3.0))
+        };
         seen.retain(|&(_, _, px, p)| {
             let n = count(&p.effect, px).ceil() as usize + 1;
             let fits = n <= budget;
@@ -240,7 +253,11 @@ impl EffectRenderer {
                 let turn = (i as f32 * 0.618_034 + p.seed).fract();
                 self.particles.push(Particle {
                     phase: turn,
-                    seed: (i as f32 * 0.754_877_7 + p.seed * 7.0).fract(),
+                    seed: if e.kind == EffectKind::Lightning {
+                        p.seed
+                    } else {
+                        (i as f32 * 0.754_877_7 + p.seed * 7.0).fract()
+                    },
                     density: base.density * near * (n - i as f32).min(1.0),
                     ..base
                 });
@@ -357,6 +374,7 @@ mod tests {
             (EffectKind::Dust, "DUST"),
             (EffectKind::Stormlight, "STORMLIGHT"),
             (EffectKind::Voidlight, "VOIDLIGHT"),
+            (EffectKind::Lightning, "LIGHTNING"),
         ] {
             let line = format!("const {name}: u32 = {}u;", kind as u8);
             assert!(EFFECTS_WGSL.contains(&line), "{line}");

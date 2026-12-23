@@ -28,8 +28,9 @@ const EMBERS: u32 = 2u;
 const DUST: u32 = 3u;
 const STORMLIGHT: u32 = 4u;
 const VOIDLIGHT: u32 = 5u;
-// The light in the air around fire, and around Stormlight or Voidlight.
-const HALO: u32 = 6u;
+const LIGHTNING: u32 = 6u;
+// The light in the air around fire, lightning, and Stormlight or Voidlight.
+const HALO: u32 = 7u;
 
 const TAU: f32 = 6.2831853;
 
@@ -61,6 +62,7 @@ fn vs_main(@builtin(vertex_index) index: u32, in: PuffIn) -> PuffOut {
         case EMBERS: { life = 1.4 + height * 0.16; }
         case DUST: { life = 7.0 + height * 0.5; }
         case STORMLIGHT, VOIDLIGHT: { life = 1.8 + height * 0.35; }
+        case LIGHTNING: { life = 1.7 + 1.9 * in.shape.w; }
         default: {}
     }
     let turns = frame.wind_time_storm.z / life + in.shape.z;
@@ -112,6 +114,11 @@ fn vs_main(@builtin(vertex_index) index: u32, in: PuffIn) -> PuffOut {
             half_size = vec2<f32>(radius * 0.55 + height * 0.07, radius * 0.5 + height * 0.22);
             fade = smoothstep(0.0, 0.22, age) * (1.0 - smoothstep(0.45, 1.0, age));
         }
+        case LIGHTNING: {
+            at = vec3<f32>(0.0, 0.0, height * 0.5);
+            half_size = vec2<f32>(radius, height * 0.5);
+            fade = sqrt(max(1.0 - age / 0.13, 0.0));
+        }
         default: {
             // A halo is steady but for its flicker.
             at = vec3<f32>(0.0, 0.0, height * 0.45);
@@ -126,7 +133,7 @@ fn vs_main(@builtin(vertex_index) index: u32, in: PuffIn) -> PuffOut {
         let least = dist * frame.extra.z * 0.75;
         fade *= clamp(half_size.x / least, 0.12, 1.0);
         half_size = max(half_size, vec2<f32>(least));
-    } else {
+    } else if kind != LIGHTNING {
         // Nothing covers the whole picture just because the camera is in it.
         let size = max(half_size.x, half_size.y);
         fade *= smoothstep(0.35, 1.5, dist / size);
@@ -135,7 +142,9 @@ fn vs_main(@builtin(vertex_index) index: u32, in: PuffIn) -> PuffOut {
     }
     let turn = facing(middle);
     var up = turn.up;
-    if kind == FIRE {
+    if kind == LIGHTNING {
+        up = vec3<f32>(0.0, 0.0, 1.0);
+    } else if kind == FIRE {
         up = normalize(up + vec3<f32>(0.0, 0.0, 1.2));
     }
 
@@ -148,9 +157,18 @@ fn vs_main(@builtin(vertex_index) index: u32, in: PuffIn) -> PuffOut {
     out.rel_pos = rel;
     out.uv = corner;
     out.tint = vec4<f32>(in.tint.rgb, in.tint.w * fade);
-    out.look = vec4<f32>(in.shape.y, seed, age, height);
+    // Lightning tells its brightness instead of its age.
+    out.look = vec4<f32>(in.shape.y, seed, select(age, fade, kind == LIGHTNING), height);
     out.above = (rel.z - in.foot.z) / max(half_size.y * 0.35, 0.05);
     return out;
+}
+
+// How far a bolt strays to the side at a height (0..1). It strikes in the middle.
+fn bolt(y: f32, seed: f32) -> f32 {
+    let s = seed * 113.0;
+    let way = (noise2(vec2<f32>(y * 3.0, s)) - 0.5) * 1.1 + (noise2(vec2<f32>(y * 11.0, s + 7.0)) - 0.5) * 0.36
+        + (noise2(vec2<f32>(y * 37.0, s + 19.0)) - 0.5) * 0.11;
+    return way * smoothstep(0.0, 0.35, y);
 }
 
 // Flames from red at the edge to nearly white inside.
@@ -204,6 +222,28 @@ fn fs_main(in: PuffOut) -> @location(0) vec4<f32> {
         let heat = (1.0 - abs(x) / wide) * (1.12 - 0.62 * y) - (fine - 0.22) * (0.55 + 0.85 * y);
         let alpha = smoothstep(0.02, 0.42, heat) * in.tint.w * ground * 0.85;
         return vec4<f32>(display(hot(clamp(heat, 0.0, 1.0)) * clear) * alpha, alpha * 0.8 * clear);
+    }
+    if kind == LIGHTNING {
+        let y = uv.y * 0.5 + 0.5;
+        // Up to two forks leave the bolt on its way down.
+        let px = max(fwidth(uv.x), 1e-4);
+        var off = abs(uv.x - bolt(y, seed));
+        for (var i = 0; i < 2; i++) {
+            let k = f32(i);
+            let from_y = 0.72 - 0.27 * k - 0.1 * seed;
+            let down = from_y - y;
+            if down > 0.0 && down < 0.34 {
+                let side = select(-1.0, 1.0, fract(seed * 7.3 + k * 0.5) > 0.5);
+                let x = bolt(from_y, seed) + side * down * 1.5 + (bolt(y * 1.7, seed + 0.3 + k) - bolt(from_y * 1.7, seed + 0.3 + k)) * 0.5;
+                off = min(off, abs(uv.x - x) * 1.6 + down * 0.02);
+            }
+        }
+        let wide = max(0.012, px * 0.8);
+        let core = exp(-off * off / (wide * wide));
+        let glow = exp(-off * 9.0) * 0.16 * (1.0 - smoothstep(0.75, 1.0, abs(uv.x)));
+        // It vanishes in the clouds.
+        let k = (core + glow) * in.look.z * smoothstep(1.0, 0.86, y);
+        return vec4<f32>(display((in.tint.rgb * 2.2 + core * core * core * 0.5) * clear) * min(k, 1.0), 0.0);
     }
     if kind == EMBERS {
         let glow = exp(-r * r * 2.5) * (1.0 - smoothstep(0.8, 1.0, r)) * min(in.tint.w, 1.0);

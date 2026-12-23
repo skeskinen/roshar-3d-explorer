@@ -26,7 +26,7 @@ pub const ZONE_MAGIC: [u8; 4] = *b"RSHZ";
 /// 9: scenes.
 /// 10: effects of spots.
 /// 11: ruins and clouds of scenes.
-pub const PACK_VERSION: u32 = 11;
+pub const PACK_VERSION: u32 = 12;
 /// Zone packs dropped their object lists in version 3; world packs are unaffected.
 pub const ZONE_VERSION: u32 = 3;
 

@@ -30,7 +30,8 @@ struct Frame {
     // x: how far the way into Shadesmar has gone (0..1); y: distance scale of the front (metres);
     // z: how much of its light and sky is there
     realm: vec4<f32>,
-    // x: number of lights below; y: 1 in the Everstorm, which comes from the west; z: size of a
+    // x: number of lights below; y: 1 in the Everstorm, which comes from the
+    // west, and 2 where it meets a Highstorm; z: size of a
     // pixel at a distance of a metre; w: share of the sky behind a layer of cloud
     extra: vec4<f32>,
     // Fires and glows. xyz: relative to the camera; w: size
@@ -151,19 +152,32 @@ fn fire_light(rel: vec3<f32>, normal: vec3<f32>) -> vec3<f32> {
     return sum;
 }
 
+// Share of the Everstorm in the last direction that `from_storm` was asked for, where both storms rage.
+var<private> ever_there: f32 = 0.0;
+
 // Highstorms come from the east and the Everstorm from the west: a direction as if it were the former.
 fn from_storm(dir: vec3<f32>) -> vec3<f32> {
+    if frame.extra.y > 1.5 {
+        // One wall on either side, thin where they meet.
+        ever_there = 1.0 - smoothstep(-0.22, 0.22, dir.x);
+        return vec3<f32>(abs(dir.x) * 1.2 - 0.2, dir.yz);
+    }
     return vec3<f32>(select(dir.x, -dir.x, frame.extra.y > 0.5), dir.yz);
+}
+
+fn everstorm() -> f32 {
+    return select(min(frame.extra.y, 1.0), ever_there, frame.extra.y > 1.5);
 }
 
 // The colour of a Highstorm's clouds in the current storm: the Everstorm's are blacker, with some red.
 fn storm_grey(colour: vec3<f32>) -> vec3<f32> {
-    return select(colour, vec3<f32>(colour.b * 0.50, colour.r * 0.64, colour.r * 0.74), frame.extra.y > 0.5);
+    return mix(colour, vec3<f32>(colour.b * 0.50, colour.r * 0.64, colour.r * 0.74), everstorm());
 }
 
 // The same for its lightning.
 fn storm_flash(colour: vec3<f32>) -> vec3<f32> {
-    return select(colour, colour.b * vec3<f32>(1.0, 0.09, 0.05) + colour.r * vec3<f32>(0.0, 0.16, 0.10), frame.extra.y > 0.5);
+    let red = colour.b * vec3<f32>(1.0, 0.09, 0.05) + colour.r * vec3<f32>(0.0, 0.16, 0.10);
+    return mix(colour, red, everstorm());
 }
 
 fn shadow_layer(rel: vec3<f32>, normal: vec3<f32>, layer: i32) -> f32 {

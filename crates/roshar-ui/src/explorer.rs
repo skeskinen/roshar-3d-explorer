@@ -7,7 +7,7 @@ use std::{collections::HashSet, sync::Arc};
 
 use glam::DVec3;
 use roshar_pack::WorldPack;
-use roshar_render::{FrameStats, View, Weather};
+use roshar_render::{FrameStats, Storm, View, Weather};
 
 use crate::{
     destinations::{Destination, destination_view, look_at},
@@ -48,7 +48,7 @@ impl WeatherMode {
 
     /// The mode that `weather` comes from.
     pub fn of(weather: &Weather) -> Self {
-        if weather.everstorm {
+        if weather.storm != Storm::High {
             Self::Everstorm
         } else if weather.highstorm >= 1.0 {
             Self::HighstormImpact

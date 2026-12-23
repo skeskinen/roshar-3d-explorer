@@ -90,6 +90,8 @@ pub enum SceneSky {
     Highstorm = 1,
     HighstormImpact = 2,
     Everstorm = 3,
+    /// Both, one from either side.
+    Clash = 4,
 }
 
 impl SceneSky {
@@ -99,6 +101,7 @@ impl SceneSky {
             Self::Highstorm,
             Self::HighstormImpact,
             Self::Everstorm,
+            Self::Clash,
         ]
         .get(v as usize)
         .copied()

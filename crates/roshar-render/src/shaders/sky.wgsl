@@ -317,7 +317,7 @@ fn fs_main(in: SkyOut) -> @location(0) vec4<f32> {
             let sheet_sum = (sheet1 + sheet2 + sheet3) * east_factor * mix(0.95, 1.35, impact);
 
             // Red light fills the clouds less.
-            let sheet_glow = select(1.0, 0.42, frame.extra.y > 0.5);
+            let sheet_glow = mix(1.0, 0.42, everstorm());
             wall_col += storm_flash(vec3<f32>(0.34, 0.48, 1.18)) * (sheet_glow * sheet_sum * cavity * 0.95);
             wall_col += storm_flash(vec3<f32>(0.82, 0.94, 1.55))
                 * (sheet_glow * pow(clamp(sheet_sum, 0.0, 2.0), 2.0) * smoothstep(0.48, 0.86, billow_hi) * 0.48);
