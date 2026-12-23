@@ -77,6 +77,20 @@ pub struct LadderDef {
     lean_m: f32,
 }
 
+/// `[[litter]]`: what a battle leaves on the ground: spears, shields, arrows and banners.
+#[derive(Debug, Deserialize)]
+pub struct LitterDef {
+    #[serde(flatten)]
+    area: AreaDef,
+    /// Weapons and shields.
+    count: usize,
+    /// Still standing in the ground.
+    #[serde(default)]
+    banners: usize,
+    /// Of shields and banners.
+    tint: [f32; 3],
+}
+
 /// Numbers that only depend on the place in the file.
 struct Dice(u64);
 
@@ -287,6 +301,75 @@ impl RubbleDef {
     }
 }
 
+impl LitterDef {
+    pub fn build(self, solids: &mut Vec<Solid>) -> Result<()> {
+        let area = self.area.into_patch()?;
+        let reach = area.shape.reach_m();
+        let mut dice = Dice::at(area.center, 0x117E);
+        let mut place = |dice: &mut Dice| {
+            // Thickest in the middle.
+            (0..60).find_map(|_| {
+                let to = Vec2::from_angle(dice.range(0.0, TAU)) * reach * dice.unit().powf(0.7);
+                let p = area.center + to;
+                (area.distance(p) < -1.0).then_some(p)
+            })
+        };
+        for _ in 0..self.count {
+            let Some(p) = place(&mut dice) else {
+                break;
+            };
+            let yaw = Quat::from_rotation_z(dice.range(0.0, TAU));
+            let shade = dice.range(0.7, 1.1);
+            match dice.unit() {
+                // A spear on the ground, or stuck in it.
+                r if r < 0.42 => {
+                    let half = Vec3::new(dice.range(1.0, 1.25), 0.022, 0.022);
+                    let up = if r < 0.30 { 0.0 } else { dice.range(0.5, 1.2) };
+                    let rot = yaw * Quat::from_rotation_y(-up);
+                    let at = p.extend(0.05 + half.x * up.sin() * 0.85);
+                    solids.push(solid(at, rot, half, CRATE, [0.62 * shade; 3], 12));
+                    let tip = at + rot * (Vec3::X * (half.x + 0.12));
+                    let (steel, metal) = (Vec3::new(0.14, 0.045, 0.02), Material::DarkAshlar);
+                    solids.push(solid(tip, rot, steel, (Shape::Box, metal), [1.2; 3], 12));
+                }
+                r if r < 0.72 => {
+                    let tilt = Quat::from_rotation_y(dice.range(-0.35, 0.35));
+                    let half = Vec3::new(dice.range(0.40, 0.52), 0.42, 0.035);
+                    let tint = self.tint.map(|c| c * shade);
+                    let round = (Shape::Cylinder, Material::Timber);
+                    solids.push(solid(p.extend(0.10), yaw * tilt, half, round, tint, 12));
+                }
+                _ => {
+                    // Arrows fall in groups.
+                    for _ in 0..3 {
+                        let at = p + Vec2::new(dice.range(-1.5, 1.5), dice.range(-1.5, 1.5));
+                        let rot = yaw * Quat::from_rotation_y(-dice.range(0.7, 1.1));
+                        let half = Vec3::new(0.38, 0.012, 0.012);
+                        solids.push(solid(at.extend(0.26), rot, half, CRATE, [0.45; 3], 12));
+                    }
+                }
+            }
+        }
+        for _ in 0..self.banners {
+            let Some(p) = place(&mut dice) else {
+                break;
+            };
+            let lean = Quat::from_rotation_y(dice.range(-0.14, 0.14));
+            let rot = Quat::from_rotation_z(dice.range(-0.4, 0.4)) * lean;
+            let pole = Vec3::new(0.05, 0.05, 2.6);
+            let foot = p.extend(-0.2);
+            let on = |at: Vec3| foot + rot * at;
+            let at = on(Vec3::Z * pole.z);
+            solids.push(solid(at, rot, pole, CRATE, [0.5; 3], 10));
+            let (cloth, tint) = ((Shape::Box, Material::Canvas), self.tint);
+            let half = Vec3::new(0.85, 0.02, dice.range(1.0, 1.4));
+            let at = on(Vec3::new(0.9, 0.0, 5.0 - half.z));
+            solids.push(solid(at, rot, half, cloth, tint, 9));
+        }
+        Ok(())
+    }
+}
+
 impl BarricadeDef {
     pub fn build(self, solids: &mut Vec<Solid>) -> Result<()> {
         ensure!(self.points.len() >= 2, "a barricade needs two points");
@@ -379,6 +462,20 @@ mod tests {
         assert!(!effects.is_empty() && build() == (solids.clone(), effects));
         for s in &solids {
             assert!(s.pos.truncate().distance(Vec2::new(100.0, -50.0)) < 95.0);
+        }
+    }
+
+    #[test]
+    fn litter_lies_on_the_ground() {
+        let litter =
+            "shape = 'box'\nhalf = [40.0, 20.0]\ncount = 200\nbanners = 3\ntint = [0.1, 0.2, 0.6]";
+        let mut solids = Vec::new();
+        let def: LitterDef = toml::from_str(litter).unwrap();
+        def.build(&mut solids).unwrap();
+        assert!((250..700).contains(&solids.len()), "{}", solids.len());
+        for s in &solids {
+            assert!(s.pos.x.abs() < 42.0 && s.pos.y.abs() < 22.0);
+            assert!((0.0..5.2).contains(&s.pos.z), "{s:?}");
         }
     }
 

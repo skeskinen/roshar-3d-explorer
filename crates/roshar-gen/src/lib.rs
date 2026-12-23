@@ -16,6 +16,7 @@
 
 pub mod base_terrain;
 mod biology;
+mod bridges;
 mod city;
 pub mod cover;
 mod geology;
@@ -384,6 +385,7 @@ mod tests {
 
         let spots = vec![SpotOverride {
             ships: Vec::new(),
+            bridges: Vec::new(),
             name: "Test Plaza".into(),
             center: kholinar_pos + DVec2::new(400.0, 0.0),
             radius_m: 60.0,

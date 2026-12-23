@@ -153,7 +153,10 @@ Arriving at a place through an event shows the place as it was then.
   - [x] `the-battle-of-thaylen-field`: the broken wall, the fleet, the red mist, two thunderclasts, the pillar
     of light. Left for figures: Dalinar, the Radiants, the armies. New: `[[ships]]` in scenes, and `tint`
     also colours `stormlight`.
-  - [ ] `battle-of-the-tower`: the plateau, bridges, both armies
+  - [x] `battle-of-the-tower`: the plateau, the chrysalis, the bridges that left and the one that came back.
+    The Tower is a real plateau now that rises 88 m to its point (`TOWER_*` in `roshar_gen::geology`). Left
+    for figures: three armies and Bridge Four. New: `[[bridges]]` from rim to rim, and `[[litter]]` for the
+    weapons and banners that a battle leaves.
   - [ ] `return-to-the-rift`: Rathalas burning, with the city as it stood before
   - [ ] `gavilars-assassination`: the palace in Kholinar at night, during the feast
   - [ ] `kaladin-strung-up`: the bridge crew barracks as a highstorm arrives

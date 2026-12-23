@@ -1473,6 +1473,23 @@ pub(crate) fn emit_spot(
             }
         });
     }
+    for bridge in &sp.bridges {
+        let middle = sp.center + ((bridge.from + bridge.to) * 0.5).as_dvec2();
+        if !in_node(middle) {
+            continue;
+        }
+        crate::bridges::emit(
+            bridge,
+            |p| final_height(sp.center + p),
+            |s| {
+                if s.min_lod <= node.lod {
+                    let p = sp.center + s.pos.truncate().as_dvec2() - origin;
+                    let pos = p.as_vec2().extend(s.pos.z);
+                    out.push(Solid { pos, ..s });
+                }
+            },
+        );
+    }
     for s in &sp.solids {
         if s.min_lod > node.lod {
             continue;

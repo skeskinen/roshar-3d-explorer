@@ -81,6 +81,9 @@ pub struct SpotDef {
     pub effects: Vec<EffectDef>,
     #[serde(default)]
     pub ships: Vec<ShipDef>,
+    /// Portable ones, from rim to rim.
+    #[serde(default)]
+    pub bridges: Vec<StripDef>,
 }
 
 /// `[[spots.ships]]` and `[[ships]]` of scenes: a ship on the sea.
@@ -200,7 +203,7 @@ pub struct StripDef {
 }
 
 impl StripDef {
-    fn into_strip(self) -> Strip {
+    pub fn into_strip(self) -> Strip {
         Strip {
             from: self.from,
             to: self.to,
@@ -599,6 +602,7 @@ impl SpotDef {
             solids,
             streams,
             ships: self.ships.into_iter().map(ShipDef::into_ship).collect(),
+            bridges: self.bridges.into_iter().map(StripDef::into_strip).collect(),
         })
     }
 }

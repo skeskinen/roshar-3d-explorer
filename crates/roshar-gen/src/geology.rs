@@ -5,10 +5,10 @@
 //! chasms, storm-sheltered laits, river valleys, Purelake islets, and procedural
 //! field boulders from `WorldPack`.
 
-use glam::{DVec2, Quat, Vec3};
+use glam::{DVec2, Quat, Vec2, Vec3};
 use roshar_pack::{
     Biome, Ground, LOD0_COVER_SIDE, Material, REGION_COLS, REGION_ROWS, REGION_SIZE_M, RiverSpline,
-    SEA_LEVEL_M, Shape, Solid, WORLD_HEIGHT_M, WORLD_WIDTH_M, WorldPack,
+    SEA_LEVEL_M, Shape, Solid, WORLD_HEIGHT_M, WORLD_WIDTH_M, WorldPack, polygon_distance,
 };
 
 use crate::base_terrain::{BaseSample, Surface};
@@ -999,6 +999,63 @@ fn eval_taina_greatshell(
     None
 }
 
+/// The Tower, a wedge of a plateau on the Shattered Plains that climbs towards its point in the south
+/// east, high above its neighbours. The outline runs along the chasms around it, anticlockwise.
+const TOWER_CENTER: DVec2 = DVec2::new(4_470_500.0, 953_450.0);
+const TOWER_OUTLINE: [Vec2; 17] = [
+    Vec2::new(-779.1, 691.4),
+    Vec2::new(-717.4, 469.4),
+    Vec2::new(-648.3, 198.0),
+    Vec2::new(-569.4, -48.7),
+    Vec2::new(-421.4, -320.1),
+    Vec2::new(-224.0, -443.4),
+    Vec2::new(-51.3, -653.1),
+    Vec2::new(96.7, -690.1),
+    Vec2::new(294.1, -517.4),
+    Vec2::new(454.4, -418.7),
+    Vec2::new(479.1, -270.7),
+    Vec2::new(318.7, -122.7),
+    Vec2::new(195.4, 99.3),
+    Vec2::new(72.0, 370.7),
+    Vec2::new(-14.3, 580.4),
+    Vec2::new(-322.7, 617.4),
+    Vec2::new(-569.4, 666.8),
+];
+const TOWER_RISE_M: f32 = 88.0;
+/// Where the chasm west of the Tower is narrow enough for a bridge crew: middle and course.
+const TOWER_NARROWS: [(Vec2, Vec2); 2] = [
+    (Vec2::new(-692.7, 365.8), Vec2::new(0.24, -0.97)),
+    (Vec2::new(-603.9, 54.9), Vec2::new(0.30, -0.954)),
+];
+
+/// How far the chasm around `xy` is filled up at the narrows of the Tower.
+fn tower_narrows(xy: DVec2, cell_size_m: f32) -> f32 {
+    let p = (xy - TOWER_CENTER).as_vec2();
+    let fine = 1.0 - smoothstep(4.0, 20.0, cell_size_m);
+    let filled = |&(middle, course): &(Vec2, Vec2)| {
+        let to = p - middle;
+        // The rims are not straight.
+        let along = to.dot(course);
+        let across = to.dot(course.perp()) + (along * 0.11).sin() * 1.6;
+        smoothstep(4.6, 7.6, across.abs())
+            * (1.0 - smoothstep(34.0, 62.0, along.abs()))
+            * (1.0 - smoothstep(90.0, 130.0, across.abs()))
+    };
+    fine * TOWER_NARROWS.iter().map(filled).fold(0.0, f32::max)
+}
+
+/// How much higher than its neighbours the Tower is at `xy`.
+fn tower_rise(xy: DVec2, cell_size_m: f32) -> f32 {
+    let p = (xy - TOWER_CENTER).as_vec2();
+    if p.abs().max_element() > 900.0 {
+        return 0.0;
+    }
+    let edge = 6.0 + cell_size_m;
+    let inside = 1.0 - smoothstep(-edge, edge, polygon_distance(&TOWER_OUTLINE, p));
+    let along = p.dot(Vec2::new(0.744, -0.668));
+    inside * smoothstep(-330.0, 640.0, along) * TOWER_RISE_M
+}
+
 /// Evaluate clean 4-plateau chasm separation around Narak (Stormseat) at `(4_501_504, 937_984)`:
 /// - **Narak Two** (circular Oathgate plateau at `[-160, 0]`, `r = 122 m`)
 /// - **Narak Prime** (half-moon crescent east/south wrapping `[-160, 0]`, `r_in = 172 m`, `r_out = 485 m`, `-105°..+68°`)
@@ -1538,6 +1595,25 @@ fn eval_hero_geomorphology(
         }
     }
 
+    // 6b. THE TOWER, raised between the chasms that are there anyway.
+    let (rise, filled) = (tower_rise(xy, cell_size_m), tower_narrows(xy, cell_size_m));
+    if rise > 0.01 || filled > 0.001 {
+        let depth = land.fill_chasms(xy, cell_size_m, base_h) - base_h;
+        return HeroGeoMod {
+            active: true,
+            height: base_h
+                + depth * filled
+                + rise * (1.0 - smoothstep(0.0, 26.0, depth * (1.0 - filled))),
+            ground: None,
+            wetness: 0.0,
+            shore_sdf_m: -16.0,
+            is_water: false,
+            force_dry: false,
+            lait_shelter_boost: 0.0,
+            smooths: filled,
+        };
+    }
+
     // 7. AKINAH ("THE ROCK OF SECRETS") NORTHERN ISLAND at (419_060, 1_496_828)
     //    Isolated bleached stone island (r <= 620 m covering 10-petaled rosette, sandy beach out
     //    to ~820 m holding greatshell carapaces) surrounded by open ocean (-3.5..-12.5 m) where
@@ -1982,7 +2058,9 @@ fn geo_sample_inner(
                 } else {
                     0.0
                 },
-                chasm: t.chasm * (1.0 - smoothstep(128.0, 420.0, cell_size_m)),
+                chasm: t.chasm
+                    * (1.0 - hero.smooths)
+                    * (1.0 - smoothstep(128.0, 420.0, cell_size_m)),
                 crater: smoothstep(0.05, 0.6, caldera.blend),
                 geothermal: caldera.geothermal,
                 moss: caldera.moss,

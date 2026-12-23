@@ -10,8 +10,10 @@ use roshar_pack::{
 use serde::Deserialize;
 
 use crate::{
-    props::{BarricadeDef, CampDef, LadderDef, RubbleDef, fires_in},
-    schema::{EffectDef, FlattenDef, ShipDef, SolidDef, build_effects, parse_ground, shape},
+    props::{BarricadeDef, CampDef, LadderDef, LitterDef, RubbleDef, fires_in},
+    schema::{
+        EffectDef, FlattenDef, ShipDef, SolidDef, StripDef, build_effects, parse_ground, shape,
+    },
     sorted_toml_files,
 };
 
@@ -39,6 +41,11 @@ struct SceneFile {
     effects: Vec<EffectDef>,
     #[serde(default)]
     ships: Vec<ShipDef>,
+    /// Portable ones, from rim to rim.
+    #[serde(default)]
+    bridges: Vec<StripDef>,
+    #[serde(default)]
+    litter: Vec<LitterDef>,
     #[serde(default)]
     camps: Vec<CampDef>,
     #[serde(default)]
@@ -203,6 +210,7 @@ impl SceneFile {
 
         let mut effects = build_effects(self.effects)?;
         effects.append(&mut burning);
+        (self.litter.into_iter()).try_for_each(|l| l.build(&mut solids))?;
         (self.camps.into_iter()).try_for_each(|c| c.build(&mut solids, &mut effects))?;
         (self.rubble.into_iter()).try_for_each(|r| r.build(&mut solids))?;
         (self.barricades.into_iter()).try_for_each(|b| b.build(&mut solids))?;
@@ -235,6 +243,7 @@ impl SceneFile {
                 streams: Vec::new(),
                 effects,
                 ships,
+                bridges: self.bridges.into_iter().map(StripDef::into_strip).collect(),
             },
             event,
             hide,

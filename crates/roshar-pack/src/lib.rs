@@ -617,6 +617,8 @@ pub struct SpotOverride {
     pub streams: Vec<Stream>,
     pub effects: Vec<Effect>,
     pub ships: Vec<Ship>,
+    /// Portable bridges.
+    pub bridges: Vec<Strip>,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Hash, Serialize, Deserialize)]

@@ -28,7 +28,8 @@ pub const ZONE_MAGIC: [u8; 4] = *b"RSHZ";
 /// 11: ruins and clouds of scenes.
 /// 12: a scene with both storms, and lightning.
 /// 13: wards, terraces, stairs and styles of cities, and ships.
-pub const PACK_VERSION: u32 = 13;
+/// 14: portable bridges.
+pub const PACK_VERSION: u32 = 14;
 /// Zone packs dropped their object lists in version 3; world packs are unaffected.
 pub const ZONE_VERSION: u32 = 3;
 
@@ -166,6 +167,15 @@ impl Writer {
             self.u8(s.sails as u8);
             self.vec3(s.tint.into());
         }
+        self.strips(&sp.bridges);
+    }
+    fn strips(&mut self, strips: &[Strip]) {
+        self.u32(strips.len() as u32);
+        for s in strips {
+            self.vec2(s.from);
+            self.vec2(s.to);
+            self.f32(s.half_m);
+        }
     }
     fn write_city(&mut self, c: &CityPlan) {
         self.text(&c.settlement);
@@ -204,14 +214,8 @@ impl Writer {
             self.vec2s(&t.line);
             self.f32(t.parapet_m);
         }
-        for strips in [&c.stairs, &c.piers] {
-            self.u32(strips.len() as u32);
-            for s in strips {
-                self.vec2(s.from);
-                self.vec2(s.to);
-                self.f32(s.half_m);
-            }
-        }
+        self.strips(&c.stairs);
+        self.strips(&c.piers);
         let s = &c.style;
         for colours in [&s.houses, &s.roofs] {
             self.u32(colours.len() as u32);
@@ -507,8 +511,10 @@ impl<'a> Reader<'a> {
                 tint: self.vec3()?.to_array(),
             });
         }
+        let bridges = self.strips()?;
         Ok(SpotOverride {
             ships,
+            bridges,
             name,
             center,
             radius_m,
@@ -519,6 +525,17 @@ impl<'a> Reader<'a> {
             streams,
             effects,
         })
+    }
+    fn strips(&mut self) -> Result<Vec<Strip>, DecodeError> {
+        let mut out = Vec::new();
+        for _ in 0..self.u32()? {
+            out.push(Strip {
+                from: self.vec2()?,
+                to: self.vec2()?,
+                half_m: self.f32()?,
+            });
+        }
+        Ok(out)
     }
     fn read_city(&mut self) -> Result<CityPlan, DecodeError> {
         let settlement = self.text()?;
@@ -572,17 +589,7 @@ impl<'a> Reader<'a> {
                 parapet_m: self.f32()?,
             });
         }
-        let mut strips = [Vec::new(), Vec::new()];
-        for list in &mut strips {
-            for _ in 0..self.u32()? {
-                list.push(Strip {
-                    from: self.vec2()?,
-                    to: self.vec2()?,
-                    half_m: self.f32()?,
-                });
-            }
-        }
-        let [stairs, piers] = strips;
+        let (stairs, piers) = (self.strips()?, self.strips()?);
         let mut style = CityStyle::default();
         for colours in [&mut style.houses, &mut style.roofs] {
             colours.clear();
