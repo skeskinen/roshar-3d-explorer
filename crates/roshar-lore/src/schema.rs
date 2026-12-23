@@ -6,7 +6,7 @@ use glam::{DVec2, DVec3, Quat, Vec2, Vec3, Vec4};
 use roshar_pack::{
     Biome, CityPlan, CityStyle, Effect, EffectKind, Flatten, FlattenHeight, FlattenShape, Ground,
     MacroLandmark, Material, NationMeta, RoadSpline, Settlement, SettlementKind, Shape, Ship,
-    Solid, SpotOverride, Stream, Strip, Terrace, Ward, Windblade,
+    Solid, SpotOverride, Stream, Strip, Terrace, Warcamp, Ward, Windblade,
 };
 use serde::Deserialize;
 
@@ -84,6 +84,51 @@ pub struct SpotDef {
     /// Portable ones, from rim to rim.
     #[serde(default)]
     pub bridges: Vec<StripDef>,
+}
+
+/// `world/warcamps.toml`
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct WarcampFile {
+    pub camps: Vec<WarcampDef>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct WarcampDef {
+    pub name: String,
+    pub pos: DVec2,
+    pub radius_m: f32,
+    #[serde(default = "rim_height")]
+    pub rim_m: f32,
+    pub gates_deg: Vec<f32>,
+    pub tint: [f32; 3],
+    pub order: f32,
+    #[serde(default)]
+    pub crews: u32,
+}
+
+fn rim_height() -> f32 {
+    27.0
+}
+
+impl WarcampDef {
+    pub fn into_camp(self, seed: u32) -> Result<Warcamp> {
+        if self.gates_deg.is_empty() || !(200.0..900.0).contains(&self.radius_m) {
+            bail!("warcamp '{}' needs a gate and a sensible size", self.name);
+        }
+        Ok(Warcamp {
+            name: self.name,
+            center: self.pos,
+            radius_m: self.radius_m,
+            rim_m: self.rim_m,
+            gates: self.gates_deg.iter().map(|g| g.to_radians()).collect(),
+            tint: self.tint,
+            order: self.order.clamp(0.0, 1.0),
+            crews: self.crews,
+            seed,
+        })
+    }
 }
 
 /// `[[spots.ships]]` and `[[ships]]` of scenes: a ship on the sea.

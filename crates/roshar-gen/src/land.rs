@@ -76,6 +76,7 @@ pub struct Land {
     pub(crate) roads: RoadIndex,
     pub(crate) climate: Climate,
     pub(crate) cities: Vec<City>,
+    pub(crate) camps: Vec<City>,
 }
 
 /// The land of `world`, decoded from its pack on first use. Panics on a corrupt pack; call
@@ -97,6 +98,7 @@ impl Land {
                 roads: RoadIndex::new(world),
                 climate: Climate::new(world),
                 cities: world.cities.iter().map(City::new).collect(),
+                camps: world.warcamps.iter().map(City::camp).collect(),
             });
         }
         let shattered = ShatteredPlainsControl {
@@ -113,6 +115,7 @@ impl Land {
             roads: RoadIndex::new(world),
             climate: Climate::new(world),
             cities: world.cities.iter().map(City::new).collect(),
+            camps: world.warcamps.iter().map(City::camp).collect(),
         };
         land.calderas = land.find_calderas(world.seed);
         Ok(land)

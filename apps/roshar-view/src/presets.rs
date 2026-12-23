@@ -374,17 +374,17 @@ fn preset_shattered_plains_chasm(world: &WorldPack, aspect: f32, time: f32) -> S
 }
 
 fn preset_alethi_warcamp(world: &WorldPack, aspect: f32, time: f32) -> ShotSpec {
-    // ~45 m low view over an Alethi Warcamp (palisades, barracks, colored tents, roads, bridges).
+    // Over the eastern gate of a warcamp: the crater, rows of barracks and the palace on its hill.
     let (warcamp, _) = shattered_plains_anchor(world);
     let tz = ground_z(world, warcamp);
-    let eye_xy = warcamp + DVec2::new(80.0, -295.0);
-    let ez = ground_z(world, eye_xy).max(tz) + 48.0;
+    let eye_xy = warcamp + DVec2::new(560.0, -190.0);
+    let ez = tz + 105.0;
     let eye = DVec3::new(eye_xy.x, eye_xy.y, ez);
-    let target = DVec3::new(warcamp.x - 10.0, warcamp.y + 30.0, tz + 10.0);
+    let target = DVec3::new(warcamp.x - 60.0, warcamp.y + 60.0, tz - 10.0);
     ShotSpec {
         name: "alethi_warcamp_ground",
         filename: "05_alethi_warcamp_ground.png",
-        description: "~48 m low view over an Alethi Warcamp",
+        description: "Over the gate of a warcamp in its crater",
         view: look_at_view(eye, target, 58.0, aspect, time),
         weather: Weather::default(),
     }
@@ -1148,7 +1148,7 @@ fn preset_highstorm_warcamp(world: &WorldPack, aspect: f32, time: f32) -> ShotSp
     // rain-drenched glistening stone streets & roofs, retracted flora, and Stormlight glow.
     let (warcamp, _) = shattered_plains_anchor(world);
     let tz = ground_z(world, warcamp);
-    let eye_xy = warcamp + DVec2::new(-232.0, -40.0);
+    let eye_xy = warcamp + DVec2::new(-232.0, 36.0);
     let ez = ground_z(world, eye_xy).max(tz) + 22.0;
     let eye = DVec3::new(eye_xy.x, eye_xy.y, ez);
     // Look EAST (+X) directly across west-facing Stormlight windows of barracks & Dalinar's keep

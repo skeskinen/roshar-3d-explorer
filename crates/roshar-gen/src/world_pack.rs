@@ -182,6 +182,7 @@ fn pack_without_ground(source: &WorldSource, regions: Vec<RegionLod0>) -> WorldP
         spots: source.spots.clone(),
         landmarks: source.landmarks.clone(),
         cities: source.cities.clone(),
+        warcamps: source.warcamps.clone(),
         lore: source.lore.clone(),
         scenes: source.scenes.clone(),
         scene: None,

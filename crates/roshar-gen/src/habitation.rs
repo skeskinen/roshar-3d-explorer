@@ -484,11 +484,24 @@ fn spot_reach_m(sp: &SpotOverride) -> f64 {
     (sp.radius_m + 60.0).max(sp.radius_m * 1.04).max(flat + 1.0) as f64
 }
 
-/// Nobody settles the Shattered Plains: only authored places stand in chasm country.
+/// Nobody settles the Shattered Plains or the craters of the warcamps: only authored places stand there.
 fn in_chasm_country(world: &WorldPack, p: DVec2) -> bool {
+    if near_camp(world, p, 160.0).is_some() {
+        return true;
+    }
     land(world)
         .base()
         .is_some_and(|b| b.chasms.inside(p) > 0.004)
+}
+
+/// The warcamp whose crater reaches within `margin` metres of `p`.
+fn near_camp(world: &WorldPack, p: DVec2, margin: f64) -> Option<&City> {
+    let near = |c: &roshar_pack::Warcamp| {
+        let reach = c.radius_m as f64 + margin;
+        c.center.distance_squared(p) < reach * reach
+    };
+    let i = world.warcamps.iter().position(near)?;
+    Some(&land(world).camps[i])
 }
 
 /// Slope across a footprint of about 80 m, the scale that decides whether a hamlet can stand here.
@@ -1062,10 +1075,24 @@ pub fn apply_habitation_mod(xy: DVec2, geo: &GeoSample, ctx: &ZoneHabContext<'_>
         }
     }
 
+    if let Some(camp) = near_camp(ctx.world, xy, 0.0) {
+        let at = camp.within(xy);
+        if at != CityGround::Outside {
+            cleared = true;
+            ground = match at {
+                CityGround::Yard => Ground::Road,
+                CityGround::Park => Ground::Sand,
+                _ => Ground::TroddenEarth,
+            };
+        }
+    }
+
     // 3. Settlements (Canonical & Procedural): paint plazas/yards on the natural surface, clear flora.
     for site in &ctx.sites {
-        if site.kind == SettlementKind::PurelakeStiltVillage
-            || matches!(site.biome, Biome::NightwatcherValley | Biome::AimianRuins)
+        if matches!(
+            site.kind,
+            SettlementKind::PurelakeStiltVillage | SettlementKind::Warcamp
+        ) || matches!(site.biome, Biome::NightwatcherValley | Biome::AimianRuins)
             || geo.biome == Biome::NightwatcherValley
         {
             continue;
@@ -1290,13 +1317,6 @@ pub fn apply_habitation_mod(xy: DVec2, geo: &GeoSample, ctx: &ZoneHabContext<'_>
                     }
                 }
                 SettlementKind::Urithiru => Ground::Cobble,
-                SettlementKind::Warcamp => {
-                    if norm < 0.24 {
-                        Ground::Cobble
-                    } else {
-                        Ground::TroddenEarth
-                    }
-                }
                 SettlementKind::Village => {
                     if norm < 0.26 && !is_shin {
                         Ground::Cobble
@@ -1307,7 +1327,7 @@ pub fn apply_habitation_mod(xy: DVec2, geo: &GeoSample, ctx: &ZoneHabContext<'_>
                     }
                 }
                 SettlementKind::Hamlet | SettlementKind::ShepherdHut => Ground::TroddenEarth,
-                SettlementKind::PurelakeStiltVillage => ground,
+                SettlementKind::PurelakeStiltVillage | SettlementKind::Warcamp => ground,
             };
         }
     }
@@ -1544,6 +1564,13 @@ pub fn emit_habitation_solids<F>(
             emit_spot(sp, node, &mut final_height, out);
         }
     }
+    let middle = (origin + max_xy) * 0.5;
+    for (camp, city) in world.warcamps.iter().zip(&land(world).camps) {
+        let reach = camp.radius_m as f64 + 60.0 + size * std::f64::consts::FRAC_1_SQRT_2;
+        if camp.center.distance_squared(middle) < reach * reach {
+            city.emit(world, node, out);
+        }
+    }
 
     // Below LOD 5, only SpotOverride / MacroLandmark solids appear (MacroLandmarks are drawn globally by renderer).
     if node.lod < 5 {
@@ -1654,19 +1681,8 @@ pub fn emit_habitation_solids<F>(
                     out,
                 );
             }
-            SettlementKind::Warcamp => {
-                emit_warcamp(
-                    world,
-                    site,
-                    has_hero_spot_core,
-                    &ctx.spots,
-                    node,
-                    origin,
-                    max_xy,
-                    &mut final_height,
-                    out,
-                );
-            }
+            // Built from `world/warcamps.toml`.
+            SettlementKind::Warcamp => {}
             SettlementKind::Village | SettlementKind::Hamlet => {
                 emit_village(
                     world,
@@ -3355,422 +3371,6 @@ fn emit_debate_plinth(
         max_xy,
         out,
     );
-}
-
-#[allow(clippy::too_many_arguments)]
-fn emit_warcamp<F>(
-    world: &WorldPack,
-    site: &SiteInfo,
-    has_hero_spot_core: bool,
-    spots: &[&SpotOverride],
-    node: EmitArea,
-    origin: DVec2,
-    max_xy: DVec2,
-    final_height: &mut F,
-    out: &mut Vec<Solid>,
-) where
-    F: FnMut(DVec2) -> f32,
-{
-    let r = site.radius_m as f64;
-
-    // 1. Highprince Command Keep & Storm Bunker (LOD >= 6).
-    let keep = (!has_hero_spot_core && node.lod >= 6)
-        .then(|| seat(final_height, site.pos, (32.0, 24.0), 0.0, 0.16))
-        .flatten();
-    if let Some(at) = keep {
-        let z = at.z;
-        emit_foundation(
-            site.pos,
-            at,
-            (32.0, 24.0),
-            0.0,
-            ArchStyle::Vorin,
-            6,
-            node.lod,
-            origin,
-            max_xy,
-            out,
-        );
-        push_if_in_node(
-            site.pos,
-            z + 11.0,
-            Quat::IDENTITY,
-            Vec3::new(32.0, 24.0, 11.0),
-            Shape::SteppedTier,
-            Material::DarkAshlar,
-            [0.84, 0.84, 0.88],
-            6,
-            node.lod,
-            origin,
-            max_xy,
-            out,
-        );
-        push_if_in_node(
-            site.pos + DVec2::new(6.0, 0.0),
-            z + 25.0,
-            Quat::IDENTITY,
-            Vec3::new(20.0, 14.0, 7.5),
-            Shape::StormWedge,
-            Material::CremStone,
-            site.arch_tint,
-            6,
-            node.lod,
-            origin,
-            max_xy,
-            out,
-        );
-    }
-
-    // 1b. Glowing StormlightGlass window slits & watchtower beacons on authored Warcamp keeps/barracks/towers
-    //     + Stormlight lantern posts lining the main east-west parade avenue (LOD >= 7)!
-    if node.lod >= 7 {
-        for sp in spots {
-            if sp.center.distance(site.pos) > r * 1.1 {
-                continue;
-            }
-            for s in &sp.solids {
-                let sx = sp.center.x + s.pos.x as f64;
-                let sy = sp.center.y + s.pos.y as f64;
-                let pad = s.half.x.max(s.half.y) as f64 + 8.0;
-                if sx + pad < origin.x
-                    || sx - pad > max_xy.x
-                    || sy + pad < origin.y
-                    || sy - pad > max_xy.y
-                {
-                    continue;
-                }
-                let base_z = final_height(DVec2::new(sx, sy));
-                let center_z = base_z + s.pos.z;
-                // Authored StormWedge keep & stone barracks (skip giant 240 m east palisade wall!):
-                if s.shape == Shape::StormWedge && s.half.x >= 20.0 && s.half.y <= 60.0 {
-                    let cols: i32 = if s.half.y >= 28.0 { 4 } else { 2 };
-                    let floors: i32 = if s.half.z >= 12.0 { 2 } else { 1 };
-                    let span_y = (s.half.y * 0.72) as f64;
-                    for fl in 0..floors {
-                        let wz = center_z - s.half.z * 0.25 + fl as f32 * (s.half.z * 0.62);
-                        for ci in 0..cols {
-                            let frac = if cols == 1 {
-                                0.0
-                            } else {
-                                (ci as f64 / (cols - 1) as f64) * 2.0 - 1.0
-                            };
-                            let wy = sy + frac * span_y;
-                            // Sheltered west-facing (-X) blazing Stormlight window slit!
-                            push_if_in_node(
-                                DVec2::new(sx - s.half.x as f64 - 0.18, wy),
-                                wz,
-                                Quat::IDENTITY,
-                                Vec3::new(0.45, 2.1, 1.35),
-                                Shape::Box,
-                                Material::StormlightGlass,
-                                [0.76, 0.96, 1.42],
-                                7,
-                                node.lod,
-                                origin,
-                                max_xy,
-                                out,
-                            );
-                        }
-                    }
-                    // Side-flank Stormlight window slits on Dalinar's Command Fortress (visible from parade road!).
-                    if s.half.z >= 12.0 {
-                        for side_y in [-1.0f64, 1.0f64] {
-                            for dx_i in [-28.0f64, -10.0, 8.0] {
-                                push_if_in_node(
-                                    DVec2::new(sx + dx_i, sy + side_y * (s.half.y as f64 + 0.18)),
-                                    center_z - 1.5,
-                                    Quat::IDENTITY,
-                                    Vec3::new(2.2, 0.45, 1.45),
-                                    Shape::Box,
-                                    Material::StormlightGlass,
-                                    [0.76, 0.96, 1.42],
-                                    7,
-                                    node.lod,
-                                    origin,
-                                    max_xy,
-                                    out,
-                                );
-                            }
-                        }
-                    }
-                } else if s.shape == Shape::Cylinder && s.half.z >= 12.0 {
-                    // Glowing Stormlight watch-beacon lantern ring atop every corner watchtower!
-                    push_if_in_node(
-                        DVec2::new(sx, sy),
-                        center_z + s.half.z + 1.2,
-                        Quat::IDENTITY,
-                        Vec3::new(s.half.y * 0.58, s.half.y * 0.52, 1.6),
-                        Shape::Cylinder,
-                        Material::StormlightGlass,
-                        [0.78, 0.98, 1.45],
-                        7,
-                        node.lod,
-                        origin,
-                        max_xy,
-                        out,
-                    );
-                }
-            }
-        }
-
-        // Stormlight lantern posts lining the central east-west parade avenue (`rel.y = ±18 m`).
-        if node.lod >= 8 {
-            for k in -6i32..=6 {
-                let lx = site.pos.x + k as f64 * 42.0;
-                if lx < origin.x - 4.0 || lx > max_xy.x + 4.0 {
-                    continue;
-                }
-                for side_y in [-18.5f64, 18.5f64] {
-                    let ly = site.pos.y + side_y;
-                    if ly < origin.y - 4.0 || ly > max_xy.y + 4.0 {
-                        continue;
-                    }
-                    let lp = DVec2::new(lx, ly);
-                    let lz = final_height(lp);
-                    // Dark ashlar storm-lantern pillar.
-                    push_if_in_node(
-                        lp,
-                        lz + 2.4,
-                        Quat::IDENTITY,
-                        Vec3::new(0.45, 0.40, 2.5),
-                        Shape::Cylinder,
-                        Material::DarkAshlar,
-                        [0.76, 0.76, 0.80],
-                        8,
-                        node.lod,
-                        origin,
-                        max_xy,
-                        out,
-                    );
-                    // Blazing sapphire StormlightGlass sphere-lantern atop the post!
-                    push_if_in_node(
-                        lp,
-                        lz + 5.2,
-                        Quat::IDENTITY,
-                        Vec3::new(0.68, 0.62, 0.78),
-                        Shape::Cylinder,
-                        Material::StormlightGlass,
-                        [0.78, 0.98, 1.45],
-                        8,
-                        node.lod,
-                        origin,
-                        max_xy,
-                        out,
-                    );
-                }
-            }
-        }
-    }
-
-    // 2. Concentric Palisade Wall + Watchtowers (LOD >= 6).
-    if node.lod >= 6 {
-        let wall_r = r * 0.82;
-        let segments = 20usize;
-        let on_ring =
-            |i: f64| site.pos + DVec2::from_angle(i * TAU as f64 / segments as f64) * wall_r;
-        for i in 0..segments {
-            if i == 0 || i == 10 {
-                continue; // East chasm-march gate & West supply gate!
-            }
-            emit_draped_wall(
-                on_ring(i as f64 + 0.05),
-                on_ring(i as f64 + 0.95),
-                9.0,
-                2.2,
-                48.0,
-                Material::Timber,
-                [0.78, 0.72, 0.64],
-                6,
-                node.lod,
-                origin,
-                max_xy,
-                final_height,
-                |p, _| {
-                    let g = geo_sample(world, p);
-                    !g.is_water && g.chasm < 0.14
-                },
-                out,
-            );
-            if i % 2 == 0 {
-                let tang = i as f64 * (TAU as f64 / segments as f64);
-                let tp = site.pos + DVec2::new(tang.cos() * wall_r, tang.sin() * wall_r);
-                let tz = final_height(tp);
-                push_if_in_node(
-                    tp,
-                    tz + 7.5,
-                    Quat::IDENTITY,
-                    Vec3::new(4.2, 3.6, 8.0),
-                    Shape::Cylinder,
-                    Material::DarkAshlar,
-                    [0.82, 0.82, 0.85],
-                    7,
-                    node.lod,
-                    origin,
-                    max_xy,
-                    out,
-                );
-                // Glowing sapphire Stormlight watch-beacon atop each perimeter watchtower!
-                push_if_in_node(
-                    tp,
-                    tz + 16.0,
-                    Quat::IDENTITY,
-                    Vec3::new(1.8, 1.6, 0.95),
-                    Shape::Cylinder,
-                    Material::StormlightGlass,
-                    [0.78, 0.98, 1.45],
-                    7,
-                    node.lod,
-                    origin,
-                    max_xy,
-                    out,
-                );
-            }
-        }
-    }
-
-    // 3. Ordered Military Rows of Stone Barracks & Colored Highprince Canvas Tents (LOD >= 8).
-    if node.lod >= 8 {
-        let cell_m = 28.0;
-        let build_r = r * 0.76;
-        let bmin = (site.pos - DVec2::splat(build_r)).max(origin - DVec2::splat(BUILDING_REACH_M));
-        let bmax = (site.pos + DVec2::splat(build_r)).min(max_xy + DVec2::splat(BUILDING_REACH_M));
-
-        // Authentic linear-RGB Vorin Highprince banner hues:
-        // Kholin cobalt blue, Sadeas forest green, Aladar deep crimson, Sebarial rich gold, weathered tan.
-        const HIGHPRINCE_TINTS: [[f32; 3]; 5] = [
-            [0.06, 0.15, 0.48], // Kholin cobalt
-            [0.07, 0.24, 0.09], // Sadeas slate-green
-            [0.44, 0.06, 0.05], // Aladar deep crimson
-            [0.54, 0.36, 0.08], // Sebarial gold
-            [0.62, 0.56, 0.46], // Weathered canvas tan
-        ];
-
-        if bmin.x < bmax.x && bmin.y < bmax.y {
-            let ix0 = (bmin.x / cell_m).floor() as i64;
-            let iy0 = (bmin.y / cell_m).floor() as i64;
-            let ix1 = (bmax.x / cell_m).floor() as i64;
-            let iy1 = (bmax.y / cell_m).floor() as i64;
-
-            for iy in iy0..=iy1 {
-                for ix in ix0..=ix1 {
-                    let wp = DVec2::new((ix as f64 + 0.5) * cell_m, (iy as f64 + 0.5) * cell_m);
-                    if (wp - origin).min_element() < -BUILDING_REACH_M
-                        || (wp - max_xy).max_element() >= BUILDING_REACH_M
-                    {
-                        continue;
-                    }
-                    let rel = wp - site.pos;
-                    let dist = rel.length();
-                    if dist < 68.0 || dist > build_r {
-                        continue;
-                    }
-                    // Keep main east-west parade road & north-south drill avenue clear!
-                    if rel.y.abs() < 20.0 || rel.x.abs() < 16.0 {
-                        continue;
-                    }
-                    // Keep clear of authored Warcamp SpotOverride hero buildings/palisades!
-                    let hits_spot_solid = spots.iter().any(|sp| {
-                        sp.solids.iter().any(|s| {
-                            let sx = sp.center.x + s.pos.x as f64;
-                            let sy = sp.center.y + s.pos.y as f64;
-                            let pad = s.half.x.max(s.half.y) as f64 + 14.0;
-                            (wp.x - sx).abs() < pad && (wp.y - sy).abs() < pad
-                        })
-                    });
-                    if hits_spot_solid {
-                        continue;
-                    }
-                    let h = hash2(site.seed as u64 ^ 0xCA49_0001, ix, iy);
-                    let roll = u64_to_f32(h);
-                    if roll > 0.78 {
-                        continue;
-                    }
-                    let g = geo_sample(world, wp);
-                    if g.is_water || g.chasm > 0.14 {
-                        continue;
-                    }
-                    let barracks = roll < 0.44;
-                    let half = if barracks { (9.5, 4.6) } else { (6.2, 6.2) };
-                    if let Some(at) = seat(final_height, wp, half, 0.0, 0.22) {
-                        let z = at.z;
-                        if barracks || node.lod >= 9 {
-                            emit_foundation(
-                                wp,
-                                at,
-                                half,
-                                0.0,
-                                ArchStyle::Vorin,
-                                9,
-                                node.lod,
-                                origin,
-                                max_xy,
-                                out,
-                            );
-                        }
-                        if barracks {
-                            // East-sloped storm barracks (one in four visible at LOD 8 range)!
-                            let min_lod = if (h >> 8) & 3 == 0 { 8 } else { 9 };
-                            push_if_in_node(
-                                wp,
-                                z + 3.2,
-                                Quat::IDENTITY,
-                                Vec3::new(9.5, 4.6, 3.6),
-                                Shape::StormWedge,
-                                Material::CremStone,
-                                [0.86, 0.82, 0.76],
-                                min_lod,
-                                node.lod,
-                                origin,
-                                max_xy,
-                                out,
-                            );
-                            // Sheltered west-facing (-X) glowing Stormlight window slits!
-                            if node.lod >= 9 {
-                                for dy_w in [-2.0f64, 2.0f64] {
-                                    push_if_in_node(
-                                        wp + DVec2::new(-9.55, dy_w),
-                                        z + 3.4,
-                                        Quat::IDENTITY,
-                                        Vec3::new(0.28, 0.88, 0.56),
-                                        Shape::Box,
-                                        Material::StormlightGlass,
-                                        [0.76, 0.96, 1.42],
-                                        9,
-                                        node.lod,
-                                        origin,
-                                        max_xy,
-                                        out,
-                                    );
-                                }
-                            }
-                        } else if node.lod >= 9 {
-                            // Highprince Canvas pavilion tents organized by camp quadrant!
-                            let sector = ((rel.x >= 0.0) as usize) + 2 * ((rel.y >= 0.0) as usize);
-                            let tint = if (h & 3) == 0 {
-                                [0.68, 0.62, 0.52] // weathered natural canvas
-                            } else {
-                                HIGHPRINCE_TINTS[sector % HIGHPRINCE_TINTS.len()]
-                            };
-                            push_if_in_node(
-                                wp,
-                                z + 2.4,
-                                Quat::from_rotation_z(if (h & 1) == 0 { 0.0 } else { FRAC_PI_2 }),
-                                Vec3::new(6.2, 4.2, 2.8),
-                                Shape::GableHouse,
-                                Material::Canvas,
-                                tint,
-                                9,
-                                node.lod,
-                                origin,
-                                max_xy,
-                                out,
-                            );
-                        }
-                    }
-                }
-            }
-        }
-    }
 }
 
 /// A capped stone storm-water cistern standing on the ground, with a chute on the stormward side.

@@ -250,6 +250,46 @@ coppermind = "Warcamps"
 related = ["places/shattered-plains", "events/kaladin-joins-bridge-four", "events/dalinar-decides-to-abdicate", "events/szeth-attacks-dalinar", "events/disadvantaged-duel", "events/shallan-adolin-date"]
 
 [[places]]
+id = "dalinars-camp"
+name = "Dalinar's Warcamp"
+kind = "site"
+map = [759.5, 357.8]
+pos = [4362240.0, 970752.0]
+text = "The camp of the Blackthorn keeps to the codes of war: straight rows of barracks, clean streets and officers in uniform. Bridge Four moved here after the Battle of the Tower."
+coppermind = "Warcamps"
+related = ["places/warcamps", "characters/dalinar", "characters/adolin"]
+
+[[places]]
+id = "sadeass-camp"
+name = "Sadeas's Warcamp"
+kind = "site"
+map = [759.5, 357.8]
+pos = [4362300.0, 971802.0]
+text = "The most crowded and unruly of the ten camps. Beside the lumberyard near the gate live the bridge crews, slaves and outcasts who carry the bridges into the arrows of the Parshendi."
+coppermind = "Warcamps"
+related = ["places/warcamps", "characters/kaladin", "events/kaladin-joins-bridge-four"]
+
+[[places]]
+id = "pinnacle"
+name = "The Pinnacle"
+kind = "site"
+map = [759.5, 357.8]
+pos = [4361330.0, 971260.0]
+text = "The palace of King Elhokar on a hill above the warcamps. The highprinces climb up here for councils and feasts, and the king grows more afraid of assassins every year."
+coppermind = "Pinnacle"
+related = ["places/warcamps", "characters/elhokar"]
+
+[[places]]
+id = "dueling-arena"
+name = "Dueling Arena"
+kind = "site"
+map = [759.5, 357.8]
+pos = [4363190.0, 970230.0]
+text = "A small crater with rows of stone seats around a floor of sand. Shardbearers settle their quarrels here, and Adolin once stood here against four at once."
+coppermind = "Warcamps"
+related = ["places/warcamps", "events/disadvantaged-duel", "characters/adolin"]
+
+[[places]]
 id = "tashikk"
 name = "Tashikk"
 kind = "nation"

@@ -413,6 +413,7 @@ mod tests {
 
         WorldSource {
             cities: Vec::new(),
+            warcamps: Vec::new(),
             scenes: Vec::new(),
             lore: Default::default(),
             seed: 42_1337,

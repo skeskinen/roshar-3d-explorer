@@ -9,7 +9,8 @@ use std::sync::OnceLock;
 
 use glam::{DVec2, Quat, Vec2, Vec3};
 use roshar_pack::{
-    CityPlan, Material, SEA_LEVEL_M, Shape, Solid, Ward, WorldPack, polygon_distance,
+    CityPlan, CityStyle, Material, SEA_LEVEL_M, Shape, Solid, Strip, Warcamp, Ward, WorldPack,
+    polygon_distance,
 };
 
 use crate::geology::{EmitArea, geo_sample};
@@ -56,8 +57,11 @@ pub(crate) struct City {
     raster: Vec<CityGround>,
     /// Outlines of all blocks between the streets, and what is added to their storeys.
     blocks: Vec<(Vec<Vec2>, f32)>,
+    camp: Option<Warcamp>,
     built: OnceLock<Built>,
 }
+
+mod camp;
 
 #[derive(Default)]
 struct Built {
@@ -83,6 +87,7 @@ impl City {
             blocks: (plan.blocks.iter())
                 .map(|b| (grown(b, STREET_TRIM_M), 0.0))
                 .collect(),
+            camp: None,
             built: OnceLock::new(),
         };
         for i in 0..city.raster.len() {
@@ -126,7 +131,7 @@ impl City {
         }
     }
 
-    fn within(&self, p: DVec2) -> CityGround {
+    pub fn within(&self, p: DVec2) -> CityGround {
         let q = ((p - self.plan.center).as_vec2() - self.min) / CELL_M;
         if q.x < 0.0 || q.y < 0.0 || q.x as usize >= self.cols {
             return CityGround::Outside;
@@ -275,6 +280,10 @@ impl<'a> Builder<'a> {
     }
 
     fn build(mut self) -> Built {
+        if let Some(camp) = &self.city.camp {
+            self.camp(camp);
+            return self.out;
+        }
         self.windblades();
         self.wall();
         self.houses();
@@ -964,9 +973,8 @@ impl<'a> Builder<'a> {
             for i in 0..line.len() - 1 {
                 let (a, b) = (line[i], line[i + 1]);
                 let middle = (a + b) * 0.5;
-                let open = |s: &roshar_pack::Strip| {
-                    segment_distance(middle, s.from, s.to) < s.half_m + PIECE_M * 0.45
-                };
+                let open =
+                    |s: &Strip| segment_distance(middle, s.from, s.to) < s.half_m + PIECE_M * 0.45;
                 if plan.stairs.iter().any(open) {
                     continue;
                 }

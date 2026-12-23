@@ -12,7 +12,8 @@ use crate::{
     LoreKind, LoreTag, MacroLandmark, Material, NODE_QUADS, NODE_VERTS, NationMeta, NodeId, Paint,
     Patch, Place, PlaceKind, REGION_COUNT, RegionLod0, RiverMouth, RiverSpline, RoadSpline,
     RosharDate, Ruin, Scene, SceneLight, SceneSky, Settlement, SettlementKind, Shape, Ship, Solid,
-    SpotOverride, Stream, Strip, Terrace, TerrainPack, Ward, Windblade, WorldPack, ZonePack,
+    SpotOverride, Stream, Strip, Terrace, TerrainPack, Warcamp, Ward, Windblade, WorldPack,
+    ZonePack,
 };
 
 pub const WORLD_MAGIC: [u8; 4] = *b"RSHW";
@@ -29,7 +30,8 @@ pub const ZONE_MAGIC: [u8; 4] = *b"RSHZ";
 /// 12: a scene with both storms, and lightning.
 /// 13: wards, terraces, stairs and styles of cities, and ships.
 /// 14: portable bridges.
-pub const PACK_VERSION: u32 = 14;
+/// 15: warcamps.
+pub const PACK_VERSION: u32 = 15;
 /// Zone packs dropped their object lists in version 3; world packs are unaffected.
 pub const ZONE_VERSION: u32 = 3;
 
@@ -946,6 +948,19 @@ pub fn encode_world(world: &WorldPack) -> Vec<u8> {
 
     w.u32(world.cities.len() as u32);
     world.cities.iter().for_each(|c| w.write_city(c));
+    w.u32(world.warcamps.len() as u32);
+    for c in &world.warcamps {
+        w.text(&c.name);
+        w.dvec2(c.center);
+        w.f32(c.radius_m);
+        w.f32(c.rim_m);
+        w.u32(c.gates.len() as u32);
+        c.gates.iter().for_each(|&g| w.f32(g));
+        w.vec3(c.tint.into());
+        w.f32(c.order);
+        w.u32(c.crews);
+        w.u32(c.seed);
+    }
 
     w.write_lore(&world.lore);
 
@@ -1162,6 +1177,20 @@ pub fn decode_world(bytes: &[u8]) -> Result<WorldPack, DecodeError> {
     for _ in 0..r.u32()? {
         cities.push(r.read_city()?);
     }
+    let mut warcamps = Vec::new();
+    for _ in 0..r.u32()? {
+        warcamps.push(Warcamp {
+            name: r.text()?,
+            center: r.dvec2()?,
+            radius_m: r.f32()?,
+            rim_m: r.f32()?,
+            gates: (0..r.u32()?).map(|_| r.f32()).collect::<Result<_, _>>()?,
+            tint: r.vec3()?.to_array(),
+            order: r.f32()?,
+            crews: r.u32()?,
+            seed: r.u32()?,
+        });
+    }
 
     let lore = r.read_lore()?;
 
@@ -1195,6 +1224,7 @@ pub fn decode_world(bytes: &[u8]) -> Result<WorldPack, DecodeError> {
         spots,
         landmarks,
         cities,
+        warcamps,
         lore,
         scenes,
         scene: None,

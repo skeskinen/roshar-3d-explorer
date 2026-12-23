@@ -1,0 +1,90 @@
+# The ten Alethi warcamps on the western edge of the Shattered Plains, each in its own crater, a ring of
+# broken rock (The Way of Kings ch. 5, 6 and 12). From the book: ten camps side by side, the craters, the
+# colours of the Kholins, order at Dalinar's and dirt at Sadeas's, whose bridge crews live by the lumberyard.
+# Ours: the order of the camps, their sizes, the other colours, and what stands where inside.
+#
+# `gates_deg` anticlockwise from east, the first one leads to the Plains and gives the direction of the streets.
+# `order` 1 is Dalinar's discipline. `crews` are blocks with a barrack and bridges.
+
+[[camps]]
+name = "Roion"
+pos = [4362570.0, 974932.0]
+radius_m = 390.0
+gates_deg = [-8, 188]
+tint = [0.46, 0.24, 0.54]
+order = 0.55
+
+[[camps]]
+name = "Aladar"
+pos = [4362360.0, 973892.0]
+radius_m = 450.0
+gates_deg = [4, 170]
+tint = [0.78, 0.52, 0.18]
+order = 0.75
+crews = 4
+
+[[camps]]
+name = "Ruthar"
+pos = [4362180.0, 972832.0]
+radius_m = 420.0
+gates_deg = [10, 200]
+tint = [0.58, 0.28, 0.16]
+order = 0.40
+
+[[camps]]
+name = "Sadeas"
+pos = [4362300.0, 971802.0]
+radius_m = 480.0
+gates_deg = [6, 184]
+tint = [0.10, 0.34, 0.14]
+order = 0.15
+crews = 24
+
+[[camps]]
+name = "Dalinar"
+pos = [4362240.0, 970752.0]
+radius_m = 450.0
+gates_deg = [-13.5, 116, 205]
+tint = [0.08, 0.18, 0.58]
+order = 1.0
+crews = 3
+
+[[camps]]
+name = "Sebarial"
+pos = [4362360.0, 969712.0]
+radius_m = 450.0
+gates_deg = [-6, 175]
+tint = [0.86, 0.68, 0.22]
+order = 0.35
+
+[[camps]]
+name = "Thanadal"
+pos = [4362280.0, 968672.0]
+radius_m = 410.0
+gates_deg = [12, 190]
+tint = [0.22, 0.44, 0.42]
+order = 0.60
+
+[[camps]]
+name = "Vamah"
+pos = [4362430.0, 967712.0]
+radius_m = 390.0
+gates_deg = [0, 170]
+tint = [0.64, 0.22, 0.26]
+order = 0.65
+
+[[camps]]
+name = "Bethab"
+pos = [4362660.0, 966782.0]
+radius_m = 370.0
+gates_deg = [20, 195]
+tint = [0.32, 0.36, 0.56]
+order = 0.70
+
+[[camps]]
+name = "Hatham"
+pos = [4363070.0, 965902.0]
+radius_m = 400.0
+gates_deg = [25, 210]
+tint = [0.52, 0.46, 0.30]
+order = 0.80

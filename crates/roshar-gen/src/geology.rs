@@ -999,6 +999,80 @@ fn eval_taina_greatshell(
     None
 }
 
+/// The hill west of the warcamps with the palace of the king on its flat top.
+const PINNACLE_CENTER: DVec2 = DVec2::new(4_361_330.0, 971_260.0);
+
+fn pinnacle(xy: DVec2, cell_size_m: f32) -> f32 {
+    let rel = xy - PINNACLE_CENTER;
+    let d = rel.length() as f32;
+    if d > 420.0 {
+        return 0.0;
+    }
+    let weight = 1.0 - smoothstep(24.0, 120.0, cell_size_m);
+    let around = (rel / rel.length().max(1.0)) * 240.0;
+    let r = d * (1.0 + 0.16 * grad_noise2(0x9177, around * (1.0 / 110.0)));
+    let slope = 1.0 - smoothstep(82.0, 330.0, r);
+    // Benches of harder rock on the way up.
+    let steps = smooth_strata_step(slope * 5.0, 1.0) / 5.0;
+    let bare = smoothstep(80.0, 120.0, d) * (1.0 - slope);
+    let crags = ridged_fbm2(0x9178, rel * (1.0 / 90.0), 3, 2.1, 0.5) * 9.0 * bare * slope * 4.0;
+    ((slope * 0.55 + steps * 0.45) * 68.0 + crags) * weight
+}
+
+/// The small crater of the dueling arena, open to the west.
+const ARENA: (DVec2, f32) = (DVec2::new(4_363_190.0, 970_230.0), 80.0);
+
+/// Height of the rings of broken rock around the warcamps and the dueling arena.
+fn crater_rim(world: &WorldPack, xy: DVec2, cell_size_m: f32) -> f32 {
+    let weight = 1.0 - smoothstep(14.0, 70.0, cell_size_m);
+    if weight <= 0.0 {
+        return 0.0;
+    }
+    if xy.distance_squared(ARENA.0) < 190.0 * 190.0 {
+        return weight * rock_ring(xy - ARENA.0, ARENA.1, 13.0, &[std::f32::consts::PI], 77);
+    }
+    for camp in &world.warcamps {
+        let to = xy - camp.center;
+        if (to.length() as f32 - camp.radius_m).abs() < 110.0 {
+            return weight * rock_ring(to, camp.radius_m, camp.rim_m, &camp.gates, camp.seed);
+        }
+    }
+    0.0
+}
+
+/// Steep inside, a slope of rubble outside, cut by gates.
+fn rock_ring(from_center: DVec2, radius_m: f32, rim_m: f32, gates: &[f32], seed: u32) -> f32 {
+    let to = from_center.as_vec2();
+    let d = to.length().max(1.0);
+    let around = (to / d).as_dvec2() * radius_m as f64;
+    let noise = |salt: u64, wave: f64| {
+        grad_noise2(0xC2A7 ^ salt ^ ((seed as u64) << 8), around * (1.0 / wave))
+    };
+    let across = d - radius_m * (1.0 + 0.035 * noise(1, 230.0)) - 5.0 * noise(2, 46.0);
+    // Broken into teeth, with some gaps down to half its height.
+    let teeth = 0.80 + 0.26 * noise(3, 74.0) + 0.20 * noise(4, 23.0);
+    let gap = 1.0 - 0.55 * smoothstep(0.18, 0.42, noise(5, 150.0));
+    let gate = (gates.iter())
+        .map(|&g| {
+            let dir = Vec2::from_angle(g);
+            let ahead = to.dot(dir) > 0.0;
+            let aside = if ahead {
+                to.dot(dir.perp()).abs()
+            } else {
+                f32::MAX
+            };
+            smoothstep(10.0, 30.0, aside)
+        })
+        .fold(1.0, f32::min);
+    let profile = if across < 0.0 {
+        smoothstep(-17.0, 0.0, across).powf(1.4)
+    } else {
+        let t = (across / (rim_m * 2.4)).min(1.0);
+        (1.0 - t) * (1.0 - t)
+    };
+    rim_m * teeth.max(0.2) * gap * gate * profile
+}
+
 /// The Tower, a wedge of a plateau on the Shattered Plains that climbs towards its point in the south
 /// east, high above its neighbours. The outline runs along the chasms around it, anticlockwise.
 const TOWER_CENTER: DVec2 = DVec2::new(4_470_500.0, 953_450.0);
@@ -1561,6 +1635,22 @@ fn eval_hero_geomorphology(
                 };
             }
         }
+    }
+
+    // The craters of the warcamps.
+    let rim = crater_rim(world, xy, cell_size_m) + pinnacle(xy, cell_size_m);
+    if rim > 0.01 {
+        return HeroGeoMod {
+            active: true,
+            height: base_h + rim,
+            ground: (rim > 3.0).then_some(Ground::Cremstone),
+            wetness: 0.0,
+            shore_sdf_m: -16.0,
+            is_water: false,
+            force_dry: false,
+            lait_shelter_boost: 0.0,
+            smooths: 0.0,
+        };
     }
 
     // 6. NARAK (STORMSEAT) FOUR CHASM-SEPARATED PLATEAUS at (4_501_504, 937_984)

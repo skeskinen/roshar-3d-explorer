@@ -318,413 +318,3726 @@ half = [68.0, 64.0]
 feather_m = 12.0
 
 [[spots]]
-name = "Alethi Warcamps (Ten Crater Camps & King's Complex)"
-center = [4362240.0, 970752.0]
-radius_m = 2200.0
+name = "The Pinnacle"
+center = [4361330.0, 971260.0]
+radius_m = 120.0
+ground = "Cobble"
+clear_flora = true
+
+# The palace of the king on its hill among the warcamps (The Way of Kings ch. 24 and 54). From the book: a
+# palace of stone on a hill, above the camps. Its shape is ours.
+
+[[spots.solids]]
+pos = [0.0, 0.0, -2.0]
+half = [70.00, 52.00, 5.00]
+shape = "Box"
+material = "DarkAshlar"
+tint = [0.80, 0.79, 0.77]
+min_lod = 4
+
+[[spots.solids]]
+pos = [-6.0, 0.0, 11.5]
+half = [34.00, 17.00, 8.50]
+shape = "Box"
+material = "CremStone"
+tint = [0.86, 0.82, 0.75]
+min_lod = 5
+
+[[spots.solids]]
+pos = [-6.0, 0.0, 20.3]
+half = [34.80, 17.80, 0.50]
+shape = "Box"
+material = "DarkAshlar"
+tint = [0.90, 0.88, 0.85]
+min_lod = 7
+
+[[spots.solids]]
+pos = [-6.0, 0.0, 25.6]
+half = [34.60, 17.60, 4.76]
+shape = "HipRoof"
+material = "StormRoof"
+tint = [0.50, 0.60, 0.86]
+min_lod = 5
+
+[[spots.solids]]
+pos = [-38.0, -17.0, 6.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-34.0, -17.0, 6.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-30.0, -17.0, 6.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-26.0, -17.0, 6.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-22.0, -17.0, 6.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-18.0, -17.0, 6.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-14.0, -17.0, 6.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-10.0, -17.0, 6.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-6.0, -17.0, 6.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-2.0, -17.0, 6.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [2.0, -17.0, 6.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [6.0, -17.0, 6.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [10.0, -17.0, 6.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [14.0, -17.0, 6.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [18.0, -17.0, 6.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [22.0, -17.0, 6.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [26.0, -17.0, 6.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-38.0, -17.0, 11.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-34.0, -17.0, 11.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-30.0, -17.0, 11.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-26.0, -17.0, 11.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-22.0, -17.0, 11.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-18.0, -17.0, 11.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-14.0, -17.0, 11.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-10.0, -17.0, 11.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-6.0, -17.0, 11.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-2.0, -17.0, 11.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [2.0, -17.0, 11.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [6.0, -17.0, 11.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [10.0, -17.0, 11.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [14.0, -17.0, 11.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [18.0, -17.0, 11.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [22.0, -17.0, 11.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [26.0, -17.0, 11.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-38.0, -17.0, 16.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-34.0, -17.0, 16.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-30.0, -17.0, 16.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-26.0, -17.0, 16.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-22.0, -17.0, 16.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-18.0, -17.0, 16.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-14.0, -17.0, 16.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-10.0, -17.0, 16.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-6.0, -17.0, 16.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-2.0, -17.0, 16.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [2.0, -17.0, 16.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [6.0, -17.0, 16.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [10.0, -17.0, 16.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [14.0, -17.0, 16.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [18.0, -17.0, 16.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [22.0, -17.0, 16.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [26.0, -17.0, 16.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-38.0, 17.0, 6.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-34.0, 17.0, 6.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-30.0, 17.0, 6.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-26.0, 17.0, 6.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-22.0, 17.0, 6.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-18.0, 17.0, 6.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-14.0, 17.0, 6.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-10.0, 17.0, 6.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-6.0, 17.0, 6.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-2.0, 17.0, 6.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [2.0, 17.0, 6.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [6.0, 17.0, 6.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [10.0, 17.0, 6.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [14.0, 17.0, 6.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [18.0, 17.0, 6.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [22.0, 17.0, 6.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [26.0, 17.0, 6.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-38.0, 17.0, 11.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-34.0, 17.0, 11.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-30.0, 17.0, 11.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-26.0, 17.0, 11.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-22.0, 17.0, 11.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-18.0, 17.0, 11.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-14.0, 17.0, 11.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-10.0, 17.0, 11.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-6.0, 17.0, 11.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-2.0, 17.0, 11.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [2.0, 17.0, 11.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [6.0, 17.0, 11.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [10.0, 17.0, 11.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [14.0, 17.0, 11.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [18.0, 17.0, 11.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [22.0, 17.0, 11.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [26.0, 17.0, 11.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-38.0, 17.0, 16.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-34.0, 17.0, 16.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-30.0, 17.0, 16.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-26.0, 17.0, 16.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-22.0, 17.0, 16.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-18.0, 17.0, 16.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-14.0, 17.0, 16.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-10.0, 17.0, 16.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-6.0, 17.0, 16.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-2.0, 17.0, 16.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [2.0, 17.0, 16.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [6.0, 17.0, 16.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [10.0, 17.0, 16.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [14.0, 17.0, 16.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [18.0, 17.0, 16.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [22.0, 17.0, 16.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [26.0, 17.0, 16.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [38.0, 0.0, 9.0]
+half = [11.00, 24.00, 6.00]
+shape = "Box"
+material = "CremStone"
+tint = [0.86, 0.82, 0.75]
+min_lod = 5
+
+[[spots.solids]]
+pos = [38.0, 0.0, 15.3]
+half = [11.80, 24.80, 0.50]
+shape = "Box"
+material = "DarkAshlar"
+tint = [0.90, 0.88, 0.85]
+min_lod = 7
+
+[[spots.solids]]
+pos = [38.0, 0.0, 18.9]
+yaw_deg = 90.0
+half = [24.60, 11.60, 3.08]
+shape = "HipRoof"
+material = "StormRoof"
+tint = [0.50, 0.60, 0.86]
+min_lod = 5
+
+[[spots.solids]]
+pos = [30.0, -24.0, 6.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [34.0, -24.0, 6.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [38.0, -24.0, 6.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [42.0, -24.0, 6.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [46.0, -24.0, 6.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [30.0, -24.0, 11.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [34.0, -24.0, 11.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [38.0, -24.0, 11.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [42.0, -24.0, 11.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [46.0, -24.0, 11.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [30.0, 24.0, 6.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [34.0, 24.0, 6.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [38.0, 24.0, 6.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [42.0, 24.0, 6.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [46.0, 24.0, 6.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [30.0, 24.0, 11.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [34.0, 24.0, 11.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [38.0, 24.0, 11.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [42.0, 24.0, 11.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [46.0, 24.0, 11.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-44.0, 0.0, 9.0]
+half = [12.00, 30.00, 6.00]
+shape = "Box"
+material = "CremStone"
+tint = [0.86, 0.82, 0.75]
+min_lod = 5
+
+[[spots.solids]]
+pos = [-44.0, 0.0, 15.3]
+half = [12.80, 30.80, 0.50]
+shape = "Box"
+material = "DarkAshlar"
+tint = [0.90, 0.88, 0.85]
+min_lod = 7
+
+[[spots.solids]]
+pos = [-44.0, 0.0, 19.2]
+yaw_deg = 90.0
+half = [30.60, 12.60, 3.36]
+shape = "HipRoof"
+material = "StormRoof"
+tint = [0.50, 0.60, 0.86]
+min_lod = 5
+
+[[spots.solids]]
+pos = [-52.0, -30.0, 6.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-48.0, -30.0, 6.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-44.0, -30.0, 6.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-40.0, -30.0, 6.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-36.0, -30.0, 6.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-52.0, -30.0, 11.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-48.0, -30.0, 11.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-44.0, -30.0, 11.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-40.0, -30.0, 11.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-36.0, -30.0, 11.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-52.0, 30.0, 6.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-48.0, 30.0, 6.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-44.0, 30.0, 6.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-40.0, 30.0, 6.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-36.0, 30.0, 6.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-52.0, 30.0, 11.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-48.0, 30.0, 11.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-44.0, 30.0, 11.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-40.0, 30.0, 11.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-36.0, 30.0, 11.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [0.0, 34.0, 7.2]
+half = [30.00, 8.00, 4.25]
+shape = "Box"
+material = "CremStone"
+tint = [0.86, 0.82, 0.75]
+min_lod = 5
+
+[[spots.solids]]
+pos = [0.0, 34.0, 11.8]
+half = [30.80, 8.80, 0.50]
+shape = "Box"
+material = "DarkAshlar"
+tint = [0.90, 0.88, 0.85]
+min_lod = 7
+
+[[spots.solids]]
+pos = [0.0, 34.0, 14.5]
+half = [30.60, 8.60, 2.24]
+shape = "HipRoof"
+material = "StormRoof"
+tint = [0.50, 0.60, 0.86]
+min_lod = 5
+
+[[spots.solids]]
+pos = [-28.0, 26.0, 6.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-24.0, 26.0, 6.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-20.0, 26.0, 6.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-16.0, 26.0, 6.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-12.0, 26.0, 6.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-8.0, 26.0, 6.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-4.0, 26.0, 6.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [0.0, 26.0, 6.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [4.0, 26.0, 6.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [8.0, 26.0, 6.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [12.0, 26.0, 6.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [16.0, 26.0, 6.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [20.0, 26.0, 6.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [24.0, 26.0, 6.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [28.0, 26.0, 6.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-28.0, 42.0, 6.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-24.0, 42.0, 6.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-20.0, 42.0, 6.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-16.0, 42.0, 6.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-12.0, 42.0, 6.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-8.0, 42.0, 6.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-4.0, 42.0, 6.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [0.0, 42.0, 6.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [4.0, 42.0, 6.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [8.0, 42.0, 6.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [12.0, 42.0, 6.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [16.0, 42.0, 6.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [20.0, 42.0, 6.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [24.0, 42.0, 6.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [28.0, 42.0, 6.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [0.0, -34.0, 7.2]
+half = [30.00, 8.00, 4.25]
+shape = "Box"
+material = "CremStone"
+tint = [0.86, 0.82, 0.75]
+min_lod = 5
+
+[[spots.solids]]
+pos = [0.0, -34.0, 11.8]
+half = [30.80, 8.80, 0.50]
+shape = "Box"
+material = "DarkAshlar"
+tint = [0.90, 0.88, 0.85]
+min_lod = 7
+
+[[spots.solids]]
+pos = [0.0, -34.0, 14.5]
+half = [30.60, 8.60, 2.24]
+shape = "HipRoof"
+material = "StormRoof"
+tint = [0.50, 0.60, 0.86]
+min_lod = 5
+
+[[spots.solids]]
+pos = [-28.0, -42.0, 6.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-24.0, -42.0, 6.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-20.0, -42.0, 6.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-16.0, -42.0, 6.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-12.0, -42.0, 6.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-8.0, -42.0, 6.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-4.0, -42.0, 6.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [0.0, -42.0, 6.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [4.0, -42.0, 6.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [8.0, -42.0, 6.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [12.0, -42.0, 6.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [16.0, -42.0, 6.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [20.0, -42.0, 6.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [24.0, -42.0, 6.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [28.0, -42.0, 6.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-28.0, -26.0, 6.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-24.0, -26.0, 6.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-20.0, -26.0, 6.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-16.0, -26.0, 6.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-12.0, -26.0, 6.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-8.0, -26.0, 6.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-4.0, -26.0, 6.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [0.0, -26.0, 6.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [4.0, -26.0, 6.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [8.0, -26.0, 6.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [12.0, -26.0, 6.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [16.0, -26.0, 6.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [20.0, -26.0, 6.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [24.0, -26.0, 6.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [28.0, -26.0, 6.2]
+half = [0.50, 0.10, 1.15]
+shape = "Box"
+material = "StormlightGlass"
+tint = [0.95, 0.82, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-6.0, 0.0, 26.0]
+half = [13.00, 13.00, 7.00]
+shape = "Cylinder"
+material = "CremStone"
+tint = [0.86, 0.82, 0.75]
+min_lod = 4
+
+[[spots.solids]]
+pos = [-6.0, 0.0, 33.4]
+half = [14.00, 14.00, 0.80]
+shape = "Cylinder"
+material = "DarkAshlar"
+tint = [0.90, 0.88, 0.85]
+min_lod = 6
+
+[[spots.solids]]
+pos = [-6.0, 0.0, 41.0]
+half = [13.00, 13.00, 8.00]
+shape = "Dome"
+material = "Bronze"
+tint = [0.90, 0.74, 0.36]
+min_lod = 4
+
+[[spots.solids]]
+pos = [-6.0, 0.0, 51.0]
+half = [0.50, 0.05, 5.00]
+shape = "Cylinder"
+material = "Bronze"
+tint = [0.90, 0.74, 0.36]
+min_lod = 7
+
+[[spots.solids]]
+pos = [-62.0, -44.0, 12.0]
+half = [5.40, 5.00, 14.00]
+shape = "Cylinder"
+material = "CremStone"
+tint = [0.86, 0.82, 0.75]
+min_lod = 5
+
+[[spots.solids]]
+pos = [-62.0, -44.0, 30.0]
+half = [6.10, 0.05, 4.40]
+shape = "Cylinder"
+material = "StormRoof"
+tint = [0.50, 0.60, 0.86]
+min_lod = 5
+
+[[spots.solids]]
+pos = [-62.0, -44.0, 38.0]
+half = [0.12, 0.10, 5.00]
+shape = "Cylinder"
+material = "Timber"
+tint = [0.50, 0.50, 0.50]
+min_lod = 9
+
+[[spots.solids]]
+pos = [-60.3, -44.0, 40.5]
+half = [1.60, 0.05, 1.70]
+shape = "Box"
+material = "Canvas"
+tint = [0.09, 0.19, 0.60]
+min_lod = 8
+
+[[spots.solids]]
+pos = [-62.0, 44.0, 12.0]
+half = [5.40, 5.00, 14.00]
+shape = "Cylinder"
+material = "CremStone"
+tint = [0.86, 0.82, 0.75]
+min_lod = 5
+
+[[spots.solids]]
+pos = [-62.0, 44.0, 30.0]
+half = [6.10, 0.05, 4.40]
+shape = "Cylinder"
+material = "StormRoof"
+tint = [0.50, 0.60, 0.86]
+min_lod = 5
+
+[[spots.solids]]
+pos = [-62.0, 44.0, 38.0]
+half = [0.12, 0.10, 5.00]
+shape = "Cylinder"
+material = "Timber"
+tint = [0.50, 0.50, 0.50]
+min_lod = 9
+
+[[spots.solids]]
+pos = [-60.3, 44.0, 40.5]
+half = [1.60, 0.05, 1.70]
+shape = "Box"
+material = "Canvas"
+tint = [0.09, 0.19, 0.60]
+min_lod = 8
+
+[[spots.solids]]
+pos = [62.0, -44.0, 12.0]
+half = [5.40, 5.00, 14.00]
+shape = "Cylinder"
+material = "CremStone"
+tint = [0.86, 0.82, 0.75]
+min_lod = 5
+
+[[spots.solids]]
+pos = [62.0, -44.0, 30.0]
+half = [6.10, 0.05, 4.40]
+shape = "Cylinder"
+material = "StormRoof"
+tint = [0.50, 0.60, 0.86]
+min_lod = 5
+
+[[spots.solids]]
+pos = [62.0, -44.0, 38.0]
+half = [0.12, 0.10, 5.00]
+shape = "Cylinder"
+material = "Timber"
+tint = [0.50, 0.50, 0.50]
+min_lod = 9
+
+[[spots.solids]]
+pos = [63.7, -44.0, 40.5]
+half = [1.60, 0.05, 1.70]
+shape = "Box"
+material = "Canvas"
+tint = [0.09, 0.19, 0.60]
+min_lod = 8
+
+[[spots.solids]]
+pos = [62.0, 44.0, 12.0]
+half = [5.40, 5.00, 14.00]
+shape = "Cylinder"
+material = "CremStone"
+tint = [0.86, 0.82, 0.75]
+min_lod = 5
+
+[[spots.solids]]
+pos = [62.0, 44.0, 30.0]
+half = [6.10, 0.05, 4.40]
+shape = "Cylinder"
+material = "StormRoof"
+tint = [0.50, 0.60, 0.86]
+min_lod = 5
+
+[[spots.solids]]
+pos = [62.0, 44.0, 38.0]
+half = [0.12, 0.10, 5.00]
+shape = "Cylinder"
+material = "Timber"
+tint = [0.50, 0.50, 0.50]
+min_lod = 9
+
+[[spots.solids]]
+pos = [63.7, 44.0, 40.5]
+half = [1.60, 0.05, 1.70]
+shape = "Box"
+material = "Canvas"
+tint = [0.09, 0.19, 0.60]
+min_lod = 8
+
+[[spots.solids]]
+pos = [0.0, 46.0, 6.0]
+half = [57.00, 1.20, 4.00]
+shape = "Battlement"
+material = "CremStone"
+tint = [0.86, 0.82, 0.75]
+min_lod = 6
+
+[[spots.solids]]
+pos = [0.0, 46.0, 4.0]
+half = [57.00, 1.20, 2.50]
+shape = "Box"
+material = "CremStone"
+tint = [0.86, 0.82, 0.75]
+min_lod = 6
+
+[[spots.solids]]
+pos = [0.0, -46.0, 6.0]
+half = [57.00, 1.20, 4.00]
+shape = "Battlement"
+material = "CremStone"
+tint = [0.86, 0.82, 0.75]
+min_lod = 6
+
+[[spots.solids]]
+pos = [0.0, -46.0, 4.0]
+half = [57.00, 1.20, 2.50]
+shape = "Box"
+material = "CremStone"
+tint = [0.86, 0.82, 0.75]
+min_lod = 6
+
+[[spots.solids]]
+pos = [-64.0, 0.0, 6.0]
+yaw_deg = 90.0
+half = [39.00, 1.20, 4.00]
+shape = "Battlement"
+material = "CremStone"
+tint = [0.86, 0.82, 0.75]
+min_lod = 6
+
+[[spots.solids]]
+pos = [-64.0, 0.0, 4.0]
+yaw_deg = 90.0
+half = [39.00, 1.20, 2.50]
+shape = "Box"
+material = "CremStone"
+tint = [0.86, 0.82, 0.75]
+min_lod = 6
+
+[[spots.solids]]
+pos = [64.0, -23.0, 6.0]
+yaw_deg = 90.0
+half = [16.00, 1.20, 4.00]
+shape = "Battlement"
+material = "CremStone"
+tint = [0.86, 0.82, 0.75]
+min_lod = 6
+
+[[spots.solids]]
+pos = [64.0, -23.0, 4.0]
+yaw_deg = 90.0
+half = [16.00, 1.20, 2.50]
+shape = "Box"
+material = "CremStone"
+tint = [0.86, 0.82, 0.75]
+min_lod = 6
+
+[[spots.solids]]
+pos = [64.0, 23.0, 6.0]
+yaw_deg = 90.0
+half = [16.00, 1.20, 4.00]
+shape = "Battlement"
+material = "CremStone"
+tint = [0.86, 0.82, 0.75]
+min_lod = 6
+
+[[spots.solids]]
+pos = [64.0, 23.0, 4.0]
+yaw_deg = 90.0
+half = [16.00, 1.20, 2.50]
+shape = "Box"
+material = "CremStone"
+tint = [0.86, 0.82, 0.75]
+min_lod = 6
+
+[[spots.solids]]
+pos = [71.0, 0.0, 0.4]
+half = [0.70, 6.00, 2.40]
+shape = "Box"
+material = "PaleLimestone"
+tint = [0.88, 0.86, 0.82]
+min_lod = 9
+
+[[spots.solids]]
+pos = [72.2, 0.0, -0.1]
+half = [0.70, 6.00, 2.40]
+shape = "Box"
+material = "PaleLimestone"
+tint = [0.88, 0.86, 0.82]
+min_lod = 9
+
+[[spots.solids]]
+pos = [73.4, 0.0, -0.6]
+half = [0.70, 6.00, 2.40]
+shape = "Box"
+material = "PaleLimestone"
+tint = [0.88, 0.86, 0.82]
+min_lod = 9
+
+[[spots.solids]]
+pos = [74.6, 0.0, -1.1]
+half = [0.70, 6.00, 2.40]
+shape = "Box"
+material = "PaleLimestone"
+tint = [0.88, 0.86, 0.82]
+min_lod = 9
+
+[[spots.solids]]
+pos = [75.8, 0.0, -1.6]
+half = [0.70, 6.00, 2.40]
+shape = "Box"
+material = "PaleLimestone"
+tint = [0.88, 0.86, 0.82]
+min_lod = 9
+
+[[spots.solids]]
+pos = [77.0, 0.0, -2.1]
+half = [0.70, 6.00, 2.40]
+shape = "Box"
+material = "PaleLimestone"
+tint = [0.88, 0.86, 0.82]
+min_lod = 9
+
+[[spots.solids]]
+pos = [78.2, 0.0, -2.6]
+half = [0.70, 6.00, 2.40]
+shape = "Box"
+material = "PaleLimestone"
+tint = [0.88, 0.86, 0.82]
+min_lod = 9
+
+[[spots.solids]]
+pos = [79.4, 0.0, -3.1]
+half = [0.70, 6.00, 2.40]
+shape = "Box"
+material = "PaleLimestone"
+tint = [0.88, 0.86, 0.82]
+min_lod = 9
+
+[[spots.solids]]
+pos = [80.6, 0.0, -3.6]
+half = [0.70, 6.00, 2.40]
+shape = "Box"
+material = "PaleLimestone"
+tint = [0.88, 0.86, 0.82]
+min_lod = 9
+
+[[spots.solids]]
+pos = [65.0, -7.5, 7.5]
+half = [2.00, 2.00, 6.00]
+shape = "Box"
+material = "CremStone"
+tint = [0.86, 0.82, 0.75]
+min_lod = 7
+
+[[spots.solids]]
+pos = [67.2, -7.5, 8.0]
+half = [0.05, 1.20, 3.60]
+shape = "Box"
+material = "Canvas"
+tint = [0.09, 0.19, 0.60]
+min_lod = 8
+
+[[spots.solids]]
+pos = [65.0, 7.5, 7.5]
+half = [2.00, 2.00, 6.00]
+shape = "Box"
+material = "CremStone"
+tint = [0.86, 0.82, 0.75]
+min_lod = 7
+
+[[spots.solids]]
+pos = [67.2, 7.5, 8.0]
+half = [0.05, 1.20, 3.60]
+shape = "Box"
+material = "Canvas"
+tint = [0.09, 0.19, 0.60]
+min_lod = 8
+
+[[spots.flatten]]
+shape = "circle"
+radius_m = 88.0
+feather_m = 24.0
+
+[[spots]]
+name = "Dueling Arena"
+center = [4363190.0, 970230.0]
+radius_m = 64.0
 ground = "TroddenEarth"
 clear_flora = true
 
-# --- WARCAMP 1 (HERO CENTER): DALINAR KHOLIN'S CRATER CAMP [0, 0] ---
-# Circular cupping crater-rim stone wall (open east toward the Plains)
-[[spots.solids]]
-pos = [-245.0, 0.0, 12.0]
-half = [14.0, 175.0, 14.0]
-shape = "StormWedge"
-material = "DarkAshlar"
-tint = [0.72, 0.70, 0.66]
-min_lod = 5
+# Rows of stone around a floor of sand, in a small crater (The Way of Kings ch. 56 and Words of Radiance ch. 56).
 
 [[spots.solids]]
-pos = [-120.0, 215.0, 12.0]
-yaw_deg = 62.0
-half = [14.0, 155.0, 14.0]
-shape = "StormWedge"
-material = "DarkAshlar"
-tint = [0.72, 0.70, 0.66]
-min_lod = 5
-
-[[spots.solids]]
-pos = [-120.0, -215.0, 12.0]
-yaw_deg = -62.0
-half = [14.0, 155.0, 14.0]
-shape = "StormWedge"
-material = "DarkAshlar"
-tint = [0.72, 0.70, 0.66]
-min_lod = 5
-
-# Dalinar's Central Stone Bunker-Keep & Cobalt Blue Command Pavilions
-[[spots.solids]]
-pos = [-35.0, 10.0, 16.0]
-half = [46.0, 36.0, 17.0]
-shape = "StormWedge"
-material = "DarkAshlar"
-tint = [0.74, 0.76, 0.82]
-min_lod = 5
-
-[[spots.solids]]
-pos = [48.0, 15.0, 9.0]
-half = [24.0, 18.0, 9.5]
-shape = "GableHouse"
-material = "Canvas"
-tint = [0.10, 0.24, 0.64]
-min_lod = 6
-
-[[spots.solids]]
-pos = [45.0, 66.0, 8.0]
-half = [20.0, 14.0, 8.5]
-shape = "GableHouse"
-material = "Canvas"
-tint = [0.12, 0.28, 0.72]
-min_lod = 6
-
-[[spots.solids]]
-pos = [42.0, -52.0, 8.0]
-half = [20.0, 14.0, 8.5]
-shape = "GableHouse"
-material = "Canvas"
-tint = [0.10, 0.24, 0.64]
-min_lod = 6
-
-# Concentric Cremstone Soldier Barracks inside Dalinar's Crater
-[[spots.solids]]
-pos = [-145.0, 95.0, 7.5]
-half = [34.0, 14.0, 8.0]
-shape = "StormWedge"
-material = "CremStone"
-tint = [0.78, 0.74, 0.68]
-min_lod = 7
-
-[[spots.solids]]
-pos = [-145.0, 0.0, 7.5]
-half = [34.0, 14.0, 8.0]
-shape = "StormWedge"
-material = "CremStone"
-tint = [0.78, 0.74, 0.68]
-min_lod = 7
-
-[[spots.solids]]
-pos = [-145.0, -95.0, 7.5]
-half = [34.0, 14.0, 8.0]
-shape = "StormWedge"
-material = "CremStone"
-tint = [0.78, 0.74, 0.68]
-min_lod = 7
-
-# Eastern Lumberyard & Assault Bridges
-[[spots.solids]]
-pos = [165.0, -40.0, 5.0]
-half = [28.0, 12.0, 5.5]
+pos = [33.0, 0.0, -0.8]
+half = [2.30, 3.59, 2.25]
 shape = "Box"
-material = "Timber"
-tint = [0.74, 0.58, 0.40]
-min_lod = 7
+material = "CremStone"
+tint = [0.80, 0.76, 0.70]
+min_lod = 8
 
 [[spots.solids]]
-pos = [290.0, 0.0, 3.2]
-half = [78.0, 10.0, 3.2]
+pos = [32.3, 6.9, -0.8]
+yaw_deg = 12.0
+half = [2.30, 3.59, 2.25]
 shape = "Box"
-material = "Timber"
-tint = [0.70, 0.54, 0.38]
-min_lod = 6
-
-# --- WARCAMP 2 (NNE): SADEAS CRATER CAMP [+220, +680] (Green/Crimson + Bridge Yards) ---
-[[spots.solids]]
-pos = [220.0, 680.0, 14.0]
-half = [44.0, 34.0, 15.0]
-shape = "StormWedge"
-material = "DarkAshlar"
-tint = [0.70, 0.68, 0.64]
-min_lod = 5
+material = "CremStone"
+tint = [0.79, 0.76, 0.69]
+min_lod = 8
 
 [[spots.solids]]
-pos = [285.0, 680.0, 8.5]
-half = [24.0, 16.0, 9.0]
-shape = "GableHouse"
-material = "Canvas"
-tint = [0.10, 0.34, 0.14]
-min_lod = 6
-
-[[spots.solids]]
-pos = [265.0, 735.0, 8.0]
-half = [20.0, 14.0, 8.5]
-shape = "GableHouse"
-material = "Canvas"
-tint = [0.68, 0.16, 0.14]
-min_lod = 6
-
-[[spots.solids]]
-pos = [365.0, 680.0, 4.5]
-half = [34.0, 48.0, 5.0]
+pos = [30.1, 13.4, -0.8]
+yaw_deg = 24.0
+half = [2.30, 3.59, 2.25]
 shape = "Box"
-material = "Timber"
-tint = [0.72, 0.56, 0.38]
-min_lod = 6
-
-# --- WARCAMP 3 (N): ALADAR CRATER CAMP [-180, +1040] ---
-[[spots.solids]]
-pos = [-180.0, 1040.0, 14.0]
-half = [42.0, 32.0, 15.0]
-shape = "StormWedge"
-material = "DarkAshlar"
-tint = [0.74, 0.72, 0.68]
-min_lod = 5
-
-[[spots.solids]]
-pos = [-120.0, 1040.0, 8.5]
-half = [22.0, 15.0, 9.0]
-shape = "GableHouse"
-material = "Canvas"
-tint = [0.78, 0.52, 0.18]
-min_lod = 6
-
-# --- WARCAMP 4 (FAR N): ROION CRATER CAMP [-640, +1320] ---
-[[spots.solids]]
-pos = [-640.0, 1320.0, 13.0]
-half = [40.0, 30.0, 14.0]
-shape = "StormWedge"
 material = "CremStone"
-tint = [0.76, 0.74, 0.70]
-min_lod = 5
+tint = [0.76, 0.73, 0.67]
+min_lod = 8
 
 [[spots.solids]]
-pos = [-585.0, 1320.0, 8.0]
-half = [20.0, 14.0, 8.5]
-shape = "GableHouse"
-material = "Canvas"
-tint = [0.46, 0.24, 0.54]
-min_lod = 6
-
-# --- WARCAMP 5 (SE): SEBARIAL CRATER CAMP [+190, -680] (Gold Merchant Pavilions) ---
-[[spots.solids]]
-pos = [190.0, -680.0, 14.0]
-half = [44.0, 34.0, 15.0]
-shape = "StormWedge"
-material = "PaleLimestone"
-tint = [0.84, 0.80, 0.72]
-min_lod = 5
-
-[[spots.solids]]
-pos = [255.0, -680.0, 8.5]
-half = [26.0, 18.0, 9.0]
-shape = "GableHouse"
-material = "Canvas"
-tint = [0.86, 0.68, 0.22]
-min_lod = 6
-
-# --- WARCAMP 6 (S): VAMAH CRATER CAMP [-310, -720] ---
-[[spots.solids]]
-pos = [-310.0, -720.0, 13.0]
-half = [42.0, 32.0, 14.0]
-shape = "StormWedge"
-material = "DarkAshlar"
-tint = [0.72, 0.70, 0.66]
-min_lod = 5
-
-[[spots.solids]]
-pos = [-250.0, -720.0, 8.0]
-half = [20.0, 14.0, 8.5]
-shape = "GableHouse"
-material = "Canvas"
-tint = [0.64, 0.22, 0.26]
-min_lod = 6
-
-# --- WARCAMP 7 (SW): RUTHAR CRATER CAMP [-780, -480] ---
-[[spots.solids]]
-pos = [-780.0, -480.0, 13.0]
-half = [40.0, 30.0, 14.0]
-shape = "StormWedge"
-material = "DarkAshlar"
-tint = [0.72, 0.70, 0.68]
-min_lod = 5
-
-[[spots.solids]]
-pos = [-725.0, -480.0, 8.0]
-half = [20.0, 14.0, 8.5]
-shape = "GableHouse"
-material = "Canvas"
-tint = [0.58, 0.28, 0.16]
-min_lod = 6
-
-# --- WARCAMP 8 (FAR S): THANADAL CRATER CAMP [-180, -1260] ---
-[[spots.solids]]
-pos = [-180.0, -1260.0, 13.0]
-half = [40.0, 30.0, 14.0]
-shape = "StormWedge"
+pos = [26.7, 19.4, -0.8]
+yaw_deg = 36.0
+half = [2.30, 3.59, 2.25]
+shape = "Box"
 material = "CremStone"
-tint = [0.76, 0.72, 0.66]
-min_lod = 5
+tint = [0.84, 0.80, 0.74]
+min_lod = 8
 
 [[spots.solids]]
-pos = [-125.0, -1260.0, 8.0]
-half = [20.0, 14.0, 8.5]
-shape = "GableHouse"
-material = "Canvas"
-tint = [0.22, 0.44, 0.42]
-min_lod = 6
-
-# --- WARCAMP 9 (SSE): HATHAM CRATER CAMP [+340, -1240] ---
-[[spots.solids]]
-pos = [340.0, -1240.0, 13.0]
-half = [40.0, 30.0, 14.0]
-shape = "StormWedge"
-material = "DarkAshlar"
-tint = [0.74, 0.72, 0.68]
-min_lod = 5
-
-[[spots.solids]]
-pos = [395.0, -1240.0, 8.0]
-half = [20.0, 14.0, 8.5]
-shape = "GableHouse"
-material = "Canvas"
-tint = [0.52, 0.46, 0.30]
-min_lod = 6
-
-# --- WARCAMP 10 (FAR SE): BETHAB CRATER CAMP [+760, -820] ---
-[[spots.solids]]
-pos = [760.0, -820.0, 13.0]
-half = [40.0, 30.0, 14.0]
-shape = "StormWedge"
+pos = [22.1, 24.5, -0.8]
+yaw_deg = 48.0
+half = [2.30, 3.59, 2.25]
+shape = "Box"
 material = "CremStone"
-tint = [0.76, 0.73, 0.68]
-min_lod = 5
+tint = [0.75, 0.72, 0.66]
+min_lod = 8
 
 [[spots.solids]]
-pos = [815.0, -820.0, 8.0]
-half = [20.0, 14.0, 8.5]
-shape = "GableHouse"
-material = "Canvas"
-tint = [0.32, 0.36, 0.56]
-min_lod = 6
-
-# ============================================================================
-# KING ELHOKAR'S NW HILLTOP PALACE, OUTER MARKET & DUELING ARENA CRATER
-# ============================================================================
-
-# Elhokar's Hilltop Stepped White Stone Palace & Iconic Soulcast Dome [-620, +540]
-[[spots.solids]]
-pos = [-620.0, 540.0, 26.0]
-half = [82.0, 74.0, 28.0]
-shape = "SteppedTier"
-material = "PaleLimestone"
-tint = [0.94, 0.92, 0.88]
-min_lod = 4
+pos = [16.5, 28.6, -0.8]
+yaw_deg = 60.0
+half = [2.30, 3.59, 2.25]
+shape = "Box"
+material = "CremStone"
+tint = [0.80, 0.77, 0.70]
+min_lod = 8
 
 [[spots.solids]]
-pos = [-620.0, 540.0, 72.0]
-half = [52.0, 52.0, 32.0]
-shape = "Dome"
-material = "PaleLimestone"
-tint = [0.96, 0.95, 0.92]
-min_lod = 4
+pos = [10.2, 31.4, -0.8]
+yaw_deg = 72.0
+half = [2.30, 3.59, 2.25]
+shape = "Box"
+material = "CremStone"
+tint = [0.84, 0.81, 0.74]
+min_lod = 8
 
-# Circular Overlook Balcony Ring facing the Ten Warcamps
 [[spots.solids]]
-pos = [-545.0, 515.0, 16.0]
-half = [36.0, 30.0, 4.0]
-shape = "OathgateRing"
-material = "PaleLimestone"
-tint = [0.92, 0.90, 0.85]
-min_lod = 5
+pos = [3.4, 32.8, -0.8]
+yaw_deg = 84.0
+half = [2.30, 3.59, 2.25]
+shape = "Box"
+material = "CremStone"
+tint = [0.76, 0.73, 0.67]
+min_lod = 8
 
-# Sunken Circular Dueling Arena Crater [-340, +380]
 [[spots.solids]]
-pos = [-340.0, 380.0, 9.0]
-half = [56.0, 44.0, 10.0]
-shape = "OathgateRing"
+pos = [-3.4, 32.8, -0.8]
+yaw_deg = 96.0
+half = [2.30, 3.59, 2.25]
+shape = "Box"
+material = "CremStone"
+tint = [0.81, 0.77, 0.71]
+min_lod = 8
+
+[[spots.solids]]
+pos = [-10.2, 31.4, -0.8]
+yaw_deg = 108.0
+half = [2.30, 3.59, 2.25]
+shape = "Box"
+material = "CremStone"
+tint = [0.81, 0.78, 0.71]
+min_lod = 8
+
+[[spots.solids]]
+pos = [-16.5, 28.6, -0.8]
+yaw_deg = 120.0
+half = [2.30, 3.59, 2.25]
+shape = "Box"
+material = "CremStone"
+tint = [0.75, 0.72, 0.66]
+min_lod = 8
+
+[[spots.solids]]
+pos = [-22.1, 24.5, -0.8]
+yaw_deg = 132.0
+half = [2.30, 3.59, 2.25]
+shape = "Box"
+material = "CremStone"
+tint = [0.79, 0.76, 0.69]
+min_lod = 8
+
+[[spots.solids]]
+pos = [-26.7, 19.4, -0.8]
+yaw_deg = 144.0
+half = [2.30, 3.59, 2.25]
+shape = "Box"
+material = "CremStone"
+tint = [0.82, 0.79, 0.72]
+min_lod = 8
+
+[[spots.solids]]
+pos = [-30.1, 13.4, -0.8]
+yaw_deg = 156.0
+half = [2.30, 3.59, 2.25]
+shape = "Box"
+material = "CremStone"
+tint = [0.80, 0.76, 0.70]
+min_lod = 8
+
+[[spots.solids]]
+pos = [-32.3, 6.9, -0.8]
+yaw_deg = 168.0
+half = [2.30, 3.59, 2.25]
+shape = "Box"
+material = "CremStone"
+tint = [0.82, 0.79, 0.72]
+min_lod = 8
+
+[[spots.solids]]
+pos = [-32.3, -6.9, -0.8]
+yaw_deg = 192.0
+half = [2.30, 3.59, 2.25]
+shape = "Box"
+material = "CremStone"
+tint = [0.77, 0.74, 0.67]
+min_lod = 8
+
+[[spots.solids]]
+pos = [-30.1, -13.4, -0.8]
+yaw_deg = 204.0
+half = [2.30, 3.59, 2.25]
+shape = "Box"
+material = "CremStone"
+tint = [0.77, 0.74, 0.68]
+min_lod = 8
+
+[[spots.solids]]
+pos = [-26.7, -19.4, -0.8]
+yaw_deg = 216.0
+half = [2.30, 3.59, 2.25]
+shape = "Box"
+material = "CremStone"
+tint = [0.76, 0.73, 0.67]
+min_lod = 8
+
+[[spots.solids]]
+pos = [-22.1, -24.5, -0.8]
+yaw_deg = 228.0
+half = [2.30, 3.59, 2.25]
+shape = "Box"
+material = "CremStone"
+tint = [0.80, 0.77, 0.70]
+min_lod = 8
+
+[[spots.solids]]
+pos = [-16.5, -28.6, -0.8]
+yaw_deg = 240.0
+half = [2.30, 3.59, 2.25]
+shape = "Box"
+material = "CremStone"
+tint = [0.84, 0.81, 0.74]
+min_lod = 8
+
+[[spots.solids]]
+pos = [-10.2, -31.4, -0.8]
+yaw_deg = 252.0
+half = [2.30, 3.59, 2.25]
+shape = "Box"
+material = "CremStone"
+tint = [0.81, 0.78, 0.71]
+min_lod = 8
+
+[[spots.solids]]
+pos = [-3.4, -32.8, -0.8]
+yaw_deg = 264.0
+half = [2.30, 3.59, 2.25]
+shape = "Box"
+material = "CremStone"
+tint = [0.83, 0.79, 0.73]
+min_lod = 8
+
+[[spots.solids]]
+pos = [3.4, -32.8, -0.8]
+yaw_deg = 276.0
+half = [2.30, 3.59, 2.25]
+shape = "Box"
+material = "CremStone"
+tint = [0.79, 0.76, 0.69]
+min_lod = 8
+
+[[spots.solids]]
+pos = [10.2, -31.4, -0.8]
+yaw_deg = 288.0
+half = [2.30, 3.59, 2.25]
+shape = "Box"
+material = "CremStone"
+tint = [0.82, 0.79, 0.73]
+min_lod = 8
+
+[[spots.solids]]
+pos = [16.5, -28.6, -0.8]
+yaw_deg = 300.0
+half = [2.30, 3.59, 2.25]
+shape = "Box"
+material = "CremStone"
+tint = [0.76, 0.73, 0.67]
+min_lod = 8
+
+[[spots.solids]]
+pos = [22.1, -24.5, -0.8]
+yaw_deg = 312.0
+half = [2.30, 3.59, 2.25]
+shape = "Box"
+material = "CremStone"
+tint = [0.78, 0.75, 0.69]
+min_lod = 8
+
+[[spots.solids]]
+pos = [26.7, -19.4, -0.8]
+yaw_deg = 324.0
+half = [2.30, 3.59, 2.25]
+shape = "Box"
 material = "CremStone"
 tint = [0.82, 0.78, 0.72]
-min_lod = 5
+min_lod = 8
 
-# Outer Market (Canvas Merchant Stalls & Supply Pavilions [-420, +180])
 [[spots.solids]]
-pos = [-420.0, 180.0, 6.5]
-half = [28.0, 16.0, 7.0]
-shape = "GableHouse"
-material = "Canvas"
-tint = [0.88, 0.78, 0.58]
+pos = [30.1, -13.4, -0.8]
+yaw_deg = 336.0
+half = [2.30, 3.59, 2.25]
+shape = "Box"
+material = "CremStone"
+tint = [0.82, 0.79, 0.72]
+min_lod = 8
+
+[[spots.solids]]
+pos = [32.3, -6.9, -0.8]
+yaw_deg = 348.0
+half = [2.30, 3.59, 2.25]
+shape = "Box"
+material = "CremStone"
+tint = [0.79, 0.76, 0.70]
+min_lod = 8
+
+[[spots.solids]]
+pos = [37.2, 3.9, 0.0]
+yaw_deg = 6.0
+half = [2.30, 4.07, 3.00]
+shape = "Box"
+material = "CremStone"
+tint = [0.76, 0.73, 0.67]
+min_lod = 8
+
+[[spots.solids]]
+pos = [35.6, 11.6, 0.0]
+yaw_deg = 18.0
+half = [2.30, 4.07, 3.00]
+shape = "Box"
+material = "CremStone"
+tint = [0.78, 0.75, 0.68]
+min_lod = 8
+
+[[spots.solids]]
+pos = [32.4, 18.7, 0.0]
+yaw_deg = 30.0
+half = [2.30, 4.07, 3.00]
+shape = "Box"
+material = "CremStone"
+tint = [0.77, 0.74, 0.68]
+min_lod = 8
+
+[[spots.solids]]
+pos = [27.8, 25.0, 0.0]
+yaw_deg = 42.0
+half = [2.30, 4.07, 3.00]
+shape = "Box"
+material = "CremStone"
+tint = [0.78, 0.75, 0.68]
+min_lod = 8
+
+[[spots.solids]]
+pos = [22.0, 30.3, 0.0]
+yaw_deg = 54.0
+half = [2.30, 4.07, 3.00]
+shape = "Box"
+material = "CremStone"
+tint = [0.83, 0.80, 0.73]
+min_lod = 8
+
+[[spots.solids]]
+pos = [15.2, 34.2, 0.0]
+yaw_deg = 66.0
+half = [2.30, 4.07, 3.00]
+shape = "Box"
+material = "CremStone"
+tint = [0.77, 0.74, 0.68]
+min_lod = 8
+
+[[spots.solids]]
+pos = [7.8, 36.6, 0.0]
+yaw_deg = 78.0
+half = [2.30, 4.07, 3.00]
+shape = "Box"
+material = "CremStone"
+tint = [0.84, 0.81, 0.74]
+min_lod = 8
+
+[[spots.solids]]
+pos = [0.0, 37.4, 0.0]
+yaw_deg = 90.0
+half = [2.30, 4.07, 3.00]
+shape = "Box"
+material = "CremStone"
+tint = [0.84, 0.80, 0.74]
+min_lod = 8
+
+[[spots.solids]]
+pos = [-7.8, 36.6, 0.0]
+yaw_deg = 102.0
+half = [2.30, 4.07, 3.00]
+shape = "Box"
+material = "CremStone"
+tint = [0.76, 0.73, 0.66]
+min_lod = 8
+
+[[spots.solids]]
+pos = [-15.2, 34.2, 0.0]
+yaw_deg = 114.0
+half = [2.30, 4.07, 3.00]
+shape = "Box"
+material = "CremStone"
+tint = [0.79, 0.76, 0.69]
+min_lod = 8
+
+[[spots.solids]]
+pos = [-22.0, 30.3, 0.0]
+yaw_deg = 126.0
+half = [2.30, 4.07, 3.00]
+shape = "Box"
+material = "CremStone"
+tint = [0.80, 0.77, 0.70]
+min_lod = 8
+
+[[spots.solids]]
+pos = [-27.8, 25.0, 0.0]
+yaw_deg = 138.0
+half = [2.30, 4.07, 3.00]
+shape = "Box"
+material = "CremStone"
+tint = [0.75, 0.72, 0.66]
+min_lod = 8
+
+[[spots.solids]]
+pos = [-32.4, 18.7, 0.0]
+yaw_deg = 150.0
+half = [2.30, 4.07, 3.00]
+shape = "Box"
+material = "CremStone"
+tint = [0.79, 0.76, 0.70]
+min_lod = 8
+
+[[spots.solids]]
+pos = [-35.6, 11.6, 0.0]
+yaw_deg = 162.0
+half = [2.30, 4.07, 3.00]
+shape = "Box"
+material = "CremStone"
+tint = [0.84, 0.81, 0.74]
+min_lod = 8
+
+[[spots.solids]]
+pos = [-35.6, -11.6, 0.0]
+yaw_deg = 198.0
+half = [2.30, 4.07, 3.00]
+shape = "Box"
+material = "CremStone"
+tint = [0.76, 0.73, 0.67]
+min_lod = 8
+
+[[spots.solids]]
+pos = [-32.4, -18.7, 0.0]
+yaw_deg = 210.0
+half = [2.30, 4.07, 3.00]
+shape = "Box"
+material = "CremStone"
+tint = [0.81, 0.78, 0.71]
+min_lod = 8
+
+[[spots.solids]]
+pos = [-27.8, -25.0, 0.0]
+yaw_deg = 222.0
+half = [2.30, 4.07, 3.00]
+shape = "Box"
+material = "CremStone"
+tint = [0.76, 0.73, 0.67]
+min_lod = 8
+
+[[spots.solids]]
+pos = [-22.0, -30.3, 0.0]
+yaw_deg = 234.0
+half = [2.30, 4.07, 3.00]
+shape = "Box"
+material = "CremStone"
+tint = [0.81, 0.78, 0.71]
+min_lod = 8
+
+[[spots.solids]]
+pos = [-15.2, -34.2, 0.0]
+yaw_deg = 246.0
+half = [2.30, 4.07, 3.00]
+shape = "Box"
+material = "CremStone"
+tint = [0.84, 0.81, 0.74]
+min_lod = 8
+
+[[spots.solids]]
+pos = [-7.8, -36.6, 0.0]
+yaw_deg = 258.0
+half = [2.30, 4.07, 3.00]
+shape = "Box"
+material = "CremStone"
+tint = [0.77, 0.74, 0.68]
+min_lod = 8
+
+[[spots.solids]]
+pos = [-0.0, -37.4, 0.0]
+yaw_deg = 270.0
+half = [2.30, 4.07, 3.00]
+shape = "Box"
+material = "CremStone"
+tint = [0.75, 0.72, 0.66]
+min_lod = 8
+
+[[spots.solids]]
+pos = [7.8, -36.6, 0.0]
+yaw_deg = 282.0
+half = [2.30, 4.07, 3.00]
+shape = "Box"
+material = "CremStone"
+tint = [0.76, 0.73, 0.67]
+min_lod = 8
+
+[[spots.solids]]
+pos = [15.2, -34.2, 0.0]
+yaw_deg = 294.0
+half = [2.30, 4.07, 3.00]
+shape = "Box"
+material = "CremStone"
+tint = [0.80, 0.77, 0.71]
+min_lod = 8
+
+[[spots.solids]]
+pos = [22.0, -30.3, 0.0]
+yaw_deg = 306.0
+half = [2.30, 4.07, 3.00]
+shape = "Box"
+material = "CremStone"
+tint = [0.75, 0.72, 0.66]
+min_lod = 8
+
+[[spots.solids]]
+pos = [27.8, -25.0, 0.0]
+yaw_deg = 318.0
+half = [2.30, 4.07, 3.00]
+shape = "Box"
+material = "CremStone"
+tint = [0.76, 0.73, 0.67]
+min_lod = 8
+
+[[spots.solids]]
+pos = [32.4, -18.7, 0.0]
+yaw_deg = 330.0
+half = [2.30, 4.07, 3.00]
+shape = "Box"
+material = "CremStone"
+tint = [0.80, 0.77, 0.70]
+min_lod = 8
+
+[[spots.solids]]
+pos = [35.6, -11.6, 0.0]
+yaw_deg = 342.0
+half = [2.30, 4.07, 3.00]
+shape = "Box"
+material = "CremStone"
+tint = [0.84, 0.81, 0.74]
+min_lod = 8
+
+[[spots.solids]]
+pos = [37.2, -3.9, 0.0]
+yaw_deg = 354.0
+half = [2.30, 4.07, 3.00]
+shape = "Box"
+material = "CremStone"
+tint = [0.79, 0.76, 0.70]
+min_lod = 8
+
+[[spots.solids]]
+pos = [41.8, 0.0, 0.8]
+half = [2.30, 4.55, 3.75]
+shape = "Box"
+material = "CremStone"
+tint = [0.79, 0.76, 0.70]
+min_lod = 8
+
+[[spots.solids]]
+pos = [40.9, 8.7, 0.8]
+yaw_deg = 12.0
+half = [2.30, 4.55, 3.75]
+shape = "Box"
+material = "CremStone"
+tint = [0.81, 0.78, 0.72]
+min_lod = 8
+
+[[spots.solids]]
+pos = [38.2, 17.0, 0.8]
+yaw_deg = 24.0
+half = [2.30, 4.55, 3.75]
+shape = "Box"
+material = "CremStone"
+tint = [0.76, 0.73, 0.67]
+min_lod = 8
+
+[[spots.solids]]
+pos = [33.8, 24.6, 0.8]
+yaw_deg = 36.0
+half = [2.30, 4.55, 3.75]
+shape = "Box"
+material = "CremStone"
+tint = [0.81, 0.78, 0.71]
+min_lod = 8
+
+[[spots.solids]]
+pos = [28.0, 31.1, 0.8]
+yaw_deg = 48.0
+half = [2.30, 4.55, 3.75]
+shape = "Box"
+material = "CremStone"
+tint = [0.77, 0.74, 0.68]
+min_lod = 8
+
+[[spots.solids]]
+pos = [20.9, 36.2, 0.8]
+yaw_deg = 60.0
+half = [2.30, 4.55, 3.75]
+shape = "Box"
+material = "CremStone"
+tint = [0.81, 0.78, 0.71]
+min_lod = 8
+
+[[spots.solids]]
+pos = [12.9, 39.8, 0.8]
+yaw_deg = 72.0
+half = [2.30, 4.55, 3.75]
+shape = "Box"
+material = "CremStone"
+tint = [0.85, 0.81, 0.74]
+min_lod = 8
+
+[[spots.solids]]
+pos = [4.4, 41.6, 0.8]
+yaw_deg = 84.0
+half = [2.30, 4.55, 3.75]
+shape = "Box"
+material = "CremStone"
+tint = [0.76, 0.73, 0.66]
+min_lod = 8
+
+[[spots.solids]]
+pos = [-4.4, 41.6, 0.8]
+yaw_deg = 96.0
+half = [2.30, 4.55, 3.75]
+shape = "Box"
+material = "CremStone"
+tint = [0.81, 0.77, 0.71]
+min_lod = 8
+
+[[spots.solids]]
+pos = [-12.9, 39.8, 0.8]
+yaw_deg = 108.0
+half = [2.30, 4.55, 3.75]
+shape = "Box"
+material = "CremStone"
+tint = [0.81, 0.78, 0.71]
+min_lod = 8
+
+[[spots.solids]]
+pos = [-20.9, 36.2, 0.8]
+yaw_deg = 120.0
+half = [2.30, 4.55, 3.75]
+shape = "Box"
+material = "CremStone"
+tint = [0.76, 0.73, 0.67]
+min_lod = 8
+
+[[spots.solids]]
+pos = [-28.0, 31.1, 0.8]
+yaw_deg = 132.0
+half = [2.30, 4.55, 3.75]
+shape = "Box"
+material = "CremStone"
+tint = [0.78, 0.75, 0.68]
+min_lod = 8
+
+[[spots.solids]]
+pos = [-33.8, 24.6, 0.8]
+yaw_deg = 144.0
+half = [2.30, 4.55, 3.75]
+shape = "Box"
+material = "CremStone"
+tint = [0.85, 0.82, 0.75]
+min_lod = 8
+
+[[spots.solids]]
+pos = [-38.2, 17.0, 0.8]
+yaw_deg = 156.0
+half = [2.30, 4.55, 3.75]
+shape = "Box"
+material = "CremStone"
+tint = [0.85, 0.82, 0.75]
+min_lod = 8
+
+[[spots.solids]]
+pos = [-40.9, 8.7, 0.8]
+yaw_deg = 168.0
+half = [2.30, 4.55, 3.75]
+shape = "Box"
+material = "CremStone"
+tint = [0.76, 0.73, 0.67]
+min_lod = 8
+
+[[spots.solids]]
+pos = [-40.9, -8.7, 0.8]
+yaw_deg = 192.0
+half = [2.30, 4.55, 3.75]
+shape = "Box"
+material = "CremStone"
+tint = [0.82, 0.79, 0.72]
+min_lod = 8
+
+[[spots.solids]]
+pos = [-38.2, -17.0, 0.8]
+yaw_deg = 204.0
+half = [2.30, 4.55, 3.75]
+shape = "Box"
+material = "CremStone"
+tint = [0.85, 0.81, 0.74]
+min_lod = 8
+
+[[spots.solids]]
+pos = [-33.8, -24.6, 0.8]
+yaw_deg = 216.0
+half = [2.30, 4.55, 3.75]
+shape = "Box"
+material = "CremStone"
+tint = [0.77, 0.74, 0.68]
+min_lod = 8
+
+[[spots.solids]]
+pos = [-28.0, -31.1, 0.8]
+yaw_deg = 228.0
+half = [2.30, 4.55, 3.75]
+shape = "Box"
+material = "CremStone"
+tint = [0.81, 0.78, 0.71]
+min_lod = 8
+
+[[spots.solids]]
+pos = [-20.9, -36.2, 0.8]
+yaw_deg = 240.0
+half = [2.30, 4.55, 3.75]
+shape = "Box"
+material = "CremStone"
+tint = [0.75, 0.72, 0.66]
+min_lod = 8
+
+[[spots.solids]]
+pos = [-12.9, -39.8, 0.8]
+yaw_deg = 252.0
+half = [2.30, 4.55, 3.75]
+shape = "Box"
+material = "CremStone"
+tint = [0.79, 0.76, 0.69]
+min_lod = 8
+
+[[spots.solids]]
+pos = [-4.4, -41.6, 0.8]
+yaw_deg = 264.0
+half = [2.30, 4.55, 3.75]
+shape = "Box"
+material = "CremStone"
+tint = [0.82, 0.78, 0.72]
+min_lod = 8
+
+[[spots.solids]]
+pos = [4.4, -41.6, 0.8]
+yaw_deg = 276.0
+half = [2.30, 4.55, 3.75]
+shape = "Box"
+material = "CremStone"
+tint = [0.81, 0.78, 0.71]
+min_lod = 8
+
+[[spots.solids]]
+pos = [12.9, -39.8, 0.8]
+yaw_deg = 288.0
+half = [2.30, 4.55, 3.75]
+shape = "Box"
+material = "CremStone"
+tint = [0.83, 0.79, 0.73]
+min_lod = 8
+
+[[spots.solids]]
+pos = [20.9, -36.2, 0.8]
+yaw_deg = 300.0
+half = [2.30, 4.55, 3.75]
+shape = "Box"
+material = "CremStone"
+tint = [0.76, 0.73, 0.67]
+min_lod = 8
+
+[[spots.solids]]
+pos = [28.0, -31.1, 0.8]
+yaw_deg = 312.0
+half = [2.30, 4.55, 3.75]
+shape = "Box"
+material = "CremStone"
+tint = [0.78, 0.75, 0.69]
+min_lod = 8
+
+[[spots.solids]]
+pos = [33.8, -24.6, 0.8]
+yaw_deg = 324.0
+half = [2.30, 4.55, 3.75]
+shape = "Box"
+material = "CremStone"
+tint = [0.84, 0.80, 0.74]
+min_lod = 8
+
+[[spots.solids]]
+pos = [38.2, -17.0, 0.8]
+yaw_deg = 336.0
+half = [2.30, 4.55, 3.75]
+shape = "Box"
+material = "CremStone"
+tint = [0.81, 0.78, 0.71]
+min_lod = 8
+
+[[spots.solids]]
+pos = [40.9, -8.7, 0.8]
+yaw_deg = 348.0
+half = [2.30, 4.55, 3.75]
+shape = "Box"
+material = "CremStone"
+tint = [0.80, 0.76, 0.70]
+min_lod = 8
+
+[[spots.solids]]
+pos = [45.9, 4.8, 1.5]
+yaw_deg = 6.0
+half = [2.30, 5.03, 4.50]
+shape = "Box"
+material = "CremStone"
+tint = [0.79, 0.76, 0.70]
+min_lod = 8
+
+[[spots.solids]]
+pos = [43.9, 14.3, 1.5]
+yaw_deg = 18.0
+half = [2.30, 5.03, 4.50]
+shape = "Box"
+material = "CremStone"
+tint = [0.85, 0.81, 0.75]
+min_lod = 8
+
+[[spots.solids]]
+pos = [40.0, 23.1, 1.5]
+yaw_deg = 30.0
+half = [2.30, 5.03, 4.50]
+shape = "Box"
+material = "CremStone"
+tint = [0.81, 0.78, 0.71]
+min_lod = 8
+
+[[spots.solids]]
+pos = [34.3, 30.9, 1.5]
+yaw_deg = 42.0
+half = [2.30, 5.03, 4.50]
+shape = "Box"
+material = "CremStone"
+tint = [0.75, 0.72, 0.66]
+min_lod = 8
+
+[[spots.solids]]
+pos = [27.2, 37.4, 1.5]
+yaw_deg = 54.0
+half = [2.30, 5.03, 4.50]
+shape = "Box"
+material = "CremStone"
+tint = [0.83, 0.80, 0.73]
+min_lod = 8
+
+[[spots.solids]]
+pos = [18.8, 42.2, 1.5]
+yaw_deg = 66.0
+half = [2.30, 5.03, 4.50]
+shape = "Box"
+material = "CremStone"
+tint = [0.78, 0.75, 0.69]
+min_lod = 8
+
+[[spots.solids]]
+pos = [9.6, 45.2, 1.5]
+yaw_deg = 78.0
+half = [2.30, 5.03, 4.50]
+shape = "Box"
+material = "CremStone"
+tint = [0.79, 0.76, 0.70]
+min_lod = 8
+
+[[spots.solids]]
+pos = [0.0, 46.2, 1.5]
+yaw_deg = 90.0
+half = [2.30, 5.03, 4.50]
+shape = "Box"
+material = "CremStone"
+tint = [0.77, 0.74, 0.68]
+min_lod = 8
+
+[[spots.solids]]
+pos = [-9.6, 45.2, 1.5]
+yaw_deg = 102.0
+half = [2.30, 5.03, 4.50]
+shape = "Box"
+material = "CremStone"
+tint = [0.79, 0.76, 0.70]
+min_lod = 8
+
+[[spots.solids]]
+pos = [-18.8, 42.2, 1.5]
+yaw_deg = 114.0
+half = [2.30, 5.03, 4.50]
+shape = "Box"
+material = "CremStone"
+tint = [0.78, 0.75, 0.69]
+min_lod = 8
+
+[[spots.solids]]
+pos = [-27.2, 37.4, 1.5]
+yaw_deg = 126.0
+half = [2.30, 5.03, 4.50]
+shape = "Box"
+material = "CremStone"
+tint = [0.76, 0.73, 0.67]
+min_lod = 8
+
+[[spots.solids]]
+pos = [-34.3, 30.9, 1.5]
+yaw_deg = 138.0
+half = [2.30, 5.03, 4.50]
+shape = "Box"
+material = "CremStone"
+tint = [0.81, 0.78, 0.72]
+min_lod = 8
+
+[[spots.solids]]
+pos = [-40.0, 23.1, 1.5]
+yaw_deg = 150.0
+half = [2.30, 5.03, 4.50]
+shape = "Box"
+material = "CremStone"
+tint = [0.76, 0.73, 0.67]
+min_lod = 8
+
+[[spots.solids]]
+pos = [-43.9, 14.3, 1.5]
+yaw_deg = 162.0
+half = [2.30, 5.03, 4.50]
+shape = "Box"
+material = "CremStone"
+tint = [0.83, 0.80, 0.73]
+min_lod = 8
+
+[[spots.solids]]
+pos = [-43.9, -14.3, 1.5]
+yaw_deg = 198.0
+half = [2.30, 5.03, 4.50]
+shape = "Box"
+material = "CremStone"
+tint = [0.75, 0.72, 0.66]
+min_lod = 8
+
+[[spots.solids]]
+pos = [-40.0, -23.1, 1.5]
+yaw_deg = 210.0
+half = [2.30, 5.03, 4.50]
+shape = "Box"
+material = "CremStone"
+tint = [0.83, 0.79, 0.73]
+min_lod = 8
+
+[[spots.solids]]
+pos = [-34.3, -30.9, 1.5]
+yaw_deg = 222.0
+half = [2.30, 5.03, 4.50]
+shape = "Box"
+material = "CremStone"
+tint = [0.83, 0.80, 0.73]
+min_lod = 8
+
+[[spots.solids]]
+pos = [-27.2, -37.4, 1.5]
+yaw_deg = 234.0
+half = [2.30, 5.03, 4.50]
+shape = "Box"
+material = "CremStone"
+tint = [0.80, 0.77, 0.70]
+min_lod = 8
+
+[[spots.solids]]
+pos = [-18.8, -42.2, 1.5]
+yaw_deg = 246.0
+half = [2.30, 5.03, 4.50]
+shape = "Box"
+material = "CremStone"
+tint = [0.82, 0.79, 0.72]
+min_lod = 8
+
+[[spots.solids]]
+pos = [-9.6, -45.2, 1.5]
+yaw_deg = 258.0
+half = [2.30, 5.03, 4.50]
+shape = "Box"
+material = "CremStone"
+tint = [0.77, 0.74, 0.68]
+min_lod = 8
+
+[[spots.solids]]
+pos = [-0.0, -46.2, 1.5]
+yaw_deg = 270.0
+half = [2.30, 5.03, 4.50]
+shape = "Box"
+material = "CremStone"
+tint = [0.82, 0.79, 0.72]
+min_lod = 8
+
+[[spots.solids]]
+pos = [9.6, -45.2, 1.5]
+yaw_deg = 282.0
+half = [2.30, 5.03, 4.50]
+shape = "Box"
+material = "CremStone"
+tint = [0.79, 0.76, 0.70]
+min_lod = 8
+
+[[spots.solids]]
+pos = [18.8, -42.2, 1.5]
+yaw_deg = 294.0
+half = [2.30, 5.03, 4.50]
+shape = "Box"
+material = "CremStone"
+tint = [0.77, 0.74, 0.68]
+min_lod = 8
+
+[[spots.solids]]
+pos = [27.2, -37.4, 1.5]
+yaw_deg = 306.0
+half = [2.30, 5.03, 4.50]
+shape = "Box"
+material = "CremStone"
+tint = [0.85, 0.81, 0.74]
+min_lod = 8
+
+[[spots.solids]]
+pos = [34.3, -30.9, 1.5]
+yaw_deg = 318.0
+half = [2.30, 5.03, 4.50]
+shape = "Box"
+material = "CremStone"
+tint = [0.79, 0.76, 0.70]
+min_lod = 8
+
+[[spots.solids]]
+pos = [40.0, -23.1, 1.5]
+yaw_deg = 330.0
+half = [2.30, 5.03, 4.50]
+shape = "Box"
+material = "CremStone"
+tint = [0.79, 0.76, 0.69]
+min_lod = 8
+
+[[spots.solids]]
+pos = [43.9, -14.3, 1.5]
+yaw_deg = 342.0
+half = [2.30, 5.03, 4.50]
+shape = "Box"
+material = "CremStone"
+tint = [0.84, 0.80, 0.74]
+min_lod = 8
+
+[[spots.solids]]
+pos = [45.9, -4.8, 1.5]
+yaw_deg = 354.0
+half = [2.30, 5.03, 4.50]
+shape = "Box"
+material = "CremStone"
+tint = [0.79, 0.76, 0.69]
+min_lod = 8
+
+[[spots.solids]]
+pos = [50.6, 0.0, 2.2]
+half = [2.30, 5.51, 5.25]
+shape = "Box"
+material = "CremStone"
+tint = [0.82, 0.78, 0.72]
+min_lod = 8
+
+[[spots.solids]]
+pos = [49.5, 10.5, 2.2]
+yaw_deg = 12.0
+half = [2.30, 5.51, 5.25]
+shape = "Box"
+material = "CremStone"
+tint = [0.77, 0.74, 0.68]
+min_lod = 8
+
+[[spots.solids]]
+pos = [46.2, 20.6, 2.2]
+yaw_deg = 24.0
+half = [2.30, 5.51, 5.25]
+shape = "Box"
+material = "CremStone"
+tint = [0.83, 0.80, 0.73]
+min_lod = 8
+
+[[spots.solids]]
+pos = [40.9, 29.7, 2.2]
+yaw_deg = 36.0
+half = [2.30, 5.51, 5.25]
+shape = "Box"
+material = "CremStone"
+tint = [0.78, 0.74, 0.68]
+min_lod = 8
+
+[[spots.solids]]
+pos = [33.9, 37.6, 2.2]
+yaw_deg = 48.0
+half = [2.30, 5.51, 5.25]
+shape = "Box"
+material = "CremStone"
+tint = [0.76, 0.72, 0.66]
+min_lod = 8
+
+[[spots.solids]]
+pos = [25.3, 43.8, 2.2]
+yaw_deg = 60.0
+half = [2.30, 5.51, 5.25]
+shape = "Box"
+material = "CremStone"
+tint = [0.85, 0.81, 0.75]
+min_lod = 8
+
+[[spots.solids]]
+pos = [15.6, 48.1, 2.2]
+yaw_deg = 72.0
+half = [2.30, 5.51, 5.25]
+shape = "Box"
+material = "CremStone"
+tint = [0.77, 0.74, 0.68]
+min_lod = 8
+
+[[spots.solids]]
+pos = [5.3, 50.3, 2.2]
+yaw_deg = 84.0
+half = [2.30, 5.51, 5.25]
+shape = "Box"
+material = "CremStone"
+tint = [0.84, 0.81, 0.74]
+min_lod = 8
+
+[[spots.solids]]
+pos = [-5.3, 50.3, 2.2]
+yaw_deg = 96.0
+half = [2.30, 5.51, 5.25]
+shape = "Box"
+material = "CremStone"
+tint = [0.85, 0.81, 0.75]
+min_lod = 8
+
+[[spots.solids]]
+pos = [-15.6, 48.1, 2.2]
+yaw_deg = 108.0
+half = [2.30, 5.51, 5.25]
+shape = "Box"
+material = "CremStone"
+tint = [0.81, 0.78, 0.71]
+min_lod = 8
+
+[[spots.solids]]
+pos = [-25.3, 43.8, 2.2]
+yaw_deg = 120.0
+half = [2.30, 5.51, 5.25]
+shape = "Box"
+material = "CremStone"
+tint = [0.75, 0.72, 0.66]
+min_lod = 8
+
+[[spots.solids]]
+pos = [-33.9, 37.6, 2.2]
+yaw_deg = 132.0
+half = [2.30, 5.51, 5.25]
+shape = "Box"
+material = "CremStone"
+tint = [0.76, 0.73, 0.67]
+min_lod = 8
+
+[[spots.solids]]
+pos = [-40.9, 29.7, 2.2]
+yaw_deg = 144.0
+half = [2.30, 5.51, 5.25]
+shape = "Box"
+material = "CremStone"
+tint = [0.77, 0.74, 0.68]
+min_lod = 8
+
+[[spots.solids]]
+pos = [-46.2, 20.6, 2.2]
+yaw_deg = 156.0
+half = [2.30, 5.51, 5.25]
+shape = "Box"
+material = "CremStone"
+tint = [0.79, 0.76, 0.69]
+min_lod = 8
+
+[[spots.solids]]
+pos = [-49.5, 10.5, 2.2]
+yaw_deg = 168.0
+half = [2.30, 5.51, 5.25]
+shape = "Box"
+material = "CremStone"
+tint = [0.81, 0.78, 0.71]
+min_lod = 8
+
+[[spots.solids]]
+pos = [-49.5, -10.5, 2.2]
+yaw_deg = 192.0
+half = [2.30, 5.51, 5.25]
+shape = "Box"
+material = "CremStone"
+tint = [0.85, 0.81, 0.75]
+min_lod = 8
+
+[[spots.solids]]
+pos = [-46.2, -20.6, 2.2]
+yaw_deg = 204.0
+half = [2.30, 5.51, 5.25]
+shape = "Box"
+material = "CremStone"
+tint = [0.79, 0.75, 0.69]
+min_lod = 8
+
+[[spots.solids]]
+pos = [-40.9, -29.7, 2.2]
+yaw_deg = 216.0
+half = [2.30, 5.51, 5.25]
+shape = "Box"
+material = "CremStone"
+tint = [0.76, 0.73, 0.67]
+min_lod = 8
+
+[[spots.solids]]
+pos = [-33.9, -37.6, 2.2]
+yaw_deg = 228.0
+half = [2.30, 5.51, 5.25]
+shape = "Box"
+material = "CremStone"
+tint = [0.81, 0.77, 0.71]
+min_lod = 8
+
+[[spots.solids]]
+pos = [-25.3, -43.8, 2.2]
+yaw_deg = 240.0
+half = [2.30, 5.51, 5.25]
+shape = "Box"
+material = "CremStone"
+tint = [0.76, 0.73, 0.67]
+min_lod = 8
+
+[[spots.solids]]
+pos = [-15.6, -48.1, 2.2]
+yaw_deg = 252.0
+half = [2.30, 5.51, 5.25]
+shape = "Box"
+material = "CremStone"
+tint = [0.76, 0.73, 0.67]
+min_lod = 8
+
+[[spots.solids]]
+pos = [-5.3, -50.3, 2.2]
+yaw_deg = 264.0
+half = [2.30, 5.51, 5.25]
+shape = "Box"
+material = "CremStone"
+tint = [0.81, 0.77, 0.71]
+min_lod = 8
+
+[[spots.solids]]
+pos = [5.3, -50.3, 2.2]
+yaw_deg = 276.0
+half = [2.30, 5.51, 5.25]
+shape = "Box"
+material = "CremStone"
+tint = [0.82, 0.79, 0.72]
+min_lod = 8
+
+[[spots.solids]]
+pos = [15.6, -48.1, 2.2]
+yaw_deg = 288.0
+half = [2.30, 5.51, 5.25]
+shape = "Box"
+material = "CremStone"
+tint = [0.76, 0.73, 0.67]
+min_lod = 8
+
+[[spots.solids]]
+pos = [25.3, -43.8, 2.2]
+yaw_deg = 300.0
+half = [2.30, 5.51, 5.25]
+shape = "Box"
+material = "CremStone"
+tint = [0.80, 0.76, 0.70]
+min_lod = 8
+
+[[spots.solids]]
+pos = [33.9, -37.6, 2.2]
+yaw_deg = 312.0
+half = [2.30, 5.51, 5.25]
+shape = "Box"
+material = "CremStone"
+tint = [0.82, 0.79, 0.72]
+min_lod = 8
+
+[[spots.solids]]
+pos = [40.9, -29.7, 2.2]
+yaw_deg = 324.0
+half = [2.30, 5.51, 5.25]
+shape = "Box"
+material = "CremStone"
+tint = [0.83, 0.79, 0.73]
+min_lod = 8
+
+[[spots.solids]]
+pos = [46.2, -20.6, 2.2]
+yaw_deg = 336.0
+half = [2.30, 5.51, 5.25]
+shape = "Box"
+material = "CremStone"
+tint = [0.79, 0.76, 0.69]
+min_lod = 8
+
+[[spots.solids]]
+pos = [49.5, -10.5, 2.2]
+yaw_deg = 348.0
+half = [2.30, 5.51, 5.25]
+shape = "Box"
+material = "CremStone"
+tint = [0.84, 0.81, 0.74]
+min_lod = 8
+
+[[spots.solids]]
+pos = [54.7, 5.7, 3.0]
+yaw_deg = 6.0
+half = [2.30, 5.99, 6.00]
+shape = "Box"
+material = "CremStone"
+tint = [0.77, 0.74, 0.67]
 min_lod = 7
 
 [[spots.solids]]
-pos = [-470.0, 145.0, 6.5]
-yaw_deg = 22.0
-half = [24.0, 14.0, 7.0]
-shape = "GableHouse"
-material = "Canvas"
-tint = [0.80, 0.44, 0.36]
+pos = [52.3, 17.0, 3.0]
+yaw_deg = 18.0
+half = [2.30, 5.99, 6.00]
+shape = "Box"
+material = "CremStone"
+tint = [0.82, 0.79, 0.72]
 min_lod = 7
 
 [[spots.solids]]
-pos = [-375.0, 140.0, 6.5]
-yaw_deg = -18.0
-half = [24.0, 14.0, 7.0]
-shape = "GableHouse"
-material = "Canvas"
-tint = [0.46, 0.64, 0.76]
+pos = [47.6, 27.5, 3.0]
+yaw_deg = 30.0
+half = [2.30, 5.99, 6.00]
+shape = "Box"
+material = "CremStone"
+tint = [0.83, 0.79, 0.73]
 min_lod = 7
 
-# Beaten floors around the keep of each camp and of the King's complex.
-[[spots.flatten]]
-shape = "box"
-center = [10.0, 10.0]
-half = [88.0, 88.0]
-feather_m = 30.0
+[[spots.solids]]
+pos = [40.9, 36.8, 3.0]
+yaw_deg = 42.0
+half = [2.30, 5.99, 6.00]
+shape = "Box"
+material = "CremStone"
+tint = [0.84, 0.80, 0.74]
+min_lod = 7
+
+[[spots.solids]]
+pos = [32.3, 44.5, 3.0]
+yaw_deg = 54.0
+half = [2.30, 5.99, 6.00]
+shape = "Box"
+material = "CremStone"
+tint = [0.80, 0.77, 0.70]
+min_lod = 7
+
+[[spots.solids]]
+pos = [22.4, 50.2, 3.0]
+yaw_deg = 66.0
+half = [2.30, 5.99, 6.00]
+shape = "Box"
+material = "CremStone"
+tint = [0.76, 0.73, 0.67]
+min_lod = 7
+
+[[spots.solids]]
+pos = [11.4, 53.8, 3.0]
+yaw_deg = 78.0
+half = [2.30, 5.99, 6.00]
+shape = "Box"
+material = "CremStone"
+tint = [0.75, 0.72, 0.66]
+min_lod = 7
+
+[[spots.solids]]
+pos = [0.0, 55.0, 3.0]
+yaw_deg = 90.0
+half = [2.30, 5.99, 6.00]
+shape = "Box"
+material = "CremStone"
+tint = [0.80, 0.77, 0.71]
+min_lod = 7
+
+[[spots.solids]]
+pos = [-11.4, 53.8, 3.0]
+yaw_deg = 102.0
+half = [2.30, 5.99, 6.00]
+shape = "Box"
+material = "CremStone"
+tint = [0.77, 0.74, 0.68]
+min_lod = 7
+
+[[spots.solids]]
+pos = [-22.4, 50.2, 3.0]
+yaw_deg = 114.0
+half = [2.30, 5.99, 6.00]
+shape = "Box"
+material = "CremStone"
+tint = [0.81, 0.78, 0.72]
+min_lod = 7
+
+[[spots.solids]]
+pos = [-32.3, 44.5, 3.0]
+yaw_deg = 126.0
+half = [2.30, 5.99, 6.00]
+shape = "Box"
+material = "CremStone"
+tint = [0.76, 0.73, 0.67]
+min_lod = 7
+
+[[spots.solids]]
+pos = [-40.9, 36.8, 3.0]
+yaw_deg = 138.0
+half = [2.30, 5.99, 6.00]
+shape = "Box"
+material = "CremStone"
+tint = [0.83, 0.79, 0.73]
+min_lod = 7
+
+[[spots.solids]]
+pos = [-47.6, 27.5, 3.0]
+yaw_deg = 150.0
+half = [2.30, 5.99, 6.00]
+shape = "Box"
+material = "CremStone"
+tint = [0.77, 0.74, 0.68]
+min_lod = 7
+
+[[spots.solids]]
+pos = [-52.3, 17.0, 3.0]
+yaw_deg = 162.0
+half = [2.30, 5.99, 6.00]
+shape = "Box"
+material = "CremStone"
+tint = [0.75, 0.72, 0.66]
+min_lod = 7
+
+[[spots.solids]]
+pos = [-52.3, -17.0, 3.0]
+yaw_deg = 198.0
+half = [2.30, 5.99, 6.00]
+shape = "Box"
+material = "CremStone"
+tint = [0.77, 0.74, 0.68]
+min_lod = 7
+
+[[spots.solids]]
+pos = [-47.6, -27.5, 3.0]
+yaw_deg = 210.0
+half = [2.30, 5.99, 6.00]
+shape = "Box"
+material = "CremStone"
+tint = [0.80, 0.76, 0.70]
+min_lod = 7
+
+[[spots.solids]]
+pos = [-40.9, -36.8, 3.0]
+yaw_deg = 222.0
+half = [2.30, 5.99, 6.00]
+shape = "Box"
+material = "CremStone"
+tint = [0.81, 0.77, 0.71]
+min_lod = 7
+
+[[spots.solids]]
+pos = [-32.3, -44.5, 3.0]
+yaw_deg = 234.0
+half = [2.30, 5.99, 6.00]
+shape = "Box"
+material = "CremStone"
+tint = [0.79, 0.76, 0.69]
+min_lod = 7
+
+[[spots.solids]]
+pos = [-22.4, -50.2, 3.0]
+yaw_deg = 246.0
+half = [2.30, 5.99, 6.00]
+shape = "Box"
+material = "CremStone"
+tint = [0.77, 0.74, 0.68]
+min_lod = 7
+
+[[spots.solids]]
+pos = [-11.4, -53.8, 3.0]
+yaw_deg = 258.0
+half = [2.30, 5.99, 6.00]
+shape = "Box"
+material = "CremStone"
+tint = [0.80, 0.77, 0.70]
+min_lod = 7
+
+[[spots.solids]]
+pos = [-0.0, -55.0, 3.0]
+yaw_deg = 270.0
+half = [2.30, 5.99, 6.00]
+shape = "Box"
+material = "CremStone"
+tint = [0.84, 0.81, 0.74]
+min_lod = 7
+
+[[spots.solids]]
+pos = [11.4, -53.8, 3.0]
+yaw_deg = 282.0
+half = [2.30, 5.99, 6.00]
+shape = "Box"
+material = "CremStone"
+tint = [0.80, 0.77, 0.71]
+min_lod = 7
+
+[[spots.solids]]
+pos = [22.4, -50.2, 3.0]
+yaw_deg = 294.0
+half = [2.30, 5.99, 6.00]
+shape = "Box"
+material = "CremStone"
+tint = [0.84, 0.81, 0.74]
+min_lod = 7
+
+[[spots.solids]]
+pos = [32.3, -44.5, 3.0]
+yaw_deg = 306.0
+half = [2.30, 5.99, 6.00]
+shape = "Box"
+material = "CremStone"
+tint = [0.75, 0.72, 0.66]
+min_lod = 7
+
+[[spots.solids]]
+pos = [40.9, -36.8, 3.0]
+yaw_deg = 318.0
+half = [2.30, 5.99, 6.00]
+shape = "Box"
+material = "CremStone"
+tint = [0.85, 0.82, 0.75]
+min_lod = 7
+
+[[spots.solids]]
+pos = [47.6, -27.5, 3.0]
+yaw_deg = 330.0
+half = [2.30, 5.99, 6.00]
+shape = "Box"
+material = "CremStone"
+tint = [0.84, 0.81, 0.74]
+min_lod = 7
+
+[[spots.solids]]
+pos = [52.3, -17.0, 3.0]
+yaw_deg = 342.0
+half = [2.30, 5.99, 6.00]
+shape = "Box"
+material = "CremStone"
+tint = [0.80, 0.77, 0.71]
+min_lod = 7
+
+[[spots.solids]]
+pos = [54.7, -5.7, 3.0]
+yaw_deg = 354.0
+half = [2.30, 5.99, 6.00]
+shape = "Box"
+material = "CremStone"
+tint = [0.80, 0.77, 0.71]
+min_lod = 7
+
+[[spots.solids]]
+pos = [41.7, 41.7, 16.0]
+half = [0.14, 0.12, 8.00]
+shape = "Cylinder"
+material = "Timber"
+tint = [0.50, 0.50, 0.50]
+min_lod = 9
+
+[[spots.solids]]
+pos = [43.1, 41.7, 21.5]
+half = [1.30, 0.05, 2.20]
+shape = "Box"
+material = "Canvas"
+tint = [0.90, 0.74, 0.36]
+min_lod = 8
+
+[[spots.solids]]
+pos = [-41.7, 41.7, 16.0]
+half = [0.14, 0.12, 8.00]
+shape = "Cylinder"
+material = "Timber"
+tint = [0.50, 0.50, 0.50]
+min_lod = 9
+
+[[spots.solids]]
+pos = [-40.3, 41.7, 21.5]
+half = [1.30, 0.05, 2.20]
+shape = "Box"
+material = "Canvas"
+tint = [0.09, 0.19, 0.60]
+min_lod = 8
+
+[[spots.solids]]
+pos = [-41.7, -41.7, 16.0]
+half = [0.14, 0.12, 8.00]
+shape = "Cylinder"
+material = "Timber"
+tint = [0.50, 0.50, 0.50]
+min_lod = 9
+
+[[spots.solids]]
+pos = [-40.3, -41.7, 21.5]
+half = [1.30, 0.05, 2.20]
+shape = "Box"
+material = "Canvas"
+tint = [0.90, 0.74, 0.36]
+min_lod = 8
+
+[[spots.solids]]
+pos = [41.7, -41.7, 16.0]
+half = [0.14, 0.12, 8.00]
+shape = "Cylinder"
+material = "Timber"
+tint = [0.50, 0.50, 0.50]
+min_lod = 9
+
+[[spots.solids]]
+pos = [43.1, -41.7, 21.5]
+half = [1.30, 0.05, 2.20]
+shape = "Box"
+material = "Canvas"
+tint = [0.09, 0.19, 0.60]
+min_lod = 8
 
 [[spots.flatten]]
-shape = "box"
-center = [255.0, 690.0]
-half = [80.0, 70.0]
-feather_m = 25.0
-
-[[spots.flatten]]
-shape = "box"
-center = [-150.0, 1040.0]
-half = [78.0, 42.0]
-feather_m = 25.0
-
-[[spots.flatten]]
-shape = "box"
-center = [-612.0, 1320.0]
-half = [68.0, 40.0]
-feather_m = 25.0
-
-[[spots.flatten]]
-shape = "box"
-center = [222.0, -680.0]
-half = [84.0, 42.0]
-feather_m = 25.0
-
-[[spots.flatten]]
-shape = "box"
-center = [-280.0, -720.0]
-half = [76.0, 42.0]
-feather_m = 25.0
-
-[[spots.flatten]]
-shape = "box"
-center = [-752.0, -480.0]
-half = [68.0, 40.0]
-feather_m = 25.0
-
-[[spots.flatten]]
-shape = "box"
-center = [-152.0, -1260.0]
-half = [68.0, 40.0]
-feather_m = 25.0
-
-[[spots.flatten]]
-shape = "box"
-center = [368.0, -1240.0]
-half = [68.0, 40.0]
-feather_m = 25.0
-
-[[spots.flatten]]
-shape = "box"
-center = [788.0, -820.0]
-half = [68.0, 40.0]
-feather_m = 25.0
-
-[[spots.flatten]]
-shape = "box"
-center = [-590.0, 535.0]
-half = [125.0, 92.0]
-feather_m = 35.0
+shape = "circle"
+radius_m = 62.0
+feather_m = 6.0

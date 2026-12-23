@@ -675,7 +675,7 @@ pub struct Stream {
 }
 
 /// Street plan of a city that is built after a map. Positions are metres from `center`.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, Default)]
 pub struct CityPlan {
     /// Name of the settlement whose generic city this replaces.
     pub settlement: String,
@@ -703,6 +703,25 @@ pub struct CityPlan {
     /// Timber jetties a little above the sea.
     pub piers: Vec<Strip>,
     pub style: CityStyle,
+}
+
+/// A camp inside a crater, a ring of broken rock.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Warcamp {
+    pub name: String,
+    pub center: DVec2,
+    /// Of the crest of the ring.
+    pub radius_m: f32,
+    /// Height of the ring.
+    pub rim_m: f32,
+    /// Directions, radians. The first leads to the enemy.
+    pub gates: Vec<f32>,
+    pub tint: [f32; 3],
+    /// 1 is in line, 0 a mess.
+    pub order: f32,
+    /// Blocks of bridge crews.
+    pub crews: u32,
+    pub seed: u32,
 }
 
 /// A quarter of a city.
@@ -957,6 +976,7 @@ pub struct WorldPack {
     pub spots: Vec<SpotOverride>,
     pub landmarks: Vec<MacroLandmark>,
     pub cities: Vec<CityPlan>,
+    pub warcamps: Vec<Warcamp>,
     pub lore: Lore,
     pub terrain: TerrainPack,
     pub scenes: Vec<Scene>,

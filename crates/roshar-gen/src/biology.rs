@@ -1423,6 +1423,7 @@ mod tests {
             landmarks: Vec::new(),
             terrain: Default::default(),
             cities: Vec::new(),
+            warcamps: Vec::new(),
             lore: Default::default(),
             scenes: Vec::new(),
             scene: None,

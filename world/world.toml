@@ -430,6 +430,33 @@ points = [
 ]
 
 [[roads]]
+name = "Camp Road"
+width_m = 8.0
+paved = false
+points = [
+    [4362055.1, 974859.6], # Roion
+    [4361788.8, 973992.7], # Aladar
+    [4361663.2, 972643.9], # Ruthar
+    [4361691.5, 971759.4], # Sadeas
+    [4361714.3, 970506.9], # Dalinar
+    [4361782.2, 969762.6], # Sebarial
+    [4361748.2, 968578.2], # Thanadal
+    [4361917.9, 967802.3], # Vamah
+    [4362177.0, 966652.6], # Bethab
+    [4362611.0, 965637.0], # Hatham
+]
+
+[[roads]]
+name = "Pinnacle Road"
+width_m = 8.0
+paved = false
+points = [
+    [4361700.0, 971150.0], # Camp Road
+    [4361560.0, 971235.0],
+    [4361412.0, 971260.0], # The Pinnacle
+]
+
+[[roads]]
 name = "Hearthstone Spur Road"
 width_m = 10.0
 paved = false

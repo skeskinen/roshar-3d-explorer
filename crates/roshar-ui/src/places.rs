@@ -126,6 +126,14 @@ pub fn town_view(world: &WorldPack, town: usize, aspect: f32, time: f32) -> View
     look_at(eye, town.pos.extend(ground + 10.0), 55.0, aspect, time)
 }
 
+/// Where to stand to see a place, relative to it, and how high.
+const STANDS: [(&str, DVec2, f64); 4] = [
+    ("dalinars-camp", DVec2::new(250.0, -150.0), 85.0),
+    ("sadeass-camp", DVec2::new(420.0, -70.0), 62.0),
+    ("pinnacle", DVec2::new(-250.0, -130.0), 105.0),
+    ("dueling-arena", DVec2::new(-120.0, -105.0), 85.0),
+];
+
 /// The view that "Fly there" ends in, and that the picture of a place shows.
 pub fn close_view(world: &WorldPack, entry: &LoreEntry, aspect: f32, time: f32) -> Option<View> {
     let entry = scene_of(world, entry).unwrap_or(entry);
@@ -142,6 +150,9 @@ pub fn close_view(world: &WorldPack, entry: &LoreEntry, aspect: f32, time: f32) 
     };
     if slug.is_some_and(|slug| OPEN_SEAS.contains(&slug)) {
         return Some(look(DVec2::new(-90.0, -600.0), 60.0, 0.0));
+    }
+    if let Some((_, from, height)) = STANDS.iter().find(|(id, ..)| Some(*id) == slug) {
+        return Some(look(*from, *height, 0.0));
     }
     if extent > 0.0 {
         if realm.shadesmar {

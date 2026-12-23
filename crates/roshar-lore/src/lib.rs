@@ -14,7 +14,7 @@ use std::path::{Path, PathBuf};
 use anyhow::{Context, Result};
 use roshar_pack::{
     Biome, CityPlan, Ground, Lore, MacroLandmark, NationMeta, RoadSpline, Scene, Settlement,
-    SpotOverride,
+    SpotOverride, Warcamp,
 };
 
 pub use regions::nation_at;
@@ -30,6 +30,7 @@ pub struct WorldSource {
     /// `pos.z` is an offset from the ground when not positive.
     pub landmarks: Vec<MacroLandmark>,
     pub cities: Vec<CityPlan>,
+    pub warcamps: Vec<Warcamp>,
     pub lore: Lore,
     pub scenes: Vec<Scene>,
     pub terrain: terrain::TerrainControls,
@@ -103,11 +104,23 @@ pub fn load_world_source(world_dir: &Path) -> Result<WorldSource> {
         }
     }
 
+    let mut warcamps = Vec::new();
+    let path = world_dir.join("warcamps.toml");
+    if path.exists() {
+        let text = fs::read_to_string(&path).context("failed to read the warcamps")?;
+        let file: schema::WarcampFile =
+            toml::from_str(&text).context("failed to parse the warcamps")?;
+        for (def, seed) in file.camps.into_iter().zip(1..) {
+            warcamps.push(def.into_camp(seed)?);
+        }
+    }
+
     let lore = lore::load_lore(&world_dir.join("lore"), &settlements)?;
     let scenes = scenes::load_scenes(&world_dir.join("scenes"), &lore)?;
 
     Ok(WorldSource {
         cities,
+        warcamps,
         lore,
         scenes,
         seed: world_file.seed,

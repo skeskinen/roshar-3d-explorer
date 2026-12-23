@@ -132,7 +132,7 @@ pub fn curated_destinations() -> Vec<Destination> {
         Destination {
             name: "Alethi Warcamps",
             region: "Shattered Plains",
-            blurb: "Sunken crater-rim camps on the western plain edge",
+            blurb: "Ten camps in craters, the bridge yards and the king's palace",
             hotkey: None,
             kind: DestKind::AlethiWarcamps,
         },
@@ -412,10 +412,10 @@ pub fn destination_view(world: &WorldPack, kind: DestKind, aspect: f32, time: f3
         DestKind::AlethiWarcamps => {
             let p = find_site(world, "warcamp").unwrap_or(DVec2::new(4_362_240.0, 970_752.0));
             let gz = sample_ground(world, p);
-            let eye = safe_eye(world, p + DVec2::new(-165.0, -130.0), gz + 58.0, 22.0);
+            let eye = safe_eye(world, p + DVec2::new(1_100.0, -520.0), gz + 430.0, 22.0);
             look_at(
                 eye,
-                DVec3::new(p.x + 25.0, p.y + 15.0, gz + 12.0),
+                DVec3::new(p.x - 60.0, p.y + 160.0, gz),
                 56.0,
                 aspect,
                 time,
