@@ -1,0 +1,170 @@
+# To do
+
+The plan for the project, in order. Read [AGENTS.md](AGENTS.md) first.
+
+**How to work through it**
+
+- Take the first open item whose "Needs" are done. Do one item per branch and pull request, then tick
+  it here in the same pull request. Split an item if it grows large.
+- Run `python3 tools/fetch-references/fetch.py` first. Clone other repositories into `references/`.
+- Show the result: put before and after pictures in the pull request, and look at them yourself.
+- Without a GPU, render on the CPU with Mesa's software Vulkan driver, at a small size
+  (`--width 640 --height 360`) and one preset at a time. Its frame times say nothing about real
+  hardware, so list performance as unmeasured and give triangle, instance and draw counts instead.
+- If a decision is the owner's to make, pick the sensible option, say so in the pull request, and go on.
+- Record what you learned that the next session needs in the item itself.
+
+**What may be committed**
+
+- roshar-map's code and data files (`src/`) are MIT licensed: keep its copyright notice with anything
+  taken from them. Its artwork is used there by special permission and is not ours to use.
+- Write descriptions in our own words and link to the [Coppermind](https://coppermind.net).
+- No book text, official art, screenshots from other works, or meshes made by others.
+
+## 1. Groundwork
+
+- [ ] **1.1 Render without a GPU.** Get `roshar-view` working on software Vulkan
+  (`apt install mesa-vulkan-drivers libvulkan1`). Time the world build, the tests and three presets
+  (`kholinar`, `urithiru`, one from orbit). Write the working commands and times into AGENTS.md.
+- [ ] **1.2 Interface in screenshots.** The HUD lives inside `apps/roshar-window` and can't be seen
+  headlessly. Move it to a crate, `crates/roshar-ui`, that both programs draw. Let `roshar-view` open a
+  given interface state, feed it a list of clicks and key presses, and save the picture.
+- [ ] **1.3 Real text.** Replace the 8 × 8 bitmap font with a proper font under an open licence, drawn
+  from an atlas, sharp at every size, with accents and outlines for text over terrain. Include wrapping,
+  scrolling and links. *Needs 1.2.*
+- [ ] **1.4 Checks on GitHub.** Run formatting, clippy, tests and the world build on every pull request.
+
+## 2. The map
+
+Everything the [17th Shard map](https://roshar.17thshard.com) does, on top of our 3D world. Clone
+<https://github.com/17thshard/roshar-map> and read how it behaves (`src/components`,
+`src/stores/main.js`) before designing. Its data covers 119 places, 178 events and about 20 characters,
+up to and including *Rhythm of War*.
+
+- [ ] **2.1 Lore data.** Bring places, events and characters into `world/lore/` as TOML: id, date, tags,
+  chapter, related entries, Coppermind link, map position, plus a short description of our own. Load it
+  into the world pack. Test that every relation and link target exists.
+- [ ] **2.2 Positions.** Convert their positions to our world. Use our own position wherever the place
+  already exists in `world/world.toml`; for the rest, fit a smooth warp through the shared cities, since
+  a plain linear fit is off by 44 km RMS. No land place may end up in the sea, or the reverse.
+  *Needs 2.1.*
+- [ ] **2.3 Place names.** Above a certain height the view becomes a map: names of nations, seas, regions
+  and cities, city dots and Oathgate marks. Size and fade them by height and importance, let nation
+  names follow their territory, and avoid overlaps. On the way down they fade into the landscape.
+  *Needs 1.3, 2.2.*
+- [ ] **2.4 Place panel.** Clicking a name highlights it, moves the camera there and opens a panel: a
+  picture, the description, related entries, "Fly there" and a Coppermind link that opens in the browser.
+  The picture is our own render of the place. Panel for characters too. *Needs 2.3.*
+- [ ] **2.5 Search** over places, events and characters, forgiving about spelling. *Needs 2.4.*
+- [ ] **2.6 Layers** that can be switched on and off: Silver Kingdoms borders, Oathgates and their links,
+  who controls what (coalition, Odium, neutral), and the coordinate grid. Draw our own borders.
+  *Needs 2.3.*
+- [ ] **2.7 Measuring.** Click points to get distances in kilometres and miles, and positions in Rosharan
+  degrees (the scale runs from 0 to 200). *Needs 2.3.*
+- [ ] **2.8 Shadesmar.** A second world shown by a transition: the land becomes a sea of glass beads, seas
+  and rivers become obsidian ground. Start with the map view and its 33 places, then make it something
+  to fly through. *Needs 2.4.*
+- [ ] **2.9 Better coastline.** Retrace coast, islands and rivers from roshar-map's `hq_map.png`, which has
+  far more small islands than our source. Warp it onto our world so that cities, roads and presets stay
+  where they are. Change `tools/trace-map/trace.py`, not the build. Compare every preset before and
+  after.
+
+## 3. The timeline
+
+- [ ] **3.1 Timeline bar.** All events along the bottom, to drag and scroll, spaced as roshar-map does it:
+  centuries squeezed together, busy weeks spread out. Next, previous, first, last and go to date.
+  Selecting an event flies there and opens its panel. *Needs 2.4.*
+- [ ] **3.2 Calendar.** Rosharan dates (year.month.week.day; 5-day weeks, 10-week months, 10-month years),
+  "about" for uncertain ones, and a short explanation of how to read them. *Needs 3.1.*
+- [ ] **3.3 Filters.** Hide or show events by book, character and group; give a filter its own separate
+  timeline; lock next and previous to one of them. *Needs 3.1.*
+- [ ] **3.4 Welcome and links.** A spoiler warning and short tour on first start, a help page, credits, and
+  a way to copy a link or command that opens the same place or event. *Needs 3.1.*
+- [ ] **3.5 Languages.** Make all interface text translatable. Last, and only once the texts have settled.
+
+## 4. Scenes from the timeline
+
+Arriving at a place through an event shows the place as it was then.
+
+- [ ] **4.1 Scene system.** One file per event, `world/scenes/<event-id>.toml`, that changes only the area
+  around it: hide or replace buildings and landmarks, add its own, and set weather, light, smoke, fire
+  and groups of figures, plus a camera to arrive at. Load and unload it without a stall, show which
+  scene is active, and offer "Back to normal". Leaving the area or picking another event ends it. The
+  ordinary world must stay exactly the same when no scene is active; test that. *Needs 3.1.*
+- [ ] **4.2 Effects.** Smoke, fire, dust, embers, glowing Stormlight and Voidlight, the red lightning of the
+  Everstorm, all within the renderer's limits (no compute shaders or storage buffers). *Needs 4.1.*
+- [ ] **4.3 Battle of Kholinar** (`battle-of-kholinar`), the first full scene and the model for the rest:
+  the besieging camps outside, the breached wall and gates, burning districts, barricades, the changed
+  palace, a dark sky. Use figures once section 6 has them, and leave room for them until then.
+  *Needs 4.2.*
+- [ ] **4.4 More scenes**, one pull request each. *Needs 4.3.*
+  - [ ] `battle-of-narak-and-the-everstorm`: two storms meeting over the central plateau
+  - [ ] `the-battle-of-thaylen-field`: the broken wall, the fleet, the red mist, the thunderclast
+  - [ ] `battle-of-the-tower`: the plateau, bridges, both armies
+  - [ ] `return-to-the-rift`: Rathalas burning, with the city as it stood before
+  - [ ] `gavilars-assassination`: the palace in Kholinar at night, during the feast
+  - [ ] `kaladin-strung-up`: the bridge crew barracks as a highstorm arrives
+  - [ ] `chasmfiend-hunt-disaster`: the hunt on the plateau
+  - [ ] `urithiru-rediscovered`, `urithiru-captured`, `urithiru-liberated`: dark, occupied, awake
+- [ ] **4.5 Lasting changes.** Places that differ before and after a date follow the timeline too, such as
+  Rathalas as a city and as a ruin, and Urithiru before and after it wakes. *Needs 4.3.*
+
+## 5. Places
+
+- [ ] **5.1 Urithiru**, rebuilt and heavily based on
+  [Urithiru at Dusk](https://github.com/tsubasawolfy/urithiru-at-dusk). Clone it, read its `RESEARCH.md`
+  and scripts, download the full Blender scene from its releases, open it (headless Blender works from
+  Python), and study it from every side, including the inside. Do your own research on top. Then replace
+  `world/spots/urithiru.toml` with our own generated version, as `roshar_gen::city` does for Kholinar.
+  - It has **no licence**, so don't copy its meshes, textures or code. Build ours from the shapes,
+    proportions and ideas, and credit it in the README.
+  - Include the ten tiers with terraces and fields, the plaza with ten Oathgates, the great eastern
+    window, the mountains it stands against, and the hall and atrium inside.
+  - It has to read well from orbit down to walking distance.
+- [ ] **5.2 City plans** like Kholinar's for Thaylen City, Azimir, Kharbranth, Vedenar, Rathalas, Yeddaw and
+  Rall Elorim, one pull request each. Today they are loosely scattered houses.
+- [ ] **5.3 Kholinar**: roads for the four gates that have none, and smooth joints on the windblades.
+- [ ] **5.4 The warcamps**: ten distinct camps in their craters, with bridge crew yards and barracks.
+- [ ] **5.5 Inside the chasms**: plants, debris, pools and remains on the floor, for a walk along the bottom.
+
+## 6. Characters
+
+Where characters will appear and what they will do is still open, apart from scenes. Build them so they
+can be put anywhere. The design of the skeleton and animation is in
+[docs/characters.md](docs/characters.md).
+
+The look follows the VR game *The Way of Kings: Escape the Shattered Plains* (Arcturus, 2018, no longer
+sold): realistic and weathered, not cartoonish. Six pictures come with the fetch script, in
+`references/way-of-kings-vr/`. Take the direction from them, not the designs line by line.
+
+- [ ] **6.1 Skeleton and movement.** A new crate, `crates/roshar-figure`, with no rendering in it: the
+  skeleton, pose solving, standing, walking, jogging and sprinting on uneven ground, and smooth changes
+  between them. Include the measured tests from docs/characters.md.
+- [ ] **6.2 Drawing figures.** One skinned mesh per kind of body, instanced, with levels of detail and
+  shadows. Aim for a few near figures in full detail and hundreds far away. Add a `lineup` preset with
+  every character side by side, and strips of pictures through each movement. *Needs 6.1.*
+- [ ] **6.3 Parshendi warriors** (warform). Tall and heavily built, dark grey ridged carapace grown over
+  shoulders, chest, forearms and shins, a helmet-like plate over the skull, marbled skin in white and
+  red or black and red, a brown leather kilt and belt, bare feet, spears and axes. Vary them.
+  *Needs 6.2.*
+- [ ] **6.4 Kaladin.** The game is seen through his eyes and shows only his hands, in broken shackles with
+  chain. Base the rest on the books: tall, dark shoulder-length wavy hair, slave brands on the forehead,
+  bridgeman's vest and sandals; later the blue uniform and spear. *Needs 6.2.*
+- [ ] **6.5 Syl.** A small glowing young woman in blue-white, hair drifting, a flowing dress that dissolves
+  into mist at the hem; also a ribbon of light trailing sparks. *Needs 6.2, 4.2.*
+- [ ] **6.6 Chasmfiend.** Dark plum-coloured shell, pale segmented belly, a wedge-shaped head opening into
+  a toothed maw, great claws raised over many smaller jointed legs. Needs its own skeleton and a walk
+  that places many legs on rough ground. *Needs 6.2.*
+- [ ] **6.7 More people**: Alethi soldiers and bridge crews, townsfolk dressed by nation, Shardbearers in
+  Plate, Fused, and chulls pulling carts. *Needs 6.3.*
+- [ ] **6.8 Actions**: spear drill, fighting, carrying a bridge as a crew, sitting, talking, flying by
+  Lashing. *Needs 6.3.*
+- [ ] **6.9 Populate a place.** As a trial, people going about their day in Kholinar's market, and figures
+  in the Battle of Kholinar. *Needs 6.7, 4.3.*
+
+## 7. Later
+
+- [ ] **7.1 In the browser.** The renderer already keeps to WebGPU and WebGL2 limits. A web build would let
+  people open a place or event from a link.
+- [ ] **7.2 Walking**: explore on foot, with collisions, using a character from section 6.
+- [ ] **7.3 Sound**: wind, storms, water, cities.

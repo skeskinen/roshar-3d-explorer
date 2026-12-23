@@ -45,17 +45,11 @@ Everything needed is in this repository; textures and models are generated when 
 Contributions are welcome. Pick a place or feature, build it, and open a pull request with before and
 after pictures. [AGENTS.md](AGENTS.md) explains the code, the data files and the checks.
 
-`python3 tools/fetch-references/fetch.py` downloads map references to work from (13 MB, not
+`python3 tools/fetch-references/fetch.py` downloads map references to work from (15 MB, not
 committed).
 
-Ideas that need doing:
-
-- Trace the coastline and islands again from the more detailed
-  [17th Shard map](https://github.com/17thshard/roshar-map).
-- Give more cities a real street plan. Kholinar is the only one so far
-  (`world/cities/kholinar.toml`); Azimir, Kharbranth and Thaylen City are still scattered houses.
-- Rebuild Urithiru closer to its description.
-- Show names and short descriptions of places in the explorer.
+[TODO.md](TODO.md) lists what is planned, from a map with place names and a timeline to a new Urithiru
+and characters.
 
 Please don't commit book text, official maps or other people's artwork.
 

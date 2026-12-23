@@ -22,6 +22,8 @@ Whole-continent 3D simulation and procedural world engine for Roshar (from *The 
 
 ## Starting on a Task
 
+The plan and its order are in [TODO.md](TODO.md); the design for figures and their movement is in [docs/characters.md](docs/characters.md).
+
 1. Build and look first: `cargo run --release -p roshar-build`, then a `roshar-view` screenshot of the place you will change.
 2. Run `python3 tools/fetch-references/fetch.py` if the task needs map references. It fills `references/roshar-map/`:
    - `hq_map.png` (land, coast and rivers without labels), `hq_map_bg.jpg` (painted relief), `hq_map_text.png` (place names), plus Silver Kingdoms, factions and Shadesmar maps.
