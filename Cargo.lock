@@ -1675,6 +1675,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "roshar-ui"
+version = "0.1.0"
+dependencies = [
+ "bytemuck",
+ "glam",
+ "roshar-gen",
+ "roshar-pack",
+ "roshar-render",
+ "wgpu",
+]
+
+[[package]]
 name = "roshar-view"
 version = "0.1.0"
 dependencies = [
@@ -1686,6 +1698,7 @@ dependencies = [
  "roshar-gen",
  "roshar-pack",
  "roshar-render",
+ "roshar-ui",
  "wgpu",
 ]
 
@@ -1694,13 +1707,13 @@ name = "roshar-window"
 version = "0.1.0"
 dependencies = [
  "anyhow",
- "bytemuck",
  "clap",
  "glam",
  "pollster",
  "roshar-gen",
  "roshar-pack",
  "roshar-render",
+ "roshar-ui",
  "wgpu",
  "winit",
 ]

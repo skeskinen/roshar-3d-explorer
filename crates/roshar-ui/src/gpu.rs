@@ -1,0 +1,386 @@
+//! Draws a laid-out `ExplorerHud`: one pipeline, one vertex buffer, a font atlas and the minimap.
+
+use bytemuck::{Pod, Zeroable};
+use glam::DVec2;
+use roshar_pack::{
+    Biome, Ground, LOD0_COVER_SIDE, REGION_COLS, REGION_ROWS, WORLD_HEIGHT_M, WORLD_WIDTH_M,
+    WorldPack,
+};
+
+use crate::{
+    font8x8::{ATLAS_H, ATLAS_W, build_font_atlas},
+    hud::{ExplorerHud, HudVertex, MAP_H, MAP_W, MAX_VERTS},
+};
+
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Pod, Zeroable)]
+struct HudUniform {
+    screen_size: [f32; 2],
+    _pad: [f32; 2],
+}
+
+pub struct HudRenderer {
+    pipeline: wgpu::RenderPipeline,
+    uniform_buf: wgpu::Buffer,
+    bind_group: wgpu::BindGroup,
+    vertex_buf: wgpu::Buffer,
+    vertex_count: u32,
+}
+
+impl HudRenderer {
+    pub fn new(
+        device: &wgpu::Device,
+        queue: &wgpu::Queue,
+        format: wgpu::TextureFormat,
+        world: &WorldPack,
+    ) -> Self {
+        let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
+            label: Some("roshar hud shader"),
+            source: wgpu::ShaderSource::Wgsl(include_str!("hud.wgsl").into()),
+        });
+
+        let uniform_buf = device.create_buffer(&wgpu::BufferDescriptor {
+            label: Some("roshar hud uniform"),
+            size: std::mem::size_of::<HudUniform>() as u64,
+            usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
+            mapped_at_creation: false,
+        });
+
+        // 128 × 48 crisp bitmap font atlas (`R8Unorm`)
+        let font_pixels = build_font_atlas();
+        let font_tex = device.create_texture(&wgpu::TextureDescriptor {
+            label: Some("roshar hud font atlas"),
+            size: wgpu::Extent3d {
+                width: ATLAS_W,
+                height: ATLAS_H,
+                depth_or_array_layers: 1,
+            },
+            mip_level_count: 1,
+            sample_count: 1,
+            dimension: wgpu::TextureDimension::D2,
+            format: wgpu::TextureFormat::R8Unorm,
+            usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
+            view_formats: &[],
+        });
+        queue.write_texture(
+            wgpu::TexelCopyTextureInfo {
+                texture: &font_tex,
+                mip_level: 0,
+                origin: wgpu::Origin3d::ZERO,
+                aspect: wgpu::TextureAspect::All,
+            },
+            &font_pixels,
+            wgpu::TexelCopyBufferLayout {
+                offset: 0,
+                bytes_per_row: Some(ATLAS_W),
+                rows_per_image: Some(ATLAS_H),
+            },
+            wgpu::Extent3d {
+                width: ATLAS_W,
+                height: ATLAS_H,
+                depth_or_array_layers: 1,
+            },
+        );
+        let font_view = font_tex.create_view(&Default::default());
+
+        // 640 × 384 Roshar minimap baked straight from WorldPack!
+        let map_pixels = build_minimap_rgba(world);
+        let map_tex = device.create_texture(&wgpu::TextureDescriptor {
+            label: Some("roshar hud minimap"),
+            size: wgpu::Extent3d {
+                width: MAP_W,
+                height: MAP_H,
+                depth_or_array_layers: 1,
+            },
+            mip_level_count: 1,
+            sample_count: 1,
+            dimension: wgpu::TextureDimension::D2,
+            format: wgpu::TextureFormat::Rgba8UnormSrgb,
+            usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
+            view_formats: &[],
+        });
+        queue.write_texture(
+            wgpu::TexelCopyTextureInfo {
+                texture: &map_tex,
+                mip_level: 0,
+                origin: wgpu::Origin3d::ZERO,
+                aspect: wgpu::TextureAspect::All,
+            },
+            &map_pixels,
+            wgpu::TexelCopyBufferLayout {
+                offset: 0,
+                bytes_per_row: Some(MAP_W * 4),
+                rows_per_image: Some(MAP_H),
+            },
+            wgpu::Extent3d {
+                width: MAP_W,
+                height: MAP_H,
+                depth_or_array_layers: 1,
+            },
+        );
+        let map_view = map_tex.create_view(&Default::default());
+
+        let ui_samp = device.create_sampler(&wgpu::SamplerDescriptor {
+            label: Some("roshar hud font sampler"),
+            mag_filter: wgpu::FilterMode::Nearest,
+            min_filter: wgpu::FilterMode::Nearest,
+            ..Default::default()
+        });
+        let map_samp = device.create_sampler(&wgpu::SamplerDescriptor {
+            label: Some("roshar hud map sampler"),
+            mag_filter: wgpu::FilterMode::Linear,
+            min_filter: wgpu::FilterMode::Linear,
+            ..Default::default()
+        });
+
+        let bgl = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
+            label: Some("roshar hud bgl"),
+            entries: &[
+                wgpu::BindGroupLayoutEntry {
+                    binding: 0,
+                    visibility: wgpu::ShaderStages::VERTEX,
+                    ty: wgpu::BindingType::Buffer {
+                        ty: wgpu::BufferBindingType::Uniform,
+                        has_dynamic_offset: false,
+                        min_binding_size: None,
+                    },
+                    count: None,
+                },
+                wgpu::BindGroupLayoutEntry {
+                    binding: 1,
+                    visibility: wgpu::ShaderStages::FRAGMENT,
+                    ty: wgpu::BindingType::Texture {
+                        sample_type: wgpu::TextureSampleType::Float { filterable: true },
+                        view_dimension: wgpu::TextureViewDimension::D2,
+                        multisampled: false,
+                    },
+                    count: None,
+                },
+                wgpu::BindGroupLayoutEntry {
+                    binding: 2,
+                    visibility: wgpu::ShaderStages::FRAGMENT,
+                    ty: wgpu::BindingType::Texture {
+                        sample_type: wgpu::TextureSampleType::Float { filterable: true },
+                        view_dimension: wgpu::TextureViewDimension::D2,
+                        multisampled: false,
+                    },
+                    count: None,
+                },
+                wgpu::BindGroupLayoutEntry {
+                    binding: 3,
+                    visibility: wgpu::ShaderStages::FRAGMENT,
+                    ty: wgpu::BindingType::Sampler(wgpu::SamplerBindingType::Filtering),
+                    count: None,
+                },
+                wgpu::BindGroupLayoutEntry {
+                    binding: 4,
+                    visibility: wgpu::ShaderStages::FRAGMENT,
+                    ty: wgpu::BindingType::Sampler(wgpu::SamplerBindingType::Filtering),
+                    count: None,
+                },
+            ],
+        });
+
+        let bind_group = device.create_bind_group(&wgpu::BindGroupDescriptor {
+            label: Some("roshar hud bg"),
+            layout: &bgl,
+            entries: &[
+                wgpu::BindGroupEntry {
+                    binding: 0,
+                    resource: uniform_buf.as_entire_binding(),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 1,
+                    resource: wgpu::BindingResource::TextureView(&font_view),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 2,
+                    resource: wgpu::BindingResource::TextureView(&map_view),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 3,
+                    resource: wgpu::BindingResource::Sampler(&ui_samp),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 4,
+                    resource: wgpu::BindingResource::Sampler(&map_samp),
+                },
+            ],
+        });
+
+        let layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
+            label: Some("roshar hud pipeline layout"),
+            bind_group_layouts: &[Some(&bgl)],
+            immediate_size: 0,
+        });
+
+        let pipeline = device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
+            label: Some("roshar hud pipeline"),
+            layout: Some(&layout),
+            vertex: wgpu::VertexState {
+                module: &shader,
+                entry_point: Some("vs_main"),
+                buffers: &[wgpu::VertexBufferLayout {
+                    array_stride: std::mem::size_of::<HudVertex>() as u64,
+                    step_mode: wgpu::VertexStepMode::Vertex,
+                    attributes: &wgpu::vertex_attr_array![
+                        0 => Float32x2,
+                        1 => Float32x4,
+                        2 => Float32x4
+                    ],
+                }],
+                compilation_options: Default::default(),
+            },
+            fragment: Some(wgpu::FragmentState {
+                module: &shader,
+                entry_point: Some("fs_main"),
+                targets: &[Some(wgpu::ColorTargetState {
+                    format,
+                    blend: Some(wgpu::BlendState::ALPHA_BLENDING),
+                    write_mask: wgpu::ColorWrites::ALL,
+                })],
+                compilation_options: Default::default(),
+            }),
+            primitive: wgpu::PrimitiveState {
+                topology: wgpu::PrimitiveTopology::TriangleList,
+                ..Default::default()
+            },
+            depth_stencil: None,
+            multisample: wgpu::MultisampleState::default(),
+            multiview_mask: None,
+            cache: None,
+        });
+
+        let vertex_buf = device.create_buffer(&wgpu::BufferDescriptor {
+            label: Some("roshar hud vertices"),
+            size: (MAX_VERTS * std::mem::size_of::<HudVertex>()) as u64,
+            usage: wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST,
+            mapped_at_creation: false,
+        });
+
+        Self {
+            pipeline,
+            uniform_buf,
+            bind_group,
+            vertex_buf,
+            vertex_count: 0,
+        }
+    }
+
+    /// Upload the last layout of `hud`.
+    pub fn prepare(&mut self, queue: &wgpu::Queue, hud: &ExplorerHud) {
+        let u = HudUniform {
+            screen_size: [hud.screen_w, hud.screen_h],
+            _pad: [0.0, 0.0],
+        };
+        queue.write_buffer(&self.uniform_buf, 0, bytemuck::bytes_of(&u));
+        let verts = &hud.verts[..hud.verts.len().min(MAX_VERTS)];
+        self.vertex_count = verts.len() as u32;
+        if !verts.is_empty() {
+            queue.write_buffer(&self.vertex_buf, 0, bytemuck::cast_slice(verts));
+        }
+    }
+
+    /// Draw over `target`, which already holds the finished scene.
+    pub fn draw(&self, encoder: &mut wgpu::CommandEncoder, target: &wgpu::TextureView) {
+        let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
+            label: Some("roshar hud pass"),
+            color_attachments: &[Some(wgpu::RenderPassColorAttachment {
+                view: target,
+                depth_slice: None,
+                resolve_target: None,
+                ops: wgpu::Operations {
+                    load: wgpu::LoadOp::Load,
+                    store: wgpu::StoreOp::Store,
+                },
+            })],
+            depth_stencil_attachment: None,
+            timestamp_writes: None,
+            occlusion_query_set: None,
+            multiview_mask: None,
+        });
+        if self.vertex_count > 0 {
+            pass.set_pipeline(&self.pipeline);
+            pass.set_bind_group(0, &self.bind_group, &[]);
+            pass.set_vertex_buffer(0, self.vertex_buf.slice(..));
+            pass.draw(0..self.vertex_count, 0..1);
+        }
+    }
+}
+
+/// Bake a crisp `640 × 384` north-up RGBA8 minimap texture directly from `WorldPack`.
+fn build_minimap_rgba(world: &WorldPack) -> Vec<u8> {
+    let mut out = vec![0u8; (MAP_W * MAP_H * 4) as usize];
+    let side = LOD0_COVER_SIDE as usize;
+    for ry in 0..REGION_ROWS as usize {
+        for rx in 0..REGION_COLS as usize {
+            let reg = &world.regions[ry * REGION_COLS as usize + rx];
+            for ly in 0..side {
+                let gy_south = ry * side + ly;
+                let py_north = (MAP_H as usize - 1) - gy_south;
+                for lx in 0..side {
+                    let gx = rx * side + lx;
+                    let idx = ly * side + lx;
+                    let g = reg.cover[idx];
+                    let b = reg.biomes[idx];
+                    let rgb = minimap_color(g, b);
+                    let dst = (py_north * MAP_W as usize + gx) * 4;
+                    out[dst] = rgb[0];
+                    out[dst + 1] = rgb[1];
+                    out[dst + 2] = rgb[2];
+                    out[dst + 3] = 255;
+                }
+            }
+        }
+    }
+    // Paint major verified rivers in subtle sky-blue lines
+    for river in &world.rivers {
+        for seg in river.points.windows(2) {
+            let a = world_to_map(seg[0]);
+            let b = world_to_map(seg[1]);
+            let steps = ((b.0 - a.0).abs().max((b.1 - a.1).abs())).max(1) as usize;
+            for s in 0..=steps {
+                let t = s as f32 / steps as f32;
+                let px = (a.0 as f32 + (b.0 - a.0) as f32 * t).round() as i32;
+                let py = (a.1 as f32 + (b.1 - a.1) as f32 * t).round() as i32;
+                if px >= 0 && px < MAP_W as i32 && py >= 0 && py < MAP_H as i32 {
+                    let dst = (py as usize * MAP_W as usize + px as usize) * 4;
+                    out[dst] = 74;
+                    out[dst + 1] = 162;
+                    out[dst + 2] = 216;
+                }
+            }
+        }
+    }
+    out
+}
+
+fn world_to_map(xy: DVec2) -> (i32, i32) {
+    let x = ((xy.x / WORLD_WIDTH_M).clamp(0.0, 1.0) * (MAP_W - 1) as f64).round() as i32;
+    let y_s = ((xy.y / WORLD_HEIGHT_M).clamp(0.0, 1.0) * (MAP_H - 1) as f64).round() as i32;
+    (x, (MAP_H as i32 - 1) - y_s)
+}
+
+fn minimap_color(g: Ground, b: Biome) -> [u8; 3] {
+    match g {
+        Ground::Ocean => [14, 42, 74],
+        Ground::PurelakeWater => [48, 198, 206],
+        Ground::ShinGrass => match b {
+            Biome::NightwatcherValley => [32, 128, 66],
+            _ => [66, 152, 62],
+        },
+        Ground::Farmland => [136, 158, 86],
+        Ground::Snow => [226, 234, 242],
+        Ground::VolcanicRock => [74, 58, 56],
+        Ground::SteppeSoil => [186, 142, 82],
+        Ground::Sand => [206, 190, 146],
+        Ground::ChasmRock => [118, 96, 84],
+        Ground::HighlandRock => [132, 128, 122],
+        Ground::Shale => [144, 134, 122],
+        _ => match b {
+            Biome::ShatteredPlains => [156, 128, 102],
+            Biome::AimianRuins => [120, 112, 122],
+            _ => [172, 158, 136],
+        },
+    }
+}

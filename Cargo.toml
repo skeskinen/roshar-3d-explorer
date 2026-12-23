@@ -5,6 +5,7 @@ members = [
     "crates/roshar-lore",
     "crates/roshar-gen",
     "crates/roshar-render",
+    "crates/roshar-ui",
     "tools/roshar-build",
     "apps/roshar-view",
     "apps/roshar-window",

@@ -12,4 +12,5 @@ pollster.workspace = true
 roshar-gen = { path = "../../crates/roshar-gen" }
 roshar-pack = { path = "../../crates/roshar-pack" }
 roshar-render = { path = "../../crates/roshar-render" }
+roshar-ui = { path = "../../crates/roshar-ui" }
 wgpu.workspace = true

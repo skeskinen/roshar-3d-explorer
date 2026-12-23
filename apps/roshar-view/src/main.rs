@@ -21,6 +21,7 @@ use anyhow::{Context, Result, bail};
 use clap::Parser;
 use image::RgbaImage;
 use roshar_render::{FrameStats, Weather, lod::TerrainConfig};
+use roshar_ui::{Explorer, Step, WeatherMode, parse_steps};
 
 use crate::{
     gpu::HeadlessGpu,
@@ -81,6 +82,16 @@ struct Args {
     #[command(flatten)]
     camera: camera::Camera,
 
+    /// Draw the explorer's interface over the picture, as `roshar-window` shows it.
+    #[arg(long, conflicts_with_all = ["bench_fly", "bench_layers", "sequence"])]
+    ui: bool,
+
+    /// Input to replay before the picture is taken, in pixels and seconds; implies --ui.
+    /// Steps: `key:m`, `hold:w:1.5`, `move:X,Y`, `click:X,Y`, `drag:X,Y:X,Y`, `wheel:-3`, `wait:1`.
+    #[arg(long, value_name = "STEPS", value_parser = parse_input,
+          conflicts_with_all = ["bench_fly", "bench_layers", "sequence"])]
+    input: Option<Script>,
+
     /// Wall clock seconds for water ripples, wind sway, and clouds.
     #[arg(long, default_value_t = 12.5)]
     time: f32,
@@ -108,6 +119,13 @@ struct Args {
     /// Output image height in pixels.
     #[arg(long, default_value_t = 720)]
     height: u32,
+}
+
+#[derive(Clone, Debug)]
+struct Script(Vec<Step>);
+
+fn parse_input(s: &str) -> Result<Script, String> {
+    parse_steps(s).map(Script)
 }
 
 fn save_png(path: &Path, width: u32, height: u32, pixels: Vec<u8>) -> Result<()> {
@@ -285,17 +303,37 @@ fn main() -> Result<()> {
     );
 
     let t_total = Instant::now();
-    for (spec, out_path) in &shots {
+    let shot_count = shots.len();
+    for (mut spec, out_path) in shots {
         let t_shot = Instant::now();
-        let (pixels, stats) = gpu.render(&spec.view, spec.weather, args.width, args.height)?;
-        save_png(out_path, args.width, args.height, pixels)?;
+        let (pixels, stats) = if args.ui || args.input.is_some() {
+            let size = (args.width, args.height);
+            let mut explorer = Explorer::new(Arc::clone(&world), Some(spec.view), size);
+            let mode = WeatherMode::of(&spec.weather);
+            explorer.weather_mode = mode;
+            if let Some(Script(steps)) = &args.input {
+                explorer.run(steps);
+            }
+            // A preset may have its own light; keep it unless the script changed the weather.
+            let weather = if explorer.weather_mode == mode {
+                spec.weather
+            } else {
+                explorer.weather_mode.to_weather()
+            };
+            let picture = gpu.render_explorer(&mut explorer, weather)?;
+            spec.view = explorer.view;
+            picture
+        } else {
+            gpu.render(&spec.view, spec.weather, args.width, args.height)?
+        };
+        save_png(&out_path, args.width, args.height, pixels)?;
         let elapsed_ms = t_shot.elapsed().as_secs_f64() * 1000.0;
-        print_stats(spec, out_path, elapsed_ms, &stats);
+        print_stats(&spec, &out_path, elapsed_ms, &stats);
     }
 
     println!(
         "Rendered {} shot(s) at {}x{} in {:.2} s total.",
-        shots.len(),
+        shot_count,
         args.width,
         args.height,
         t_total.elapsed().as_secs_f64()

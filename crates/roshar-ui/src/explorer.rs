@@ -1,0 +1,539 @@
+//! The explorer without a window or GPU: camera, flight, input and interface state.
+//!
+//! `roshar-window` feeds it real events; `roshar-view` replays a script (`input::Step`), so that
+//! every state of the interface can be seen in a screenshot.
+
+use std::{collections::HashSet, sync::Arc};
+
+use glam::DVec3;
+use roshar_gen::camera_ground_z as sample_ground;
+use roshar_pack::WorldPack;
+use roshar_render::{FrameStats, View, Weather};
+
+use crate::{
+    destinations::{Destination, destination_view, look_at, safe_eye},
+    hud::{ExplorerHud, HudAction, HudSnapshot, current_nation_biome},
+    input::{Key, Step},
+};
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum WeatherMode {
+    Clear,
+    Highstorm,
+    HighstormImpact,
+}
+
+impl WeatherMode {
+    pub fn next(self) -> Self {
+        match self {
+            Self::Clear => Self::Highstorm,
+            Self::Highstorm => Self::HighstormImpact,
+            Self::HighstormImpact => Self::Clear,
+        }
+    }
+
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Clear => "Clear",
+            Self::Highstorm => "HIGHSTORM (Approaching)",
+            Self::HighstormImpact => "HIGHSTORM IMPACT",
+        }
+    }
+
+    /// The mode that `weather` comes from.
+    pub fn of(weather: &Weather) -> Self {
+        if weather.highstorm >= 1.0 {
+            Self::HighstormImpact
+        } else if weather.highstorm > 0.0 {
+            Self::Highstorm
+        } else {
+            Self::Clear
+        }
+    }
+
+    pub fn to_weather(self) -> Weather {
+        match self {
+            Self::Clear => Weather::default(),
+            Self::Highstorm => Weather::highstorm(),
+            Self::HighstormImpact => Weather::highstorm_impact(),
+        }
+    }
+}
+
+pub const EYE_HEIGHT: f64 = 1.7;
+
+pub struct Explorer {
+    pub world: Arc<WorldPack>,
+    pub hud: ExplorerHud,
+    pub view: View,
+    pub weather_mode: WeatherMode,
+    /// Picture size in physical pixels.
+    pub size: (u32, u32),
+    /// Renderer statistics of the last frame, shown in the telemetry card.
+    pub last_stats: FrameStats,
+
+    velocity: DVec3,
+    speed_dial: f64,
+    last_speed_mps: f64,
+    last_modifier_tag: &'static str,
+    active_dest: Option<usize>,
+    keys: HashSet<Key>,
+    dragging: bool,
+    cursor_px: Option<(f32, f32)>,
+}
+
+impl Explorer {
+    /// Start at `view`, or in orbit over the whole continent without one.
+    pub fn new(world: Arc<WorldPack>, view: Option<View>, size: (u32, u32)) -> Self {
+        let aspect = size.0 as f32 / size.1.max(1) as f32;
+        let (view, active_dest) = if let Some(mut view) = view {
+            view.eye = safe_eye(&world, view.eye.truncate(), view.eye.z, EYE_HEIGHT);
+            (view, None)
+        } else {
+            let hud = ExplorerHud::default();
+            let first = hud.destinations[0].kind;
+            (destination_view(&world, first, aspect, 0.0), Some(0))
+        };
+        Self {
+            world,
+            hud: ExplorerHud::default(),
+            view,
+            weather_mode: WeatherMode::Clear,
+            size,
+            last_stats: FrameStats::default(),
+            velocity: DVec3::ZERO,
+            speed_dial: 1.0,
+            last_speed_mps: 0.0,
+            last_modifier_tag: "",
+            active_dest,
+            keys: HashSet::new(),
+            dragging: false,
+            cursor_px: None,
+        }
+    }
+
+    pub fn resize(&mut self, width: u32, height: u32) {
+        self.size = (width.max(1), height.max(1));
+        self.view.aspect = self.size.0 as f32 / self.size.1 as f32;
+    }
+
+    /// Lay out the interface for the current state. `fps` is `None` in still pictures.
+    pub fn layout(&mut self, fps: Option<f32>) {
+        let snap = HudSnapshot {
+            view: &self.view,
+            alt_agl: self.altitude_above_terrain(),
+            speed_mps: self.last_speed_mps,
+            speed_dial: self.speed_dial,
+            modifier_tag: self.last_modifier_tag,
+            weather_label: self.weather_mode.label(),
+            stats: self.last_stats,
+            fps,
+            cursor_px: self.cursor_px,
+            active_dest: self.active_dest,
+        };
+        self.hud
+            .layout(&self.world, self.size.0, self.size.1, &snap);
+    }
+
+    pub fn pointer_moved(&mut self, at: Option<(f32, f32)>) {
+        self.cursor_px = at;
+    }
+
+    /// A mouse button went down where the pointer is.
+    pub fn pointer_pressed(&mut self, left: bool) {
+        let at = self.cursor_px;
+        if left
+            && let Some((px, py)) = at
+            && let Some(action) = self.hud.handle_click(px, py)
+        {
+            self.apply_action(action);
+        } else if !at.is_some_and(|(px, py)| self.hud.wants_pointer(px, py)) {
+            self.dragging = true;
+        }
+    }
+
+    pub fn pointer_released(&mut self) {
+        self.dragging = false;
+    }
+
+    /// Raw mouse movement in pixels: turns the camera while a button is held on the landscape.
+    pub fn pointer_dragged(&mut self, dx: f64, dy: f64) {
+        if self.dragging {
+            let sens = 0.0032_f32;
+            self.view.yaw -= dx as f32 * sens;
+            self.view.pitch = (self.view.pitch - dy as f32 * sens)
+                .clamp(-89.5_f32.to_radians(), 89.5_f32.to_radians());
+        }
+    }
+
+    pub fn wheel(&mut self, lines: f64) {
+        // Scroll inside World Atlas drawer when hovering it
+        if let Some((px, py)) = self.cursor_px
+            && self.hud.atlas_open
+            && self.hud.wants_pointer(px, py)
+        {
+            self.hud.scroll_atlas(lines as f32);
+            return;
+        }
+        // Shift + Scroll adjusts persistent speed dial smoothly!
+        if self.keys.contains(&Key::Shift) {
+            if lines > 0.0 {
+                self.adjust_speed_dial(1.25);
+            } else if lines < 0.0 {
+                self.adjust_speed_dial(1.0 / 1.25);
+            }
+            return;
+        }
+        let alt = self.altitude_above_terrain();
+        let step = (alt * 0.28 * self.speed_dial.sqrt()).clamp(4.0, 650_000.0);
+        self.view.eye += self.view.forward().as_dvec3() * (lines * step);
+    }
+
+    pub fn key_released(&mut self, key: Key) {
+        self.keys.remove(&key);
+    }
+
+    /// Returns true if the key asks to close the program.
+    pub fn key_pressed(&mut self, key: Key, repeat: bool) -> bool {
+        self.keys.insert(key);
+        if repeat {
+            return false;
+        }
+        match key {
+            Key::Escape if self.hud.atlas_open => self.apply_action(HudAction::ToggleAtlas),
+            Key::Escape => return true,
+            Key::Char('m') | Key::Tab => self.apply_action(HudAction::ToggleAtlas),
+            Key::F1 => self.apply_action(HudAction::ToggleHud),
+            Key::Char('h') => self.apply_action(HudAction::CycleWeather),
+            Key::Char('g') => self.apply_action(HudAction::ToggleOrbitGround),
+            Key::Char('[' | '-') => self.apply_action(HudAction::SpeedDown),
+            Key::Char(']' | '=') => self.apply_action(HudAction::SpeedUp),
+            Key::Backspace => {
+                self.speed_dial = 1.0;
+                println!("Speed dial reset to 1.0x");
+            }
+            Key::Up if self.hud.atlas_open => self.hud.move_selection(-1),
+            Key::Down if self.hud.atlas_open => self.hud.move_selection(1),
+            Key::Enter if self.hud.atlas_open => {
+                self.apply_action(HudAction::TeleportDestination(self.hud.selected_dest));
+            }
+            Key::Char('p') => self.print_status(),
+            Key::Char(c @ '0'..='9') => {
+                let digit = c as usize - '0' as usize;
+                self.apply_action(HudAction::TeleportDestination((digit + 9) % 10));
+            }
+            _ => {}
+        }
+        false
+    }
+
+    /// Replay scripted input. The interface is laid out before each step, as the user would see it.
+    pub fn run(&mut self, steps: &[Step]) {
+        const DT: f64 = 1.0 / 60.0;
+        for step in steps {
+            self.layout(None);
+            match *step {
+                Step::Move(at) => self.pointer_moved(Some(at)),
+                Step::Click(at) => {
+                    self.pointer_moved(Some(at));
+                    self.pointer_pressed(true);
+                    self.pointer_released();
+                }
+                Step::Drag(from, to) => {
+                    self.pointer_moved(Some(from));
+                    self.pointer_pressed(true);
+                    self.pointer_dragged((to.0 - from.0) as f64, (to.1 - from.1) as f64);
+                    self.pointer_moved(Some(to));
+                    self.pointer_released();
+                }
+                Step::Wheel(lines) => {
+                    self.wheel(lines);
+                    self.update_camera(DT);
+                }
+                Step::Key(key) => {
+                    self.key_pressed(key, false);
+                    self.key_released(key);
+                }
+                Step::Hold(key, seconds) => {
+                    self.key_pressed(key, false);
+                    for _ in 0..(seconds / DT).round() as usize {
+                        self.update_camera(DT);
+                    }
+                    self.key_released(key);
+                }
+                Step::Wait(seconds) => {
+                    for _ in 0..(seconds / DT).round() as usize {
+                        self.update_camera(DT);
+                    }
+                }
+            }
+        }
+    }
+
+    pub fn altitude_above_terrain(&self) -> f64 {
+        (self.view.eye.z - sample_ground(&self.world, self.view.eye.truncate())).max(EYE_HEIGHT)
+    }
+
+    fn active_speed_modifier(&self) -> (f64, &'static str) {
+        let alt = self.keys.contains(&Key::Alt);
+        let shift = self.keys.contains(&Key::Shift);
+        let hyper = self.keys.contains(&Key::Char('f'));
+
+        if hyper && shift {
+            (32.0, "32x WARP")
+        } else if hyper {
+            (16.0, "16x HYPER")
+        } else if shift {
+            (4.0, "4x BOOST")
+        } else if alt {
+            (0.20, "0.2x WALK")
+        } else {
+            (1.0, "")
+        }
+    }
+
+    fn adjust_speed_dial(&mut self, factor: f64) {
+        self.speed_dial = (self.speed_dial * factor).clamp(0.125, 64.0);
+    }
+
+    pub fn update_camera(&mut self, dt: f64) -> f64 {
+        let start = self.view.eye.truncate();
+        let ground = sample_ground(&self.world, start);
+        let alt = (self.view.eye.z - ground).max(EYE_HEIGHT);
+        // Generous height-adaptive speed: ~20 m/s on foot -> ~115 m/s over cities -> ~2,000 km/s in orbit.
+        let base_speed = (18.0 + alt * 0.95).clamp(18.0, 2_000_000.0);
+        let (mod_mult, mod_tag) = self.active_speed_modifier();
+        let target_speed = (base_speed * mod_mult * self.speed_dial).clamp(2.5, 8_000_000.0);
+        self.last_speed_mps = target_speed;
+        self.last_modifier_tag = mod_tag;
+
+        let fwd = self.view.forward().as_dvec3();
+        let right = self.view.right().as_dvec3();
+        let up = DVec3::Z;
+
+        let mut dir = DVec3::ZERO;
+        if self.keys.contains(&Key::Char('w')) {
+            dir += fwd;
+        }
+        if self.keys.contains(&Key::Char('s')) {
+            dir -= fwd;
+        }
+        if self.keys.contains(&Key::Char('d')) {
+            dir += right;
+        }
+        if self.keys.contains(&Key::Char('a')) {
+            dir -= right;
+        }
+        if self.keys.contains(&Key::Space) || self.keys.contains(&Key::Char('e')) {
+            dir += up;
+        }
+        if self.keys.contains(&Key::Ctrl)
+            || self.keys.contains(&Key::Char('c'))
+            || self.keys.contains(&Key::Char('q'))
+        {
+            dir -= up;
+        }
+
+        let target_vel = if dir.length_squared() > 1e-6 {
+            self.active_dest = None;
+            dir.normalize() * target_speed
+        } else {
+            DVec3::ZERO
+        };
+
+        // Responsive exponential smoothing so flight starts & stops feel fluid instead of jerky.
+        let smooth = 1.0 - (-14.0 * dt).exp();
+        self.velocity = self.velocity.lerp(target_vel, smooth);
+        let moved = self.velocity.length_squared() > 1e-4;
+        if moved {
+            self.view.eye += self.velocity * dt;
+        }
+
+        // A wheel step or map jump can change the eye even at zero velocity.
+        // Reuse the actual surface height, never the clamped altitude.
+        let xy = self.view.eye.truncate();
+        let ground = if xy == start {
+            ground
+        } else {
+            sample_ground(&self.world, xy)
+        };
+        let min_z = ground + EYE_HEIGHT;
+        if self.view.eye.z < min_z {
+            self.view.eye.z = min_z;
+            if self.velocity.z < 0.0 {
+                self.velocity.z = 0.0;
+            }
+        }
+        self.view.eye.z = self.view.eye.z.min(5_500_000.0);
+        (self.view.eye.z - ground).max(EYE_HEIGHT)
+    }
+
+    pub fn apply_action(&mut self, action: HudAction) {
+        match action {
+            HudAction::TeleportDestination(idx) => {
+                if let Some(&Destination { name, kind, .. }) = self.hud.destinations.get(idx) {
+                    self.view =
+                        destination_view(&self.world, kind, self.view.aspect, self.view.time);
+                    self.velocity = DVec3::ZERO;
+                    self.active_dest = Some(idx);
+                    self.hud.selected_dest = idx;
+                    println!(
+                        "Teleported to {name}: ({:.0}, {:.0}, {:.0})",
+                        self.view.eye.x, self.view.eye.y, self.view.eye.z
+                    );
+                }
+            }
+            HudAction::TeleportWorldXY(xy) => {
+                let gz = sample_ground(&self.world, xy);
+                let cur_alt = self.altitude_above_terrain();
+                // Keep a comfortable scenic altitude when clicking the minimap (450 m..25 km).
+                let new_alt = cur_alt.clamp(450.0, 25_000.0);
+                let eye = DVec3::new(xy.x - new_alt * 0.65, xy.y - new_alt * 0.65, gz + new_alt);
+                let target = DVec3::new(xy.x, xy.y, gz + 25.0);
+                self.view = look_at(eye, target, 55.0, self.view.aspect, self.view.time);
+                self.velocity = DVec3::ZERO;
+                self.active_dest = None;
+                let (nation, biome) = current_nation_biome(&self.world, xy);
+                println!(
+                    "Map jump -> {nation} ({biome}) at ({:.0}, {:.0})",
+                    xy.x, xy.y
+                );
+            }
+            HudAction::ToggleAtlas => {
+                self.hud.atlas_open = !self.hud.atlas_open;
+            }
+            HudAction::CycleWeather => {
+                self.weather_mode = self.weather_mode.next();
+                println!("Weather: {}", self.weather_mode.label());
+            }
+            HudAction::SpeedDown => self.adjust_speed_dial(1.0 / 1.5),
+            HudAction::SpeedUp => self.adjust_speed_dial(1.5),
+            HudAction::ToggleOrbitGround => {
+                let xy = self.view.eye.truncate();
+                let gz = sample_ground(&self.world, xy);
+                let alt = self.altitude_above_terrain();
+                if alt > 40_000.0 {
+                    // Drop down to scenic 240 m exploration height right here!
+                    self.view.eye.z = gz + 240.0;
+                    self.view.pitch = -18.0_f32.to_radians();
+                } else {
+                    // Pull straight up to regional overview (~450 km) looking down at Roshar!
+                    self.view.eye.z = gz + 450_000.0;
+                    self.view.pitch = -62.0_f32.to_radians();
+                }
+                self.velocity = DVec3::ZERO;
+            }
+            HudAction::ToggleHud => {
+                self.hud.visible = !self.hud.visible;
+            }
+        }
+    }
+
+    pub fn print_status(&self) {
+        let alt = self.altitude_above_terrain();
+        let s = self.last_stats;
+        let (nation, biome) = current_nation_biome(&self.world, self.view.eye.truncate());
+        println!(
+            "Location: {nation} ({biome})\n\
+             Camera:   --eye {:.1},{:.1},{:.1} --yaw {:.1} --pitch {:.1} --fov {:.1} --width {} --height {} | alt={:.1} m | speed_dial={:.2}x | weather={}\n\
+             Stats:    lod0={} detail={} max_lod={} tris={} solids={} flora={} cached={}",
+            self.view.eye.x,
+            self.view.eye.y,
+            self.view.eye.z,
+            self.view.yaw.to_degrees(),
+            self.view.pitch.to_degrees(),
+            self.view.fov.to_degrees(),
+            self.size.0,
+            self.size.1,
+            alt,
+            self.speed_dial,
+            self.weather_mode.label(),
+            s.lod0_regions_drawn,
+            s.detail_nodes_drawn,
+            s.max_lod_active,
+            s.terrain_triangles,
+            s.solid_instances,
+            s.flora_instances,
+            s.cached_zones,
+        );
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use glam::DVec2;
+    use roshar_pack::codec::decode_world;
+
+    use super::*;
+    use crate::input::parse_steps;
+
+    fn built_world() -> Option<Arc<WorldPack>> {
+        let path = concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../world/build/roshar.world"
+        );
+        let world = decode_world(&std::fs::read(path).ok()?).unwrap();
+        Some(Arc::new(world))
+    }
+
+    #[test]
+    fn can_descend_into_valleys_and_recover_from_a_wheel_overshoot() {
+        let Some(world) = built_world() else {
+            return;
+        };
+        let mut app = Explorer::new(world, None, (2556, 692));
+        // First a reported view southeast of Urithiru, then another
+        // valley where the regional grid also puts the floor in midair.
+        for xy in [
+            DVec2::new(2_534_102.4, 1_036_738.3),
+            DVec2::new(2_624_182.8, 1_118_038.6),
+        ] {
+            let z = roshar_gen::sample_height(&app.world, xy) as f64;
+            let coarse = app.world.sample_macro_height(xy) as f64;
+            assert!(coarse > z + 50.0, "test requires a deep valley");
+            app.view.eye = xy.extend(coarse + 5.0);
+            app.keys.insert(Key::Char('c'));
+            for _ in 0..600 {
+                app.update_camera(1.0 / 60.0);
+            }
+            assert!((app.view.eye.z - z - EYE_HEIGHT).abs() < 1e-6);
+            assert_eq!(app.velocity.z, 0.0);
+
+            app.keys.clear();
+            app.view.eye.z = z - 10.0;
+            let alt = app.update_camera(1.0 / 60.0);
+            assert!((alt - EYE_HEIGHT).abs() < 1e-6);
+            assert!((app.view.eye.z - z - EYE_HEIGHT).abs() < 1e-6);
+        }
+        app.view.eye = DVec3::new(-100.0, 0.0, -50.0);
+        app.update_camera(1.0 / 60.0);
+        assert_eq!(app.view.eye.z, EYE_HEIGHT);
+    }
+
+    #[test]
+    fn scripted_input_drives_the_interface() {
+        let Some(world) = built_world() else {
+            return;
+        };
+        let mut app = Explorer::new(world, None, (1280, 720));
+        let mut run = |script: &str| {
+            app.run(&parse_steps(script).unwrap());
+            (app.view.eye, app.view.yaw, app.hud.atlas_open)
+        };
+        let orbit = run("key:m");
+        assert!(orbit.2);
+        // The second row of the atlas is Urithiru.
+        let tower = run("click:100,215 key:escape");
+        assert!(!tower.2 && tower.0.z < 20_000.0);
+        // Dragging over the minimap must not turn the camera; dragging the landscape must.
+        assert_eq!(run("drag:1200,650:1100,650").1, run("wait:0").1);
+        let before = run("wait:0").1;
+        assert!(run("drag:640,360:740,360").1 < before);
+        // Flying moves the eye.
+        let from = run("wait:0").0;
+        assert!(run("hold:w:1").0.distance(from) > 10.0);
+        assert_eq!(app.weather_mode, WeatherMode::Clear);
+        app.run(&parse_steps("key:h").unwrap());
+        assert_eq!(app.weather_mode, WeatherMode::Highstorm);
+    }
+}

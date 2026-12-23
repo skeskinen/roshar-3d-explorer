@@ -1,9 +1,6 @@
-//! Interactive native `wgpu` Explorer HUD, World Atlas Fast-Travel Drawer,
-//! Dynamic Compass Strip, and Clickable Continental Minimap for `roshar-window`.
+//! The Explorer HUD: telemetry card, compass, action pills, World Atlas drawer and clickable minimap.
 //!
-//! Strictly WebGPU/WebGL2-safe: zero external GUI crate dependencies, single 2D
-//! vertex buffer, `128×48` crisp 8×8 bitmap font atlas, and `640×384` minimap
-//! baked directly from `WorldPack`.
+//! This is layout and hit testing only; `gpu::HudRenderer` draws the result.
 
 use bytemuck::{Pod, Zeroable};
 use glam::{DVec2, DVec3};
@@ -13,22 +10,18 @@ use roshar_pack::{
 };
 use roshar_render::{FrameStats, View};
 
-use crate::font8x8::{ATLAS_H, ATLAS_W, build_font_atlas, glyph_uv};
+use crate::{
+    destinations::{Destination, curated_destinations},
+    font8x8::glyph_uv,
+};
 
-const MAP_W: u32 = REGION_COLS * LOD0_COVER_SIDE; // 640
-const MAP_H: u32 = REGION_ROWS * LOD0_COVER_SIDE; // 384
-const MAX_VERTS: usize = 65_536;
-
-#[repr(C)]
-#[derive(Clone, Copy, Debug, Pod, Zeroable)]
-struct HudUniform {
-    screen_size: [f32; 2],
-    _pad: [f32; 2],
-}
+pub(crate) const MAP_W: u32 = REGION_COLS * LOD0_COVER_SIDE; // 640
+pub(crate) const MAP_H: u32 = REGION_ROWS * LOD0_COVER_SIDE; // 384
+pub(crate) const MAX_VERTS: usize = 65_536;
 
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Pod, Zeroable)]
-struct HudVertex {
+pub(crate) struct HudVertex {
     pos: [f32; 2],
     uv_mode: [f32; 4], // xy = uv, z = mode (0 solid, 1 font, 2 minimap), w = unused
     color: [f32; 4],
@@ -65,217 +58,6 @@ pub enum HudAction {
     ToggleHud,
 }
 
-/// Curated canonical Roshar destination in the World Atlas drawer.
-#[derive(Clone, Debug)]
-pub struct Destination {
-    pub name: &'static str,
-    pub region: &'static str,
-    pub blurb: &'static str,
-    pub hotkey: Option<&'static str>,
-    pub kind: DestKind,
-}
-
-#[derive(Clone, Copy, Debug)]
-pub enum DestKind {
-    Orbital,
-    RegionalEast,
-    Urithiru,
-    Kholinar,
-    Yeddaw,
-    Azimir,
-    Kharbranth,
-    ThaylenCity,
-    Akinah,
-    ReluNa,
-    Kasitor,
-    Rathalas,
-    NightwatcherValley,
-    Narak,
-    AlethiWarcamps,
-    Purelake,
-    Shinovar,
-    FrostlandsCrypts,
-    HorneaterPeaks,
-    Vedenar,
-    Hearthstone,
-    MistedPass,
-    RiverLait,
-    ShepherdHut,
-}
-
-pub fn curated_destinations() -> Vec<Destination> {
-    vec![
-        Destination {
-            name: "Orbital Roshar",
-            region: "Whole Continent",
-            blurb: "3,200 km orbital view of all 240 regions",
-            hotkey: Some("1"),
-            kind: DestKind::Orbital,
-        },
-        Destination {
-            name: "Urithiru",
-            region: "Tower Mountains",
-            blurb: "West-facing 10 tiers, Oathgates & warmth corona",
-            hotkey: Some("2"),
-            kind: DestKind::Urithiru,
-        },
-        Destination {
-            name: "Yeddaw",
-            region: "Tashikk",
-            blurb: "Shardblade-carved spiral canyon city",
-            hotkey: Some("3"),
-            kind: DestKind::Yeddaw,
-        },
-        Destination {
-            name: "Azimir",
-            region: "Azir",
-            blurb: "12-buttressed Oathgate Dome & Bronze Palace",
-            hotkey: Some("4"),
-            kind: DestKind::Azimir,
-        },
-        Destination {
-            name: "Kharbranth",
-            region: "City of Bells",
-            blurb: "Polychrome cliff-bowl harbor & white Conclave",
-            hotkey: Some("5"),
-            kind: DestKind::Kharbranth,
-        },
-        Destination {
-            name: "Thaylen City",
-            region: "Thaylenah",
-            blurb: "Stepped bay, bronze wall breach & Herald Temples",
-            hotkey: Some("6"),
-            kind: DestKind::ThaylenCity,
-        },
-        Destination {
-            name: "Narak (Stormseat)",
-            region: "Shattered Plains",
-            blurb: "Four chasm-separated bridged plateaus & Oathgate",
-            hotkey: Some("7"),
-            kind: DestKind::Narak,
-        },
-        Destination {
-            name: "Purelake (Fu Abra)",
-            region: "The Purelake",
-            blurb: "Rockbud-domed water dwellings & moored rafts",
-            hotkey: Some("8"),
-            kind: DestKind::Purelake,
-        },
-        Destination {
-            name: "Shinovar (Ayabiza)",
-            region: "Shinovar",
-            blurb: "Sacred soil, clay-timber cottages & oak orchards",
-            hotkey: Some("9"),
-            kind: DestKind::Shinovar,
-        },
-        Destination {
-            name: "Akinah",
-            region: "Northern Aimia",
-            blurb: "40-ft sea-spike ring & 10-petaled ruin rosette",
-            hotkey: Some("0"),
-            kind: DestKind::Akinah,
-        },
-        Destination {
-            name: "Relu-na",
-            region: "Reshi Isles",
-            blurb: "Living Tai-na greatshell island & turquoise shoals",
-            hotkey: None,
-            kind: DestKind::ReluNa,
-        },
-        Destination {
-            name: "Kholinar",
-            region: "Alethkar",
-            blurb: "Windblades, Royal Palace, Sunwalk & Impossible Falls",
-            hotkey: None,
-            kind: DestKind::Kholinar,
-        },
-        Destination {
-            name: "Alethi Warcamps",
-            region: "Shattered Plains",
-            blurb: "Sunken crater-rim camps on the western plain edge",
-            hotkey: None,
-            kind: DestKind::AlethiWarcamps,
-        },
-        Destination {
-            name: "Kasitor",
-            region: "Iri",
-            blurb: "Golden coastal skyline & 4 Cusicesh bay pedestals",
-            hotkey: None,
-            kind: DestKind::Kasitor,
-        },
-        Destination {
-            name: "Rathalas (The Rift)",
-            region: "Alethkar",
-            blurb: "Rugged -85 m V-canyon opening to Sea of Spears",
-            hotkey: None,
-            kind: DestKind::Rathalas,
-        },
-        Destination {
-            name: "The Valley",
-            region: "Nightwatcher's Forest",
-            blurb: "Mist-shrouded closed-canopy horseshoe rainforest",
-            hotkey: None,
-            kind: DestKind::NightwatcherValley,
-        },
-        Destination {
-            name: "The Shallow Crypts",
-            region: "Frostlands",
-            blurb: "Snowy granite tundra & fortified southern port",
-            hotkey: None,
-            kind: DestKind::FrostlandsCrypts,
-        },
-        Destination {
-            name: "Horneater Peaks",
-            region: "Unkalaki Calderas",
-            blurb: "Obsidian volcanic craters & warm emerald pools",
-            hotkey: None,
-            kind: DestKind::HorneaterPeaks,
-        },
-        Destination {
-            name: "Vedenar",
-            region: "Jah Keved",
-            blurb: "Hexagonal Tarat Sea capital, Oathgate & naval docks",
-            hotkey: None,
-            kind: DestKind::Vedenar,
-        },
-        Destination {
-            name: "Hearthstone",
-            region: "Northern Alethkar",
-            blurb: "Hilltop manor, cobbled square & terraced lavis farms",
-            hotkey: None,
-            kind: DestKind::Hearthstone,
-        },
-        Destination {
-            name: "Misted Mtns Pass",
-            region: "Shinovar Border",
-            blurb: "Sharp E-to-W rain-shadow over highstorm barrier",
-            hotkey: None,
-            kind: DestKind::MistedPass,
-        },
-        Destination {
-            name: "Alethi River Lait",
-            region: "Alethkar",
-            blurb: "Sheltered river valley & terraced farming village",
-            hotkey: None,
-            kind: DestKind::RiverLait,
-        },
-        Destination {
-            name: "Shepherd's Hut",
-            region: "Eastern Wilderness",
-            blurb: "Lone storm-buttressed hut, cistern & chull pen",
-            hotkey: None,
-            kind: DestKind::ShepherdHut,
-        },
-        Destination {
-            name: "Eastern Roshar",
-            region: "Regional Overview",
-            blurb: "450 km flight over Alethkar, Frostlands & Plains",
-            hotkey: None,
-            kind: DestKind::RegionalEast,
-        },
-    ]
-}
-
 /// Live telemetry passed into HUD rendering each frame.
 pub struct HudSnapshot<'a> {
     pub view: &'a View,
@@ -285,7 +67,8 @@ pub struct HudSnapshot<'a> {
     pub modifier_tag: &'static str,
     pub weather_label: &'static str,
     pub stats: FrameStats,
-    pub fps: f32,
+    /// `None` in still pictures, where a frame rate would mean nothing.
+    pub fps: Option<f32>,
     pub cursor_px: Option<(f32, f32)>,
     pub active_dest: Option<usize>,
 }
@@ -296,266 +79,23 @@ struct HitTarget {
 }
 
 pub struct ExplorerHud {
-    pipeline: wgpu::RenderPipeline,
-    uniform_buf: wgpu::Buffer,
-    bind_group: wgpu::BindGroup,
-    vertex_buf: wgpu::Buffer,
-    _font_tex: wgpu::Texture,
-    _map_tex: wgpu::Texture,
-
     pub visible: bool,
     pub atlas_open: bool,
     pub atlas_scroll: f32,
     pub selected_dest: usize,
     pub destinations: Vec<Destination>,
 
-    verts: Vec<HudVertex>,
+    pub(crate) verts: Vec<HudVertex>,
     hits: Vec<HitTarget>,
     minimap_rect: Rect,
     atlas_rect: Rect,
-    screen_w: f32,
-    screen_h: f32,
-    last_vertex_count: u32,
+    pub(crate) screen_w: f32,
+    pub(crate) screen_h: f32,
 }
 
-impl ExplorerHud {
-    pub fn new(
-        device: &wgpu::Device,
-        queue: &wgpu::Queue,
-        format: wgpu::TextureFormat,
-        world: &WorldPack,
-    ) -> Self {
-        let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
-            label: Some("roshar hud shader"),
-            source: wgpu::ShaderSource::Wgsl(include_str!("hud.wgsl").into()),
-        });
-
-        let uniform_buf = device.create_buffer(&wgpu::BufferDescriptor {
-            label: Some("roshar hud uniform"),
-            size: std::mem::size_of::<HudUniform>() as u64,
-            usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
-            mapped_at_creation: false,
-        });
-
-        // 128 × 48 crisp bitmap font atlas (`R8Unorm`)
-        let font_pixels = build_font_atlas();
-        let font_tex = device.create_texture(&wgpu::TextureDescriptor {
-            label: Some("roshar hud font atlas"),
-            size: wgpu::Extent3d {
-                width: ATLAS_W,
-                height: ATLAS_H,
-                depth_or_array_layers: 1,
-            },
-            mip_level_count: 1,
-            sample_count: 1,
-            dimension: wgpu::TextureDimension::D2,
-            format: wgpu::TextureFormat::R8Unorm,
-            usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
-            view_formats: &[],
-        });
-        queue.write_texture(
-            wgpu::TexelCopyTextureInfo {
-                texture: &font_tex,
-                mip_level: 0,
-                origin: wgpu::Origin3d::ZERO,
-                aspect: wgpu::TextureAspect::All,
-            },
-            &font_pixels,
-            wgpu::TexelCopyBufferLayout {
-                offset: 0,
-                bytes_per_row: Some(ATLAS_W),
-                rows_per_image: Some(ATLAS_H),
-            },
-            wgpu::Extent3d {
-                width: ATLAS_W,
-                height: ATLAS_H,
-                depth_or_array_layers: 1,
-            },
-        );
-        let font_view = font_tex.create_view(&Default::default());
-
-        // 640 × 384 Roshar minimap baked straight from WorldPack!
-        let map_pixels = build_minimap_rgba(world);
-        let map_tex = device.create_texture(&wgpu::TextureDescriptor {
-            label: Some("roshar hud minimap"),
-            size: wgpu::Extent3d {
-                width: MAP_W,
-                height: MAP_H,
-                depth_or_array_layers: 1,
-            },
-            mip_level_count: 1,
-            sample_count: 1,
-            dimension: wgpu::TextureDimension::D2,
-            format: wgpu::TextureFormat::Rgba8UnormSrgb,
-            usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
-            view_formats: &[],
-        });
-        queue.write_texture(
-            wgpu::TexelCopyTextureInfo {
-                texture: &map_tex,
-                mip_level: 0,
-                origin: wgpu::Origin3d::ZERO,
-                aspect: wgpu::TextureAspect::All,
-            },
-            &map_pixels,
-            wgpu::TexelCopyBufferLayout {
-                offset: 0,
-                bytes_per_row: Some(MAP_W * 4),
-                rows_per_image: Some(MAP_H),
-            },
-            wgpu::Extent3d {
-                width: MAP_W,
-                height: MAP_H,
-                depth_or_array_layers: 1,
-            },
-        );
-        let map_view = map_tex.create_view(&Default::default());
-
-        let ui_samp = device.create_sampler(&wgpu::SamplerDescriptor {
-            label: Some("roshar hud font sampler"),
-            mag_filter: wgpu::FilterMode::Nearest,
-            min_filter: wgpu::FilterMode::Nearest,
-            ..Default::default()
-        });
-        let map_samp = device.create_sampler(&wgpu::SamplerDescriptor {
-            label: Some("roshar hud map sampler"),
-            mag_filter: wgpu::FilterMode::Linear,
-            min_filter: wgpu::FilterMode::Linear,
-            ..Default::default()
-        });
-
-        let bgl = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
-            label: Some("roshar hud bgl"),
-            entries: &[
-                wgpu::BindGroupLayoutEntry {
-                    binding: 0,
-                    visibility: wgpu::ShaderStages::VERTEX,
-                    ty: wgpu::BindingType::Buffer {
-                        ty: wgpu::BufferBindingType::Uniform,
-                        has_dynamic_offset: false,
-                        min_binding_size: None,
-                    },
-                    count: None,
-                },
-                wgpu::BindGroupLayoutEntry {
-                    binding: 1,
-                    visibility: wgpu::ShaderStages::FRAGMENT,
-                    ty: wgpu::BindingType::Texture {
-                        sample_type: wgpu::TextureSampleType::Float { filterable: true },
-                        view_dimension: wgpu::TextureViewDimension::D2,
-                        multisampled: false,
-                    },
-                    count: None,
-                },
-                wgpu::BindGroupLayoutEntry {
-                    binding: 2,
-                    visibility: wgpu::ShaderStages::FRAGMENT,
-                    ty: wgpu::BindingType::Texture {
-                        sample_type: wgpu::TextureSampleType::Float { filterable: true },
-                        view_dimension: wgpu::TextureViewDimension::D2,
-                        multisampled: false,
-                    },
-                    count: None,
-                },
-                wgpu::BindGroupLayoutEntry {
-                    binding: 3,
-                    visibility: wgpu::ShaderStages::FRAGMENT,
-                    ty: wgpu::BindingType::Sampler(wgpu::SamplerBindingType::Filtering),
-                    count: None,
-                },
-                wgpu::BindGroupLayoutEntry {
-                    binding: 4,
-                    visibility: wgpu::ShaderStages::FRAGMENT,
-                    ty: wgpu::BindingType::Sampler(wgpu::SamplerBindingType::Filtering),
-                    count: None,
-                },
-            ],
-        });
-
-        let bind_group = device.create_bind_group(&wgpu::BindGroupDescriptor {
-            label: Some("roshar hud bg"),
-            layout: &bgl,
-            entries: &[
-                wgpu::BindGroupEntry {
-                    binding: 0,
-                    resource: uniform_buf.as_entire_binding(),
-                },
-                wgpu::BindGroupEntry {
-                    binding: 1,
-                    resource: wgpu::BindingResource::TextureView(&font_view),
-                },
-                wgpu::BindGroupEntry {
-                    binding: 2,
-                    resource: wgpu::BindingResource::TextureView(&map_view),
-                },
-                wgpu::BindGroupEntry {
-                    binding: 3,
-                    resource: wgpu::BindingResource::Sampler(&ui_samp),
-                },
-                wgpu::BindGroupEntry {
-                    binding: 4,
-                    resource: wgpu::BindingResource::Sampler(&map_samp),
-                },
-            ],
-        });
-
-        let layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
-            label: Some("roshar hud pipeline layout"),
-            bind_group_layouts: &[Some(&bgl)],
-            immediate_size: 0,
-        });
-
-        let pipeline = device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
-            label: Some("roshar hud pipeline"),
-            layout: Some(&layout),
-            vertex: wgpu::VertexState {
-                module: &shader,
-                entry_point: Some("vs_main"),
-                buffers: &[wgpu::VertexBufferLayout {
-                    array_stride: std::mem::size_of::<HudVertex>() as u64,
-                    step_mode: wgpu::VertexStepMode::Vertex,
-                    attributes: &wgpu::vertex_attr_array![
-                        0 => Float32x2,
-                        1 => Float32x4,
-                        2 => Float32x4
-                    ],
-                }],
-                compilation_options: Default::default(),
-            },
-            fragment: Some(wgpu::FragmentState {
-                module: &shader,
-                entry_point: Some("fs_main"),
-                targets: &[Some(wgpu::ColorTargetState {
-                    format,
-                    blend: Some(wgpu::BlendState::ALPHA_BLENDING),
-                    write_mask: wgpu::ColorWrites::ALL,
-                })],
-                compilation_options: Default::default(),
-            }),
-            primitive: wgpu::PrimitiveState {
-                topology: wgpu::PrimitiveTopology::TriangleList,
-                ..Default::default()
-            },
-            depth_stencil: None,
-            multisample: wgpu::MultisampleState::default(),
-            multiview_mask: None,
-            cache: None,
-        });
-
-        let vertex_buf = device.create_buffer(&wgpu::BufferDescriptor {
-            label: Some("roshar hud vertices"),
-            size: (MAX_VERTS * std::mem::size_of::<HudVertex>()) as u64,
-            usage: wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST,
-            mapped_at_creation: false,
-        });
-
+impl Default for ExplorerHud {
+    fn default() -> Self {
         Self {
-            pipeline,
-            uniform_buf,
-            bind_group,
-            vertex_buf,
-            _font_tex: font_tex,
-            _map_tex: map_tex,
             visible: true,
             atlas_open: false,
             atlas_scroll: 0.0,
@@ -567,10 +107,11 @@ impl ExplorerHud {
             atlas_rect: Rect::new(0.0, 0.0, 0.0, 0.0),
             screen_w: 1280.0,
             screen_h: 720.0,
-            last_vertex_count: 0,
         }
     }
+}
 
+impl ExplorerHud {
     /// True if the screen coordinate sits over an interactive HUD panel (so mouse clicks/wheel
     /// shouldn't drag or zoom the 3D camera).
     pub fn wants_pointer(&self, px: f32, py: f32) -> bool {
@@ -628,26 +169,14 @@ impl ExplorerHud {
         None
     }
 
-    pub fn prepare(
-        &mut self,
-        queue: &wgpu::Queue,
-        world: &WorldPack,
-        width: u32,
-        height: u32,
-        snap: &HudSnapshot<'_>,
-    ) {
+    /// Lay out this frame's interface: what `HudRenderer` draws and what clicks can hit.
+    pub fn layout(&mut self, world: &WorldPack, width: u32, height: u32, snap: &HudSnapshot<'_>) {
         self.screen_w = width.max(1) as f32;
         self.screen_h = height.max(1) as f32;
         self.verts.clear();
         self.hits.clear();
         self.minimap_rect = Rect::new(0.0, 0.0, 0.0, 0.0);
         self.atlas_rect = Rect::new(0.0, 0.0, 0.0, 0.0);
-
-        let u = HudUniform {
-            screen_size: [self.screen_w, self.screen_h],
-            _pad: [0.0, 0.0],
-        };
-        queue.write_buffer(&self.uniform_buf, 0, bytemuck::bytes_of(&u));
 
         if !self.visible {
             // Subtle tiny corner hint so user remembers F1 brings HUD back
@@ -663,7 +192,6 @@ impl ExplorerHud {
                 "[F1] SHOW HUD",
                 [0.80, 0.90, 0.98, 0.80],
             );
-            self.upload_verts(queue);
             return;
         }
 
@@ -738,24 +266,14 @@ impl ExplorerHud {
             [0.56, 0.94, 0.82, 0.95],
         );
 
-        let perf_str = if snap.stats.streaming_queued > 0 {
-            format!(
-                "{:.0}FPS | LOD {} | TILES {}/{} Q{}",
-                snap.fps,
-                snap.stats.max_lod_active,
-                snap.stats.cached_zones,
-                snap.stats.terrain_slots,
-                snap.stats.streaming_queued,
-            )
-        } else {
-            format!(
-                "{:.0}FPS | LOD {} | TILES {}/{}",
-                snap.fps,
-                snap.stats.max_lod_active,
-                snap.stats.cached_zones,
-                snap.stats.terrain_slots,
-            )
-        };
+        let mut perf_str = snap.fps.map_or(String::new(), |f| format!("{f:.0}FPS | "));
+        perf_str += &format!(
+            "LOD {} | TILES {}/{}",
+            snap.stats.max_lod_active, snap.stats.cached_zones, snap.stats.terrain_slots,
+        );
+        if snap.stats.streaming_queued > 0 {
+            perf_str += &format!(" Q{}", snap.stats.streaming_queued);
+        }
         self.push_text(
             x,
             tl.y + 80.0,
@@ -1024,30 +542,6 @@ impl ExplorerHud {
                 [0.74, 0.84, 0.92, 0.88],
             );
         }
-
-        self.upload_verts(queue);
-    }
-
-    pub fn draw<'a>(&'a self, pass: &mut wgpu::RenderPass<'a>) {
-        if self.last_vertex_count == 0 {
-            return;
-        }
-        pass.set_pipeline(&self.pipeline);
-        pass.set_bind_group(0, &self.bind_group, &[]);
-        pass.set_vertex_buffer(0, self.vertex_buf.slice(..));
-        pass.draw(0..self.last_vertex_count, 0..1);
-    }
-
-    fn upload_verts(&mut self, queue: &wgpu::Queue) {
-        let count = self.verts.len().min(MAX_VERTS);
-        self.last_vertex_count = count as u32;
-        if count > 0 {
-            queue.write_buffer(
-                &self.vertex_buf,
-                0,
-                bytemuck::cast_slice(&self.verts[..count]),
-            );
-        }
     }
 
     fn draw_compass(&mut self, r: Rect, world: &WorldPack, view: &View) {
@@ -1240,83 +734,6 @@ impl ExplorerHud {
     }
 }
 
-/// Bake a crisp `640 × 384` north-up RGBA8 minimap texture directly from `WorldPack`.
-fn build_minimap_rgba(world: &WorldPack) -> Vec<u8> {
-    let mut out = vec![0u8; (MAP_W * MAP_H * 4) as usize];
-    let side = LOD0_COVER_SIDE as usize;
-    for ry in 0..REGION_ROWS as usize {
-        for rx in 0..REGION_COLS as usize {
-            let reg = &world.regions[ry * REGION_COLS as usize + rx];
-            for ly in 0..side {
-                let gy_south = ry * side + ly;
-                let py_north = (MAP_H as usize - 1) - gy_south;
-                for lx in 0..side {
-                    let gx = rx * side + lx;
-                    let idx = ly * side + lx;
-                    let g = reg.cover[idx];
-                    let b = reg.biomes[idx];
-                    let rgb = minimap_color(g, b);
-                    let dst = (py_north * MAP_W as usize + gx) * 4;
-                    out[dst] = rgb[0];
-                    out[dst + 1] = rgb[1];
-                    out[dst + 2] = rgb[2];
-                    out[dst + 3] = 255;
-                }
-            }
-        }
-    }
-    // Paint major verified rivers in subtle sky-blue lines
-    for river in &world.rivers {
-        for seg in river.points.windows(2) {
-            let a = world_to_map(seg[0]);
-            let b = world_to_map(seg[1]);
-            let steps = ((b.0 - a.0).abs().max((b.1 - a.1).abs())).max(1) as usize;
-            for s in 0..=steps {
-                let t = s as f32 / steps as f32;
-                let px = (a.0 as f32 + (b.0 - a.0) as f32 * t).round() as i32;
-                let py = (a.1 as f32 + (b.1 - a.1) as f32 * t).round() as i32;
-                if px >= 0 && px < MAP_W as i32 && py >= 0 && py < MAP_H as i32 {
-                    let dst = (py as usize * MAP_W as usize + px as usize) * 4;
-                    out[dst] = 74;
-                    out[dst + 1] = 162;
-                    out[dst + 2] = 216;
-                }
-            }
-        }
-    }
-    out
-}
-
-fn world_to_map(xy: DVec2) -> (i32, i32) {
-    let x = ((xy.x / WORLD_WIDTH_M).clamp(0.0, 1.0) * (MAP_W - 1) as f64).round() as i32;
-    let y_s = ((xy.y / WORLD_HEIGHT_M).clamp(0.0, 1.0) * (MAP_H - 1) as f64).round() as i32;
-    (x, (MAP_H as i32 - 1) - y_s)
-}
-
-fn minimap_color(g: Ground, b: Biome) -> [u8; 3] {
-    match g {
-        Ground::Ocean => [14, 42, 74],
-        Ground::PurelakeWater => [48, 198, 206],
-        Ground::ShinGrass => match b {
-            Biome::NightwatcherValley => [32, 128, 66],
-            _ => [66, 152, 62],
-        },
-        Ground::Farmland => [136, 158, 86],
-        Ground::Snow => [226, 234, 242],
-        Ground::VolcanicRock => [74, 58, 56],
-        Ground::SteppeSoil => [186, 142, 82],
-        Ground::Sand => [206, 190, 146],
-        Ground::ChasmRock => [118, 96, 84],
-        Ground::HighlandRock => [132, 128, 122],
-        Ground::Shale => [144, 134, 122],
-        _ => match b {
-            Biome::ShatteredPlains => [156, 128, 102],
-            Biome::AimianRuins => [120, 112, 122],
-            _ => [172, 158, 136],
-        },
-    }
-}
-
 pub fn current_nation_biome(world: &WorldPack, xy: DVec2) -> (String, &'static str) {
     if xy.x < 0.0 || xy.x > WORLD_WIDTH_M || xy.y < 0.0 || xy.y > WORLD_HEIGHT_M {
         return ("Endless Ocean".into(), "Open Sea");
@@ -1435,22 +852,6 @@ fn truncate_str(s: &str, max_chars: usize) -> String {
         let mut out: String = s.chars().take(max_chars.saturating_sub(2)).collect();
         out.push_str("..");
         out
-    }
-}
-
-/// Helper to build a scenic `View` looking at `target` from `eye`.
-pub fn look_at(eye: DVec3, target: DVec3, fov_deg: f32, aspect: f32, time: f32) -> View {
-    let d = target - eye;
-    let horiz = (d.x * d.x + d.y * d.y).hypot(0.0);
-    let yaw = d.y.atan2(d.x) as f32;
-    let pitch = d.z.atan2(horiz.max(1e-3)).clamp(-1.54, 1.54) as f32;
-    View {
-        eye,
-        yaw,
-        pitch,
-        fov: fov_deg.to_radians(),
-        aspect,
-        time,
     }
 }
 

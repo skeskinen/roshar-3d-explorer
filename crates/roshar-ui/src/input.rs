@@ -1,0 +1,127 @@
+//! Input independent of any window system, and the script format that `roshar-view --input` replays.
+
+/// Physical keys; letters, digits and punctuation as on a US keyboard, in lower case.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Key {
+    Char(char),
+    Space,
+    Shift,
+    Ctrl,
+    Alt,
+    Enter,
+    Escape,
+    Backspace,
+    Tab,
+    Up,
+    Down,
+    F1,
+}
+
+/// One step of scripted input. Positions are pixels of the picture from its top left corner.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Step {
+    Move((f32, f32)),
+    Click((f32, f32)),
+    Drag((f32, f32), (f32, f32)),
+    Wheel(f64),
+    Key(Key),
+    /// Hold a key for some seconds, such as `w` to fly.
+    Hold(Key, f64),
+    Wait(f64),
+}
+
+/// Parse steps separated by spaces: `key:m move:200,300 wheel:-3 click:200,300 hold:w:1.5
+/// drag:600,300:700,320 wait:1`.
+pub fn parse_steps(script: &str) -> Result<Vec<Step>, String> {
+    script
+        .split_whitespace()
+        .map(|s| parse_step(s).ok_or_else(|| format!("invalid input step '{s}'")))
+        .collect()
+}
+
+fn parse_step(s: &str) -> Option<Step> {
+    let (verb, arg) = s.split_once(':')?;
+    Some(match verb {
+        "move" => Step::Move(point(arg)?),
+        "click" => Step::Click(point(arg)?),
+        "drag" => {
+            let (from, to) = arg.split_once(':')?;
+            Step::Drag(point(from)?, point(to)?)
+        }
+        "wheel" => Step::Wheel(number(arg)?),
+        "key" => Step::Key(key(arg)?),
+        "hold" => {
+            let (k, seconds) = arg.rsplit_once(':')?;
+            Step::Hold(key(k)?, duration(seconds)?)
+        }
+        "wait" => Step::Wait(duration(arg)?),
+        _ => return None,
+    })
+}
+
+fn number(s: &str) -> Option<f64> {
+    s.parse().ok().filter(|v: &f64| v.is_finite())
+}
+
+fn duration(s: &str) -> Option<f64> {
+    number(s).filter(|v| (0.0..=600.0).contains(v))
+}
+
+fn point(s: &str) -> Option<(f32, f32)> {
+    let (x, y) = s.split_once(',')?;
+    Some((number(x)? as f32, number(y)? as f32))
+}
+
+fn key(s: &str) -> Option<Key> {
+    let lower = s.to_ascii_lowercase();
+    let mut chars = lower.chars();
+    if let (Some(c), None) = (chars.next(), chars.next()) {
+        return Some(Key::Char(c));
+    }
+    Some(match lower.as_str() {
+        "space" => Key::Space,
+        "shift" => Key::Shift,
+        "ctrl" => Key::Ctrl,
+        "alt" => Key::Alt,
+        "enter" => Key::Enter,
+        "escape" | "esc" => Key::Escape,
+        "backspace" => Key::Backspace,
+        "tab" => Key::Tab,
+        "up" => Key::Up,
+        "down" => Key::Down,
+        "f1" => Key::F1,
+        _ => return None,
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn scripts_parse_and_reject_nonsense() {
+        assert_eq!(
+            parse_steps("key:M  wheel:-3 click:200,300.5 hold:shift:1.5 key:: drag:1,2:3,4")
+                .unwrap(),
+            [
+                Step::Key(Key::Char('m')),
+                Step::Wheel(-3.0),
+                Step::Click((200.0, 300.5)),
+                Step::Hold(Key::Shift, 1.5),
+                Step::Key(Key::Char(':')),
+                Step::Drag((1.0, 2.0), (3.0, 4.0)),
+            ]
+        );
+        for bad in [
+            "m",
+            "key:nope",
+            "click:3",
+            "wheel:NaN",
+            "hold:w",
+            "wait:-1",
+            "wait:1e9",
+        ] {
+            assert!(parse_steps(bad).is_err(), "{bad}");
+        }
+    }
+}

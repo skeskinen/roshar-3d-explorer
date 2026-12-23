@@ -13,6 +13,7 @@ use roshar_render::{
     DEPTH_CLEAR, DEPTH_FORMAT, FrameStats, Renderer, SAMPLE_COUNT, View, Weather,
     lod::TerrainConfig,
 };
+use roshar_ui::{Explorer, HudRenderer};
 
 pub const COLOR_FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Rgba8UnormSrgb;
 
@@ -35,6 +36,8 @@ pub struct HeadlessGpu {
     /// X, Y and resolved alpha at the least covered pixel.
     pub gap: Option<(u32, u32, u8)>,
     targets: HashMap<(u32, u32), Targets>,
+    world: Arc<WorldPack>,
+    hud: Option<HudRenderer>,
     adapter_name: String,
 }
 
@@ -72,7 +75,8 @@ impl HeadlessGpu {
                 .await
                 .context("failed to open headless wgpu device")?;
 
-            let renderer = Renderer::with_terrain(&device, &queue, COLOR_FORMAT, world, terrain);
+            let renderer =
+                Renderer::with_terrain(&device, &queue, COLOR_FORMAT, world.clone(), terrain);
             Ok(Self {
                 device,
                 queue,
@@ -81,6 +85,8 @@ impl HeadlessGpu {
                 uncovered: 0,
                 gap: None,
                 targets: HashMap::new(),
+                world,
+                hud: None,
                 adapter_name,
             })
         })
@@ -167,6 +173,19 @@ impl HeadlessGpu {
         self.render_interactive(view, width, height)
     }
 
+    /// `render` the explorer's view with its interface on top, as the window shows it.
+    pub fn render_explorer(
+        &mut self,
+        explorer: &mut Explorer,
+        weather: Weather,
+    ) -> Result<(Vec<u8>, FrameStats)> {
+        self.renderer.set_weather(weather);
+        self.renderer.settle();
+        let (width, height) = explorer.size;
+        let view = explorer.view;
+        self.render_frame(&view, width, height, Some(explorer))
+    }
+
     /// One frame exactly as the interactive viewer draws it (whatever has streamed in so far),
     /// with readback.
     pub fn render_interactive(
@@ -174,6 +193,16 @@ impl HeadlessGpu {
         view: &View,
         width: u32,
         height: u32,
+    ) -> Result<(Vec<u8>, FrameStats)> {
+        self.render_frame(view, width, height, None)
+    }
+
+    fn render_frame(
+        &mut self,
+        view: &View,
+        width: u32,
+        height: u32,
+        explorer: Option<&mut Explorer>,
     ) -> Result<(Vec<u8>, FrameStats)> {
         self.ensure_targets(width, height);
 
@@ -248,6 +277,16 @@ impl HeadlessGpu {
             });
 
             self.renderer.draw_layers(&mut pass, self.layers);
+        }
+
+        if let Some(explorer) = explorer {
+            let hud = self.hud.get_or_insert_with(|| {
+                HudRenderer::new(&self.device, &self.queue, COLOR_FORMAT, &self.world)
+            });
+            explorer.last_stats = stats;
+            explorer.layout(None);
+            hud.prepare(&self.queue, &explorer.hud);
+            hud.draw(&mut encoder, &resolved_view);
         }
 
         encoder.copy_texture_to_buffer(

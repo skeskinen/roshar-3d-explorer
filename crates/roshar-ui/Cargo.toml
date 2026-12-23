@@ -1,0 +1,12 @@
+[package]
+name = "roshar-ui"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+bytemuck.workspace = true
+glam.workspace = true
+roshar-gen = { path = "../roshar-gen" }
+roshar-pack = { path = "../roshar-pack" }
+roshar-render = { path = "../roshar-render" }
+wgpu.workspace = true

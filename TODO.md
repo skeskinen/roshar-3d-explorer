@@ -26,7 +26,7 @@ The plan for the project, in order. Read [AGENTS.md](AGENTS.md) first.
 - [x] **1.1 Render without a GPU.** Get `roshar-view` working on software Vulkan
   (`apt install mesa-vulkan-drivers libvulkan1`). Time the world build, the tests and three presets
   (`kholinar`, `urithiru`, one from orbit). Write the working commands and times into AGENTS.md.
-- [ ] **1.2 Interface in screenshots.** The HUD lives inside `apps/roshar-window` and can't be seen
+- [x] **1.2 Interface in screenshots.** The HUD lives inside `apps/roshar-window` and can't be seen
   headlessly. Move it to a crate, `crates/roshar-ui`, that both programs draw. Let `roshar-view` open a
   given interface state, feed it a list of clicks and key presses, and save the picture.
 - [ ] **1.3 Real text.** Replace the 8 × 8 bitmap font with a proper font under an open licence, drawn
