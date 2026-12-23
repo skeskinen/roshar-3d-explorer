@@ -3,8 +3,8 @@
 use roshar_pack::{RosharDate, WorldPack};
 
 use super::{
-    ACTIVE_LINE, BODY, DRAWER_W, ExplorerHud, GOLD, HOVERED, HudAction, INK, LINE, MARGIN, PANEL,
-    RADIUS, RAISED, SMALL, SOFT, STORMLIGHT, STRONG, TITLE, date_text, written_date,
+    ACTIVE_LINE, BODY, ExplorerHud, GOLD, HOVERED, HudAction, INK, LINE, RAISED, SMALL, SOFT,
+    STORMLIGHT, STRONG, Sheet, TITLE, date_text, written_date,
 };
 use crate::painter::Rect;
 
@@ -45,67 +45,38 @@ fn holds(d: RosharDate, other: RosharDate) -> bool {
 
 impl ExplorerHud {
     /// Events of exactly this date, no more and no less precise.
-    pub(super) fn events_on(
-        world: &WorldPack,
-        date: RosharDate,
-    ) -> impl Iterator<Item = usize> + '_ {
-        let entries = world.lore.entries.iter().enumerate();
-        entries
-            .filter(move |(_, e)| e.event().is_some_and(|e| e.date == date))
-            .map(|(i, _)| i)
+    fn events_on(&self, world: &WorldPack, date: RosharDate) -> Vec<usize> {
+        let of_date = |i: &usize| {
+            let event = world.lore.entries[*i].event();
+            event.is_some_and(|e| e.date == date && !self.filter.hides(&e.tags))
+        };
+        (0..world.lore.entries.len()).filter(of_date).collect()
     }
 
     /// What a click on a date of the calendar opens: its first event, or the one after the open one.
     pub(crate) fn event_on(&self, world: &WorldPack, date: RosharDate) -> Option<usize> {
-        let mut events = Self::events_on(world, date);
-        let first = events.next()?;
-        let mut all = std::iter::once(first).chain(events);
-        let open = self.entry();
-        all.find(|&i| Some(i) == open);
-        Some(all.next().unwrap_or(first))
+        let events = self.events_on(world, date);
+        let open = events.iter().position(|&i| Some(i) == self.entry());
+        let next = open.map_or(0, |i| (i + 1) % events.len());
+        events.get(next).copied()
     }
 
     pub(super) fn calendar(&mut self, (w, floor): (f32, f32), world: &WorldPack) {
         let Some(chosen) = self.timeline.as_ref().map(|line| self.date_of(world, line)) else {
             return;
         };
-        // Between an open entry and the small map if there is room.
-        let from = if self.entry().is_some() {
-            MARGIN + DRAWER_W + 8.0
-        } else {
-            MARGIN
-        };
-        let to = if self.minimap_rect.x > 0.0 {
-            self.minimap_rect.x - 14.0
-        } else {
-            w - MARGIN
-        };
-        let pw = (to - from).clamp(560.0, 640.0).min(w - 2.0 * MARGIN);
-        let x = ((w - pw) * 0.5).min(to - pw).max(from).min(w - MARGIN - pw);
+        let pw = self.sheet_place(w).1;
         // Ten months in two rows; a column is a week, as ten of them are wider than high.
         let block = (pw - 32.0 + 14.0) / 5.0;
         let pitch = (block - 14.0) / 10.0;
         let ph = 180.0 + 2.0 * (5.0 * pitch + 36.0);
-        let r = Rect::new(x, (floor - ph).max(MARGIN), pw, ph);
-        self.paint
-            .rounded(r, RADIUS, [PANEL[0], PANEL[1], PANEL[2], 0.96]);
-        self.paint.frame(r, RADIUS, LINE);
-        self.panels.push(r);
-        self.hits.retain(|(hit, _)| {
-            let both = hit.intersect(r);
-            both.w * both.h <= 0.0
-        });
-        let map = self.minimap_rect.intersect(r);
-        if map.w * map.h > 0.0 {
-            self.minimap_rect = Rect::default();
-        }
-
+        let r = self.sheet((w, floor), ph);
         let (left, right) = (r.x + 16.0, r.x + r.w - 16.0);
         let year = chosen.year;
         let title = format!("The year {year}");
         self.paint.text(left, r.y + 30.0, &TITLE, &title);
         let close = Rect::new(right - 60.0, r.y + 10.0, 60.0, 26.0);
-        self.button(close, "Close", HudAction::ToggleCalendar);
+        self.button(close, "Close", HudAction::ToggleSheet(Sheet::Calendar));
         let later = Rect::new(close.x - 72.0, close.y, 66.0, 26.0);
         self.button(later, "Later", HudAction::StepYear(1));
         let earlier = Rect::new(later.x - 76.0, close.y, 70.0, 26.0);
@@ -123,7 +94,7 @@ impl ExplorerHud {
                 day,
             };
             let mut cell = |hud: &mut Self, r: Rect, date: RosharDate| {
-                let events = Self::events_on(world, date).count();
+                let events = hud.events_on(world, date).len();
                 let hover = r.contains(hud.pointer);
                 if hover {
                     pointed = Some(date);
@@ -169,7 +140,7 @@ impl ExplorerHud {
                 }
                 // Under the days, what happened some time that week.
                 let foot = Rect::new(x, top + 22.0 + 5.0 * pitch, pitch, 6.0);
-                if Self::events_on(world, date(week, 0)).next().is_some() {
+                if !self.events_on(world, date(week, 0)).is_empty() {
                     cell(self, foot, date(week, 0));
                     let line = Rect::new(foot.x, foot.y, pitch - 2.0, 3.0);
                     self.paint.rounded(line, 1.5, STORMLIGHT);
@@ -181,7 +152,7 @@ impl ExplorerHud {
         let y = r.y + 48.0 + 2.0 * (5.0 * pitch + 36.0) + 8.0;
         let shown = pointed.unwrap_or(chosen);
         let ink = if pointed.is_some() { STORMLIGHT } else { GOLD };
-        let events: Vec<usize> = Self::events_on(world, shown).collect();
+        let events = self.events_on(world, shown);
         // An estimated date says so.
         let first = events.first().and_then(|&i| world.lore.entries[i].event());
         let mut text = first.map_or_else(|| written_date(shown), date_text);

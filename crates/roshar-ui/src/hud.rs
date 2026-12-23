@@ -3,6 +3,7 @@
 //! This is layout and hit testing only; `gpu::HudRenderer` draws the result.
 
 mod calendar;
+mod filter;
 
 use std::path::PathBuf;
 
@@ -14,6 +15,8 @@ use roshar_pack::{
 };
 use roshar_render::{FrameStats, View};
 
+pub use self::filter::Filter;
+use self::filter::LINE_H;
 use crate::{
     areas,
     destinations::{Destination, curated_destinations},
@@ -49,7 +52,10 @@ const ROW: f32 = 48.0;
 /// The drawer under the location card, for the atlas or the open entry.
 const DRAWER_TOP: f32 = 158.0;
 const DRAWER_W: f32 = 340.0;
+/// Without the lines that filters have under it.
 const TIMELINE_H: f32 = 96.0;
+/// Where those lines begin in what can be dragged.
+const LINES_FROM: f32 = TIMELINE_H - 42.0;
 
 const HELP: &str = "\
 Fly with W A S D, up with Space and down with C. Hold Shift to go 4 times as fast, F for 16 times, \
@@ -70,7 +76,8 @@ Escape ends it.
 
 T opens the timeline. Drag it or turn the wheel over it; click a mark to read about the event and to \
 go there. The left and right arrow keys go from event to event, Home and End to the first and last. K, or a \
-click on the date, shows the calendar of that year and how to read Rosharan dates.
+click on the date, shows the calendar of that year and how to read Rosharan dates. Filter hides the \
+events of a book or person, or shows them on a line of their own.
 
 X takes you to Shadesmar and back: what is land here is a sea of glass beads there, and water is \
 solid ground. The flames are the souls of the people in this world's towns.
@@ -126,6 +133,13 @@ impl Layers {
     }
 }
 
+/// What lies over the timeline.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Sheet {
+    Calendar,
+    Filter,
+}
+
 /// What the shader needs to find the ground under a pixel; see `hud.wgsl`.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, Pod, Zeroable)]
@@ -170,7 +184,14 @@ pub enum HudAction {
     HoldTimeline,
     /// To the event so many steps after or before the needle.
     StepTimeline(isize),
-    ToggleCalendar,
+    ToggleSheet(Sheet),
+    /// Hide or show the events of a tag, by its index.
+    ToggleTag(u16),
+    /// Give the events of a tag their own line under the timeline, or take it away.
+    ToggleLine(u16),
+    /// Next and previous keep to that line, or no longer.
+    LockLine(u16),
+    ShowAllEvents,
     /// To the first event of the next year that has any, or of the one before.
     StepYear(i32),
     /// Open the next event of this date, or go to it on the timeline.
@@ -248,7 +269,8 @@ pub struct ExplorerHud {
     /// Made from the world when first opened.
     pub(crate) timeline: Option<Timeline>,
     timeline_open: bool,
-    calendar_open: bool,
+    sheet: Option<Sheet>,
+    pub filter: Filter,
     /// Where the marks of the timeline are, and what is typed as a date to go to.
     track: Rect,
     date: Option<String>,
@@ -293,7 +315,8 @@ impl Default for ExplorerHud {
             overlay: Overlay::default(),
             timeline: None,
             timeline_open: false,
-            calendar_open: false,
+            sheet: None,
+            filter: Filter::default(),
             track: Rect::default(),
             date: None,
             query: None,
@@ -421,7 +444,7 @@ impl ExplorerHud {
 
     pub(crate) fn toggle_timeline(&mut self, world: &WorldPack) {
         self.timeline_open = !self.timeline_open;
-        self.calendar_open = false;
+        self.sheet = None;
         self.date = None;
         if self.timeline.is_none() {
             // Where the story of the books begins; the rest is a long way to the left.
@@ -431,23 +454,68 @@ impl ExplorerHud {
             }
             line.advance(f64::INFINITY);
             self.timeline = Some(line);
+            self.apply_filter();
         }
         if let Some((line, entry)) = self.timeline.as_mut().zip(self.trail.last()) {
             line.go_to_event(*entry);
         }
     }
 
-    pub fn calendar_open(&self) -> bool {
-        self.timeline_open && self.calendar_open
+    /// The sheet over the timeline.
+    pub fn sheet_open(&self) -> Option<Sheet> {
+        self.sheet.filter(|_| self.timeline_open)
     }
 
-    /// The calendar goes with the timeline, which shows where its dates are.
-    pub(crate) fn toggle_calendar(&mut self, world: &WorldPack) {
-        let open = !self.calendar_open();
+    /// Sheets go with the timeline, which shows where their dates and events are.
+    pub(crate) fn toggle_sheet(&mut self, world: &WorldPack, sheet: Sheet) {
+        let open = self.sheet_open() != Some(sheet);
         if !self.timeline_open {
             self.toggle_timeline(world);
         }
-        self.calendar_open = open;
+        self.sheet = open.then_some(sheet);
+    }
+
+    /// Left edge and width of a sheet: between an open entry and the small map if there is room.
+    fn sheet_place(&self, w: f32) -> (f32, f32) {
+        let from = match self.entry() {
+            Some(_) => MARGIN + DRAWER_W + 8.0,
+            None => MARGIN,
+        };
+        let to = match self.minimap_rect.x {
+            x if x > 0.0 => x - 14.0,
+            _ => w - MARGIN,
+        };
+        let width = (to - from).clamp(560.0, 640.0).min(w - 2.0 * MARGIN);
+        let x = ((w - width) * 0.5).min(to - width).max(from);
+        (x.min(w - MARGIN - width), width)
+    }
+
+    /// An empty sheet that ends at `floor`.
+    fn sheet(&mut self, (w, floor): (f32, f32), height: f32) -> Rect {
+        let (x, width) = self.sheet_place(w);
+        let r = Rect::new(x, (floor - height).max(MARGIN), width, height);
+        self.cover(r);
+        r
+    }
+
+    /// A panel over others: what lies under it is out of reach.
+    fn cover(&mut self, r: Rect) {
+        self.paint
+            .rounded(r, RADIUS, [PANEL[0], PANEL[1], PANEL[2], 0.96]);
+        self.paint.frame(r, RADIUS, LINE);
+        self.panels.push(r);
+        let meets = |other: Rect| {
+            let both = other.intersect(r);
+            both.w * both.h > 0.0
+        };
+        self.hits.retain(|(hit, _)| !meets(*hit));
+        if meets(self.minimap_rect) {
+            self.minimap_rect = Rect::default();
+        }
+    }
+
+    fn timeline_height(&self) -> f32 {
+        TIMELINE_H + self.filter.lines.len() as f32 * LINE_H
     }
 
     /// Of the event under the needle, or of what is there.
@@ -527,8 +595,15 @@ impl ExplorerHud {
     fn mark_at(&self, p: (f32, f32)) -> Option<usize> {
         let line = (self.timeline.as_ref()).filter(|_| self.track.contains(p))?;
         let at = line.at + p.0 - (self.track.x + self.track.w * 0.5);
+        // On the line of a filter, only what is on it.
+        let row = (p.1 - self.track.y - LINES_FROM) / LINE_H;
+        let tag = (row >= 0.0)
+            .then(|| self.filter.lines.get(row as usize))
+            .flatten();
+        let shown = |m: &timeline::Mark| tag.is_none_or(|t| m.tags.contains(t));
         let away = |m: &&timeline::Mark| (m.at - at).abs();
-        let near = (line.marks.iter()).min_by(|a, b| away(a).total_cmp(&away(b)))?;
+        let marks = line.marks.iter().filter(|m| !m.hidden && shown(m));
+        let near = marks.min_by(|a, b| away(a).total_cmp(&away(b)))?;
         (away(&near) < 9.0).then_some(near.entry)
     }
 
@@ -570,7 +645,15 @@ impl ExplorerHud {
             *query = query.chars().take(40).collect();
         }
         let index = self.index.get_or_insert_with(|| Index::new(world));
-        self.results = index.find(query, 9);
+        let filter = &self.filter;
+        let shown = |found: &Found| match *found {
+            Found::Entry(i) => {
+                let event = world.lore.entries[i].event();
+                event.is_none_or(|e| !filter.hides(&e.tags))
+            }
+            Found::Town(_) => true,
+        };
+        self.results = index.find(query, 9, shown);
         self.selected_result = 0;
     }
 
@@ -666,9 +749,9 @@ impl ExplorerHud {
         let under = beside < 600.0;
         let line = Rect::new(
             MARGIN,
-            h - MARGIN - TIMELINE_H,
+            h - MARGIN - self.timeline_height(),
             if under { w - 2.0 * MARGIN } else { beside },
-            TIMELINE_H,
+            self.timeline_height(),
         );
         let raised = self.timeline_open && under;
         let map = self.minimap(w, if raised { line.y + 6.0 } else { h }, world, snap.view);
@@ -707,8 +790,10 @@ impl ExplorerHud {
             self.ruler_panel(w, map.y, &ruler, pointed.as_ref(), digits);
             self.ruler = Some(ruler);
         }
-        if self.calendar_open() {
-            self.calendar((w, floor), world);
+        match self.sheet_open() {
+            Some(Sheet::Calendar) => self.calendar((w, floor), world),
+            Some(Sheet::Filter) => self.filter_sheet(w, world),
+            None => {}
         }
         if self.help_open {
             self.help(w, h);
@@ -1055,8 +1140,11 @@ impl ExplorerHud {
             self.button(b, label, HudAction::StepTimeline(*steps));
             left += b.w + 6.0;
         }
-        let close = Rect::new(right - width("Close"), top, width("Close"), 26.0);
-        self.button(close, "Close", HudAction::ToggleTimeline);
+        let close = Rect::new(right - width("Filter"), top, width("Filter"), 26.0);
+        self.button(close, "Filter", HudAction::ToggleSheet(Sheet::Filter));
+        if self.sheet == Some(Sheet::Filter) || !self.filter.hidden.is_empty() {
+            self.paint.frame(close, RADIUS, ACTIVE_LINE);
+        }
         right = close.x - 6.0;
         let field = Rect::new(right - 96.0, top, 96.0, 26.0);
         if let Some(date) = self.date.clone() {
@@ -1120,13 +1208,14 @@ impl ExplorerHud {
         if day.contains(self.pointer) {
             self.paint.rounded(day, RADIUS, HOVERED);
         }
-        let line_color = if self.calendar_open {
+        let line_color = if self.sheet == Some(Sheet::Calendar) {
             ACTIVE_LINE
         } else {
             LINE
         };
         self.paint.frame(day, RADIUS, line_color);
-        self.hits.push((day, HudAction::ToggleCalendar));
+        self.hits
+            .push((day, HudAction::ToggleSheet(Sheet::Calendar)));
         let end = self.paint.text(x, top + 18.0, &STRONG.color(ink), &date);
         self.paint.text(end + 14.0, top + 18.0, &BODY, &name);
 
@@ -1161,7 +1250,7 @@ impl ExplorerHud {
             let high = if t.month == 1 { 9.0 } else { 5.0 };
             if clear {
                 self.paint
-                    .text_centred(x, track.y + track.h - 6.0, style, &text);
+                    .text_centred(x, track.y + LINES_FROM - 6.0, style, &text);
                 taken.push((x - half, x + half));
             }
             if clear || t.month == 1 {
@@ -1172,7 +1261,7 @@ impl ExplorerHud {
         self.paint
             .rect(Rect::new(centre - 0.75, track.y, 1.5, 32.0), STORMLIGHT);
         let open = self.entry();
-        for m in &line.marks {
+        for m in line.marks.iter().filter(|m| !m.hidden) {
             let x = place(m.at);
             if !seen(x, 10.0) {
                 continue;
@@ -1180,13 +1269,44 @@ impl ExplorerHud {
             let color = match m.entry {
                 e if Some(e) == open => GOLD,
                 e if Some(e) == hovered => STORMLIGHT,
+                // Passed over by next and previous.
+                _ if m.skipped => [0.36, 0.43, 0.50, 1.0],
                 _ => INK,
             };
-            let radius = if color == INK { 4.2 } else { 6.0 };
+            let radius = if color == GOLD || color == STORMLIGHT {
+                6.0
+            } else {
+                4.2
+            };
             self.paint.dot(x, base, radius + 1.5, PANEL);
             self.paint.dot(x, base, radius, color);
         }
+        let lines = self.filter.lines.clone();
+        let top = |k: usize| track.y + LINES_FROM + k as f32 * LINE_H;
+        for (k, &tag) in lines.iter().enumerate() {
+            let base = top(k) + 12.0;
+            let [red, green, blue, _] = filter::color(tag);
+            let way = Rect::new(from, base - 0.75, (to - from).max(0.0), 1.5);
+            self.paint.rect(way, [red, green, blue, 0.35]);
+            let on = |m: &&timeline::Mark| !m.hidden && m.tags.contains(&tag);
+            for m in line.marks.iter().filter(on) {
+                let x = place(m.at);
+                if !seen(x, 10.0) {
+                    continue;
+                }
+                let (radius, color) = match m.entry {
+                    e if Some(e) == open => (6.0, GOLD),
+                    e if Some(e) == hovered => (6.0, STORMLIGHT),
+                    _ => (4.2, [red, green, blue, 1.0]),
+                };
+                self.paint.dot(x, base, radius + 1.5, PANEL);
+                self.paint.dot(x, base, radius, color);
+            }
+        }
         self.paint.clip(None);
+        for (k, &tag) in lines.iter().enumerate() {
+            self.line_head(world, track.x, top(k), tag);
+        }
         self.timeline = Some(line);
     }
 
@@ -1442,7 +1562,9 @@ impl ExplorerHud {
             let of_kind = |i: &&u16| kind_order(&world.lore.entries[**i as usize]) == wanted;
             let mut first = true;
             // Events are numbered in the order they happened.
-            let mut related: Vec<u16> = entry.related.iter().filter(of_kind).copied().collect();
+            let shown = |i: &&u16| !self.is_hidden(world, **i as usize);
+            let related = entry.related.iter().filter(of_kind).filter(shown);
+            let mut related: Vec<u16> = related.copied().collect();
             related.sort_unstable();
             for i in related {
                 if first {
@@ -1478,18 +1600,7 @@ impl ExplorerHud {
     fn help(&mut self, w: f32, h: f32) {
         let (pw, ph) = (560.0f32.min(w - 40.0), 520.0f32.min(h - 40.0));
         let r = Rect::new((w - pw) * 0.5, (h - ph) * 0.5, pw, ph);
-        self.paint
-            .rounded(r, RADIUS, [PANEL[0], PANEL[1], PANEL[2], 0.96]);
-        self.paint.frame(r, RADIUS, LINE);
-        self.panels.push(r);
-        self.hits
-            .retain(|(hit, _)| hit.intersect(r).w * hit.intersect(r).h <= 0.0);
-        self.minimap_rect =
-            if self.minimap_rect.intersect(r).w > 0.0 && self.minimap_rect.intersect(r).h > 0.0 {
-                Rect::default()
-            } else {
-                self.minimap_rect
-            };
+        self.cover(r);
         self.paint
             .text(r.x + 22.0, r.y + 36.0, &TITLE, "Exploring Roshar");
         let close = Rect::new(r.x + r.w - 82.0, r.y + 15.0, 66.0, 26.0);

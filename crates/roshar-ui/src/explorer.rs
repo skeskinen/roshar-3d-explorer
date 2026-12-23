@@ -12,7 +12,7 @@ use roshar_render::{FrameStats, View, Weather};
 use crate::{
     destinations::{Destination, destination_view, look_at},
     flight::Flight,
-    hud::{ExplorerHud, HudAction, HudSnapshot},
+    hud::{ExplorerHud, Filter, HudAction, HudSnapshot, Sheet},
     input::{Key, Step},
     places,
     realm::{Realm, is_in_shadesmar, location},
@@ -300,8 +300,8 @@ impl Explorer {
         }
         match key {
             Key::Escape if self.hud.help_open => self.apply_action(HudAction::ToggleHelp),
-            Key::Escape if self.hud.calendar_open() => {
-                self.apply_action(HudAction::ToggleCalendar);
+            Key::Escape if let Some(sheet) = self.hud.sheet_open() => {
+                self.apply_action(HudAction::ToggleSheet(sheet));
             }
             Key::Escape if self.hud.atlas_open => self.apply_action(HudAction::ToggleAtlas),
             Key::Escape if self.hud.ruler.is_some() => self.apply_action(HudAction::ToggleRuler),
@@ -319,7 +319,9 @@ impl Explorer {
             Key::Char('l') if self.hud.visible => self.apply_action(HudAction::ToggleLayers),
             Key::Char('r') if self.hud.visible => self.apply_action(HudAction::ToggleRuler),
             Key::Char('t') if self.hud.visible => self.apply_action(HudAction::ToggleTimeline),
-            Key::Char('k') if self.hud.visible => self.apply_action(HudAction::ToggleCalendar),
+            Key::Char('k') if self.hud.visible => {
+                self.apply_action(HudAction::ToggleSheet(Sheet::Calendar))
+            }
             Key::Left if self.hud.timeline_open() => self.apply_action(HudAction::StepTimeline(-1)),
             Key::Right if self.hud.timeline_open() => self.apply_action(HudAction::StepTimeline(1)),
             Key::Home if self.hud.timeline_open() => {
@@ -592,7 +594,11 @@ impl Explorer {
                     self.apply_action(HudAction::Select(event));
                 }
             }
-            HudAction::ToggleCalendar => self.hud.toggle_calendar(&self.world),
+            HudAction::ToggleSheet(sheet) => self.hud.toggle_sheet(&self.world, sheet),
+            HudAction::ToggleTag(tag) => self.hud.change_filter(|f| f.toggle_tag(tag)),
+            HudAction::ToggleLine(tag) => self.hud.change_filter(|f| f.toggle_line(tag)),
+            HudAction::LockLine(tag) => self.hud.change_filter(|f| f.toggle_lock(tag)),
+            HudAction::ShowAllEvents => self.hud.change_filter(|f| *f = Filter::default()),
             HudAction::StepYear(by) => self.hud.step_year(&self.world, by),
             HudAction::GoToDate(date) => {
                 if let Some(event) = self.hud.event_on(&self.world, date) {
@@ -1027,7 +1033,7 @@ mod tests {
             ..date(1173, 10)
         };
         run(&mut app, "key:k");
-        assert!(app.hud.calendar_open());
+        assert_eq!(app.hud.sheet_open(), Some(Sheet::Calendar));
         app.apply_action(HudAction::GoToDate(day(9, 2)));
         assert_eq!(app.hud.entry(), None);
         assert_eq!(app.hud.timeline.as_ref().unwrap().date_here(), day(9, 2));
@@ -1053,7 +1059,7 @@ mod tests {
             );
         }
         run(&mut app, "key:escape");
-        assert!(!app.hud.calendar_open() && app.hud.timeline_open());
+        assert!(app.hud.sheet_open().is_none() && app.hud.timeline_open());
 
         // What is opened elsewhere shows on it.
         app.apply_action(HudAction::Select(gavilar));
@@ -1064,6 +1070,68 @@ mod tests {
         for left in [true, true, false] {
             assert_eq!(app.key_pressed(Key::Escape, false), !left);
         }
+    }
+
+    #[test]
+    fn filters_hide_events_and_lead_along_their_line() {
+        let Some(world) = built_world() else {
+            return;
+        };
+        let tag = |id: &str| {
+            let i = world.lore.tags.iter().position(|t| t.id == id);
+            i.unwrap() as u16
+        };
+        let tags = |i: usize| &world.lore.entries[i].event().unwrap().tags;
+        let mut app = Explorer::new(world.clone(), None, (1280, 720));
+        let run = |app: &mut Explorer, steps: &str| app.run(&parse_steps(steps).unwrap());
+        run(&mut app, "key:t");
+        app.apply_action(HudAction::ToggleLine(tag("lift")));
+        app.apply_action(HudAction::LockLine(tag("lift")));
+        let mut seen = 0;
+        run(&mut app, "key:home");
+        loop {
+            let at = app.hud.entry().unwrap();
+            assert!(tags(at).contains(&tag("lift")));
+            seen += 1;
+            run(&mut app, "key:right");
+            if app.hud.entry() == Some(at) {
+                break;
+            }
+        }
+        let all = world.lore.entries.iter().filter_map(|e| e.event());
+        let of_lift = all.filter(|e| e.tags.contains(&tag("lift"))).count();
+        assert!(seen == of_lift && seen > 5);
+
+        // Without Rhythm of War the last event is an earlier one.
+        app.apply_action(HudAction::LockLine(tag("lift")));
+        run(&mut app, "key:end");
+        assert!(tags(app.hud.entry().unwrap()).contains(&tag("row")));
+        app.apply_action(HudAction::ToggleTag(tag("row")));
+        run(&mut app, "key:end");
+        let last = app.hud.entry().unwrap();
+        assert!(!tags(last).contains(&tag("row")));
+        // The line goes from the timeline when its tag is hidden.
+        app.apply_action(HudAction::ToggleTag(tag("lift")));
+        assert!(app.hud.filter.lines.is_empty());
+        app.apply_action(HudAction::ShowAllEvents);
+        run(&mut app, "key:end");
+        assert_ne!(app.hud.entry(), Some(last));
+
+        // What is hidden can't be searched for.
+        let rare = (0..world.lore.entries.len())
+            .filter(|&i| world.lore.entries[i].event().is_some())
+            .find(|&i| tags(i).contains(&tag("row")))
+            .unwrap();
+        let search = format!(
+            "key:/ type:{}",
+            world.lore.entries[rare].name.replace(' ', "_")
+        );
+        run(&mut app, &search);
+        assert_eq!(app.hud.chosen_result(), Some(HudAction::Select(rare)));
+        run(&mut app, "key:escape");
+        app.apply_action(HudAction::ToggleTag(tag("row")));
+        run(&mut app, &search);
+        assert_ne!(app.hud.chosen_result(), Some(HudAction::Select(rare)));
     }
 
     #[test]

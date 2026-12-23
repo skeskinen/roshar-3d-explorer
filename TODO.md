@@ -113,8 +113,10 @@ up to and including *Rhythm of War*.
 - [x] **3.2 Calendar.** Rosharan dates (year.month.week.day; 5-day weeks, 10-week months, 10-month years),
   "about" for uncertain ones, and a short explanation of how to read them. *Needs 3.1.* Key K or the date
   on the timeline; `hud/calendar.rs`. It also gives the days their names, such as Palahakev for 5.8.4.
-- [ ] **3.3 Filters.** Hide or show events by book, character and group; give a filter its own separate
-  timeline; lock next and previous to one of them. *Needs 3.1.*
+- [x] **3.3 Filters.** Hide or show events by book, character and group; give a filter its own separate
+  timeline; lock next and previous to one of them. *Needs 3.1.* Filter on the timeline; `hud/filter.rs`.
+  Hidden events are also gone from the calendar, the search and the lists in the panels, so that 3.4 can use
+  this for spoilers. The main line keeps the events that a filter has on its own line, at the same place.
 - [ ] **3.4 Welcome and links.** A spoiler warning and short tour on first start, a help page, credits, and
   a way to copy a link or command that opens the same place or event. *Needs 3.1.*
 - [ ] **3.5 Languages.** Make all interface text translatable. Last, and only once the texts have settled.

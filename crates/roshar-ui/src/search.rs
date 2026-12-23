@@ -160,13 +160,13 @@ impl Index {
     }
 
     /// The best matches first, at most `most`. Every word of the query must fit somewhere.
-    pub fn find(&self, query: &str, most: usize) -> Vec<Found> {
+    pub fn find(&self, query: &str, most: usize, shown: impl Fn(&Found) -> bool) -> Vec<Found> {
         let typed = words(query);
         if typed.is_empty() {
             return Vec::new();
         }
         let mut found: Vec<(u32, u8, usize, usize)> = Vec::new();
-        for (i, item) in self.0.iter().enumerate() {
+        for (i, item) in self.0.iter().enumerate().filter(|(_, i)| shown(&i.found)) {
             let whole: String = item.name.concat();
             let fit = |t: &String| {
                 let first = item.name.first().and_then(|w| misfit(t, w));
@@ -208,7 +208,7 @@ mod tests {
         };
         let world = roshar_pack::codec::decode_world(&bytes).unwrap();
         let index = Index::new(&world);
-        let first = |query: &str| match index.find(query, 8).first() {
+        let first = |query: &str| match index.find(query, 8, |_| true).first() {
             Some(&Found::Entry(i)) => world.lore.entries[i].id.clone(),
             Some(&Found::Town(i)) => world.settlements[i].name.clone(),
             None => String::new(),
@@ -239,10 +239,12 @@ mod tests {
         ] {
             assert_eq!(first(query), id, "{query}");
         }
-        assert!(index.find("", 8).is_empty() && index.find("  -", 8).is_empty());
-        assert!(index.find("xqzzv", 8).is_empty());
+        assert!(
+            index.find("", 8, |_| true).is_empty() && index.find("  -", 8, |_| true).is_empty()
+        );
+        assert!(index.find("xqzzv", 8, |_| true).is_empty());
         // Words of the text count too: this one is in no name.
         assert!(first("windblades").contains("kholinar"));
-        assert!(index.find("a", 8).len() <= 8);
+        assert!(index.find("a", 8, |_| true).len() <= 8);
     }
 }

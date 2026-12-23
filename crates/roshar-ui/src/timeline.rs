@@ -15,11 +15,17 @@ const DETAILED: i32 = 1173;
 const TIE: f32 = 30.0;
 const MONTH: f32 = 60.0;
 
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct Mark {
     /// Index into `Lore::entries`.
     pub entry: usize,
     pub at: f32,
+    /// As of the event.
+    pub tags: Vec<u16>,
+    /// Not to be seen.
+    pub hidden: bool,
+    /// Passed over by `step`.
+    pub skipped: bool,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -99,6 +105,10 @@ impl Timeline {
             end = line.year(year, end + gap(last, year), &events);
             last = year;
         }
+        for mark in &mut line.marks {
+            let event = world.lore.entries[mark.entry].event();
+            mark.tags = event.map_or_else(Vec::new, |e| e.tags.clone());
+        }
         line
     }
 
@@ -144,7 +154,13 @@ impl Timeline {
             for week in 1..=10 {
                 let in_week: Vec<_> = here.iter().filter(|e| week_of(e) == week).collect();
                 for e in &in_week {
-                    self.marks.push(Mark { entry: e.0, at });
+                    self.marks.push(Mark {
+                        entry: e.0,
+                        at,
+                        tags: Vec::new(),
+                        hidden: false,
+                        skipped: false,
+                    });
                     self.scale.push((years(e.1), at));
                     at += if in_week.len() > 1 { TIE } else { 0.0 };
                 }
@@ -197,22 +213,23 @@ impl Timeline {
 
     /// The event under the needle.
     pub fn current(&self) -> Option<usize> {
-        let near = |m: &&Mark| (m.at - self.goal).abs() < 0.5;
+        let near = |m: &&Mark| !m.hidden && (m.at - self.goal).abs() < 0.5;
         self.marks.iter().find(near).map(|m| m.entry)
     }
 
     /// The event `steps` after the needle, or before it.
     pub fn step(&self, steps: isize) -> Option<usize> {
         let near = 0.5;
+        let marks: Vec<&Mark> = self.marks.iter().filter(|m| !m.skipped).collect();
         let i = if steps > 0 {
-            let after = self.marks.partition_point(|m| m.at < self.goal + near);
+            let after = marks.partition_point(|m| m.at < self.goal + near);
             (after as isize).saturating_add(steps - 1)
         } else {
-            let before = self.marks.partition_point(|m| m.at <= self.goal - near);
+            let before = marks.partition_point(|m| m.at <= self.goal - near);
             (before as isize).saturating_add(steps)
         };
-        let last = self.marks.len() as isize - 1;
-        (last >= 0).then(|| self.marks[i.clamp(0, last) as usize].entry)
+        let last = marks.len() as isize - 1;
+        (last >= 0).then(|| marks[i.clamp(0, last) as usize].entry)
     }
 
     /// Glide there.
