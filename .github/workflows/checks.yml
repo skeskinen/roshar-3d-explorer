@@ -1,0 +1,52 @@
+name: Checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  # Fixed, so that a new release's lints can't fail an unrelated pull request.
+  RUST_VERSION: 1.97.0
+
+jobs:
+  lint:
+    name: Formatting and clippy
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install $RUST_VERSION --profile minimal -c rustfmt,clippy && rustup default $RUST_VERSION
+      - run: cargo fmt --check
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            target
+          key: lint-${{ env.RUST_VERSION }}-${{ hashFiles('Cargo.lock') }}
+      - run: cargo clippy --workspace --all-targets --locked -- -D warnings
+
+  test:
+    name: World build and tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install $RUST_VERSION --profile minimal && rustup default $RUST_VERSION
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            target
+          key: test-${{ env.RUST_VERSION }}-${{ hashFiles('Cargo.lock') }}
+      # First, because tests that need the built world pass without checking anything when it is missing.
+      - run: cargo run --locked -p roshar-build
+      - run: cargo test --workspace --locked

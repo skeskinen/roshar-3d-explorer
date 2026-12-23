@@ -32,7 +32,7 @@ The plan for the project, in order. Read [AGENTS.md](AGENTS.md) first.
 - [ ] **1.3 Real text.** Replace the 8 × 8 bitmap font with a proper font under an open licence, drawn
   from an atlas, sharp at every size, with accents and outlines for text over terrain. Include wrapping,
   scrolling and links. *Needs 1.2.*
-- [ ] **1.4 Checks on GitHub.** Run formatting, clippy, tests and the world build on every pull request.
+- [x] **1.4 Checks on GitHub.** Run formatting, clippy, tests and the world build on every pull request.
 
 ## 2. The map
 
