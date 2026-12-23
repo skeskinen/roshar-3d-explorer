@@ -163,7 +163,7 @@ impl Writer {
                     self.u8(0);
                     self.u8(p.kind as u8);
                     self.u8(p.shadesmar as u8);
-                    self.vec2(p.map);
+                    self.dvec2(p.pos);
                     self.u16(p.settlement.unwrap_or(u16::MAX));
                 }
                 LoreKind::Event(e) => {
@@ -174,8 +174,8 @@ impl Writer {
                     self.text(&e.chapter);
                     self.indices(&e.tags);
                     self.u8(e.shadesmar as u8);
-                    self.u8(e.map.is_some() as u8);
-                    self.vec2(e.map.unwrap_or_default());
+                    self.u8(e.pos.is_some() as u8);
+                    self.dvec2(e.pos.unwrap_or_default());
                 }
                 LoreKind::Character => self.u8(2),
                 LoreKind::Group => self.u8(3),
@@ -351,7 +351,7 @@ impl<'a> Reader<'a> {
                     kind: PlaceKind::from_u8(self.u8()?)
                         .ok_or_else(|| DecodeError("bad place kind".into()))?,
                     shadesmar: self.u8()? != 0,
-                    map: self.vec2()?,
+                    pos: self.dvec2()?,
                     settlement: Some(self.u16()?).filter(|&s| s != u16::MAX),
                 }),
                 1 => LoreKind::Event(Event {
@@ -365,9 +365,9 @@ impl<'a> Reader<'a> {
                     chapter: self.text()?,
                     tags: self.indices(tags.len())?,
                     shadesmar: self.u8()? != 0,
-                    map: {
+                    pos: {
                         let known = self.u8()? != 0;
-                        known.then_some(self.vec2()?)
+                        known.then_some(self.dvec2()?)
                     },
                 }),
                 2 => LoreKind::Character,

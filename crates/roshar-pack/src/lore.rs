@@ -1,6 +1,6 @@
 //! What there is to read about the world: places, events, people and groups, and how they relate.
 
-use glam::Vec2;
+use glam::DVec2;
 
 /// A date of the Rosharan calendar: 10 months of 10 weeks of 5 days. Parts that are not known are 0,
 /// so a date without a month sorts before the first month of its year.
@@ -81,8 +81,8 @@ impl PlaceKind {
 pub struct Place {
     pub kind: PlaceKind,
     pub shadesmar: bool,
-    /// Position on the 17th Shard's map, 1024 x 512 with y down.
-    pub map: Vec2,
+    /// World metres. In Shadesmar, the point of the physical world it corresponds to.
+    pub pos: DVec2,
     /// Index into `WorldPack::settlements` if this place is one of our towns.
     pub settlement: Option<u16>,
 }
@@ -97,8 +97,8 @@ pub struct Event {
     /// Indices into `Lore::tags`.
     pub tags: Vec<u16>,
     pub shadesmar: bool,
-    /// Position on the 17th Shard's map; `None` for what concerns the whole world.
-    pub map: Option<Vec2>,
+    /// World metres as for places; `None` for what concerns the whole world.
+    pub pos: Option<DVec2>,
 }
 
 #[derive(Clone, Debug, PartialEq)]

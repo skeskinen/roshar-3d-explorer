@@ -1,8 +1,9 @@
 # Places of Roshar and of Shadesmar.
 # Ids, dates, map positions, chapters, tags and relations come from the interactive map of Roshar by
 # the 17th Shard (roshar.17thshard.com), MIT licence, see LICENSE-roshar-map. The texts are our own.
-# `settlement` names the town of world/world.toml that is this place.
-# `map` is a position on the map of the 17th Shard, 1024 x 512, y down.
+# `settlement` names the town of world/world.toml that is this place, and gives its position.
+# `map` is a position on the map of the 17th Shard, 1024 x 512, y down, which warp.toml takes to our world.
+# `pos` in metres of our world goes before both. Akinah and the warcamps are not on their list of places.
 
 [[places]]
 id = "alethkar"
@@ -124,8 +125,6 @@ related = ["events/scouring-of-aimia", "events/wandersail-arrival"]
 id = "akinah"
 name = "Akinah"
 kind = "island"
-# Not on their list of places; the position is that of their event `wandersail-arrival`.
-map = [233, 305]
 settlement = "Akinah"
 text = "The old capital of Aimia, hidden behind a storm that never moves and guarded by the Sleepless, who are each a swarm of thousands of creatures. An Oathgate and a Dawnshard were lost here."
 coppermind = "Akinah"
@@ -206,6 +205,7 @@ id = "shattered-plains"
 name = "Shattered Plains"
 kind = "region"
 map = [768, 364.6]
+pos = [4501504.0, 937984.0]
 text = "Thousands of stone plateaus cut apart by chasms, as if a giant had struck the land. Here the Alethi fought the Parshendi for years, less for vengeance than for the gemhearts of chasmfiends."
 coppermind = "Shattered_Plains"
 related = [
@@ -226,6 +226,16 @@ related = [
     "events/wit-meets-odium",
     "places/narak",
 ]
+
+[[places]]
+id = "warcamps"
+name = "Alethi Warcamps"
+kind = "town"
+map = [759.5, 357.8]
+settlement = "Alethi Warcamps"
+text = "Ten round craters at the western edge of the Shattered Plains, each the camp of one highprince. What began as an army's quarters became a city of soldiers, merchants and craftsmen during the years of war."
+coppermind = "Warcamps"
+related = ["places/shattered-plains", "events/kaladin-joins-bridge-four", "events/dalinar-decides-to-abdicate", "events/szeth-attacks-dalinar", "events/disadvantaged-duel", "events/shallan-adolin-date"]
 
 [[places]]
 id = "tashikk"
@@ -381,6 +391,7 @@ id = "valley"
 name = "The Valley"
 kind = "site"
 map = [482.5, 328.8]
+pos = [2376000.0, 1130000.0]
 text = "A pocket of tangled green forest in the mountains near Urithiru, where the Nightwatcher grants each visitor one boon and one curse. Sometimes it is not she who answers, but Cultivation herself."
 coppermind = "Valley"
 related = ["characters/cultivation", "events/dalinar-visits-the-nightwatcher"]
@@ -581,6 +592,7 @@ id = "ocean-of-origins"
 name = "Ocean of Origins"
 kind = "sea"
 map = [887.7, 244.6]
+pos = [5100000.0, 1734000.0] # just inside our world
 text = "The ocean to the east, out of which every highstorm comes. Few people live on its shores, and those who sailed towards the Origin did not return."
 coppermind = "Ocean_of_Origins"
 

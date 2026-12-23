@@ -29,7 +29,7 @@ The plan and its order are in [TODO.md](TODO.md); the design for figures and the
 2. Run `python3 tools/fetch-references/fetch.py` if the task needs map references. It fills `references/roshar-map/`:
    - `hq_map.png` (land, coast and rivers without labels), `hq_map_bg.jpg` (painted relief), `hq_map_text.png` (place names), plus Silver Kingdoms, factions and Shadesmar maps.
    - `locations.json` (places with map positions and Coppermind links) and `events.json` (timeline; full of spoilers).
-   - Positions in `locations.json` convert to our world roughly as `x_km = 7.02 * x - 1008`, `y_km = 3480 - 7.11 * y`. Fitted over 30 cities this is off by 44 km RMS and up to about 110 km, so use it to find a place, not to position one.
+   - Positions in `locations.json` (1024 x 512, y down) are turned into ours by the grid in `world/lore/warp.toml`, fitted to both coastlines by `tools/fit-map/fit.py`. Coasts agree within about 10 km. Several of our inland towns are not where that map has them (Hearthstone 300 km, Kholinar 124 km).
 3. Where to change what:
    - A single site or landmark: `world/spots/<name>.toml`. A city with streets: `world/cities/<name>.toml`, see `kholinar.toml` and `roshar_gen::city`.
    - Settlements and roads: `world/world.toml`. Nations: `world/regions/`. What there is to read about them: `world/lore/`.

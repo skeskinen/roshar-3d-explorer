@@ -2,7 +2,7 @@
 # Ids, dates, map positions, chapters, tags and relations come from the interactive map of Roshar by
 # the 17th Shard (roshar.17thshard.com), MIT licence, see LICENSE-roshar-map. The texts are our own.
 # `date` is [year, month, week, day], as far as known: 10 months of 10 weeks of 5 days.
-# Events without `map` concern the whole world.
+# Events without `map` concern the whole world. `settlement` goes before `map`.
 
 [[events]]
 id = "roshars-creation"
@@ -596,6 +596,7 @@ date = [1173, 1]
 chapter = "Words of Radiance interlude 3"
 tags = ["wor", "rysn"]
 map = [510, 121.3]
+settlement = "Relu-na"
 text = "To win a trade, Rysn lets herself down the side of a living island to speak with it, and the rope is cut. She survives without the use of her legs, and the island sends her a larkin."
 coppermind = "Rysn#Reshi_Isles"
 related = [
@@ -1756,6 +1757,7 @@ date = [1174, 9, 3]
 chapter = "Dawnshard ch. 11"
 tags = ["ds", "rysn"]
 map = [233, 305]
+settlement = "Akinah"
 text = "Behind the storm around Akinah the Sleepless are waiting to kill whoever learns their secret. Rysn takes the Dawnshard into herself and bargains for her crew's lives."
 coppermind = "Summary:Dawnshard"
 related = ["places/aimia", "characters/rysn"]

@@ -48,10 +48,16 @@ up to and including *Rhythm of War*.
   of their map. Places that are towns of ours name them in `settlement`; Klna is the one city of theirs
   that we don't have. The tests can't see whether a Coppermind page exists; the names are the ones their
   map links to.*
-- [ ] **2.2 Positions.** Convert their positions to our world. Use our own position wherever the place
+- [x] **2.2 Positions.** Convert their positions to our world. Use our own position wherever the place
   already exists in `world/world.toml`; for the rest, fit a smooth warp through the shared cities, since
   a plain linear fit is off by 44 km RMS. No land place may end up in the sea, or the reverse.
   *Needs 2.1.*
+  *Done with a grid fitted to the coastlines (`tools/fit-map`), since the fit through the cities showed
+  that the towns are what is off: the coasts agree within about 10 km, but our Hearthstone is about
+  300 km from theirs, Kholinar 124, Shulin 95, Narak 77. Moving those towns to where the book map has
+  them would be a job of its own. `Place::pos` and `Event::pos` are world metres; events near a town that
+  is off move along with it. Shadesmar uses the same frame, so its places lie at the points of the
+  physical world they correspond to.*
 - [ ] **2.3 Place names.** Above a certain height the view becomes a map: names of nations, seas, regions
   and cities, city dots and Oathgate marks. Size and fade them by height and importance, let nation
   names follow their territory, and avoid overlaps. On the way down they fade into the landscape.
