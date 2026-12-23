@@ -84,8 +84,8 @@ pub struct Explorer {
     active_dest: Option<usize>,
     keys: HashSet<Key>,
     dragging: bool,
-    /// Name on the map that the button went down on, and where. Moving away makes it a drag.
-    pressed_label: Option<(usize, (f32, f32))>,
+    /// Where the button went down on the landscape, and the name there. Moving away makes it a drag.
+    pressed: Option<(Option<usize>, (f32, f32))>,
     flight: Option<Flight>,
     cursor_px: Option<(f32, f32)>,
 }
@@ -117,7 +117,7 @@ impl Explorer {
             active_dest,
             keys: HashSet::new(),
             dragging: false,
-            pressed_label: None,
+            pressed: None,
             flight: None,
             cursor_px: None,
         }
@@ -160,19 +160,26 @@ impl Explorer {
             self.apply_action(action);
         } else if !at.is_some_and(|(px, py)| self.hud.wants_pointer(px, py)) {
             self.dragging = true;
-            self.pressed_label = at
+            self.pressed = at
                 .filter(|_| left)
-                .and_then(|(px, py)| Some((self.hud.label_at(px, py)?, (px, py))));
+                .map(|(px, py)| (self.hud.label_at(px, py), (px, py)));
         }
     }
 
     pub fn pointer_released(&mut self) {
         self.dragging = false;
-        if let Some((entry, (x, y))) = self.pressed_label.take()
+        if let Some((entry, (x, y))) = self.pressed.take()
             && let Some((px, py)) = self.cursor_px
             && (px - x).hypot(py - y) < 4.0 * self.hud.scale
         {
-            self.apply_action(HudAction::Select(entry));
+            if self.hud.visible && self.hud.ruler.is_some() {
+                let point = self.hud.ground_at(&self.world, &self.view, (px, py));
+                if let Some((ruler, point)) = self.hud.ruler.as_mut().zip(point) {
+                    ruler.add(&self.world, point);
+                }
+            } else if let Some(entry) = entry {
+                self.apply_action(HudAction::Select(entry));
+            }
         }
     }
 
@@ -245,6 +252,7 @@ impl Explorer {
         match key {
             Key::Escape if self.hud.help_open => self.apply_action(HudAction::ToggleHelp),
             Key::Escape if self.hud.atlas_open => self.apply_action(HudAction::ToggleAtlas),
+            Key::Escape if self.hud.ruler.is_some() => self.apply_action(HudAction::ToggleRuler),
             Key::Escape if self.hud.entry().is_some() => self.apply_action(HudAction::CloseEntry),
             Key::Escape => return true,
             Key::Char('m') | Key::Tab => self.apply_action(HudAction::ToggleAtlas),
@@ -254,10 +262,12 @@ impl Explorer {
             }
             Key::F2 => self.apply_action(HudAction::ToggleHelp),
             Key::Char('l') if self.hud.visible => self.apply_action(HudAction::ToggleLayers),
+            Key::Char('r') if self.hud.visible => self.apply_action(HudAction::ToggleRuler),
             Key::Char('h') => self.apply_action(HudAction::CycleWeather),
             Key::Char('g') => self.apply_action(HudAction::ToggleOrbitGround),
             Key::Char('[' | '-') => self.apply_action(HudAction::SpeedDown),
             Key::Char(']' | '=') => self.apply_action(HudAction::SpeedUp),
+            Key::Backspace if self.hud.ruler.is_some() => self.apply_action(HudAction::UndoPoint),
             Key::Backspace => {
                 self.speed_dial = 1.0;
                 println!("Speed dial reset to 1.0x");
@@ -465,6 +475,16 @@ impl Explorer {
                 self.show_open_entry();
             }
             HudAction::CloseEntry => self.hud.close_entry(),
+            HudAction::ToggleRuler => self.hud.toggle_ruler(),
+            HudAction::UndoPoint | HudAction::ClearPoints => {
+                if let Some(ruler) = &mut self.hud.ruler {
+                    if action == HudAction::UndoPoint {
+                        ruler.undo();
+                    } else {
+                        ruler.clear();
+                    }
+                }
+            }
             HudAction::ToggleLayers => self.hud.toggle_layers(),
             HudAction::SwitchLayer(switch) => self.hud.layers.toggle(switch),
             HudAction::ToggleSearch => {
@@ -598,6 +618,60 @@ mod tests {
         );
         let world = decode_world(&std::fs::read(path).ok()?).unwrap();
         Some(Arc::new(world))
+    }
+
+    #[test]
+    fn measures_between_towns_and_on_slopes() {
+        let Some(world) = built_world() else {
+            return;
+        };
+        let town = |name: &str| {
+            world
+                .settlements
+                .iter()
+                .find(|s| s.name == name)
+                .unwrap()
+                .pos
+        };
+        let far = town("Kholinar").distance(town("Urithiru"));
+        let mut app = Explorer::new(world.clone(), None, (1280, 720));
+        app.run(&parse_steps("key:r").unwrap());
+        app.layout(None);
+        let at = |app: &Explorer, name: &str| {
+            let camera = crate::labels::Camera::new(&app.view, 1280.0, 720.0);
+            camera.project(town(name).extend(0.0)).unwrap()
+        };
+        for name in ["Kholinar", "Urithiru"] {
+            // Not quite on the mark: it catches the pointer.
+            let p = at(&app, name);
+            app.run(&[Step::Click((p.x + 2.0, p.y - 2.0))]);
+        }
+        let ruler = app.hud.ruler.as_ref().unwrap();
+        assert_eq!(ruler.points()[0].name.as_deref(), Some("Kholinar"));
+        assert!((ruler.total().0 - far).abs() < 1.0);
+        assert!(ruler.total().1 > 2.0 * far && ruler.total().1 < 2.6 * far);
+        assert_eq!(app.hud.entry(), None, "a click on a name measures now");
+
+        app.run(&parse_steps("key:backspace").unwrap());
+        assert_eq!(app.hud.ruler.as_ref().unwrap().points().len(), 1);
+        assert!(
+            !app.key_pressed(Key::Escape, false),
+            "Escape puts the ruler away first"
+        );
+        assert!(app.hud.ruler.is_none());
+
+        // The point under a pixel is on the ground and on the ray through it.
+        let mut view = app.view;
+        let above = town("Urithiru") - DVec2::new(9_000.0, 0.0);
+        view.eye = above.extend(sample_ground(&world, above) + 900.0);
+        (view.yaw, view.pitch) = (0.1, -0.25);
+        let camera = crate::labels::Camera::new(&view, 1280.0, 720.0);
+        for at in [(640.0, 360.0), (200.0, 600.0), (1100.0, 420.0)] {
+            let at = glam::Vec2::from(at);
+            let p = crate::measure::pick(&world, &camera, at).unwrap();
+            assert!((p.z - sample_ground(&world, p.truncate())).abs() < 0.01);
+            assert!(camera.project(p).unwrap().distance(at) < 0.5, "{at}");
+        }
     }
 
     #[test]

@@ -104,11 +104,13 @@ pub struct Showing {
 pub struct Labels {
     labels: Vec<Label>,
     pub hits: Vec<LabelHit>,
+    /// Names with a mark that are showing, by index, and where.
+    marks: Vec<(usize, Vec<Rect>)>,
 }
 
 /// Turns world positions into interface pixels.
-struct Camera {
-    eye: DVec3,
+pub(crate) struct Camera {
+    pub eye: DVec3,
     forward: DVec3,
     right: DVec3,
     up: DVec3,
@@ -118,7 +120,7 @@ struct Camera {
 }
 
 impl Camera {
-    fn new(view: &View, width: f32, height: f32) -> Self {
+    pub fn new(view: &View, width: f32, height: f32) -> Self {
         Self {
             eye: view.eye,
             forward: view.forward().as_dvec3(),
@@ -129,7 +131,7 @@ impl Camera {
         }
     }
 
-    fn project(&self, p: DVec3) -> Option<Vec2> {
+    pub fn project(&self, p: DVec3) -> Option<Vec2> {
         let d = p - self.eye;
         let depth = d.dot(self.forward);
         (depth > d.length() * 0.05).then(|| {
@@ -137,6 +139,12 @@ impl Camera {
             let offset = DVec2::new(d.dot(self.right), -d.dot(self.up)) * k;
             self.centre + offset.as_vec2()
         })
+    }
+
+    /// Direction from the eye through a point of the picture.
+    pub fn ray(&self, at: Vec2) -> DVec3 {
+        let d = (at - self.centre).as_dvec2() / self.focal;
+        (self.forward + self.right * d.x - self.up * d.y).normalize()
     }
 
     /// How well a name lying on the ground at `p` can be seen: not along the ground.
@@ -306,6 +314,7 @@ impl Labels {
         labels
             .sort_by(|a, b| (a.look.rank.cmp(&b.look.rank)).then(extent(b).total_cmp(&extent(a))));
         Self {
+            marks: Vec::new(),
             labels,
             hits: Vec::new(),
         }
@@ -348,6 +357,13 @@ impl Labels {
         hit.map(|h| h.entry)
     }
 
+    /// Position and name of the town whose mark or name is at a point of the picture.
+    pub fn town_at(&self, p: (f32, f32)) -> Option<(DVec3, &str)> {
+        let on = |areas: &Vec<Rect>| areas.iter().any(|r| r.contains(p));
+        let &(i, _) = self.marks.iter().find(|(_, areas)| on(areas))?;
+        Some((self.labels[i].line[0], &self.labels[i].text))
+    }
+
     /// Draw the names that suit `view` around the `taken` areas.
     pub fn draw(
         &mut self,
@@ -361,6 +377,7 @@ impl Labels {
         let Showing { dt, selected, .. } = showing;
         let hovered = showing.pointer.and_then(|p| self.at(p));
         self.hits.clear();
+        self.marks.clear();
         let camera = Camera::new(view, width, height);
         let screen = Rect::new(0.0, 0.0, width, height);
         let mut taken = taken.to_vec();
@@ -412,6 +429,9 @@ impl Labels {
                 placed.draw(paint, label, color);
             }
             taken.extend_from_slice(&placed.areas);
+            if label.dot && label.shown > 0.3 {
+                self.marks.push((i, placed.areas.clone()));
+            }
             if let Some(entry) = label.entry.filter(|_| label.shown > 0.3) {
                 self.hits.push(LabelHit {
                     entry,

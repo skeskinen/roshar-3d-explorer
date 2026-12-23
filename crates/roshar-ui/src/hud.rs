@@ -5,7 +5,7 @@
 use std::path::PathBuf;
 
 use bytemuck::{Pod, Zeroable};
-use glam::{DVec2, DVec3, Vec3};
+use glam::{DVec2, DVec3, Vec2, Vec3};
 use roshar_pack::{
     Biome, Event, Ground, Layer, LoreEntry, LoreKind, PlaceKind, SIDES, SettlementKind,
     WORLD_HEIGHT_M, WORLD_WIDTH_M, WorldPack,
@@ -15,7 +15,9 @@ use roshar_render::{FrameStats, View};
 use crate::{
     areas,
     destinations::{Destination, curated_destinations},
-    labels::{Labels, Showing},
+    geo,
+    labels::{Camera, Labels, Showing},
+    measure::{self, Point, Ruler},
     painter::{Color, Painter, Rect, Style, wrap},
     places::{self, PICTURE_SIZE},
     search::{Found, Index},
@@ -57,6 +59,9 @@ Click anywhere on the small map to travel there.
 From high up the view is a map with names. Click a name to read about the place and to fly there; \
 cities with a ring have an Oathgate. L lays the Silver Kingdoms, the war, the Oathgates or a grid \
 of Rosharan degrees over the map.
+
+Press R to measure: every click sets a point on the ground, Backspace takes the last one away and \
+Escape ends it.
 
 G switches between the ground and a view from above, H brings a highstorm, F1 hides the interface \
 and P prints the camera position.
@@ -141,6 +146,9 @@ pub enum HudAction {
     ToggleSearch,
     ToggleLayers,
     SwitchLayer(LayerSwitch),
+    ToggleRuler,
+    UndoPoint,
+    ClearPoints,
     /// Go to a town that has no entry.
     FlyToTown(usize),
 }
@@ -203,6 +211,8 @@ pub struct ExplorerHud {
     pub(crate) picture: Option<PathBuf>,
     pub layers: Layers,
     layers_open: bool,
+    /// Points being measured, while the ruler is out.
+    pub ruler: Option<Ruler>,
     /// Picture of the last layer with areas, for `HudRenderer`.
     pub(crate) areas: Option<(Layer, Vec<u8>)>,
     pub(crate) overlay: Overlay,
@@ -241,6 +251,7 @@ impl Default for ExplorerHud {
             picture: None,
             layers: Layers::default(),
             layers_open: false,
+            ruler: None,
             areas: None,
             overlay: Overlay::default(),
             query: None,
@@ -268,6 +279,10 @@ impl ExplorerHud {
     /// the camera.
     pub fn wants_pointer(&self, px: f32, py: f32) -> bool {
         let p = self.local(px, py);
+        self.on_panel(p)
+    }
+
+    fn on_panel(&self, p: (f32, f32)) -> bool {
         self.panels.iter().any(|r| r.contains(p))
     }
 
@@ -310,6 +325,31 @@ impl ExplorerHud {
             self.trail.push(entry);
         }
         self.show_entry(world);
+    }
+
+    pub(crate) fn toggle_ruler(&mut self) {
+        self.ruler = match self.ruler {
+            Some(_) => None,
+            None => Some(Ruler::default()),
+        };
+        self.layers_open = false;
+    }
+
+    /// Where on the ground a point of the picture is, in physical pixels. Towns catch it.
+    pub(crate) fn ground_at(
+        &self,
+        world: &WorldPack,
+        view: &View,
+        at: (f32, f32),
+    ) -> Option<Point> {
+        let p = self.local(at.0, at.1);
+        if let Some((pos, name)) = self.labels.as_ref().and_then(|l| l.town_at(p)) {
+            let name = Some(name.to_string());
+            return Some(Point { pos, name });
+        }
+        let (w, h) = self.local(self.screen.0, self.screen.1);
+        let pos = measure::pick(world, &Camera::new(view, w, h), Vec2::new(p.0, p.1))?;
+        Some(Point { pos, name: None })
     }
 
     pub(crate) fn toggle_layers(&mut self) {
@@ -448,8 +488,17 @@ impl ExplorerHud {
         } else if let Some(entry) = self.entry() {
             self.entry_panel(h, world, entry);
         }
+        // Clicks on panels set no points.
+        let pointed = (snap.cursor_px)
+            .filter(|&(x, y)| self.ruler.is_some() && !self.on_panel(self.local(x, y)))
+            .and_then(|at| self.ground_at(world, snap.view, at));
         if self.layers_open {
             self.layer_panel(w);
+        } else if let Some(ruler) = self.ruler.take() {
+            // Hundredths of a degree are streets apart, so more of them near the ground.
+            let digits = if snap.alt_agl > 20_000.0 { 2 } else { 4 };
+            self.ruler_panel(w, map.y, &ruler, pointed.as_ref(), digits);
+            self.ruler = Some(ruler);
         }
         if self.help_open {
             self.help(w, h);
@@ -468,16 +517,22 @@ impl ExplorerHud {
             self.overlay = overlay(snap.view, &self.layers, shown);
             self.paint.overlay(Rect::new(0.0, 0.0, w, h));
         }
+        let mut taken = self.panels.clone();
+        if let Some(ruler) = &self.ruler {
+            let camera = Camera::new(snap.view, w, h);
+            let covered = ruler.draw(&mut self.paint, &camera, world, pointed.as_ref(), &STRONG);
+            taken.extend(covered);
+        }
         labels.draw(
             &mut self.paint,
             snap.view,
             snap.alt_agl,
             (w, h),
-            &self.panels,
+            &taken,
             Showing {
                 dt: snap.fps.map(|fps| 1.0 / fps.max(1.0)),
                 selected: self.trail.last().copied(),
-                pointer: Some(self.pointer),
+                pointer: self.ruler.is_none().then_some(self.pointer),
                 layer: self.layers.areas,
                 links: self.layers.oathgates,
             },
@@ -752,7 +807,7 @@ impl ExplorerHud {
             (Grid, "Rosharan degrees", "200 in a circle"),
         ];
         let legend = self.layers.areas == Some(Layer::Control);
-        let height = 12.0 + rows.len() as f32 * 42.0 + if legend { 26.0 } else { 0.0 };
+        let height = 12.0 + 50.0 + rows.len() as f32 * 42.0 + if legend { 26.0 } else { 0.0 };
         let r = Rect::new(w - MARGIN - 290.0, MARGIN + 36.0, 290.0, height);
         self.panel(r);
         self.hits.retain(|(hit, _)| hit.intersect(r).w <= 0.0);
@@ -784,6 +839,92 @@ impl ExplorerHud {
                 y += 26.0;
             }
         }
+        self.paint
+            .rect(Rect::new(r.x + 14.0, y + 3.0, r.w - 28.0, 1.0), SOFT);
+        let row = Rect::new(r.x + 6.0, y + 7.0, r.w - 12.0, 40.0);
+        if row.contains(self.pointer) {
+            self.paint.rounded(row, RADIUS, HOVERED);
+        }
+        self.paint
+            .text(row.x + 36.0, row.y + 17.0, &STRONG, "Measure");
+        self.paint
+            .text_right(row.x + row.w - 10.0, row.y + 17.0, &SMALL, "R");
+        let note = "Distances and positions";
+        self.paint.text(row.x + 36.0, row.y + 33.0, &SMALL, note);
+        self.hits.push((row, HudAction::ToggleRuler));
+    }
+
+    /// The points of the ruler, their positions and the length of the way, above `bottom`.
+    fn ruler_panel(
+        &mut self,
+        w: f32,
+        bottom: f32,
+        ruler: &Ruler,
+        pointed: Option<&Point>,
+        digits: usize,
+    ) {
+        let points = ruler.points();
+        let room = bottom - 8.0 - (MARGIN + 36.0) - (40.0 + 34.0 + 20.0 + 34.0 + 40.0);
+        let hidden = points.len().saturating_sub(((room / 40.0) as usize).max(1));
+        let (here, real) = ruler.total();
+        // The size of the planet says nothing about streets and houses.
+        let far = here > 20_000.0;
+        let way = points.len() > 1;
+        let rows = (points.len() - hidden) as f32;
+        let mut height = 40.0 + rows * 40.0 + 34.0;
+        height += if hidden > 0 { 20.0 } else { 0.0 };
+        height += if way { 34.0 } else { 0.0 } + if way && far { 40.0 } else { 0.0 };
+        let r = Rect::new(w - MARGIN - 290.0, MARGIN + 36.0, 290.0, height);
+        self.panel(r);
+        self.hits.retain(|(hit, _)| hit.intersect(r).w <= 0.0);
+        let (left, right) = (r.x + 14.0, r.x + r.w - 14.0);
+        self.paint.text(left, r.y + 24.0, &STRONG, "Measure");
+        let close = Rect::new(right - 54.0, r.y + 6.0, 60.0, 26.0);
+        self.button(close, "Close", HudAction::ToggleRuler);
+        if !points.is_empty() {
+            let clear = Rect::new(close.x - 64.0, close.y, 60.0, 26.0);
+            self.button(clear, "Clear", HudAction::ClearPoints);
+            let undo = Rect::new(clear.x - 64.0, close.y, 60.0, 26.0);
+            self.button(undo, "Undo", HudAction::UndoPoint);
+        }
+        let mut y = r.y + 40.0;
+        if hidden > 0 {
+            let before = format!("{hidden} more before");
+            self.paint.text(left, y + 13.0, &SMALL, &before);
+            y += 20.0;
+        }
+        for (i, point) in points.iter().enumerate().skip(hidden) {
+            let name = point.name.clone().unwrap_or(format!("Point {}", i + 1));
+            self.paint.text(left, y + 15.0, &STRONG, &name);
+            let position = geo::written(point.pos.truncate(), digits);
+            self.paint.text(left, y + 31.0, &SMALL, &position);
+            if let Some(length) = ruler.leg_length(i) {
+                let length = format_dist(length);
+                self.paint
+                    .text_right(right, y + 15.0, &SMALL.color(INK), &length);
+            }
+            y += 40.0;
+        }
+        if way {
+            let both = |m: f64| format!("{}   {}", format_dist(m), measure::miles(m));
+            self.paint.rect(Rect::new(left, y, r.w - 28.0, 1.0), SOFT);
+            self.paint.text(left, y + 22.0, &STRONG, "In this world");
+            self.paint
+                .text_right(right, y + 22.0, &STRONG.color(GOLD), &both(here));
+            y += 34.0;
+            if far {
+                self.paint.text(left, y + 10.0, &STRONG, "In the books");
+                self.paint.text_right(right, y + 10.0, &STRONG, &both(real));
+                let note = format!("Roshar is {:.1} times larger than this world", geo::SCALE);
+                self.paint.text(left, y + 27.0, &SMALL, &note);
+                y += 40.0;
+            }
+        }
+        let hint = match pointed {
+            Some(p) => format!("Pointer at {}", geo::written(p.pos.truncate(), digits)),
+            None => "Click points on the ground".into(),
+        };
+        self.paint.text(left, y + 18.0, &SMALL, &hint);
     }
 
     /// What there is to read about one place, event, person or group.

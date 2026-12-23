@@ -36,6 +36,33 @@ pub fn from_degrees(at: DVec2) -> DVec2 {
     CENTRE + DVec2::new(cos * sin_l, cos0 * sin - sin0 * cos * cos_l) * k * RADIUS
 }
 
+/// Radius of the planet in the books, as Brandon Sanderson gave its size at JordanCon 2018.
+const REAL_RADIUS: f64 = 5_663_146.0;
+/// How much larger Roshar is than this world.
+pub const SCALE: f64 = REAL_RADIUS / RADIUS;
+
+/// Metres between two places of our world on the planet of the books, along a great circle.
+pub fn on_roshar(a: DVec2, b: DVec2) -> f64 {
+    let ((a, a_east), (b, b_east)) = ((degrees(a) * DEGREE).into(), (degrees(b) * DEGREE).into());
+    // Haversine, exact for short ways as well.
+    let half = |x: f64| (x * 0.5).sin().powi(2);
+    let h = half(b - a) + a.cos() * b.cos() * half(b_east - a_east);
+    2.0 * h.sqrt().min(1.0).asin() * REAL_RADIUS
+}
+
+/// A position as people write it: `12.34° S  45.67° E`. A degree is 75 km here.
+pub fn written(xy: DVec2, digits: usize) -> String {
+    let at = degrees(xy);
+    let part = |v: f64, plus, minus| {
+        format!(
+            "{:.digits$}° {}",
+            v.abs(),
+            if v < 0.0 { minus } else { plus }
+        )
+    };
+    format!("{}  {}", part(at.x, "N", "S"), part(at.y, "E", "W"))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -50,6 +77,10 @@ mod tests {
         ] {
             assert!(from_degrees(degrees(xy)).distance(xy) < 1e-3);
         }
+        // Distances from the centre are true on this map; elsewhere they are a little shorter than drawn.
+        let east = CENTRE + DVec2::new(1_000_000.0, 0.0);
+        assert!((on_roshar(CENTRE, east) - 1_000_000.0 * SCALE).abs() < 1.0);
+        assert_eq!(written(CENTRE, 2), "16.00° S  0.00° E");
         // East of the centre and north of it.
         let kholinar = degrees(DVec2::new(4_108_288.0, 1_699_840.0));
         assert!(

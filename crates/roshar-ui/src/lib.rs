@@ -9,6 +9,7 @@ pub mod gpu;
 pub mod hud;
 pub mod input;
 pub mod labels;
+pub mod measure;
 pub mod painter;
 pub mod places;
 pub mod search;

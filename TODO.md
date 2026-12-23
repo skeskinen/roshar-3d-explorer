@@ -80,8 +80,9 @@ up to and including *Rhythm of War*.
   roughened by `roshar_ui::areas`; no book gives exact borders, so a reader who knows them should look.
   Only one moment of the war is there (early 1175); 3.x can add more. `roshar_ui::geo` turns world
   positions into Rosharan degrees and back, for 2.7.
-- [ ] **2.7 Measuring.** Click points to get distances in kilometres and miles, and positions in Rosharan
-  degrees (the scale runs from 0 to 200). *Needs 2.3.*
+- [x] **2.7 Measuring.** Click points to get distances in kilometres and miles, and positions in Rosharan
+  degrees (the scale runs from 0 to 200). *Needs 2.3.* `R`, or at the end of the Layers panel. Our world is
+  2.4 times smaller than the planet of the books (radius 5,663 km), so long ways show both lengths.
 - [ ] **2.8 Shadesmar.** A second world shown by a transition: the land becomes a sea of glass beads, seas
   and rivers become obsidian ground. Start with the map view and its 33 places, then make it something
   to fly through. *Needs 2.4.*
