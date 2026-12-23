@@ -51,7 +51,10 @@ impl HeadlessGpu {
                     force_fallback_adapter: false,
                 })
                 .await
-                .context("failed to find a suitable GPU adapter")?;
+                .context(
+                    "no usable graphics driver; without a GPU, install Mesa's software Vulkan \
+                     driver (`apt install mesa-vulkan-drivers libvulkan1`)",
+                )?;
 
             let info = adapter.get_info();
             let adapter_name = format!("{} ({:?})", info.name, info.backend);

@@ -79,3 +79,31 @@ cargo fmt --check
 # Launch interactive explorer (only when explicitly requested by user)
 cargo run --release -p roshar-window
 ```
+
+## Working without a GPU
+
+`roshar-view` also runs on the CPU through Mesa's software Vulkan driver (it then reports `llvmpipe`):
+
+```bash
+apt-get update && apt-get install -y mesa-vulkan-drivers libvulkan1
+cargo build --release -p roshar-build -p roshar-view
+./target/release/roshar-build
+./target/release/roshar-view --preset kholinar --width 640 --height 360 --out-dir ./tmp/shots
+```
+
+Pictures at this size are for quick checks; 1920x1080 works too, in 7-9 s per launch. Times on a cloud
+machine with 4 cores and 15 GB, to know what to expect:
+
+| Step | Time |
+|---|---|
+| First release build of `roshar-build` and `roshar-view` | 1 min 40 s |
+| World build (`roshar-build` without `--surveys`) | 23 s |
+| First build of the tests | 3 min 30 s |
+| `cargo test --workspace`, already built | 2 min 25 s |
+| `--preset kholinar`, 640x360, whole launch | 6.5 s |
+| `--preset urithiru`, 640x360, whole launch | 5.7 s |
+| `--preset orbital_roshar`, 640x360, whole launch | 3.1 s |
+
+About 1.5 to 3 s of each launch is loading, so render several views in one launch where possible. These times,
+`--bench-fly` and `--bench-layers` say nothing about real hardware on such a machine: report performance as
+unmeasured and give the triangle, instance and node counts from `FrameStats`.

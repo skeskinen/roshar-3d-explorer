@@ -23,7 +23,7 @@ The plan for the project, in order. Read [AGENTS.md](AGENTS.md) first.
 
 ## 1. Groundwork
 
-- [ ] **1.1 Render without a GPU.** Get `roshar-view` working on software Vulkan
+- [x] **1.1 Render without a GPU.** Get `roshar-view` working on software Vulkan
   (`apt install mesa-vulkan-drivers libvulkan1`). Time the world build, the tests and three presets
   (`kholinar`, `urithiru`, one from orbit). Write the working commands and times into AGENTS.md.
 - [ ] **1.2 Interface in screenshots.** The HUD lives inside `apps/roshar-window` and can't be seen
