@@ -1090,9 +1090,11 @@ mod tests {
         let tags = |i: usize| &world.lore.entries[i].event().unwrap().tags;
         let mut app = Explorer::new(world.clone(), None, (1280, 720));
         let run = |app: &mut Explorer, steps: &str| app.run(&parse_steps(steps).unwrap());
-        run(&mut app, "key:t");
+        run(&mut app, "key:t key:right");
         app.apply_action(HudAction::ToggleLine(tag("lift")));
-        app.apply_action(HudAction::LockLine(tag("lift")));
+        // The Only of the line, under an open panel.
+        run(&mut app, "click:70,690");
+        assert_eq!(app.hud.filter.locked, Some(tag("lift")));
         let mut seen = 0;
         run(&mut app, "key:home");
         loop {
