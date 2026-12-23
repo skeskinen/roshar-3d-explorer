@@ -4,14 +4,15 @@ The plan for the project, in order. Read [AGENTS.md](AGENTS.md) first.
 
 **How to work through it**
 
-- Take the first open item whose "Needs" are done. Do one item per branch and pull request, then tick
-  it here in the same pull request. Split an item if it grows large.
+- Take the first open item whose "Needs" are done. Commit straight to `main`, without pull requests
+  (the owner's wish), one item at a time and only with the checks passing, and tick it here in the same
+  commit. Split an item if it grows large.
 - Run `python3 tools/fetch-references/fetch.py` first. Clone other repositories into `references/`.
-- Show the result: put before and after pictures in the pull request, and look at them yourself.
+- Show the result: render before and after pictures, look at them yourself, and show the owner the good ones.
 - Without a GPU, render on the CPU with Mesa's software Vulkan driver, at a small size
   (`--width 640 --height 360`) and one preset at a time. Its frame times say nothing about real
   hardware, so list performance as unmeasured and give triangle, instance and draw counts instead.
-- If a decision is the owner's to make, pick the sensible option, say so in the pull request, and go on.
+- If a decision is the owner's to make, pick the sensible option, say so in the commit message, and go on.
 - Record what you learned that the next session needs in the item itself.
 
 **What may be committed**
@@ -145,7 +146,7 @@ Arriving at a place through an event shows the place as it was then.
   ladders, Wall Guard, prisoners, Fused in the air). For the next scenes: `[[camps]]`, `[[rubble]]`,
   `[[barricades]]` and `[[ladders]]` in `roshar_lore::props` fill an area from one entry, `[[ruin]]` burns
   a share of the houses of a planned city, and `clouds` in `[light]` closes the sky.
-- [ ] **4.4 More scenes**, one pull request each. *Needs 4.3.*
+- [ ] **4.4 More scenes**, one at a time. *Needs 4.3.*
   - [ ] `battle-of-narak-and-the-everstorm`: two storms meeting over the central plateau
   - [ ] `the-battle-of-thaylen-field`: the broken wall, the fleet, the red mist, the thunderclast
   - [ ] `battle-of-the-tower`: the plateau, bridges, both armies
@@ -170,7 +171,7 @@ Arriving at a place through an event shows the place as it was then.
     window, the mountains it stands against, and the hall and atrium inside.
   - It has to read well from orbit down to walking distance.
 - [ ] **5.2 City plans** like Kholinar's for Thaylen City, Azimir, Kharbranth, Vedenar, Rathalas, Yeddaw and
-  Rall Elorim, one pull request each. Today they are loosely scattered houses.
+  Rall Elorim, one at a time. Today they are loosely scattered houses.
 - [ ] **5.3 Kholinar**: roads for the four gates that have none, and smooth joints on the windblades.
 - [ ] **5.4 The warcamps**: ten distinct camps in their craters, with bridge crew yards and barracks.
 - [ ] **5.5 Inside the chasms**: plants, debris, pools and remains on the floor, for a walk along the bottom.

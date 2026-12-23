@@ -36,7 +36,7 @@ The plan and its order are in [TODO.md](TODO.md); the design for figures and the
    - Settlements and roads: `world/world.toml`. Nations: `world/regions/`. What there is to read about them: `world/lore/`.
    - Coast, mountains and rivers: `world/terrain/`. `coast.bin` and the last 12 rivers of `rivers.toml` are written by `tools/trace-map/coast.py` from `hq_map.png`, `mountains.bin` by `trace.py` from two official maps in `illustrations/`; a better source map means changing those scripts, not the build. After a change, render every preset and `--pictures`, since harbours stand on the shore.
 4. For lore, use the [Coppermind](https://coppermind.net) and the books. Put facts in your own words and name the book and chapter in a comment. Say what is invented.
-5. Before a pull request: the checks under Common Commands pass and the screenshots look right.
+5. Work goes straight to `main`, without pull requests. Before a push: the checks under Common Commands pass and the screenshots look right.
 
 ## Core Architecture
 
