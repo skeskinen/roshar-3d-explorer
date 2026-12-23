@@ -72,7 +72,8 @@ up to and including *Rhythm of War*.
   of them. `flight.rs` moves the camera, `places.rs` has the views. After changing how a place looks, run
   `roshar-view --pictures world/pictures --only <id>`. People have no picture until 6. Events have no mark
   of their own on the map yet (3.1).*
-- [ ] **2.5 Search** over places, events and characters, forgiving about spelling. *Needs 2.4.*
+- [x] **2.5 Search** over places, events and characters, forgiving about spelling. *Needs 2.4.*
+  *Done in `search.rs`; F3 opens it. In scripts for `roshar-view --input`, `type:some_words` types.*
 - [ ] **2.6 Layers** that can be switched on and off: Silver Kingdoms borders, Oathgates and their links,
   who controls what (coalition, Odium, neutral), and the coordinate grid. Draw our own borders.
   *Needs 2.3.*

@@ -212,8 +212,32 @@ impl Explorer {
         self.keys.remove(&key);
     }
 
+    /// Text typed on the keyboard. Goes with `key_pressed`; call this first.
+    pub fn text_typed(&mut self, text: &str) {
+        if self.hud.is_searching() {
+            self.hud.edit_query(&self.world, Some(text));
+        }
+    }
+
     /// Returns true if the key asks to close the program.
     pub fn key_pressed(&mut self, key: Key, repeat: bool) -> bool {
+        if self.hud.is_searching() {
+            match key {
+                Key::Escape | Key::F3 => self.hud.toggle_search(),
+                Key::Backspace => self.hud.edit_query(&self.world, None),
+                Key::Up => self.hud.move_result(-1),
+                Key::Down => self.hud.move_result(1),
+                Key::Enter => {
+                    if let Some(action) = self.hud.chosen_result() {
+                        self.apply_action(action);
+                    }
+                }
+                Key::F1 => self.apply_action(HudAction::ToggleHud),
+                // Everything else is text.
+                _ => {}
+            }
+            return false;
+        }
         self.keys.insert(key);
         if repeat {
             return false;
@@ -225,6 +249,9 @@ impl Explorer {
             Key::Escape => return true,
             Key::Char('m') | Key::Tab => self.apply_action(HudAction::ToggleAtlas),
             Key::F1 => self.apply_action(HudAction::ToggleHud),
+            Key::Char('/') | Key::F3 if self.hud.visible => {
+                self.apply_action(HudAction::ToggleSearch);
+            }
             Key::F2 => self.apply_action(HudAction::ToggleHelp),
             Key::Char('h') => self.apply_action(HudAction::CycleWeather),
             Key::Char('g') => self.apply_action(HudAction::ToggleOrbitGround),
@@ -254,7 +281,8 @@ impl Explorer {
         const DT: f64 = 1.0 / 60.0;
         for step in steps {
             self.layout(None);
-            match *step {
+            match step.clone() {
+                Step::Type(text) => self.text_typed(&text),
                 Step::Move(at) => self.pointer_moved(Some(at)),
                 Step::Click(at) => {
                     self.pointer_moved(Some(at));
@@ -436,6 +464,19 @@ impl Explorer {
                 self.show_open_entry();
             }
             HudAction::CloseEntry => self.hud.close_entry(),
+            HudAction::ToggleSearch => {
+                // No key may stay down: its release would go unseen while flying on.
+                self.keys.clear();
+                self.hud.toggle_search();
+            }
+            HudAction::FlyToTown(town) => {
+                if self.hud.is_searching() {
+                    self.hud.toggle_search();
+                }
+                self.hud.close_entry();
+                let View { aspect, time, .. } = self.view;
+                self.fly_to(Some(places::town_view(&self.world, town, aspect, time)));
+            }
             HudAction::FlyToEntry => {
                 if let Some(index) = self.hud.entry() {
                     let entry = &self.world.lore.entries[index];
@@ -473,6 +514,9 @@ impl Explorer {
                 );
             }
             HudAction::ToggleAtlas => {
+                if self.hud.is_searching() {
+                    self.hud.toggle_search();
+                }
                 self.hud.atlas_open = !self.hud.atlas_open;
                 self.hud.close_entry();
             }
@@ -658,5 +702,30 @@ mod tests {
         assert_eq!(app.hud.entry(), Some(find("places/alethkar")));
         assert!(!app.key_pressed(Key::Escape, false));
         assert_eq!(app.hud.entry(), None);
+    }
+
+    #[test]
+    fn typing_searches_instead_of_flying() {
+        let Some(world) = built_world() else {
+            return;
+        };
+        let mut app = Explorer::new(world.clone(), None, (1280, 720));
+        let run = |app: &mut Explorer, script: &str| app.run(&parse_steps(script).unwrap());
+        run(&mut app, "key:/ type:colinar key:h hold:w:0.5");
+        assert!(app.hud.is_searching());
+        assert_eq!(app.weather_mode, WeatherMode::Clear);
+        assert_eq!(app.velocity, DVec3::ZERO);
+        run(&mut app, "key:enter wait:8");
+        assert_eq!(app.hud.entry(), world.lore.find("places/kholinar"));
+        assert!(!app.hud.is_searching() && app.view.eye.z < 1_100_000.0);
+        // Escape leaves the search but keeps what was open, and the keys fly again.
+        run(&mut app, "key:f3 type:dal key:backspace key:escape");
+        assert!(!app.hud.is_searching() && app.hud.entry().is_some());
+        let from = app.view.eye;
+        run(&mut app, "hold:w:0.5");
+        assert!(app.view.eye.distance(from) > 10.0);
+        // A town without an entry.
+        run(&mut app, "key:/ type:relu_na key:enter wait:8");
+        assert!(app.hud.entry().is_none() && app.altitude_above_terrain() < 1_000.0);
     }
 }

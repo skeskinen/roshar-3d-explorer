@@ -90,7 +90,8 @@ struct Args {
     ui: bool,
 
     /// Input to replay before the picture is taken, in pixels and seconds; implies --ui.
-    /// Steps: `key:m`, `hold:w:1.5`, `move:X,Y`, `click:X,Y`, `drag:X,Y:X,Y`, `wheel:-3`, `wait:1`.
+    /// Steps: `key:m`, `hold:w:1.5`, `move:X,Y`, `click:X,Y`, `drag:X,Y:X,Y`, `wheel:-3`, `wait:1`,
+    /// `type:thaylen_city`.
     #[arg(long, value_name = "STEPS", value_parser = parse_input,
           conflicts_with_all = ["bench_fly", "bench_layers", "sequence"])]
     input: Option<Script>,

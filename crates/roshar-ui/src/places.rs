@@ -97,6 +97,27 @@ pub fn map_view(
     Some(view)
 }
 
+/// A view of a town that has no entry.
+pub fn town_view(world: &WorldPack, town: usize, aspect: f32, time: f32) -> View {
+    let town = &world.settlements[town];
+    let chosen = [
+        ("Ayabiza", DestKind::Shinovar),
+        ("Fu Abra", DestKind::Purelake),
+        ("Relu-na", DestKind::ReluNa),
+    ];
+    if let Some((_, kind)) = chosen.iter().find(|(name, _)| town.name.starts_with(name)) {
+        return destination_view(world, *kind, aspect, time);
+    }
+    let ground = sample_ground(world, town.pos);
+    let eye = safe_eye(
+        world,
+        town.pos + DVec2::new(-260.0, -250.0),
+        ground + 115.0,
+        45.0,
+    );
+    look_at(eye, town.pos.extend(ground + 10.0), 55.0, aspect, time)
+}
+
 /// The view that "Fly there" ends in, and that the picture of a place shows.
 pub fn close_view(world: &WorldPack, entry: &LoreEntry, aspect: f32, time: f32) -> Option<View> {
     let entry = scene_of(world, entry).unwrap_or(entry);

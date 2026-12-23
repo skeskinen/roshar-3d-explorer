@@ -13,6 +13,7 @@
 //! - `M`: toggle interactive World Atlas fast-travel drawer (`Up`/`Down` + `Enter` or click)
 //! - Click anywhere on bottom-right Minimap: teleport directly there
 //! - `1-9, 0`: quick-jump to top 10 canonical landmarks
+//! - `F3` (or the US `/` key): search; click a name on the map to read about it
 //! - `G`: toggle between scenic ground altitude and regional/orbital overview
 //! - `H`: cycle weather (Clear -> Approaching Highstorm -> Highstorm Impact)
 //! - `F1`: toggle Explorer HUD (clean screenshot mode)
@@ -120,6 +121,8 @@ fn map_key(code: KeyCode) -> Option<Key> {
         KeyCode::ArrowDown => Key::Down,
         KeyCode::F1 => Key::F1,
         KeyCode::F2 => Key::F2,
+        KeyCode::F3 => Key::F3,
+        KeyCode::Slash | KeyCode::NumpadDivide => Key::Char('/'),
         _ => return None,
     })
 }
@@ -408,6 +411,11 @@ impl ApplicationHandler for App {
                 });
             }
             WindowEvent::KeyboardInput { event, .. } => {
+                if event.state == ElementState::Pressed
+                    && let Some(text) = &event.text
+                {
+                    self.explorer.text_typed(text);
+                }
                 let PhysicalKey::Code(code) = event.physical_key else {
                     return;
                 };

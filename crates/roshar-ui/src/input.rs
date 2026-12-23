@@ -16,23 +16,26 @@ pub enum Key {
     Down,
     F1,
     F2,
+    F3,
 }
 
 /// One step of scripted input. Positions are pixels of the picture from its top left corner.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq)]
 pub enum Step {
     Move((f32, f32)),
     Click((f32, f32)),
     Drag((f32, f32), (f32, f32)),
     Wheel(f64),
     Key(Key),
+    /// Typed text, for the search.
+    Type(String),
     /// Hold a key for some seconds, such as `w` to fly.
     Hold(Key, f64),
     Wait(f64),
 }
 
 /// Parse steps separated by spaces: `key:m move:200,300 wheel:-3 click:200,300 hold:w:1.5
-/// drag:600,300:700,320 wait:1`.
+/// drag:600,300:700,320 wait:1 type:thaylen_city`, where `_` is a space.
 pub fn parse_steps(script: &str) -> Result<Vec<Step>, String> {
     script
         .split_whitespace()
@@ -51,6 +54,7 @@ fn parse_step(s: &str) -> Option<Step> {
         }
         "wheel" => Step::Wheel(number(arg)?),
         "key" => Step::Key(key(arg)?),
+        "type" => Step::Type(arg.replace('_', " ")),
         "hold" => {
             let (k, seconds) = arg.rsplit_once(':')?;
             Step::Hold(key(k)?, duration(seconds)?)
@@ -92,6 +96,7 @@ fn key(s: &str) -> Option<Key> {
         "down" => Key::Down,
         "f1" => Key::F1,
         "f2" => Key::F2,
+        "f3" => Key::F3,
         _ => return None,
     })
 }
@@ -103,8 +108,10 @@ mod tests {
     #[test]
     fn scripts_parse_and_reject_nonsense() {
         assert_eq!(
-            parse_steps("key:M  wheel:-3 click:200,300.5 hold:shift:1.5 key:: drag:1,2:3,4")
-                .unwrap(),
+            parse_steps(
+                "key:M  wheel:-3 click:200,300.5 hold:shift:1.5 key:: drag:1,2:3,4 type:a_b"
+            )
+            .unwrap(),
             [
                 Step::Key(Key::Char('m')),
                 Step::Wheel(-3.0),
@@ -112,6 +119,7 @@ mod tests {
                 Step::Hold(Key::Shift, 1.5),
                 Step::Key(Key::Char(':')),
                 Step::Drag((1.0, 2.0), (3.0, 4.0)),
+                Step::Type("a b".into()),
             ]
         );
         for bad in [

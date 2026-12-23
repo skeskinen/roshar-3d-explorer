@@ -9,6 +9,7 @@ pub mod input;
 pub mod labels;
 pub mod painter;
 pub mod places;
+pub mod search;
 pub mod text;
 
 pub use explorer::{Explorer, WeatherMode};

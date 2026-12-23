@@ -16,6 +16,7 @@ use crate::{
     labels::{Labels, Showing},
     painter::{Color, Painter, Rect, Style, wrap},
     places::{self, PICTURE_SIZE},
+    search::{Found, Index},
     text::Face,
 };
 
@@ -47,6 +48,7 @@ Alt to slow down. The [ and ] keys change the speed for good, Backspace resets i
 
 Drag to look around. The wheel moves you forward and back; the higher you are, the further it goes.
 
+Press F3 to search for a place, person or event; the spelling need not be right. \
 M opens the World Atlas, with the best places to start. Keys 1 to 0 go straight to the first ten. \
 Click anywhere on the small map to travel there.
 
@@ -85,6 +87,9 @@ pub enum HudAction {
     /// Back to the entry that was open before.
     BackEntry,
     CloseEntry,
+    ToggleSearch,
+    /// Go to a town that has no entry.
+    FlyToTown(usize),
 }
 
 /// Live telemetry passed into HUD rendering each frame.
@@ -143,6 +148,12 @@ pub struct ExplorerHud {
     trail: Vec<usize>,
     /// Picture of the open entry, for `HudRenderer`.
     pub(crate) picture: Option<PathBuf>,
+    /// What is typed into the search, while it is open.
+    query: Option<String>,
+    results: Vec<Found>,
+    selected_result: usize,
+    /// Made from the world when first used.
+    index: Option<Index>,
     entry_scroll: Scroll,
     atlas_scroll: Scroll,
     help_scroll: Scroll,
@@ -170,6 +181,10 @@ impl Default for ExplorerHud {
             pictures: Some("world/pictures".into()),
             trail: Vec::new(),
             picture: None,
+            query: None,
+            results: Vec::new(),
+            selected_result: 0,
+            index: None,
             entry_scroll: Scroll::default(),
             atlas_scroll: Scroll::default(),
             help_scroll: Scroll::default(),
@@ -228,10 +243,52 @@ impl ExplorerHud {
 
     pub(crate) fn open_entry(&mut self, world: &WorldPack, entry: usize) {
         self.atlas_open = false;
+        self.query = None;
         if self.entry() != Some(entry) {
             self.trail.push(entry);
         }
         self.show_entry(world);
+    }
+
+    /// True while what is typed goes into the search.
+    pub fn is_searching(&self) -> bool {
+        self.visible && self.query.is_some()
+    }
+
+    pub(crate) fn toggle_search(&mut self) {
+        self.query = match self.query {
+            None => Some(String::new()),
+            Some(_) => None,
+        };
+        self.atlas_open = false;
+        self.results.clear();
+        self.selected_result = 0;
+    }
+
+    /// Change what is searched for; `None` deletes the last letter.
+    pub(crate) fn edit_query(&mut self, world: &WorldPack, typed: Option<&str>) {
+        let Some(query) = &mut self.query else {
+            return;
+        };
+        match typed {
+            Some(text) => query.extend(text.chars().filter(|c| !c.is_control()).take(40)),
+            None => drop(query.pop()),
+        }
+        if query.chars().count() > 40 {
+            *query = query.chars().take(40).collect();
+        }
+        let index = self.index.get_or_insert_with(|| Index::new(world));
+        self.results = index.find(query, 9);
+        self.selected_result = 0;
+    }
+
+    pub(crate) fn move_result(&mut self, delta: isize) {
+        let last = self.results.len().saturating_sub(1);
+        self.selected_result = self.selected_result.saturating_add_signed(delta).min(last);
+    }
+
+    pub(crate) fn chosen_result(&self) -> Option<HudAction> {
+        self.results.get(self.selected_result).map(open_found)
     }
 
     pub(crate) fn back_entry(&mut self, world: &WorldPack) {
@@ -318,7 +375,9 @@ impl ExplorerHud {
             self.panel(r);
             self.paint.text(r.x + 12.0, r.y + 17.5, &SMALL, hint);
         }
-        if self.atlas_open {
+        if self.query.is_some() {
+            self.search_panel(world);
+        } else if self.atlas_open {
             self.atlas(h, snap.active_dest);
         } else if let Some(entry) = self.entry() {
             self.entry_panel(h, world, entry);
@@ -436,11 +495,24 @@ impl ExplorerHud {
                 storm,
             ),
             ("Places", "M", HudAction::ToggleAtlas, self.atlas_open),
+            (
+                "Search",
+                "F3",
+                HudAction::ToggleSearch,
+                self.query.is_some(),
+            ),
         ];
+        let width = |label: &str, key: &str| STRONG.width(label) + SMALL.width(key) + 27.0;
+        let all: f32 = buttons.iter().map(|b| width(b.0, b.1) + 6.0).sum();
+        // In a narrow picture the speed is left to the keys.
+        let narrow = all > w - 2.0 * MARGIN - DRAWER_W;
         let mut right = w - MARGIN;
         for (label, key, action, active) in buttons {
+            if narrow && matches!(action, HudAction::SpeedUp | HudAction::SpeedDown) {
+                continue;
+            }
             let key_w = SMALL.width(key);
-            let bw = STRONG.width(label) + key_w + 27.0;
+            let bw = width(label, key);
             let r = Rect::new(right - bw, MARGIN, bw, 28.0);
             let hover = r.contains(self.pointer);
             self.paint
@@ -506,6 +578,65 @@ impl ExplorerHud {
         }
         self.paint.clip(None);
         self.scroll_bar(self.atlas_scroll);
+    }
+
+    fn search_panel(&mut self, world: &WorldPack) {
+        let row_h = 26.0;
+        let query = self.query.clone().unwrap_or_default();
+        let results = self.results.clone();
+        let below = match (query.trim().is_empty(), results.len()) {
+            (true, _) | (_, 0) => 28.0,
+            (_, n) => n as f32 * row_h + 6.0,
+        };
+        let r = Rect::new(MARGIN, DRAWER_TOP, DRAWER_W, 46.0 + below);
+        self.panel(r);
+        self.hits.retain(|(hit, _)| hit.intersect(r).w <= 0.0);
+        let field = Rect::new(r.x + 6.0, r.y + 6.0, r.w - 12.0, 32.0);
+        self.paint.rounded(field, RADIUS, RAISED);
+        self.paint.frame(field, RADIUS, ACTIVE_LINE);
+        let (x, y) = (field.x + 10.0, field.y + 21.5);
+        let style = BODY.sized(16.0);
+        self.paint.clip(Some(field));
+        let end = self.paint.text(x, y, &style, &query);
+        self.paint
+            .rect(Rect::new(end + 1.0, y - 14.0, 1.5, 18.0), STORMLIGHT);
+        self.paint.clip(None);
+
+        let top = r.y + 44.0;
+        if query.trim().is_empty() || results.is_empty() {
+            let hint = if query.trim().is_empty() {
+                "A place, person or event"
+            } else {
+                "Nothing found"
+            };
+            self.paint.text(x, top + 15.0, &SMALL, hint);
+            return;
+        }
+        for (i, found) in results.iter().enumerate() {
+            let row = Rect::new(field.x, top + i as f32 * row_h, field.w, row_h - 2.0);
+            if i == self.selected_result || row.contains(self.pointer) {
+                self.paint.rounded(row, RADIUS, HOVERED);
+            }
+            let (name, kind) = match *found {
+                Found::Entry(e) => {
+                    let entry = &world.lore.entries[e];
+                    let what = match entry.event() {
+                        Some(event) => date_text(event),
+                        None => describe(world, entry),
+                    };
+                    (entry.name.as_str(), what)
+                }
+                Found::Town(t) => (world.settlements[t].name.as_str(), "Town".into()),
+            };
+            let name = BODY.fit(name, row.w - 20.0);
+            let end = self.paint.text(x, row.y + 17.0, &BODY, &name);
+            let right = row.x + row.w - 10.0;
+            if right - end > 40.0 {
+                let kind = SMALL.fit(&kind, right - end - 14.0);
+                self.paint.text_right(right, row.y + 17.0, &SMALL, &kind);
+            }
+            self.hits.push((row, open_found(found)));
+        }
     }
 
     /// What there is to read about one place, event, person or group.
@@ -785,6 +916,13 @@ impl ExplorerHud {
                 self.paint.dot(x, r.y + r.h - 5.0, 2.2, [r_, g, b, alpha]);
             }
         }
+    }
+}
+
+fn open_found(found: &Found) -> HudAction {
+    match *found {
+        Found::Entry(i) => HudAction::Select(i),
+        Found::Town(i) => HudAction::FlyToTown(i),
     }
 }
 
