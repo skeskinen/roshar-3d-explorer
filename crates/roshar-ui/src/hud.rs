@@ -2,6 +2,8 @@
 //!
 //! This is layout and hit testing only; `gpu::HudRenderer` draws the result.
 
+mod calendar;
+
 use std::path::PathBuf;
 
 use bytemuck::{Pod, Zeroable};
@@ -67,7 +69,8 @@ Press R to measure: every click sets a point on the ground, Backspace takes the 
 Escape ends it.
 
 T opens the timeline. Drag it or turn the wheel over it; click a mark to read about the event and to \
-go there. The left and right arrow keys go from event to event, Home and End to the first and last.
+go there. The left and right arrow keys go from event to event, Home and End to the first and last. K, or a \
+click on the date, shows the calendar of that year and how to read Rosharan dates.
 
 X takes you to Shadesmar and back: what is land here is a sea of glass beads there, and water is \
 solid ground. The flames are the souls of the people in this world's towns.
@@ -167,6 +170,11 @@ pub enum HudAction {
     HoldTimeline,
     /// To the event so many steps after or before the needle.
     StepTimeline(isize),
+    ToggleCalendar,
+    /// To the first event of the next year that has any, or of the one before.
+    StepYear(i32),
+    /// Open the next event of this date, or go to it on the timeline.
+    GoToDate(RosharDate),
     /// Open or close the field for a date.
     ToggleDate,
     /// Go to a town that has no entry.
@@ -240,6 +248,7 @@ pub struct ExplorerHud {
     /// Made from the world when first opened.
     pub(crate) timeline: Option<Timeline>,
     timeline_open: bool,
+    calendar_open: bool,
     /// Where the marks of the timeline are, and what is typed as a date to go to.
     track: Rect,
     date: Option<String>,
@@ -284,6 +293,7 @@ impl Default for ExplorerHud {
             overlay: Overlay::default(),
             timeline: None,
             timeline_open: false,
+            calendar_open: false,
             track: Rect::default(),
             date: None,
             query: None,
@@ -411,6 +421,7 @@ impl ExplorerHud {
 
     pub(crate) fn toggle_timeline(&mut self, world: &WorldPack) {
         self.timeline_open = !self.timeline_open;
+        self.calendar_open = false;
         self.date = None;
         if self.timeline.is_none() {
             // Where the story of the books begins; the rest is a long way to the left.
@@ -423,6 +434,48 @@ impl ExplorerHud {
         }
         if let Some((line, entry)) = self.timeline.as_mut().zip(self.trail.last()) {
             line.go_to_event(*entry);
+        }
+    }
+
+    pub fn calendar_open(&self) -> bool {
+        self.timeline_open && self.calendar_open
+    }
+
+    /// The calendar goes with the timeline, which shows where its dates are.
+    pub(crate) fn toggle_calendar(&mut self, world: &WorldPack) {
+        let open = !self.calendar_open();
+        if !self.timeline_open {
+            self.toggle_timeline(world);
+        }
+        self.calendar_open = open;
+    }
+
+    /// Of the event under the needle, or of what is there.
+    fn date_of(&self, world: &WorldPack, line: &Timeline) -> RosharDate {
+        let event = (line.current()).and_then(|i| world.lore.entries[i].event());
+        event.map_or_else(|| line.date_here(), |e| e.date)
+    }
+
+    pub(crate) fn step_year(&mut self, world: &WorldPack, by: i32) {
+        let Some(line) = &self.timeline else {
+            return;
+        };
+        let now = self.date_of(world, line).year;
+        let years = line
+            .marks
+            .iter()
+            .filter_map(|m| world.lore.entries[m.entry].event());
+        let years = years.map(|e| e.date.year);
+        let year = if by > 0 {
+            years.filter(|&y| y > now).min()
+        } else {
+            years.filter(|&y| y < now).max()
+        };
+        if let Some((year, line)) = year.zip(self.timeline.as_mut()) {
+            line.go_to_date(RosharDate {
+                year,
+                ..RosharDate::default()
+            });
         }
     }
 
@@ -453,7 +506,7 @@ impl ExplorerHud {
     pub(crate) fn go_to_date(&mut self) {
         let date = self.date.as_deref().and_then(timeline::parse_date);
         if let Some((date, line)) = date.zip(self.timeline.as_mut()) {
-            line.go_to(line.position(date));
+            line.go_to_date(date);
             self.date = None;
         }
     }
@@ -653,6 +706,9 @@ impl ExplorerHud {
             let digits = if snap.alt_agl > 20_000.0 { 2 } else { 4 };
             self.ruler_panel(w, map.y, &ruler, pointed.as_ref(), digits);
             self.ruler = Some(ruler);
+        }
+        if self.calendar_open() {
+            self.calendar((w, floor), world);
         }
         if self.help_open {
             self.help(w, h);
@@ -1046,22 +1102,33 @@ impl ExplorerHud {
                 event(i).map(date_text).unwrap_or_default(),
                 world.lore.entries[i].name.as_str(),
             ),
-            None => (written_date(line.date(line.at)), ""),
+            None => (written_date(line.date_here()), ""),
         };
         let room = right - left - 12.0;
         let date_w = STRONG.width(&date);
-        let name = BODY.fit(name, (room - date_w - 10.0).max(0.0));
+        let name = BODY.fit(name, (room - date_w - 14.0).max(0.0));
         let all = date_w
             + if name.is_empty() {
                 0.0
             } else {
-                10.0 + BODY.width(&name)
+                14.0 + BODY.width(&name)
             };
         // Over the needle if it can be.
         let x = (centre - all * 0.5).min(right - 6.0 - all).max(left + 6.0);
         let ink = if hovered.is_some() { STORMLIGHT } else { GOLD };
+        let day = Rect::new(x - 8.0, top, date_w + 16.0, 26.0);
+        if day.contains(self.pointer) {
+            self.paint.rounded(day, RADIUS, HOVERED);
+        }
+        let line_color = if self.calendar_open {
+            ACTIVE_LINE
+        } else {
+            LINE
+        };
+        self.paint.frame(day, RADIUS, line_color);
+        self.hits.push((day, HudAction::ToggleCalendar));
         let end = self.paint.text(x, top + 18.0, &STRONG.color(ink), &date);
-        self.paint.text(end + 10.0, top + 18.0, &BODY, &name);
+        self.paint.text(end + 14.0, top + 18.0, &BODY, &name);
 
         self.paint.clip(Some(track));
         let base = track.y + 20.0;

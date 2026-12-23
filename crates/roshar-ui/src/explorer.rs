@@ -300,6 +300,9 @@ impl Explorer {
         }
         match key {
             Key::Escape if self.hud.help_open => self.apply_action(HudAction::ToggleHelp),
+            Key::Escape if self.hud.calendar_open() => {
+                self.apply_action(HudAction::ToggleCalendar);
+            }
             Key::Escape if self.hud.atlas_open => self.apply_action(HudAction::ToggleAtlas),
             Key::Escape if self.hud.ruler.is_some() => self.apply_action(HudAction::ToggleRuler),
             Key::Escape if self.hud.entry().is_some() => self.apply_action(HudAction::CloseEntry),
@@ -316,6 +319,7 @@ impl Explorer {
             Key::Char('l') if self.hud.visible => self.apply_action(HudAction::ToggleLayers),
             Key::Char('r') if self.hud.visible => self.apply_action(HudAction::ToggleRuler),
             Key::Char('t') if self.hud.visible => self.apply_action(HudAction::ToggleTimeline),
+            Key::Char('k') if self.hud.visible => self.apply_action(HudAction::ToggleCalendar),
             Key::Left if self.hud.timeline_open() => self.apply_action(HudAction::StepTimeline(-1)),
             Key::Right if self.hud.timeline_open() => self.apply_action(HudAction::StepTimeline(1)),
             Key::Home if self.hud.timeline_open() => {
@@ -586,6 +590,15 @@ impl Explorer {
                 let event = self.hud.timeline.as_ref().and_then(|l| l.step(steps));
                 if let Some(event) = event {
                     self.apply_action(HudAction::Select(event));
+                }
+            }
+            HudAction::ToggleCalendar => self.hud.toggle_calendar(&self.world),
+            HudAction::StepYear(by) => self.hud.step_year(&self.world, by),
+            HudAction::GoToDate(date) => {
+                if let Some(event) = self.hud.event_on(&self.world, date) {
+                    self.apply_action(HudAction::Select(event));
+                } else if let Some(line) = &mut self.hud.timeline {
+                    line.go_to_date(date);
                 }
             }
             HudAction::ToggleDate => {
@@ -1005,6 +1018,42 @@ mod tests {
         };
         let line = app.hud.timeline.as_ref().unwrap();
         assert_eq!(line.date(line.at), date(1173, 8));
+
+        // The calendar shows that month. A day without events moves the timeline there, one with
+        // several opens them in turn.
+        let day = |week, day| roshar_pack::RosharDate {
+            week,
+            day,
+            ..date(1173, 10)
+        };
+        run(&mut app, "key:k");
+        assert!(app.hud.calendar_open());
+        app.apply_action(HudAction::GoToDate(day(9, 2)));
+        assert_eq!(app.hud.entry(), None);
+        assert_eq!(app.hud.timeline.as_ref().unwrap().date_here(), day(9, 2));
+        let of_day = |d| {
+            let on = |i: &usize| world.lore.entries[*i].event().unwrap().date == d;
+            events.iter().copied().filter(on).collect::<Vec<_>>()
+        };
+        let busy = (1..=50)
+            .map(|i| day((i - 1) / 5 + 1, (i - 1) % 5 + 1))
+            .find(|&d| of_day(d).len() > 1)
+            .unwrap();
+        let events = of_day(busy);
+        for &event in events.iter().chain(&events[..1]) {
+            app.apply_action(HudAction::GoToDate(busy));
+            assert_eq!(app.hud.entry(), Some(event));
+        }
+        // Years without events are passed over.
+        for (by, year) in [(-1, 1172), (-1, 1170), (1, 1172), (1, 1173)] {
+            app.apply_action(HudAction::StepYear(by));
+            assert_eq!(
+                app.hud.timeline.as_ref().unwrap().date_here(),
+                date(year, 0)
+            );
+        }
+        run(&mut app, "key:escape");
+        assert!(!app.hud.calendar_open() && app.hud.timeline_open());
 
         // What is opened elsewhere shows on it.
         app.apply_action(HudAction::Select(gavilar));

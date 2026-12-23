@@ -42,6 +42,8 @@ pub struct Timeline {
     /// What stands under the needle, and where that is going.
     pub at: f32,
     goal: f32,
+    /// The date that was gone to, until it moves on.
+    asked: Option<RosharDate>,
 }
 
 /// Years since year 0, with the months, weeks and days as a fraction.
@@ -71,6 +73,7 @@ impl Timeline {
             scale: Vec::new(),
             at: 0.0,
             goal: 0.0,
+            asked: None,
         };
         let mut of_events: Vec<i32> = events.iter().map(|e| e.1.year).collect();
         of_events.dedup();
@@ -214,17 +217,30 @@ impl Timeline {
 
     /// Glide there.
     pub fn go_to(&mut self, at: f32) {
+        self.asked = None;
         self.goal = at.clamp(0.0, self.end());
+    }
+
+    pub fn go_to_date(&mut self, date: RosharDate) {
+        self.go_to(self.position(date));
+        self.asked = Some(date);
+    }
+
+    /// The date gone to, or about what is under the needle.
+    pub fn date_here(&self) -> RosharDate {
+        self.asked.unwrap_or_else(|| self.date(self.at))
     }
 
     pub fn go_to_event(&mut self, entry: usize) {
         if let Some(mark) = self.marks.iter().find(|m| m.entry == entry) {
+            self.asked = None;
             self.goal = mark.at;
         }
     }
 
     /// Move along with the hand.
     pub fn drag(&mut self, by: f32) {
+        self.asked = None;
         self.at = (self.at + by).clamp(0.0, self.end());
         self.goal = self.at;
     }
