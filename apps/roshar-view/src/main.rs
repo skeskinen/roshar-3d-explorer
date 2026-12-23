@@ -21,7 +21,10 @@ use anyhow::{Context, Result, bail};
 use clap::Parser;
 use image::RgbaImage;
 use roshar_render::{FrameStats, Weather, lod::TerrainConfig};
-use roshar_ui::{Explorer, Step, WeatherMode, parse_steps};
+use roshar_ui::{
+    Explorer, Step, WeatherMode, parse_steps,
+    places::{PICTURE_SIZE, close_view},
+};
 
 use crate::{
     gpu::HeadlessGpu,
@@ -108,6 +111,15 @@ struct Args {
     #[arg(long, conflicts_with = "highstorm")]
     highstorm_impact: bool,
 
+    /// Render the picture of every place that the place panel shows, into this directory
+    /// (`world/pictures`). Other arguments for views and sizes are ignored.
+    #[arg(long, value_name = "DIR")]
+    pictures: Option<PathBuf>,
+
+    /// With `--pictures`, only the places whose id contains this.
+    #[arg(long, requires = "pictures")]
+    only: Option<String>,
+
     /// Output PNG path for single-shot mode (`--preset` or `--eye`).
     #[arg(long)]
     out: Option<PathBuf>,
@@ -183,6 +195,39 @@ fn print_stats(spec: &ShotSpec, out_path: &Path, elapsed_ms: f64, stats: &FrameS
     );
 }
 
+/// Write `<id>.jpg` for every place, rendered at twice the size and scaled down.
+fn place_pictures(
+    world: Arc<roshar_pack::WorldPack>,
+    dir: &Path,
+    only: Option<&str>,
+    terrain: TerrainConfig,
+) -> Result<()> {
+    std::fs::create_dir_all(dir)?;
+    let mut gpu = HeadlessGpu::new(Arc::clone(&world), terrain)?;
+    let (w, h) = PICTURE_SIZE;
+    for entry in &world.lore.entries {
+        let Some(id) = entry.id.strip_prefix("places/") else {
+            continue;
+        };
+        if only.is_some_and(|only| !id.contains(only)) {
+            continue;
+        }
+        let Some(view) = close_view(&world, entry, w as f32 / h as f32, 12.5) else {
+            continue;
+        };
+        let (pixels, _) = gpu.render(&view, Weather::default(), w * 2, h * 2)?;
+        let large = RgbaImage::from_raw(w * 2, h * 2, pixels).context("picture size")?;
+        let small = image::imageops::resize(&large, w, h, image::imageops::FilterType::Triangle);
+        let path = dir.join(format!("{id}.jpg"));
+        let file = std::io::BufWriter::new(std::fs::File::create(&path)?);
+        image::codecs::jpeg::JpegEncoder::new_with_quality(file, 82)
+            .encode_image(&image::DynamicImage::ImageRgba8(small).to_rgb8())
+            .with_context(|| format!("failed to save {}", path.display()))?;
+        println!("{}", path.display());
+    }
+    Ok(())
+}
+
 fn main() -> Result<()> {
     let args = Args::parse();
 
@@ -246,6 +291,10 @@ fn main() -> Result<()> {
             terrain,
             args.prepare_only,
         );
+    }
+
+    if let Some(dir) = &args.pictures {
+        return place_pictures(world, dir, args.only.as_deref(), terrain);
     }
 
     // Build shot list BEFORE opening GPU so any CLI or preset errors fail fast without touching GPU.

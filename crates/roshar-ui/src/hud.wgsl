@@ -4,6 +4,7 @@
 //   2  rounded box: uv = pixels from its centre, yz = half its size, w = corner radius
 //   3  one pixel frame of such a box
 //   4  minimap picture
+//   5  picture of the open entry
 
 struct HudUniform {
     screen_size: vec2<f32>,
@@ -14,6 +15,7 @@ struct HudUniform {
 @group(0) @binding(1) var font_tex: texture_2d<f32>;
 @group(0) @binding(2) var map_tex: texture_2d<f32>;
 @group(0) @binding(3) var samp: sampler;
+@group(0) @binding(4) var picture_tex: texture_2d<f32>;
 
 struct VsIn {
     @location(0) pos: vec2<f32>,
@@ -44,7 +46,9 @@ fn vs_main(v: VsIn) -> VsOut {
 fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
     let p = in.params;
     var coverage = 1.0;
-    if p.x > 3.5 {
+    if p.x > 4.5 {
+        return in.color * textureSampleLevel(picture_tex, samp, in.uv, 0.0);
+    } else if p.x > 3.5 {
         return in.color * textureSampleLevel(map_tex, samp, in.uv, 0.0);
     } else if p.x > 1.5 {
         let q = abs(in.uv) - p.yz + p.w;

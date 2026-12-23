@@ -65,9 +65,13 @@ up to and including *Rhythm of War*.
   *Done in `roshar_ui::labels`. The line a name follows is `label` in `world/lore/places.toml`.
   `Labels::hits` says which entry is where in the picture, for clicking. Names of Shadesmar are left out
   until 2.8.*
-- [ ] **2.4 Place panel.** Clicking a name highlights it, moves the camera there and opens a panel: a
+- [x] **2.4 Place panel.** Clicking a name highlights it, moves the camera there and opens a panel: a
   picture, the description, related entries, "Fly there" and a Coppermind link that opens in the browser.
   The picture is our own render of the place. Panel for characters too. *Needs 2.3.*
+  *Done in `ExplorerHud::entry_panel`, for events and groups as well: `HudAction::Select(entry)` opens any
+  of them. `flight.rs` moves the camera, `places.rs` has the views. After changing how a place looks, run
+  `roshar-view --pictures world/pictures --only <id>`. People have no picture until 6. Events have no mark
+  of their own on the map yet (3.1).*
 - [ ] **2.5 Search** over places, events and characters, forgiving about spelling. *Needs 2.4.*
 - [ ] **2.6 Layers** that can be switched on and off: Silver Kingdoms borders, Oathgates and their links,
   who controls what (coalition, Odium, neutral), and the coordinate grid. Draw our own borders.

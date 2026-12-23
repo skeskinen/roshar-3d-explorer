@@ -24,6 +24,7 @@ const TEXT: f32 = 1.0;
 const BOX: f32 = 2.0;
 const FRAME: f32 = 3.0;
 const MAP: f32 = 4.0;
+const PICTURE: f32 = 5.0;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Rect {
@@ -290,6 +291,12 @@ impl Painter {
             [MAP, 0.0, 0.0, 0.0],
             color,
         );
+    }
+
+    /// The picture of `ExplorerHud::picture`.
+    pub fn picture(&mut self, r: Rect) {
+        let uv = Rect::new(0.0, 0.0, 1.0, 1.0);
+        self.quad(r, uv, [PICTURE, 0.0, 0.0, 0.0], [1.0; 4]);
     }
 
     /// Draw one line with its baseline at `y`; returns where it ends.

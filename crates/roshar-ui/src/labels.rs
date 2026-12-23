@@ -18,6 +18,8 @@ const LAND: Color = [0.98, 0.94, 0.84, 1.0];
 const REGION: Color = [0.90, 0.86, 0.76, 1.0];
 const SEA: Color = [0.70, 0.86, 0.97, 1.0];
 const CITY: Color = [1.0, 0.98, 0.93, 1.0];
+const GOLD: Color = [1.0, 0.62, 0.16, 1.0];
+const HOVER: Color = [0.62, 0.93, 1.0, 1.0];
 const GATE: Color = [0.45, 0.90, 1.0, 1.0];
 
 /// Names appear and vanish in a third of a second.
@@ -70,6 +72,7 @@ struct Label {
     line: Vec<DVec3>,
     /// `0..1`, how much of it is showing.
     shown: f32,
+    selected: bool,
 }
 
 /// Where a name was drawn, for the pointer.
@@ -77,6 +80,18 @@ struct Label {
 pub struct LabelHit {
     pub entry: usize,
     pub areas: Vec<Rect>,
+    /// Half the space between the letters: a click there means the name as well.
+    margin: f32,
+}
+
+/// What the names depend on besides the view.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Showing {
+    /// Seconds since the last frame; without it, as in still pictures, names are there at once.
+    pub dt: Option<f32>,
+    /// The open entry, which stands out.
+    pub selected: Option<usize>,
+    pub pointer: Option<(f32, f32)>,
 }
 
 pub struct Labels {
@@ -237,6 +252,7 @@ impl Labels {
                 oathgate,
                 line,
                 shown: 0.0,
+                selected: false,
             });
         }
         // Towns of ours that no book page tells about.
@@ -254,6 +270,7 @@ impl Labels {
                     oathgate: s.has_oathgate,
                     line: vec![ground(s.pos)],
                     shown: 0.0,
+                    selected: false,
                 });
             }
         }
@@ -267,8 +284,19 @@ impl Labels {
         }
     }
 
-    /// Draw the names that suit `view` around the `taken` areas. `dt` is the time since the last
-    /// frame; without it, as in still pictures, names are there at once.
+    /// The entry whose name is at a point of the picture.
+    pub fn at(&self, p: (f32, f32)) -> Option<usize> {
+        let near = |h: &&LabelHit, m: f32| {
+            let mut areas = h.areas.iter();
+            areas.any(|r| Rect::new(r.x - m, r.y - m, r.w + 2.0 * m, r.h + 2.0 * m).contains(p))
+        };
+        // The letters of one name go before the gaps in another.
+        let hit = (self.hits.iter().find(|h| near(h, 0.0)))
+            .or_else(|| self.hits.iter().find(|h| near(h, h.margin)));
+        hit.map(|h| h.entry)
+    }
+
+    /// Draw the names that suit `view` around the `taken` areas.
     pub fn draw(
         &mut self,
         paint: &mut Painter,
@@ -276,13 +304,21 @@ impl Labels {
         altitude: f64,
         (width, height): (f32, f32),
         taken: &[Rect],
-        dt: Option<f32>,
+        showing: Showing,
     ) {
+        let Showing { dt, selected, .. } = showing;
+        let hovered = showing.pointer.and_then(|p| self.at(p));
         self.hits.clear();
         let camera = Camera::new(view, width, height);
         let screen = Rect::new(0.0, 0.0, width, height);
         let mut taken = taken.to_vec();
-        for label in &mut self.labels {
+        // What is selected must be seen, so it goes first.
+        let is_selected = |l: &Label| selected.is_some() && l.entry == selected;
+        let first = self.labels.iter().position(is_selected);
+        let others = (0..self.labels.len()).filter(|&i| Some(i) != first);
+        for i in first.into_iter().chain(others) {
+            let label = &mut self.labels[i];
+            label.selected = Some(i) == first;
             let placed = if label.line.len() > 1 {
                 along_line(label, &camera, altitude, screen, &taken)
             } else {
@@ -302,13 +338,21 @@ impl Labels {
                 continue;
             };
             if label.shown > 0.01 {
-                placed.draw(paint, label);
+                let color = if label.selected {
+                    GOLD
+                } else if label.entry.is_some() && label.entry == hovered {
+                    HOVER
+                } else {
+                    label.look.style.color
+                };
+                placed.draw(paint, label, color);
             }
             taken.extend_from_slice(&placed.areas);
             if let Some(entry) = label.entry.filter(|_| label.shown > 0.3) {
                 self.hits.push(LabelHit {
                     entry,
                     areas: placed.areas,
+                    margin: placed.tracking * placed.size * 0.5,
                 });
             }
         }
@@ -327,13 +371,9 @@ struct Placed {
 }
 
 impl Placed {
-    fn draw(&self, paint: &mut Painter, label: &Label) {
+    fn draw(&self, paint: &mut Painter, label: &Label, color: Color) {
         let fade = |c: Color| [c[0], c[1], c[2], c[3] * label.shown];
-        let mut style = label
-            .look
-            .style
-            .sized(self.size)
-            .color(fade(label.look.style.color));
+        let mut style = label.look.style.sized(self.size).color(fade(color));
         style.tracking = self.tracking;
         let style = style.outline((self.size * 0.09).max(1.6), fade(RIM));
         if let Some(p) = self.dot {
@@ -445,7 +485,7 @@ fn at_point(label: &Label, camera: &Camera, screen: Rect, taken: &[Rect]) -> Opt
     let distance = camera.eye.distance(pos);
     // On the way down the name gives way to the place itself.
     let alpha = camera.clarity(pos) * smooth(7_000.0, 16_000.0, distance as f32);
-    if distance > label.look.far {
+    if distance > label.look.far && !label.selected {
         return None;
     }
     if alpha < 0.01 {
@@ -512,7 +552,14 @@ mod tests {
         let mut paint = Painter::default();
         paint.start(1.0);
         let mut labels = Labels::new(world);
-        labels.draw(&mut paint, &view, eye.z, (1600.0, 900.0), &[], None);
+        labels.draw(
+            &mut paint,
+            &view,
+            eye.z,
+            (1600.0, 900.0),
+            &[],
+            Showing::default(),
+        );
         (labels.hits.iter())
             .map(|h| (world.lore.entries[h.entry].id.clone(), h.areas.clone()))
             .collect()

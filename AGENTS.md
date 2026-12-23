@@ -16,6 +16,7 @@ Whole-continent 3D simulation and procedural world engine for Roshar (from *The 
   - `apps/roshar-window` — Interactive `winit` + `wgpu` orbital-to-ground explorer.
 - **Data Directories**:
   - `world/` — Declarative TOML definitions: `world.toml` (settlements, roads), `terrain/` (controls of the base terrain solver), `regions/*.toml` (22 canonical nations with population density, storm exposure, biome & architectural tints), `spots/*.toml` (authored hero sites and landmarks), `cities/*.toml` (street plans traced from the book maps; `roshar_gen::city` builds them), `lore/*.toml` (texts, dates and relations of places, events, people and groups; `roshar_lore::lore` checks every reference).
+  - `world/pictures/` — Pictures of the places for the place panel, our own renders. Made by `roshar-view --pictures world/pictures`, with `--only <id>` for some of them.
   - `world/build/` (git-ignored) — Compiled `roshar.world` pack and survey PNGs produced by `roshar-build`.
   - `references/` (git-ignored) — Map references downloaded by `tools/fetch-references/fetch.py`.
   - `books/` & `illustrations/` (git-ignored) — Your own copies of the epubs and official maps, if you have them. Never needed to build, run or test.

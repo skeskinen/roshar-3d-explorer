@@ -6,6 +6,7 @@ edition.workspace = true
 [dependencies]
 bytemuck.workspace = true
 glam.workspace = true
+image.workspace = true
 roshar-gen = { path = "../roshar-gen" }
 roshar-pack = { path = "../roshar-pack" }
 roshar-render = { path = "../roshar-render" }

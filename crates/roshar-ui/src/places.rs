@@ -1,0 +1,175 @@
+//! Camera views for what there is to read about: close by, and from the height of the map.
+
+use glam::DVec2;
+use roshar_gen::camera_ground_z as sample_ground;
+use roshar_pack::{LoreEntry, PlaceKind, SettlementKind, WorldPack};
+use roshar_render::View;
+
+use crate::destinations::{DestKind, destination_view, look_at, safe_eye};
+
+/// Pixels of the pictures in `world/pictures`.
+pub const PICTURE_SIZE: (u32, u32) = (480, 270);
+
+/// Places with a view chosen by hand.
+const CHOSEN: [(&str, DestKind); 17] = [
+    ("urithiru", DestKind::Urithiru),
+    ("kholinar", DestKind::Kholinar),
+    ("yeddaw", DestKind::Yeddaw),
+    ("azimir", DestKind::Azimir),
+    ("kharbranth", DestKind::Kharbranth),
+    ("thaylen-city", DestKind::ThaylenCity),
+    ("akinah", DestKind::Akinah),
+    ("kasitor", DestKind::Kasitor),
+    ("rathalas", DestKind::Rathalas),
+    ("valley", DestKind::NightwatcherValley),
+    ("narak", DestKind::Narak),
+    ("warcamps", DestKind::AlethiWarcamps),
+    ("purelake", DestKind::Purelake),
+    ("shallow-crypts", DestKind::FrostlandsCrypts),
+    ("horneater-peaks", DestKind::HorneaterPeaks),
+    ("vedenar", DestKind::Vedenar),
+    ("hearthstone", DestKind::Hearthstone),
+];
+
+/// Seas with no land in sight. From above they would be nothing but blue.
+const OPEN_SEAS: [&str; 4] = [
+    "endless-ocean",
+    "northern-depths",
+    "ocean-of-origins",
+    "steamwaterocean",
+];
+
+/// Where an entry is and how far it reaches, in metres. `None` for what is not on our side.
+pub fn position(entry: &LoreEntry) -> Option<(DVec2, f64)> {
+    if let Some(p) = entry.place().filter(|p| !p.shadesmar) {
+        return Some(match p.label.as_slice() {
+            [first, .., last] => {
+                let middle = p.label[p.label.len() / 2];
+                (middle, first.distance(*last).max(150_000.0))
+            }
+            _ => (p.pos, 0.0),
+        });
+    }
+    let event = entry.event().filter(|e| !e.shadesmar)?;
+    Some((event.pos?, 0.0))
+}
+
+/// The place with a town closest to an event, if it happened there.
+fn scene_of<'a>(world: &'a WorldPack, entry: &LoreEntry) -> Option<&'a LoreEntry> {
+    let at = entry.event().filter(|e| !e.shadesmar)?.pos?;
+    let distance = |e: &LoreEntry| {
+        let place = e.place().filter(|p| !p.shadesmar && p.settlement.is_some());
+        place.map_or(f64::INFINITY, |p| p.pos.distance(at))
+    };
+    let near = (world.lore.entries.iter()).min_by(|a, b| distance(a).total_cmp(&distance(b)))?;
+    (distance(near) < 12_000.0).then_some(near)
+}
+
+/// Name of the picture that goes with an entry, a file in `world/pictures` without its ending.
+pub fn picture(world: &WorldPack, entry: &LoreEntry) -> Option<String> {
+    let place = scene_of(world, entry).unwrap_or(entry);
+    place.place().filter(|p| !p.shadesmar)?;
+    Some(place.id.strip_prefix("places/")?.to_string())
+}
+
+/// A view from map height with the entry in the middle of what a panel `covered` pixels wide of
+/// `width` at the left leaves free. It keeps as much as it can of the view `from`.
+pub fn map_view(
+    world: &WorldPack,
+    entry: &LoreEntry,
+    from: &View,
+    (covered, width): (f32, f32),
+) -> Option<View> {
+    let (centre, extent) = position(entry)?;
+    let mut view = View {
+        pitch: (from.pitch).clamp(-80_f32.to_radians(), -48_f32.to_radians()),
+        ..*from
+    };
+    let now = from.eye.z / -(view.pitch.sin() as f64);
+    let distance = now.clamp(
+        (extent * 1.2).max(260_000.0),
+        (extent * 2.4).max(1_000_000.0),
+    );
+    let half_width = distance * (view.fov as f64 * 0.5).tan() * view.aspect as f64;
+    let aside = half_width * (covered / width.max(1.0)).min(0.6) as f64;
+    let target = centre.extend(sample_ground(world, centre));
+    view.eye = target - view.forward().as_dvec3() * distance - view.right().as_dvec3() * aside;
+    Some(view)
+}
+
+/// The view that "Fly there" ends in, and that the picture of a place shows.
+pub fn close_view(world: &WorldPack, entry: &LoreEntry, aspect: f32, time: f32) -> Option<View> {
+    let entry = scene_of(world, entry).unwrap_or(entry);
+    let (centre, extent) = position(entry)?;
+    let slug = entry.id.strip_prefix("places/");
+    if let Some((_, kind)) = CHOSEN.iter().find(|(id, _)| Some(*id) == slug) {
+        return Some(destination_view(world, *kind, aspect, time));
+    }
+    let ground = sample_ground(world, centre);
+    let look = |from: DVec2, height: f64, up: f64| {
+        let eye = safe_eye(world, centre + from, ground + height, height * 0.4);
+        look_at(eye, centre.extend(ground + up), 55.0, aspect, time)
+    };
+    if slug.is_some_and(|slug| OPEN_SEAS.contains(&slug)) {
+        return Some(look(DVec2::new(-90.0, -600.0), 60.0, 0.0));
+    }
+    if extent > 0.0 {
+        // From the south, with the light from the side.
+        return Some(look(DVec2::new(-0.12, -0.62) * extent, extent * 0.42, 0.0));
+    }
+    let place = entry.place();
+    let town = place.and_then(|p| p.settlement);
+    if town.is_none() && place.is_some_and(|p| p.kind == PlaceKind::Island) {
+        return Some(look(DVec2::new(-16_000.0, -42_000.0), 34_000.0, 0.0));
+    }
+    let size = match town.map(|i| world.settlements[i as usize].kind) {
+        Some(SettlementKind::Capital | SettlementKind::City) => 1.0,
+        Some(_) => 0.55,
+        None => 3.0,
+    };
+    Some(look(DVec2::new(-620.0, -600.0) * size, 270.0 * size, 15.0))
+}
+
+#[cfg(test)]
+mod tests {
+    use std::path::Path;
+
+    use super::*;
+
+    #[test]
+    fn every_entry_with_a_place_can_be_shown() {
+        let root = Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../.."));
+        let Ok(bytes) = std::fs::read(root.join("world/build/roshar.world")) else {
+            return;
+        };
+        let world = roshar_pack::codec::decode_world(&bytes).unwrap();
+        let orbit = destination_view(&world, DestKind::Orbital, 1.6, 0.0);
+        for entry in &world.lore.entries {
+            let id = &entry.id;
+            let Some((centre, extent)) = position(entry) else {
+                assert!(close_view(&world, entry, 1.6, 0.0).is_none());
+                continue;
+            };
+            let close = close_view(&world, entry, 1.6, 0.0).unwrap();
+            let ground = sample_ground(&world, close.eye.truncate());
+            assert!(close.eye.z > ground + 1.7, "{id} is seen from under ground");
+            assert!(close.pitch < 0.2, "{id} looks up to the sky");
+            let away = close.eye.truncate().distance(centre);
+            // Lake, mountains and a valley are looked at from a chosen spot of theirs.
+            assert!(away < extent.max(60_000.0), "{id} is {away} m away");
+
+            // In the middle of the right half when the left half is covered.
+            let map = map_view(&world, entry, &orbit, (0.5, 1.0)).unwrap();
+            let to = centre.extend(sample_ground(&world, centre)) - map.eye;
+            let depth = to.dot(map.forward().as_dvec3());
+            let half = depth * (map.fov as f64 * 0.5).tan() * map.aspect as f64;
+            assert!((to.dot(map.right().as_dvec3()) / half - 0.5).abs() < 1e-3);
+            assert!(to.dot(map.up().as_dvec3()).abs() < depth * 1e-3);
+
+            if entry.place().is_some() {
+                let file = format!("world/pictures/{}.jpg", picture(&world, entry).unwrap());
+                assert!(root.join(&file).exists(), "{file}: roshar-view --pictures");
+            }
+        }
+    }
+}

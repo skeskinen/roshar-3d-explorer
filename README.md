@@ -25,7 +25,9 @@ project is about seeing the land itself.
 - The whole continent, 5,243 × 3,146 km, streamed in 13 levels of detail down to 64 m tiles.
 - Eroded terrain with rivers, lakes, waterfalls and the chasms of the Shattered Plains.
 - Every texture, plant, rock and building is made by code when the program starts. The only
-  asset files are two fonts, and the built world is under 2 MB.
+  asset files are two fonts and small pictures of the places, rendered by the program itself. The
+  built world is under 2 MB.
+- A map with names from high up. Click a name to read about the place and fly there.
 - Highstorms.
 - A renderer limited to what WebGPU and WebGL2 can do, with no compute shaders.
 

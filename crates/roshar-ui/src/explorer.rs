@@ -12,8 +12,10 @@ use roshar_render::{FrameStats, View, Weather};
 
 use crate::{
     destinations::{Destination, destination_view, look_at, safe_eye},
+    flight::Flight,
     hud::{ExplorerHud, HudAction, HudSnapshot, current_nation_biome},
     input::{Key, Step},
+    places,
 };
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -82,6 +84,9 @@ pub struct Explorer {
     active_dest: Option<usize>,
     keys: HashSet<Key>,
     dragging: bool,
+    /// Name on the map that the button went down on, and where. Moving away makes it a drag.
+    pressed_label: Option<(usize, (f32, f32))>,
+    flight: Option<Flight>,
     cursor_px: Option<(f32, f32)>,
 }
 
@@ -112,6 +117,8 @@ impl Explorer {
             active_dest,
             keys: HashSet::new(),
             dragging: false,
+            pressed_label: None,
+            flight: None,
             cursor_px: None,
         }
     }
@@ -153,16 +160,26 @@ impl Explorer {
             self.apply_action(action);
         } else if !at.is_some_and(|(px, py)| self.hud.wants_pointer(px, py)) {
             self.dragging = true;
+            self.pressed_label = at
+                .filter(|_| left)
+                .and_then(|(px, py)| Some((self.hud.label_at(px, py)?, (px, py))));
         }
     }
 
     pub fn pointer_released(&mut self) {
         self.dragging = false;
+        if let Some((entry, (x, y))) = self.pressed_label.take()
+            && let Some((px, py)) = self.cursor_px
+            && (px - x).hypot(py - y) < 4.0 * self.hud.scale
+        {
+            self.apply_action(HudAction::Select(entry));
+        }
     }
 
     /// Raw mouse movement in pixels: turns the camera while a button is held on the landscape.
     pub fn pointer_dragged(&mut self, dx: f64, dy: f64) {
         if self.dragging {
+            self.flight = None;
             let sens = 0.0032_f32;
             self.view.yaw -= dx as f32 * sens;
             self.view.pitch = (self.view.pitch - dy as f32 * sens)
@@ -185,6 +202,7 @@ impl Explorer {
             }
             return;
         }
+        self.flight = None;
         let alt = self.altitude_above_terrain();
         let step = (alt * 0.28 * self.speed_dial.sqrt()).clamp(4.0, 650_000.0);
         self.view.eye += self.view.forward().as_dvec3() * (lines * step);
@@ -203,6 +221,7 @@ impl Explorer {
         match key {
             Key::Escape if self.hud.help_open => self.apply_action(HudAction::ToggleHelp),
             Key::Escape if self.hud.atlas_open => self.apply_action(HudAction::ToggleAtlas),
+            Key::Escape if self.hud.entry().is_some() => self.apply_action(HudAction::CloseEntry),
             Key::Escape => return true,
             Key::Char('m') | Key::Tab => self.apply_action(HudAction::ToggleAtlas),
             Key::F1 => self.apply_action(HudAction::ToggleHud),
@@ -337,8 +356,15 @@ impl Explorer {
             dir -= up;
         }
 
+        if let Some(flight) = &mut self.flight
+            && dir == DVec3::ZERO
+            && flight.advance(&mut self.view, dt)
+        {
+            self.flight = None;
+        }
         let target_vel = if dir.length_squared() > 1e-6 {
             self.active_dest = None;
+            self.flight = None;
             dir.normalize() * target_speed
         } else {
             DVec3::ZERO
@@ -371,8 +397,52 @@ impl Explorer {
         (self.view.eye.z - ground).max(EYE_HEIGHT)
     }
 
+    /// Bring the place of the open entry into the middle of the map.
+    fn show_open_entry(&mut self) {
+        if let Some(index) = self.hud.entry() {
+            let entry = &self.world.lore.entries[index];
+            let covered = self.hud.covered();
+            self.fly_to(places::map_view(&self.world, entry, &self.view, covered));
+        }
+    }
+
+    fn fly_to(&mut self, view: Option<View>) {
+        if let Some(to) = view {
+            let ground = |v: &View| sample_ground(&self.world, v.eye.truncate());
+            let grounds = (ground(&self.view), ground(&to));
+            self.flight = Some(Flight::new(&self.view, &to, grounds));
+            self.velocity = DVec3::ZERO;
+            self.active_dest = None;
+        }
+    }
+
     pub fn apply_action(&mut self, action: HudAction) {
+        // A jump ends a flight.
+        if matches!(
+            action,
+            HudAction::TeleportDestination(_)
+                | HudAction::TeleportWorldXY(_)
+                | HudAction::ToggleOrbitGround
+        ) {
+            self.flight = None;
+        }
         match action {
+            HudAction::Select(index) => {
+                self.hud.open_entry(&self.world, index);
+                self.show_open_entry();
+            }
+            HudAction::BackEntry => {
+                self.hud.back_entry(&self.world);
+                self.show_open_entry();
+            }
+            HudAction::CloseEntry => self.hud.close_entry(),
+            HudAction::FlyToEntry => {
+                if let Some(index) = self.hud.entry() {
+                    let entry = &self.world.lore.entries[index];
+                    let View { aspect, time, .. } = self.view;
+                    self.fly_to(places::close_view(&self.world, entry, aspect, time));
+                }
+            }
             HudAction::TeleportDestination(idx) => {
                 if let Some(&Destination { name, kind, .. }) = self.hud.destinations.get(idx) {
                     self.view =
@@ -404,6 +474,7 @@ impl Explorer {
             }
             HudAction::ToggleAtlas => {
                 self.hud.atlas_open = !self.hud.atlas_open;
+                self.hud.close_entry();
             }
             HudAction::ToggleHelp => self.hud.help_open = !self.hud.help_open,
             HudAction::OpenUrl(url) => self.open_urls.push(url),
@@ -545,5 +616,47 @@ mod tests {
         assert_eq!(app.weather_mode, WeatherMode::Clear);
         app.run(&parse_steps("key:h").unwrap());
         assert_eq!(app.weather_mode, WeatherMode::Highstorm);
+    }
+
+    #[test]
+    fn a_click_on_a_name_opens_it_and_flies_there() {
+        let Some(world) = built_world() else {
+            return;
+        };
+        let find = |id: &str| world.lore.find(id).unwrap();
+        let mut app = Explorer::new(world.clone(), None, (1280, 720));
+        app.layout(None);
+        // Where the name of Kholinar is on the map.
+        let on_map = |app: &Explorer, id: &str| {
+            let at = |i: i32| ((i % 320 * 4) as f32, (i / 320 * 4) as f32);
+            let on = |p: &(f32, f32)| app.hud.label_at(p.0, p.1) == Some(find(id));
+            (0..320 * 180).map(at).find(on).unwrap()
+        };
+        let (x, y) = on_map(&app, "places/kholinar");
+        // Dragging the map by a name only turns the camera.
+        app.run(&[Step::Drag((x, y), (x + 40.0, y))]);
+        assert_eq!(app.hud.entry(), None);
+
+        let mut app = Explorer::new(world.clone(), None, (1280, 720));
+        app.run(&[Step::Click((x, y)), Step::Wait(8.0)]);
+        assert_eq!(app.hud.entry(), Some(find("places/kholinar")));
+        assert!((200_000.0..1_100_000.0).contains(&app.view.eye.z));
+        app.apply_action(HudAction::FlyToEntry);
+        app.run(&[Step::Wait(8.0)]);
+        assert!(app.altitude_above_terrain() < 1_000.0);
+        // Holding a key takes over from a flight.
+        app.apply_action(HudAction::Select(find("places/alethkar")));
+        app.run(&[Step::Wait(0.5), Step::Hold(Key::Char('w'), 0.1)]);
+        let height = app.view.eye.z;
+        app.run(&[Step::Wait(3.0)]);
+        assert!(app.view.eye.z <= height);
+
+        // People have no place, so nothing moves; back leads to Alethkar, escape closes.
+        app.apply_action(HudAction::Select(find("characters/dalinar")));
+        assert!(app.flight.is_none());
+        app.apply_action(HudAction::BackEntry);
+        assert_eq!(app.hud.entry(), Some(find("places/alethkar")));
+        assert!(!app.key_pressed(Key::Escape, false));
+        assert_eq!(app.hud.entry(), None);
     }
 }

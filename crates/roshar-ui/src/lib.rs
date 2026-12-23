@@ -2,11 +2,13 @@
 
 pub mod destinations;
 pub mod explorer;
+pub mod flight;
 pub mod gpu;
 pub mod hud;
 pub mod input;
 pub mod labels;
 pub mod painter;
+pub mod places;
 pub mod text;
 
 pub use explorer::{Explorer, WeatherMode};

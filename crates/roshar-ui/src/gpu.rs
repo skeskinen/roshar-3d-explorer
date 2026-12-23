@@ -1,5 +1,7 @@
 //! Draws a laid-out `ExplorerHud`: one pipeline, one vertex buffer, a font atlas and the minimap.
 
+use std::path::{Path, PathBuf};
+
 use bytemuck::{Pod, Zeroable};
 use glam::DVec2;
 use roshar_pack::{
@@ -10,6 +12,7 @@ use roshar_pack::{
 use crate::{
     hud::ExplorerHud,
     painter::HudVertex,
+    places::PICTURE_SIZE,
     text::{ATLAS_SIDE, Fonts},
 };
 
@@ -31,6 +34,9 @@ pub struct HudRenderer {
     bind_group: wgpu::BindGroup,
     vertex_buf: wgpu::Buffer,
     vertex_count: u32,
+    picture_tex: wgpu::Texture,
+    /// The file in `picture_tex`.
+    picture: Option<PathBuf>,
 }
 
 impl HudRenderer {
@@ -124,6 +130,22 @@ impl HudRenderer {
         );
         let map_view = map_tex.create_view(&Default::default());
 
+        let picture_tex = device.create_texture(&wgpu::TextureDescriptor {
+            label: Some("roshar hud picture"),
+            size: wgpu::Extent3d {
+                width: PICTURE_SIZE.0,
+                height: PICTURE_SIZE.1,
+                depth_or_array_layers: 1,
+            },
+            mip_level_count: 1,
+            sample_count: 1,
+            dimension: wgpu::TextureDimension::D2,
+            format: wgpu::TextureFormat::Rgba8UnormSrgb,
+            usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
+            view_formats: &[],
+        });
+        let picture_view = picture_tex.create_view(&Default::default());
+
         let sampler = device.create_sampler(&wgpu::SamplerDescriptor {
             label: Some("roshar hud sampler"),
             mag_filter: wgpu::FilterMode::Linear,
@@ -170,6 +192,16 @@ impl HudRenderer {
                     ty: wgpu::BindingType::Sampler(wgpu::SamplerBindingType::Filtering),
                     count: None,
                 },
+                wgpu::BindGroupLayoutEntry {
+                    binding: 4,
+                    visibility: wgpu::ShaderStages::FRAGMENT,
+                    ty: wgpu::BindingType::Texture {
+                        sample_type: wgpu::TextureSampleType::Float { filterable: true },
+                        view_dimension: wgpu::TextureViewDimension::D2,
+                        multisampled: false,
+                    },
+                    count: None,
+                },
             ],
         });
 
@@ -192,6 +224,10 @@ impl HudRenderer {
                 wgpu::BindGroupEntry {
                     binding: 3,
                     resource: wgpu::BindingResource::Sampler(&sampler),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 4,
+                    resource: wgpu::BindingResource::TextureView(&picture_view),
                 },
             ],
         });
@@ -253,6 +289,8 @@ impl HudRenderer {
             bind_group,
             vertex_buf,
             vertex_count: 0,
+            picture_tex,
+            picture: None,
         }
     }
 
@@ -263,11 +301,49 @@ impl HudRenderer {
             _pad: [0.0, 0.0],
         };
         queue.write_buffer(&self.uniform_buf, 0, bytemuck::bytes_of(&u));
+        if let Some(path) = &hud.picture
+            && self.picture.as_ref() != Some(path)
+        {
+            self.load_picture(queue, path);
+            self.picture = Some(path.clone());
+        }
         let verts = &hud.paint.verts[..hud.paint.verts.len().min(MAX_VERTS)];
         self.vertex_count = verts.len() as u32;
         if !verts.is_empty() {
             queue.write_buffer(&self.vertex_buf, 0, bytemuck::cast_slice(verts));
         }
+    }
+
+    /// A picture that can't be read is replaced by plain grey.
+    fn load_picture(&self, queue: &wgpu::Queue, path: &Path) {
+        let (width, height) = PICTURE_SIZE;
+        let pixels = match image::open(path) {
+            Ok(img) if (img.width(), img.height()) == PICTURE_SIZE => img.to_rgba8().into_raw(),
+            Ok(img) => {
+                let filter = image::imageops::FilterType::Triangle;
+                (img.resize_exact(width, height, filter))
+                    .to_rgba8()
+                    .into_raw()
+            }
+            Err(err) => {
+                eprintln!("{}: {err}", path.display());
+                vec![90; (width * height * 4) as usize]
+            }
+        };
+        queue.write_texture(
+            self.picture_tex.as_image_copy(),
+            &pixels,
+            wgpu::TexelCopyBufferLayout {
+                offset: 0,
+                bytes_per_row: Some(width * 4),
+                rows_per_image: Some(height),
+            },
+            wgpu::Extent3d {
+                width,
+                height,
+                depth_or_array_layers: 1,
+            },
+        );
     }
 
     /// Draw over `target`, which already holds the finished scene.

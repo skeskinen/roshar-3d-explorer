@@ -2,14 +2,20 @@
 //!
 //! This is layout and hit testing only; `gpu::HudRenderer` draws the result.
 
+use std::path::PathBuf;
+
 use glam::{DVec2, DVec3};
-use roshar_pack::{Biome, Ground, WORLD_HEIGHT_M, WORLD_WIDTH_M, WorldPack};
+use roshar_pack::{
+    Biome, Event, Ground, LoreEntry, LoreKind, PlaceKind, SettlementKind, WORLD_HEIGHT_M,
+    WORLD_WIDTH_M, WorldPack,
+};
 use roshar_render::{FrameStats, View};
 
 use crate::{
     destinations::{Destination, curated_destinations},
-    labels::Labels,
-    painter::{Color, Painter, Rect, Style},
+    labels::{Labels, Showing},
+    painter::{Color, Painter, Rect, Style, wrap},
+    places::{self, PICTURE_SIZE},
     text::Face,
 };
 
@@ -31,6 +37,9 @@ const TITLE: Style = Style::new(Face::Map, 23.0, INK);
 const MARGIN: f32 = 14.0;
 const RADIUS: f32 = 6.0;
 const ROW: f32 = 48.0;
+/// The drawer under the location card, for the atlas or the open entry.
+const DRAWER_TOP: f32 = 158.0;
+const DRAWER_W: f32 = 340.0;
 
 const HELP: &str = "\
 Fly with W A S D, up with Space and down with C. Hold Shift to go 4 times as fast, F for 16 times, \
@@ -41,7 +50,9 @@ Drag to look around. The wheel moves you forward and back; the higher you are, t
 M opens the World Atlas, with the best places to start. Keys 1 to 0 go straight to the first ten. \
 Click anywhere on the small map to travel there.
 
-From high up the view is a map with names; cities with a ring have an Oathgate. \
+From high up the view is a map with names. Click a name to read about the place and to fly there; \
+cities with a ring have an Oathgate.
+
 G switches between the ground and a view from above, H brings a highstorm, F1 hides the interface \
 and P prints the camera position.
 
@@ -67,6 +78,13 @@ pub enum HudAction {
     ToggleOrbitGround,
     ToggleHud,
     OpenUrl(String),
+    /// Open an entry of the lore and show where it is.
+    Select(usize),
+    /// Go to where the open entry is.
+    FlyToEntry,
+    /// Back to the entry that was open before.
+    BackEntry,
+    CloseEntry,
 }
 
 /// Live telemetry passed into HUD rendering each frame.
@@ -119,6 +137,13 @@ pub struct ExplorerHud {
     pub(crate) paint: Painter,
     /// Size of the picture in physical pixels.
     pub(crate) screen: (f32, f32),
+    /// Folder with the pictures of places, if they are to be shown.
+    pub pictures: Option<PathBuf>,
+    /// What the panel shows, after those that led there. Indices into `WorldPack::lore`.
+    trail: Vec<usize>,
+    /// Picture of the open entry, for `HudRenderer`.
+    pub(crate) picture: Option<PathBuf>,
+    entry_scroll: Scroll,
     atlas_scroll: Scroll,
     help_scroll: Scroll,
     /// What can be clicked, in drawing order.
@@ -142,6 +167,10 @@ impl Default for ExplorerHud {
             scale: 1.0,
             paint: Painter::default(),
             screen: (1280.0, 720.0),
+            pictures: Some("world/pictures".into()),
+            trail: Vec::new(),
+            picture: None,
+            entry_scroll: Scroll::default(),
             atlas_scroll: Scroll::default(),
             help_scroll: Scroll::default(),
             hits: Vec::new(),
@@ -171,6 +200,7 @@ impl ExplorerHud {
         for (open, scroll) in [
             (self.help_open, &mut self.help_scroll),
             (self.atlas_open, &mut self.atlas_scroll),
+            (!self.trail.is_empty(), &mut self.entry_scroll),
         ] {
             if self.visible && open && scroll.view.contains(p) {
                 scroll.by(-lines * 40.0);
@@ -178,6 +208,48 @@ impl ExplorerHud {
             }
         }
         false
+    }
+
+    /// The open entry of the lore.
+    pub fn entry(&self) -> Option<usize> {
+        self.trail.last().copied()
+    }
+
+    /// The entry whose name on the map is at `(px, py)`, in physical pixels.
+    pub fn label_at(&self, px: f32, py: f32) -> Option<usize> {
+        let labels = self.labels.as_ref().filter(|_| self.visible)?;
+        labels.at(self.local(px, py))
+    }
+
+    /// Width of the picture that panels cover at the left while an entry is open, and all of it.
+    pub fn covered(&self) -> (f32, f32) {
+        (MARGIN + DRAWER_W, self.screen.0 / self.scale)
+    }
+
+    pub(crate) fn open_entry(&mut self, world: &WorldPack, entry: usize) {
+        self.atlas_open = false;
+        if self.entry() != Some(entry) {
+            self.trail.push(entry);
+        }
+        self.show_entry(world);
+    }
+
+    pub(crate) fn back_entry(&mut self, world: &WorldPack) {
+        self.trail.pop();
+        self.show_entry(world);
+    }
+
+    pub(crate) fn close_entry(&mut self) {
+        self.trail.clear();
+    }
+
+    fn show_entry(&mut self, world: &WorldPack) {
+        self.entry_scroll.offset = 0.0;
+        self.picture = self.entry().and_then(|i| {
+            let name = places::picture(world, &world.lore.entries[i])?;
+            let path = self.pictures.as_ref()?.join(name + ".jpg");
+            path.exists().then_some(path)
+        });
     }
 
     pub fn move_selection(&mut self, delta: i32) {
@@ -248,6 +320,8 @@ impl ExplorerHud {
         }
         if self.atlas_open {
             self.atlas(h, snap.active_dest);
+        } else if let Some(entry) = self.entry() {
+            self.entry_panel(h, world, entry);
         }
         if self.help_open {
             self.help(w, h);
@@ -262,7 +336,11 @@ impl ExplorerHud {
             snap.alt_agl,
             (w, h),
             &self.panels,
-            snap.fps.map(|fps| 1.0 / fps.max(1.0)),
+            Showing {
+                dt: snap.fps.map(|fps| 1.0 / fps.max(1.0)),
+                selected: self.trail.last().copied(),
+                pointer: Some(self.pointer),
+            },
         );
         self.paint.verts.rotate_left(panels);
     }
@@ -380,12 +458,11 @@ impl ExplorerHud {
     }
 
     fn atlas(&mut self, h: f32, active: Option<usize>) {
-        let top = 158.0;
         let r = Rect::new(
             MARGIN,
-            top,
-            340.0,
-            (h - top - 52.0).clamp(ROW * 2.0 + 44.0, 640.0),
+            DRAWER_TOP,
+            DRAWER_W,
+            (h - DRAWER_TOP - 52.0).clamp(ROW * 2.0 + 44.0, 640.0),
         );
         self.panel(r);
         // Whatever the drawer covers is out of reach.
@@ -431,6 +508,143 @@ impl ExplorerHud {
         self.scroll_bar(self.atlas_scroll);
     }
 
+    /// What there is to read about one place, event, person or group.
+    fn entry_panel(&mut self, h: f32, world: &WorldPack, index: usize) {
+        let entry = &world.lore.entries[index];
+        let header = 38.0;
+        let most = (h - DRAWER_TOP - 52.0).max(120.0);
+        // Once to see how high it gets, and again in its place.
+        let mark = (self.paint.verts.len(), self.hits.len());
+        let everywhere = Rect::new(0.0, 0.0, 1e4, 1e6);
+        let inner = DRAWER_W - 12.0;
+        let height = self.entry_body(Rect::new(0.0, 0.0, inner, 0.0), everywhere, world, entry);
+        self.paint.verts.truncate(mark.0);
+        self.hits.truncate(mark.1);
+
+        let r = Rect::new(
+            MARGIN,
+            DRAWER_TOP,
+            DRAWER_W,
+            (height + header + 6.0).min(most),
+        );
+        self.panel(r);
+        self.hits.retain(|(hit, _)| hit.intersect(r).w <= 0.0);
+        let close = Rect::new(r.x + r.w - 66.0, r.y + 6.0, 60.0, 26.0);
+        self.button(close, "Close", HudAction::CloseEntry);
+        if self.trail.len() > 1 {
+            let back = Rect::new(r.x + 6.0, r.y + 6.0, 60.0, 26.0);
+            self.button(back, "Back", HudAction::BackEntry);
+        }
+        let view = Rect::new(r.x + 6.0, r.y + header, inner, r.h - header - 6.0);
+        self.entry_scroll.view = view;
+        self.entry_scroll.content = height;
+        self.entry_scroll.by(0.0);
+        let area = Rect::new(view.x, view.y - self.entry_scroll.offset, view.w, 0.0);
+        self.paint.clip(Some(view));
+        self.entry_body(area, view, world, entry);
+        self.paint.clip(None);
+        self.scroll_bar(self.entry_scroll);
+    }
+
+    fn button(&mut self, r: Rect, label: &str, action: HudAction) {
+        let hover = r.contains(self.pointer);
+        let color = if hover { HOVERED } else { RAISED };
+        self.paint.rounded(r, RADIUS, color);
+        self.paint
+            .text_centred(r.x + r.w * 0.5, r.y + 18.0, &STRONG, label);
+        self.hits.push((r, action));
+    }
+
+    /// Everything in the panel that scrolls, from the top left corner of `area`. Only what is in
+    /// `view` can be clicked. Returns the height.
+    fn entry_body(&mut self, area: Rect, view: Rect, world: &WorldPack, entry: &LoreEntry) -> f32 {
+        let mark = self.hits.len();
+        let (x, width) = (area.x + 8.0, area.w - 24.0);
+        let mut y = area.y;
+        if self.picture.is_some() {
+            let wide = area.w - 10.0;
+            let height = wide * PICTURE_SIZE.1 as f32 / PICTURE_SIZE.0 as f32;
+            self.paint.picture(Rect::new(area.x, y, wide, height));
+            y += height + 4.0;
+        }
+        for line in wrap(&TITLE, &entry.name, width) {
+            for run in line {
+                self.paint.text(x + run.x, y + 24.0, &TITLE, &run.text);
+            }
+            y += 27.0;
+        }
+        let kind = SMALL.color(GOLD);
+        let about = Rect::new(x, y + 5.0, width, 0.0);
+        y = about.y
+            + (self.paint)
+                .paragraph(about, &kind, GOLD, &describe(world, entry))
+                .0;
+        let text = Rect::new(x, y + 8.0, width, 0.0);
+        let body = BODY.sized(14.5);
+        y = text.y
+            + (self.paint)
+                .paragraph(text, &body, STORMLIGHT, &entry.text)
+                .0
+            + 10.0;
+
+        let mut left = x;
+        if places::position(entry).is_some() {
+            let r = Rect::new(left, y, 96.0, 28.0);
+            self.button(r, "Fly there", HudAction::FlyToEntry);
+            self.paint.frame(r, RADIUS, ACTIVE_LINE);
+            left += 104.0;
+        }
+        if let Some(url) = entry.coppermind_url() {
+            let r = Rect::new(left, y, 172.0, 28.0);
+            self.button(r, "Read on Coppermind", HudAction::OpenUrl(url));
+            left += 180.0;
+        }
+        if left > x {
+            y += 38.0;
+        }
+
+        for (title, wanted) in [
+            ("Places", 0_u8),
+            ("People and Shards", 2),
+            ("Groups", 3),
+            ("Events", 1),
+        ] {
+            let of_kind = |i: &&u16| kind_order(&world.lore.entries[**i as usize]) == wanted;
+            let mut first = true;
+            // Events are numbered in the order they happened.
+            let mut related: Vec<u16> = entry.related.iter().filter(of_kind).copied().collect();
+            related.sort_unstable();
+            for i in related {
+                if first {
+                    self.paint.text(x, y + 15.0, &SMALL, title);
+                    y += 21.0;
+                    first = false;
+                }
+                let other = &world.lore.entries[i as usize];
+                let row = Rect::new(area.x, y, area.w - 10.0, 24.0);
+                if row.intersect(view).contains(self.pointer) {
+                    self.paint.rounded(row, RADIUS, HOVERED);
+                }
+                let date = other.event().map(date_text).unwrap_or_default();
+                let right = row.x + row.w - 8.0;
+                self.paint.text_right(right, y + 17.0, &SMALL, &date);
+                let room = right - x - SMALL.width(&date) - 10.0;
+                let name = BODY.fit(&other.name, room);
+                self.paint.text(x, y + 17.0, &BODY, &name);
+                self.hits.push((row, HudAction::Select(i as usize)));
+                y += 24.0;
+            }
+            if !first {
+                y += 6.0;
+            }
+        }
+        let shown = self.hits.split_off(mark).into_iter();
+        let shown = shown.map(|(hit, action)| (hit.intersect(view), action));
+        self.hits
+            .extend(shown.filter(|(hit, _)| hit.w > 0.0 && hit.h > 0.0));
+        y - area.y
+    }
+
     fn help(&mut self, w: f32, h: f32) {
         let (pw, ph) = (560.0f32.min(w - 40.0), 520.0f32.min(h - 40.0));
         let r = Rect::new((w - pw) * 0.5, (h - ph) * 0.5, pw, ph);
@@ -449,12 +663,7 @@ impl ExplorerHud {
         self.paint
             .text(r.x + 22.0, r.y + 36.0, &TITLE, "Exploring Roshar");
         let close = Rect::new(r.x + r.w - 82.0, r.y + 15.0, 66.0, 26.0);
-        let hover = close.contains(self.pointer);
-        self.paint
-            .rounded(close, RADIUS, if hover { HOVERED } else { RAISED });
-        self.paint
-            .text_centred(close.x + close.w * 0.5, close.y + 18.0, &STRONG, "Close");
-        self.hits.push((close, HudAction::ToggleHelp));
+        self.button(close, "Close", HudAction::ToggleHelp);
 
         let view = Rect::new(r.x + 22.0, r.y + 54.0, r.w - 30.0, r.h - 70.0);
         self.help_scroll.view = view;
@@ -577,6 +786,79 @@ impl ExplorerHud {
             }
         }
     }
+}
+
+fn kind_order(entry: &LoreEntry) -> u8 {
+    match entry.kind {
+        LoreKind::Place(_) => 0,
+        LoreKind::Event(_) => 1,
+        LoreKind::Character => 2,
+        LoreKind::Group => 3,
+    }
+}
+
+/// `1173.8.2.1` for the first day of the second week of the eighth month, as far as it is known.
+fn date_text(event: &Event) -> String {
+    let d = event.date;
+    let mut text = if event.circa { "about " } else { "" }.to_string();
+    text += &d.year.to_string();
+    for part in [d.month, d.week, d.day] {
+        if part > 0 {
+            text += &format!(".{part}");
+        }
+    }
+    text
+}
+
+/// One line on what an entry is.
+fn describe(world: &WorldPack, entry: &LoreEntry) -> String {
+    let place = match &entry.kind {
+        LoreKind::Place(p) => p,
+        LoreKind::Event(e) => {
+            let mut text = format!("Event, {}", date_text(e));
+            if !e.chapter.is_empty() {
+                text += &format!("\n{}", e.chapter);
+            }
+            return text;
+        }
+        LoreKind::Character => return "Character".into(),
+        LoreKind::Group => return "Group".into(),
+    };
+    let town = place.settlement.map(|i| &world.settlements[i as usize]);
+    let mut text = match place.kind {
+        PlaceKind::City if town.is_some_and(|t| t.kind == SettlementKind::Capital) => {
+            "Capital city"
+        }
+        PlaceKind::Nation => "Nation",
+        PlaceKind::Region => "Region",
+        PlaceKind::Mountains => "Mountains",
+        PlaceKind::Sea => "Sea",
+        PlaceKind::Lake => "Lake",
+        PlaceKind::Islands => "Islands",
+        PlaceKind::Island => "Island",
+        PlaceKind::City => "City",
+        PlaceKind::Town => "Town",
+        PlaceKind::Site => "Site",
+        PlaceKind::Oathgate => "Oathgate",
+    }
+    .to_string();
+    if place.shadesmar {
+        return text + " in Shadesmar";
+    }
+    let others = entry
+        .related
+        .iter()
+        .map(|&i| &world.lore.entries[i as usize]);
+    let nation = |e: &&LoreEntry| e.place().is_some_and(|p| p.kind == PlaceKind::Nation);
+    if town.is_some()
+        && let Some(nation) = others.into_iter().find(nation)
+    {
+        text += &format!(" in {}", nation.name);
+    }
+    if town.is_some_and(|t| t.has_oathgate) {
+        text += ", with an Oathgate";
+    }
+    text
 }
 
 pub fn current_nation_biome(world: &WorldPack, xy: DVec2) -> (String, &'static str) {

@@ -219,7 +219,7 @@ pub fn curated_destinations() -> Vec<Destination> {
 /// Helper to build a scenic `View` looking at `target` from `eye`.
 pub fn look_at(eye: DVec3, target: DVec3, fov_deg: f32, aspect: f32, time: f32) -> View {
     let d = target - eye;
-    let horiz = (d.x * d.x + d.y * d.y).hypot(0.0);
+    let horiz = d.truncate().length();
     let yaw = d.y.atan2(d.x) as f32;
     let pitch = d.z.atan2(horiz.max(1e-3)).clamp(-1.54, 1.54) as f32;
     View {
