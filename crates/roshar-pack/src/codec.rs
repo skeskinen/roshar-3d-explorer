@@ -20,7 +20,8 @@ pub const ZONE_MAGIC: [u8; 4] = *b"RSHZ";
 /// 4: `streams` of spots.
 /// 5: city plans.
 /// 6: lore.
-pub const PACK_VERSION: u32 = 6;
+/// 7: lore in world positions, with lines for the names.
+pub const PACK_VERSION: u32 = 7;
 /// Zone packs dropped their object lists in version 3; world packs are unaffected.
 pub const ZONE_VERSION: u32 = 3;
 
@@ -164,6 +165,8 @@ impl Writer {
                     self.u8(p.kind as u8);
                     self.u8(p.shadesmar as u8);
                     self.dvec2(p.pos);
+                    self.u8(p.label.len() as u8);
+                    p.label.iter().for_each(|&v| self.dvec2(v));
                     self.u16(p.settlement.unwrap_or(u16::MAX));
                 }
                 LoreKind::Event(e) => {
@@ -352,6 +355,10 @@ impl<'a> Reader<'a> {
                         .ok_or_else(|| DecodeError("bad place kind".into()))?,
                     shadesmar: self.u8()? != 0,
                     pos: self.dvec2()?,
+                    label: {
+                        let n = self.u8()?;
+                        (0..n).map(|_| self.dvec2()).collect::<Result<_, _>>()?
+                    },
                     settlement: Some(self.u16()?).filter(|&s| s != u16::MAX),
                 }),
                 1 => LoreKind::Event(Event {

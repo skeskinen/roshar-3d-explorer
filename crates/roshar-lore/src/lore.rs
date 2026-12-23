@@ -67,6 +67,8 @@ struct PlaceDef {
     shadesmar: bool,
     map: Option<DVec2>,
     settlement: Option<String>,
+    #[serde(default)]
+    label: Vec<DVec2>,
     /// World metres, where neither the map nor a town says it well.
     pos: Option<DVec2>,
 }
@@ -230,8 +232,17 @@ fn build(all: LoreFile, settlements: &[Settlement]) -> Result<Lore> {
             (_, _, Some(map)) => warp.at(&p.id, map)?,
             _ => bail!("nothing says where '{}' is", p.id),
         };
+        // A place that is not where their map has it takes its name along.
+        let shift = match p.map {
+            Some(map) => pos - warp.at(&p.id, map)?,
+            None => DVec2::ZERO,
+        };
+        let label = (p.label.iter())
+            .map(|&v| Ok(warp.at(&p.id, v)? + shift))
+            .collect::<Result<_>>()?;
         let place = Place {
             kind,
+            label,
             shadesmar: p.shadesmar,
             pos,
             settlement: settlement.map(|i| i as u16),

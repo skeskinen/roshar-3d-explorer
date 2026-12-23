@@ -8,6 +8,7 @@ use roshar_render::{FrameStats, View};
 
 use crate::{
     destinations::{Destination, curated_destinations},
+    labels::Labels,
     painter::{Color, Painter, Rect, Style},
     text::Face,
 };
@@ -40,6 +41,7 @@ Drag to look around. The wheel moves you forward and back; the higher you are, t
 M opens the World Atlas, with the best places to start. Keys 1 to 0 go straight to the first ten. \
 Click anywhere on the small map to travel there.
 
+From high up the view is a map with names; cities with a ring have an Oathgate. \
 G switches between the ground and a view from above, H brings a highstorm, F1 hides the interface \
 and P prints the camera position.
 
@@ -125,6 +127,8 @@ pub struct ExplorerHud {
     panels: Vec<Rect>,
     minimap_rect: Rect,
     pointer: (f32, f32),
+    /// Made from the world when first drawn.
+    labels: Option<Labels>,
 }
 
 impl Default for ExplorerHud {
@@ -144,6 +148,7 @@ impl Default for ExplorerHud {
             panels: Vec::new(),
             minimap_rect: Rect::default(),
             pointer: (-1e4, -1e4),
+            labels: None,
         }
     }
 }
@@ -247,6 +252,19 @@ impl ExplorerHud {
         if self.help_open {
             self.help(w, h);
         }
+
+        // The names go around the panels, so they come last, but are drawn first.
+        let labels = self.labels.get_or_insert_with(|| Labels::new(world));
+        let panels = self.paint.verts.len();
+        labels.draw(
+            &mut self.paint,
+            snap.view,
+            snap.alt_agl,
+            (w, h),
+            &self.panels,
+            snap.fps.map(|fps| 1.0 / fps.max(1.0)),
+        );
+        self.paint.verts.rotate_left(panels);
     }
 
     fn panel(&mut self, r: Rect) {

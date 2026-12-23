@@ -58,10 +58,13 @@ up to and including *Rhythm of War*.
   them would be a job of its own. `Place::pos` and `Event::pos` are world metres; events near a town that
   is off move along with it. Shadesmar uses the same frame, so its places lie at the points of the
   physical world they correspond to.*
-- [ ] **2.3 Place names.** Above a certain height the view becomes a map: names of nations, seas, regions
+- [x] **2.3 Place names.** Above a certain height the view becomes a map: names of nations, seas, regions
   and cities, city dots and Oathgate marks. Size and fade them by height and importance, let nation
   names follow their territory, and avoid overlaps. On the way down they fade into the landscape.
   *Needs 1.3, 2.2.*
+  *Done in `roshar_ui::labels`. The line a name follows is `label` in `world/lore/places.toml`.
+  `Labels::hits` says which entry is where in the picture, for clicking. Names of Shadesmar are left out
+  until 2.8.*
 - [ ] **2.4 Place panel.** Clicking a name highlights it, moves the camera there and opens a panel: a
   picture, the description, related entries, "Fly there" and a Coppermind link that opens in the browser.
   The picture is our own render of the place. Panel for characters too. *Needs 2.3.*

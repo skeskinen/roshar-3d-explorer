@@ -5,6 +5,7 @@ pub mod explorer;
 pub mod gpu;
 pub mod hud;
 pub mod input;
+pub mod labels;
 pub mod painter;
 pub mod text;
 

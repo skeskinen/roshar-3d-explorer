@@ -3,6 +3,7 @@
 //! Callers work in units of interface pixels; `scale` turns them into physical pixels.
 
 use bytemuck::{Pod, Zeroable};
+use glam::Vec2;
 
 use crate::text::{FIELD_RANGE, Face, Fonts};
 
@@ -312,6 +313,32 @@ impl Painter {
             }
         }
         x + width * style.size
+    }
+
+    /// Draw each letter of `text` turned: `letters` are the middles of their baselines and the
+    /// directions they are read in. Not clipped.
+    pub fn text_along(&mut self, letters: &[(Vec2, Vec2)], style: &Style, text: &str) {
+        let (glyphs, _) = Fonts::get().layout(style.face, text, style.tracking);
+        let range = FIELD_RANGE * style.size * self.scale;
+        let rim = style.outline.map(|(w, color)| (w * self.scale, color));
+        for (grow, color) in rim.into_iter().chain([(0.0, style.color)]) {
+            for ((_, g), &(middle, along)) in glyphs.iter().zip(letters) {
+                let down = Vec2::new(-along.y, along.x);
+                let corner = |x: f32, y: f32, u: f32, v: f32| {
+                    let p = middle + (along * (x - g.advance * 0.5) + down * y) * style.size;
+                    (p.to_array(), [u, v])
+                };
+                let (a, b) = (g.min, g.max);
+                let (s, t) = (g.uv_min, g.uv_max);
+                let nw = corner(a.x, a.y, s.x, s.y);
+                let ne = corner(b.x, a.y, t.x, s.y);
+                let sw = corner(a.x, b.y, s.x, t.y);
+                let se = corner(b.x, b.y, t.x, t.y);
+                for (pos, uv) in [nw, ne, se, nw, se, sw] {
+                    self.vertex(pos, uv, [TEXT, range, grow, 0.0], color);
+                }
+            }
+        }
     }
 
     pub fn text_right(&mut self, x: f32, y: f32, style: &Style, text: &str) {

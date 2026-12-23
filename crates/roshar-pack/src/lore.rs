@@ -83,6 +83,8 @@ pub struct Place {
     pub shadesmar: bool,
     /// World metres. In Shadesmar, the point of the physical world it corresponds to.
     pub pos: DVec2,
+    /// The line its name is written along on the map, world metres; empty if it has only a point.
+    pub label: Vec<DVec2>,
     /// Index into `WorldPack::settlements` if this place is one of our towns.
     pub settlement: Option<u16>,
 }
