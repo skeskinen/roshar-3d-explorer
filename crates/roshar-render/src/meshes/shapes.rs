@@ -25,6 +25,8 @@ pub(super) fn append_shape(b: &mut SolidBuilder, shape: Shape) {
         Shape::GableRoof => build_pitched_roof(b, 1.0),
         Shape::HipRoof => build_pitched_roof(b, 0.45),
         Shape::Battlement => build_battlement(b),
+        Shape::Hull => build_hull(b),
+        Shape::Sail => build_sail(b),
     }
 }
 
@@ -759,6 +761,130 @@ fn build_fin(b: &mut SolidBuilder) {
             Vec2::new(0.0, 0.1),
         ],
     );
+}
+
+/// 12: Hull of a ship, bow towards +X: full amidships, with a raked bow and a high stern.
+fn build_hull(b: &mut SolidBuilder) {
+    const STATIONS: usize = 14;
+    const RIBS: usize = 5;
+    let deck = |x: f32| -0.05 + if x < -0.55 { 0.55 } else { 0.0 } + 0.45 * x.max(0.0).powi(3);
+    // Rail, side and keel at station `x`, from top to bottom.
+    let rib = |x: f32| -> [Vec3; RIBS] {
+        let bow = (1.0 - x.max(0.0).powf(2.6)).max(0.0);
+        let stern = 1.0 - 0.45 * (-x).max(0.0).powi(4);
+        let full = bow.sqrt() * stern;
+        let top = 0.30 + 0.70 * x.abs().powf(2.2);
+        let keel = -1.0 + 0.55 * x.max(0.0).powi(5) + 0.20 * (-x).max(0.0).powi(4);
+        [
+            (1.0, 1.0),
+            (0.98, 0.55),
+            (0.90, 0.18),
+            (0.55, -0.35),
+            (0.04, -1.0),
+        ]
+        .map(|(w, h)| {
+            let z = if h >= 0.0 { h * top } else { -h * keel };
+            // The bow leans forward above the water.
+            let rake = 0.10 * x.max(0.0).powi(3) * (z - top);
+            Vec3::new(
+                x + rake,
+                w * if x < 0.999 { full.max(0.03) } else { 0.0 },
+                z,
+            )
+        })
+    };
+    let at = |i: usize| -1.0 + 2.0 * i as f32 / STATIONS as f32;
+    for i in 0..STATIONS {
+        let (r0, r1) = (rib(at(i)), rib(at(i + 1)));
+        let (u0, u1) = (i as f32 * 0.5, (i + 1) as f32 * 0.5);
+        for side in [-1.0_f32, 1.0] {
+            let turn = Vec3::new(1.0, side, 1.0);
+            for k in 0..RIBS - 1 {
+                let q = [r0[k + 1], r1[k + 1], r1[k], r0[k]].map(|p| p * turn);
+                let normal = (q[1] - q[0]).cross(q[3] - q[0]);
+                let out = Vec3::new(0.0, side, 0.0);
+                let (v0, v1) = (k as f32 * 0.4, (k + 1) as f32 * 0.4);
+                b.push_quad(
+                    q,
+                    if normal.dot(out) < 0.0 {
+                        -normal
+                    } else {
+                        normal
+                    },
+                    [
+                        Vec2::new(u0, v1),
+                        Vec2::new(u1, v1),
+                        Vec2::new(u1, v0),
+                        Vec2::new(u0, v0),
+                    ],
+                );
+            }
+            // Inside of the rail.
+            let (d0, d1) = (deck(at(i)), deck(at(i + 1)));
+            let inner = |p: Vec3, z: f32| Vec3::new(p.x, p.y * side * 0.96, z);
+            b.push_quad(
+                [
+                    inner(r0[0], d0),
+                    inner(r1[0], d1),
+                    inner(r1[0], r1[0].z),
+                    inner(r0[0], r0[0].z),
+                ],
+                Vec3::new(0.0, -side, 0.0),
+                [
+                    Vec2::new(u0, 0.4),
+                    Vec2::new(u1, 0.4),
+                    Vec2::new(u1, 0.0),
+                    Vec2::new(u0, 0.0),
+                ],
+            );
+        }
+        let (d0, d1) = (deck(at(i)), deck(at(i + 1)));
+        b.push_quad(
+            [
+                Vec3::new(r0[0].x, -r0[0].y, d0),
+                Vec3::new(r1[0].x, -r1[0].y, d1),
+                Vec3::new(r1[0].x, r1[0].y, d1),
+                Vec3::new(r0[0].x, r0[0].y, d0),
+            ],
+            Vec3::Z,
+            [
+                Vec2::new(u0, 0.0),
+                Vec2::new(u1, 0.0),
+                Vec2::new(u1, 1.0),
+                Vec2::new(u0, 1.0),
+            ],
+        );
+    }
+    // The flat stern.
+    let r = rib(-1.0);
+    for k in 0..RIBS - 1 {
+        let (a, c) = (r[k], r[k + 1]);
+        let turned = |p: Vec3| p * Vec3::new(1.0, -1.0, 1.0);
+        b.push_quad(
+            [turned(c), c, a, turned(a)],
+            Vec3::NEG_X,
+            [Vec2::Y, Vec2::ONE, Vec2::X, Vec2::ZERO],
+        );
+    }
+}
+
+/// 13: A square sail hanging from its yard, bulging towards +X. Seen from both sides.
+fn build_sail(b: &mut SolidBuilder) {
+    const N: usize = 6;
+    let at = |i: usize, k: usize| {
+        let (u, v) = (i as f32 / N as f32, k as f32 / N as f32);
+        let y = (u * 2.0 - 1.0) * (0.86 + 0.14 * (1.0 - v));
+        let belly = (1.0 - (u * 2.0 - 1.0).powi(2)) * (v * 2.6).min(1.0) * (1.0 - 0.35 * v);
+        Vec3::new(-1.0 + 2.0 * belly, y, 1.0 - 2.0 * v)
+    };
+    for (i, k) in (0..N).flat_map(|i| (0..N).map(move |k| (i, k))) {
+        let q = [at(i, k + 1), at(i + 1, k + 1), at(i + 1, k), at(i, k)];
+        let normal = (q[1] - q[0]).cross(q[3] - q[0]);
+        let uv = |i: usize, k: usize| Vec2::new(i as f32, k as f32) / N as f32;
+        let uvs = [uv(i, k + 1), uv(i + 1, k + 1), uv(i + 1, k), uv(i, k)];
+        b.push_quad(q, normal, uvs);
+        b.push_quad(q, -normal, uvs);
+    }
 }
 
 /// 9, 10: Pitched roof with its ridge along X, reaching out to `ridge`: 1 gives gables, less hips.

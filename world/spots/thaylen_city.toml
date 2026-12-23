@@ -1,455 +1,2628 @@
-# Hero Spot: THAYLEN CITY (Capital of Thaylenah)
-# Canonical W -> E Stepped Layout (OB Ch. 58-59, 115-121; battle_of_thaylen_field.jpg;
-# analysis_of_four_world_cities.jpg):
-# - Snapped to natural W/NW Thaylenah bay at (3,157,150.0, 472,000.0)
-# - WEST (-X): Ocean Bay, curved breakwater, harbor lighthouse, 4 timber quay piers & Thaylen Field
-# - x = -180 m: Straight N-S 20-ft City Wall with WaT bronze-repaired Thunderclast breach!
-# - Low Ward & vaulted Gemstone Reserve (SW corner of Ancient Ward)
-# - Raised 4-Pointed Star cymatic Ancient Ward (+170, 0)
-# - Stepped Loft Wards with protective west-facing storm walls & steep-pitched merchant roofs
-# - Eastern Ridge Royal Ward: Royal Palace + Ten Domed Temples of the Heralds + fallen
-#   Simulacrum of Paralet beside the Temple of Battah
-# - Northern Sea-Cliff Oathgate Platform (+720, +450) overlooking Longbrow's Straits
-# Note: `ground` omitted so the western bay remains Ground::Ocean.
+# Thaylen City: what stands out of its streets. The plan of the city itself is in
+# `world/cities/thaylen_city.toml`, its ground in `roshar_gen::geology`.
+#
+# From Oathbringer ch. 58, 59 and 115-120: the gemstone reserve near the wall, the Ancient Ward with its
+# temples, the Royal Ward with the palace above everything, the Oathgate on its own height, and the harbour.
+# The buildings themselves are ours. The bronze in the wall closes the breach of the battle.
 
 [[spots]]
 name = "Thaylen City Harbor, Wards & Royal Ridge"
 center = [3157150.0, 472000.0]
 radius_m = 1550.0
-clear_flora = true
+clear_flora = false
 
-# ============================================================================
-# WESTERN HARBOR BAY, BREAKWATER, LIGHTHOUSE & TIMBER QUAY PIERS
-# ============================================================================
-
-# Curved Western Stone Harbor Breakwater arm shielding the bay mouth
-[[spots.solids]]
-pos = [-485.0, 190.0, 12.0]
-yaw_deg = -18.0
-half = [18.0, 210.0, 16.0]
-shape = "StormWedge"
-material = "DarkAshlar"
-tint = [0.68, 0.70, 0.74]
-min_lod = 5
+# --- Harbour: quay, breakwaters and the lighthouse ---
 
 [[spots.solids]]
-pos = [-475.0, -230.0, 12.0]
-yaw_deg = 20.0
-half = [18.0, 175.0, 16.0]
-shape = "StormWedge"
-material = "DarkAshlar"
-tint = [0.68, 0.70, 0.74]
-min_lod = 5
-
-# Harbor Mouth Lighthouse Tower on northern breakwater tip
-[[spots.solids]]
-pos = [-445.0, -15.0, 38.0]
-half = [13.0, 10.0, 42.0]
-shape = "Cylinder"
-material = "PaleLimestone"
-tint = [0.92, 0.90, 0.86]
-min_lod = 5
-
-[[spots.solids]]
-pos = [-445.0, -15.0, 84.0]
-half = [10.0, 10.0, 8.5]
-shape = "Dome"
-material = "StormlightGlass"
-tint = [0.72, 0.90, 1.00]
-min_lod = 5
-
-# Stone Harbor Quay Seawall along the dry shoreline (x = -380 m)
-[[spots.solids]]
-pos = [-376.0, 0.0, 3.0]
-half = [22.0, 235.0, 9.5]
+pos = [-381.0, -216.0, -4.7]
+half = [10.0, 24.2, 5.0]
 shape = "Box"
 material = "DarkAshlar"
-tint = [0.70, 0.72, 0.75]
+tint = [0.86, 0.85, 0.83]
 min_lod = 5
 
-# Four Timber Quay Piers embedded deeply into the dry stone quay (x = -310) jutting west to x = -475
 [[spots.solids]]
-pos = [-392.0, 165.0, 4.5]
-half = [92.0, 12.0, 8.5]
-shape = "Box"
-material = "Timber"
-tint = [0.66, 0.54, 0.42]
-min_lod = 6
-
-[[spots.solids]]
-pos = [-395.0, 65.0, 4.5]
-half = [98.0, 12.0, 8.5]
-shape = "Box"
-material = "Timber"
-tint = [0.66, 0.54, 0.42]
-min_lod = 6
-
-[[spots.solids]]
-pos = [-395.0, -45.0, 4.5]
-half = [98.0, 12.0, 8.5]
-shape = "Box"
-material = "Timber"
-tint = [0.66, 0.54, 0.42]
-min_lod = 6
-
-[[spots.solids]]
-pos = [-392.0, -155.0, 4.5]
-half = [92.0, 12.0, 8.5]
-shape = "Box"
-material = "Timber"
-tint = [0.66, 0.54, 0.42]
-min_lod = 6
-
-# ============================================================================
-# STRAIGHT N-S CITY WALL (x = -180 m) WITH BRONZE-REPAIRED THUNDERCLAST BREACH!
-# ============================================================================
-
-# Northern Wall Span (y = +40..+440)
-[[spots.solids]]
-pos = [-180.0, 240.0, 12.0]
-half = [10.0, 200.0, 14.0]
+pos = [-381.0, -168.0, -4.7]
+half = [10.0, 24.2, 5.0]
 shape = "Box"
 material = "DarkAshlar"
-tint = [0.70, 0.72, 0.74]
-min_lod = 5
-
-# Central Gatehouse Bastion Towers flanking main harbor gate (y = 0)
-[[spots.solids]]
-pos = [-180.0, 28.0, 18.0]
-half = [15.0, 14.0, 20.0]
-shape = "Cylinder"
-material = "DarkAshlar"
-tint = [0.72, 0.74, 0.76]
+tint = [0.86, 0.85, 0.83]
 min_lod = 5
 
 [[spots.solids]]
-pos = [-180.0, -28.0, 18.0]
-half = [15.0, 14.0, 20.0]
-shape = "Cylinder"
-material = "DarkAshlar"
-tint = [0.72, 0.74, 0.76]
-min_lod = 5
-
-# Mid-South Wall Span between gate and breach (y = -40..-74)
-[[spots.solids]]
-pos = [-180.0, -57.0, 12.0]
-half = [10.0, 18.0, 14.0]
+pos = [-381.0, -120.0, -4.7]
+half = [10.0, 24.2, 5.0]
 shape = "Box"
 material = "DarkAshlar"
-tint = [0.70, 0.72, 0.74]
+tint = [0.86, 0.85, 0.83]
 min_lod = 5
 
-# Iconic WaT Bronze-Repaired Thunderclast Breach Section (28 m wide at y = -90)
 [[spots.solids]]
-pos = [-180.0, -90.0, 12.5]
-half = [11.5, 16.0, 14.5]
-shape = "Box"
-material = "Bronze"
-tint = [0.90, 0.74, 0.40]
-min_lod = 5
-
-# Southern Wall Span (y = -106..-440)
-[[spots.solids]]
-pos = [-180.0, -273.0, 12.0]
-half = [10.0, 168.0, 14.0]
+pos = [-381.0, -72.0, -4.7]
+half = [10.0, 24.2, 5.0]
 shape = "Box"
 material = "DarkAshlar"
-tint = [0.70, 0.72, 0.74]
-min_lod = 5
-
-# ============================================================================
-# LOW WARD & THAYLEN GEMSTONE RESERVE (SW Low/Ancient Ward Boundary)
-# ============================================================================
-
-# Thaylen Gemstone Reserve (massive vaulted treasury fortress at [-45, -155])
-[[spots.solids]]
-pos = [-45.0, -155.0, 20.0]
-half = [48.0, 42.0, 22.0]
-shape = "SteppedTier"
-material = "PaleLimestone"
-tint = [0.88, 0.86, 0.82]
+tint = [0.86, 0.85, 0.83]
 min_lod = 5
 
 [[spots.solids]]
-pos = [-45.0, -155.0, 50.0]
-half = [30.0, 30.0, 16.0]
-shape = "Dome"
-material = "Bronze"
-tint = [0.90, 0.76, 0.44]
-min_lod = 5
-
-# Low Ward Merchant Warehouses (steep-pitched timber & slate roofs)
-[[spots.solids]]
-pos = [-95.0, 95.0, 11.0]
-half = [32.0, 20.0, 12.5]
-shape = "GableHouse"
-material = "Timber"
-tint = [0.72, 0.62, 0.50]
-min_lod = 6
-
-[[spots.solids]]
-pos = [-95.0, 185.0, 11.0]
-half = [32.0, 20.0, 12.5]
-shape = "GableHouse"
-material = "StormRoof"
-tint = [0.46, 0.52, 0.60]
-min_lod = 6
-
-[[spots.solids]]
-pos = [-95.0, -25.0, 11.0]
-half = [30.0, 20.0, 12.5]
-shape = "GableHouse"
-material = "Timber"
-tint = [0.70, 0.60, 0.48]
-min_lod = 6
-
-# ============================================================================
-# ANCIENT WARD — RAISED 4-POINTED STAR CYMATIC CORE ([+170, 0])
-# ============================================================================
-
-# Central Diamond-Star Plinth (two crossed rotated stepped tiers forming 4-pointed star!)
-[[spots.solids]]
-pos = [170.0, 0.0, 14.0]
-yaw_deg = 0.0
-half = [135.0, 46.0, 16.0]
-shape = "SteppedTier"
-material = "PaleLimestone"
-tint = [0.88, 0.86, 0.82]
-min_lod = 4
-
-[[spots.solids]]
-pos = [170.0, 0.0, 14.0]
-yaw_deg = 90.0
-half = [135.0, 46.0, 16.0]
-shape = "SteppedTier"
-material = "PaleLimestone"
-tint = [0.88, 0.86, 0.82]
-min_lod = 4
-
-[[spots.solids]]
-pos = [170.0, 0.0, 18.0]
-yaw_deg = 45.0
-half = [72.0, 72.0, 18.0]
-shape = "SteppedTier"
-material = "PaleLimestone"
-tint = [0.90, 0.88, 0.84]
-min_lod = 4
-
-# Star-Ward Civic Hall Crown Dome
-[[spots.solids]]
-pos = [170.0, 0.0, 44.0]
-half = [32.0, 32.0, 16.0]
-shape = "Dome"
-material = "Bronze"
-tint = [0.86, 0.72, 0.44]
-min_lod = 5
-
-# ============================================================================
-# STEPPED LOFT WARDS (x = +360, +450, +540) — RETAINING WALLS + MERCHANT HOUSES
-# ============================================================================
-
-# Three Ascending West-Facing Protective Ward Storm-Retaining Walls (OB Ch. 59)
-[[spots.solids]]
-pos = [360.0, 0.0, 10.0]
-half = [8.0, 260.0, 14.0]
+pos = [-381.0, -24.0, -4.7]
+half = [10.0, 24.2, 5.0]
 shape = "Box"
 material = "DarkAshlar"
-tint = [0.72, 0.74, 0.76]
+tint = [0.86, 0.85, 0.83]
 min_lod = 5
 
 [[spots.solids]]
-pos = [450.0, 0.0, 10.0]
-half = [8.0, 250.0, 14.0]
+pos = [-381.0, 24.0, -4.7]
+half = [10.0, 24.2, 5.0]
 shape = "Box"
 material = "DarkAshlar"
-tint = [0.72, 0.74, 0.76]
+tint = [0.86, 0.85, 0.83]
 min_lod = 5
 
 [[spots.solids]]
-pos = [540.0, 0.0, 10.0]
-half = [8.0, 240.0, 14.0]
+pos = [-381.0, 72.0, -4.7]
+half = [10.0, 24.2, 5.0]
 shape = "Box"
 material = "DarkAshlar"
-tint = [0.72, 0.74, 0.76]
-min_lod = 5
-
-# Clustered Steep-Pitched Thaylen Merchant Houses on the Loft Tiers
-[[spots.solids]]
-pos = [405.0, 120.0, 11.0]
-half = [24.0, 18.0, 13.0]
-shape = "GableHouse"
-material = "StormRoof"
-tint = [0.42, 0.48, 0.56]
-min_lod = 6
-
-[[spots.solids]]
-pos = [405.0, -110.0, 11.0]
-half = [24.0, 18.0, 13.0]
-shape = "GableHouse"
-material = "Timber"
-tint = [0.74, 0.64, 0.52]
-min_lod = 6
-
-[[spots.solids]]
-pos = [495.0, 150.0, 11.0]
-half = [24.0, 18.0, 13.0]
-shape = "GableHouse"
-material = "Timber"
-tint = [0.74, 0.64, 0.52]
-min_lod = 6
-
-[[spots.solids]]
-pos = [495.0, 20.0, 11.0]
-half = [24.0, 18.0, 13.0]
-shape = "GableHouse"
-material = "StormRoof"
-tint = [0.44, 0.50, 0.58]
-min_lod = 6
-
-[[spots.solids]]
-pos = [495.0, -135.0, 11.0]
-half = [24.0, 18.0, 13.0]
-shape = "GableHouse"
-material = "StormRoof"
-tint = [0.42, 0.48, 0.56]
-min_lod = 6
-
-# ============================================================================
-# EASTERN RIDGE ROYAL WARD: PALACE, TEN DOMED HERALD TEMPLES & SIMULACRUM
-# ============================================================================
-
-# Queen Fen's Royal Palace on the Eastern Summit Ridge ([+760, +20])
-[[spots.solids]]
-pos = [760.0, 20.0, 26.0]
-half = [64.0, 86.0, 28.0]
-shape = "SteppedTier"
-material = "PaleLimestone"
-tint = [0.90, 0.88, 0.84]
-min_lod = 4
-
-[[spots.solids]]
-pos = [760.0, 20.0, 62.0]
-half = [36.0, 36.0, 18.0]
-shape = "Dome"
-material = "Bronze"
-tint = [0.90, 0.76, 0.44]
-min_lod = 4
-
-# Ten Domed Temples of the Heralds lining the Royal Ward Ridge (5 north-side, 5 south-side)
-[[spots.solids]]
-pos = [685.0, 285.0, 18.0]
-half = [24.0, 24.0, 20.0]
-shape = "Dome"
-material = "PaleLimestone"
-tint = [0.92, 0.90, 0.86]
+tint = [0.86, 0.85, 0.83]
 min_lod = 5
 
 [[spots.solids]]
-pos = [750.0, 235.0, 18.0]
-half = [24.0, 24.0, 20.0]
-shape = "Dome"
-material = "PaleLimestone"
-tint = [0.90, 0.88, 0.84]
-min_lod = 5
-
-[[spots.solids]]
-pos = [675.0, 180.0, 18.0]
-half = [24.0, 24.0, 20.0]
-shape = "Dome"
-material = "PaleLimestone"
-tint = [0.92, 0.90, 0.86]
-min_lod = 5
-
-[[spots.solids]]
-pos = [755.0, 140.0, 18.0]
-half = [22.0, 22.0, 19.0]
-shape = "Dome"
-material = "Bronze"
-tint = [0.88, 0.74, 0.44]
-min_lod = 5
-
-[[spots.solids]]
-pos = [665.0, 95.0, 18.0]
-half = [22.0, 22.0, 19.0]
-shape = "Dome"
-material = "PaleLimestone"
-tint = [0.92, 0.90, 0.86]
-min_lod = 5
-
-[[spots.solids]]
-pos = [665.0, -75.0, 18.0]
-half = [24.0, 24.0, 20.0]
-shape = "Dome"
-material = "PaleLimestone"
-tint = [0.92, 0.90, 0.86]
-min_lod = 5
-
-[[spots.solids]]
-pos = [750.0, -120.0, 18.0]
-half = [24.0, 24.0, 20.0]
-shape = "Dome"
-material = "Bronze"
-tint = [0.88, 0.74, 0.44]
-min_lod = 5
-
-[[spots.solids]]
-pos = [675.0, -175.0, 18.0]
-half = [24.0, 24.0, 20.0]
-shape = "Dome"
-material = "PaleLimestone"
-tint = [0.90, 0.88, 0.84]
-min_lod = 5
-
-[[spots.solids]]
-pos = [750.0, -230.0, 18.0]
-half = [24.0, 24.0, 20.0]
-shape = "Dome"
-material = "PaleLimestone"
-tint = [0.92, 0.90, 0.86]
-min_lod = 5
-
-[[spots.solids]]
-pos = [685.0, -285.0, 18.0]
-half = [24.0, 24.0, 20.0]
-shape = "Dome"
-material = "PaleLimestone"
-tint = [0.92, 0.90, 0.86]
-min_lod = 5
-
-# Fallen Simulacrum of Paralet outside the Temple of Battah (broken plinth + giant feet!)
-[[spots.solids]]
-pos = [698.0, -110.0, 3.5]
-half = [9.0, 9.0, 4.5]
+pos = [-381.0, 120.0, -4.7]
+half = [10.0, 24.2, 5.0]
 shape = "Box"
-material = "PaleLimestone"
-tint = [0.88, 0.86, 0.82]
-min_lod = 7
+material = "DarkAshlar"
+tint = [0.86, 0.85, 0.83]
+min_lod = 5
 
 [[spots.solids]]
-pos = [698.0, -110.0, 9.5]
-half = [5.5, 6.0, 3.0]
+pos = [-381.0, 168.0, -4.7]
+half = [10.0, 24.2, 5.0]
+shape = "Box"
+material = "DarkAshlar"
+tint = [0.86, 0.85, 0.83]
+min_lod = 5
+
+[[spots.solids]]
+pos = [-381.0, 216.0, -4.7]
+half = [10.0, 24.2, 5.0]
+shape = "Box"
+material = "DarkAshlar"
+tint = [0.86, 0.85, 0.83]
+min_lod = 5
+
+[[spots.solids]]
+pos = [-459.3, 482.9, 5.5]
+yaw_deg = -121.0
+half = [8.9, 4.2, 9.5]
+shape = "Box"
+material = "DarkAshlar"
+tint = [0.86, 0.85, 0.83]
+min_lod = 5
+
+[[spots.solids]]
+pos = [-463.4, 486.3, 7.5]
+yaw_deg = 166.0
+half = [8.4, 6.4, 6.8]
 shape = "Rock"
-material = "PaleLimestone"
-tint = [0.92, 0.90, 0.86]
-min_lod = 7
-
-# ============================================================================
-# NORTHERN SEA-CLIFF OATHGATE PLATFORM ([+720, +450])
-# Overlooking Longbrow's Straits at the north edge of the Royal Ward level.
-# ============================================================================
+material = "FieldStone"
+tint = [0.64, 0.64, 0.64]
+min_lod = 6
 
 [[spots.solids]]
-pos = [720.0, 450.0, 4.5]
-half = [60.0, 46.0, 5.0]
+pos = [-453.9, 479.6, 7.5]
+yaw_deg = 20.4
+half = [8.8, 5.8, 7.3]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.55, 0.55, 0.55]
+min_lod = 6
+
+[[spots.solids]]
+pos = [-467.7, 468.8, 5.5]
+yaw_deg = -120.8
+half = [8.8, 4.2, 9.5]
+shape = "Box"
+material = "DarkAshlar"
+tint = [0.86, 0.85, 0.83]
+min_lod = 5
+
+[[spots.solids]]
+pos = [-474.8, 472.1, 7.5]
+yaw_deg = 39.0
+half = [7.6, 5.6, 5.0]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.62, 0.62, 0.62]
+min_lod = 6
+
+[[spots.solids]]
+pos = [-459.7, 465.4, 7.5]
+yaw_deg = 25.0
+half = [8.3, 4.8, 7.0]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.59, 0.59, 0.59]
+min_lod = 6
+
+[[spots.solids]]
+pos = [-476.1, 454.6, 5.5]
+yaw_deg = -120.5
+half = [8.8, 4.2, 9.5]
+shape = "Box"
+material = "DarkAshlar"
+tint = [0.86, 0.85, 0.83]
+min_lod = 5
+
+[[spots.solids]]
+pos = [-484.0, 457.9, 7.5]
+yaw_deg = 38.8
+half = [6.0, 6.2, 5.5]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.64, 0.64, 0.64]
+min_lod = 6
+
+[[spots.solids]]
+pos = [-468.3, 451.3, 7.5]
+yaw_deg = 122.0
+half = [6.9, 6.4, 6.3]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.70, 0.70, 0.70]
+min_lod = 6
+
+[[spots.solids]]
+pos = [-484.4, 440.4, 5.5]
+yaw_deg = -120.0
+half = [8.8, 4.2, 9.5]
+shape = "Box"
+material = "DarkAshlar"
+tint = [0.86, 0.85, 0.83]
+min_lod = 5
+
+[[spots.solids]]
+pos = [-487.4, 443.7, 7.5]
+yaw_deg = 53.8
+half = [8.1, 6.4, 7.2]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.58, 0.58, 0.58]
+min_lod = 6
+
+[[spots.solids]]
+pos = [-480.8, 437.2, 7.5]
+yaw_deg = 108.6
+half = [6.4, 4.6, 5.8]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.60, 0.60, 0.60]
+min_lod = 6
+
+[[spots.solids]]
+pos = [-492.5, 426.2, 5.5]
+yaw_deg = -119.3
+half = [8.7, 4.2, 9.5]
+shape = "Box"
+material = "DarkAshlar"
+tint = [0.86, 0.85, 0.83]
+min_lod = 5
+
+[[spots.solids]]
+pos = [-497.1, 429.4, 7.5]
+yaw_deg = 86.5
+half = [7.0, 5.1, 7.0]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.55, 0.55, 0.55]
+min_lod = 6
+
+[[spots.solids]]
+pos = [-486.9, 423.1, 7.5]
+yaw_deg = 4.1
+half = [8.1, 4.6, 7.4]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.60, 0.60, 0.60]
+min_lod = 6
+
+[[spots.solids]]
+pos = [-500.3, 412.1, 5.5]
+yaw_deg = -118.5
+half = [8.7, 4.2, 9.5]
+shape = "Box"
+material = "DarkAshlar"
+tint = [0.86, 0.85, 0.83]
+min_lod = 5
+
+[[spots.solids]]
+pos = [-503.9, 415.2, 7.5]
+yaw_deg = 104.1
+half = [6.1, 6.1, 5.9]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.66, 0.66, 0.66]
+min_lod = 6
+
+[[spots.solids]]
+pos = [-497.3, 409.0, 7.5]
+yaw_deg = 136.0
+half = [6.5, 6.4, 5.5]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.55, 0.55, 0.55]
+min_lod = 6
+
+[[spots.solids]]
+pos = [-507.8, 397.9, 5.5]
+yaw_deg = -117.5
+half = [8.6, 4.2, 9.5]
+shape = "Box"
+material = "DarkAshlar"
+tint = [0.86, 0.85, 0.83]
+min_lod = 5
+
+[[spots.solids]]
+pos = [-510.9, 400.9, 7.5]
+yaw_deg = 139.6
+half = [7.0, 5.2, 6.3]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.69, 0.69, 0.69]
+min_lod = 6
+
+[[spots.solids]]
+pos = [-500.6, 394.9, 7.5]
+yaw_deg = 170.2
+half = [8.4, 6.2, 5.1]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.57, 0.57, 0.57]
+min_lod = 6
+
+[[spots.solids]]
+pos = [-515.0, 383.8, 5.5]
+yaw_deg = -116.3
+half = [8.5, 4.2, 9.5]
+shape = "Box"
+material = "DarkAshlar"
+tint = [0.86, 0.85, 0.83]
+min_lod = 5
+
+[[spots.solids]]
+pos = [-521.8, 386.6, 7.5]
+yaw_deg = 166.4
+half = [7.8, 6.3, 5.8]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.56, 0.56, 0.56]
+min_lod = 6
+
+[[spots.solids]]
+pos = [-510.3, 380.9, 7.5]
+yaw_deg = 26.8
+half = [7.0, 4.9, 5.2]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.63, 0.63, 0.63]
+min_lod = 6
+
+[[spots.solids]]
+pos = [-521.8, 369.6, 5.5]
+yaw_deg = -114.9
+half = [8.4, 4.2, 9.5]
+shape = "Box"
+material = "DarkAshlar"
+tint = [0.86, 0.85, 0.83]
+min_lod = 5
+
+[[spots.solids]]
+pos = [-524.7, 372.3, 7.5]
+yaw_deg = 96.0
+half = [6.5, 4.6, 7.5]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.65, 0.65, 0.65]
+min_lod = 6
+
+[[spots.solids]]
+pos = [-517.4, 366.8, 7.5]
+yaw_deg = 75.9
+half = [7.8, 6.2, 6.1]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.61, 0.61, 0.61]
+min_lod = 6
+
+[[spots.solids]]
+pos = [-528.1, 355.4, 5.5]
+yaw_deg = -113.3
+half = [8.3, 4.2, 9.5]
+shape = "Box"
+material = "DarkAshlar"
+tint = [0.86, 0.85, 0.83]
+min_lod = 5
+
+[[spots.solids]]
+pos = [-531.6, 358.0, 7.5]
+yaw_deg = 23.5
+half = [6.1, 5.5, 7.1]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.56, 0.56, 0.56]
+min_lod = 6
+
+[[spots.solids]]
+pos = [-519.4, 352.8, 7.5]
+yaw_deg = 78.2
+half = [7.9, 6.1, 5.3]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.66, 0.66, 0.66]
+min_lod = 6
+
+[[spots.solids]]
+pos = [-534.0, 341.2, 5.5]
+yaw_deg = -111.6
+half = [8.2, 4.2, 9.5]
+shape = "Box"
+material = "DarkAshlar"
+tint = [0.86, 0.85, 0.83]
+min_lod = 5
+
+[[spots.solids]]
+pos = [-537.9, 343.6, 7.5]
+yaw_deg = 153.4
+half = [6.9, 5.4, 7.5]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.57, 0.57, 0.57]
+min_lod = 6
+
+[[spots.solids]]
+pos = [-528.2, 338.9, 7.5]
+yaw_deg = 52.4
+half = [7.5, 6.0, 6.2]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.70, 0.70, 0.70]
+min_lod = 6
+
+[[spots.solids]]
+pos = [-539.3, 327.1, 5.5]
+yaw_deg = -109.7
+half = [8.1, 4.2, 9.5]
+shape = "Box"
+material = "DarkAshlar"
+tint = [0.86, 0.85, 0.83]
+min_lod = 5
+
+[[spots.solids]]
+pos = [-547.5, 329.3, 7.5]
+yaw_deg = 112.9
+half = [7.1, 6.5, 7.4]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.61, 0.61, 0.61]
+min_lod = 6
+
+[[spots.solids]]
+pos = [-534.2, 324.9, 7.5]
+yaw_deg = 156.1
+half = [6.3, 5.0, 7.0]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.62, 0.62, 0.62]
+min_lod = 6
+
+[[spots.solids]]
+pos = [-544.1, 312.9, 5.5]
+yaw_deg = -107.6
+half = [8.0, 4.2, 9.5]
+shape = "Box"
+material = "DarkAshlar"
+tint = [0.86, 0.85, 0.83]
+min_lod = 5
+
+[[spots.solids]]
+pos = [-548.6, 314.9, 7.5]
+yaw_deg = 136.7
+half = [8.3, 5.9, 6.7]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.60, 0.60, 0.60]
+min_lod = 6
+
+[[spots.solids]]
+pos = [-536.7, 310.9, 7.5]
+yaw_deg = 124.4
+half = [6.8, 5.5, 6.9]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.60, 0.60, 0.60]
+min_lod = 6
+
+[[spots.solids]]
+pos = [-548.3, 298.8, 5.5]
+yaw_deg = -105.4
+half = [7.9, 4.2, 9.5]
+shape = "Box"
+material = "DarkAshlar"
+tint = [0.86, 0.85, 0.83]
+min_lod = 5
+
+[[spots.solids]]
+pos = [-551.9, 300.5, 7.5]
+yaw_deg = 98.5
+half = [7.9, 5.7, 5.0]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.59, 0.59, 0.59]
+min_lod = 6
+
+[[spots.solids]]
+pos = [-541.0, 297.0, 7.5]
+yaw_deg = 143.6
+half = [7.4, 6.1, 6.6]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.59, 0.59, 0.59]
+min_lod = 6
+
+[[spots.solids]]
+pos = [-551.9, 284.6, 5.5]
+yaw_deg = -103.0
+half = [7.9, 4.2, 9.5]
+shape = "Box"
+material = "DarkAshlar"
+tint = [0.86, 0.85, 0.83]
+min_lod = 5
+
+[[spots.solids]]
+pos = [-557.3, 286.0, 7.5]
+yaw_deg = 151.7
+half = [8.2, 6.2, 5.9]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.60, 0.60, 0.60]
+min_lod = 6
+
+[[spots.solids]]
+pos = [-544.4, 283.1, 7.5]
+yaw_deg = 95.3
+half = [8.9, 6.4, 6.3]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.68, 0.68, 0.68]
+min_lod = 6
+
+[[spots.solids]]
+pos = [-554.8, 270.4, 5.5]
+yaw_deg = -100.5
+half = [7.8, 4.2, 9.5]
+shape = "Box"
+material = "DarkAshlar"
+tint = [0.86, 0.85, 0.83]
+min_lod = 5
+
+[[spots.solids]]
+pos = [-559.2, 271.6, 7.5]
+yaw_deg = 129.5
+half = [8.8, 5.5, 6.7]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.57, 0.57, 0.57]
+min_lod = 6
+
+[[spots.solids]]
+pos = [-550.4, 269.2, 7.5]
+yaw_deg = 75.7
+half = [8.3, 5.7, 6.7]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.66, 0.66, 0.66]
+min_lod = 6
+
+[[spots.solids]]
+pos = [-557.1, 256.2, 5.5]
+yaw_deg = -97.9
+half = [7.8, 4.2, 9.5]
+shape = "Box"
+material = "DarkAshlar"
+tint = [0.86, 0.85, 0.83]
+min_lod = 5
+
+[[spots.solids]]
+pos = [-561.9, 257.1, 7.5]
+yaw_deg = 28.8
+half = [7.9, 5.9, 5.1]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.64, 0.64, 0.64]
+min_lod = 6
+
+[[spots.solids]]
+pos = [-549.8, 255.4, 7.5]
+yaw_deg = 7.5
+half = [6.7, 5.9, 6.6]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.62, 0.62, 0.62]
+min_lod = 6
+
+[[spots.solids]]
+pos = [-558.7, 242.1, 5.5]
+yaw_deg = -95.2
+half = [7.7, 4.2, 9.5]
+shape = "Box"
+material = "DarkAshlar"
+tint = [0.86, 0.85, 0.83]
+min_lod = 5
+
+[[spots.solids]]
+pos = [-566.8, 242.7, 7.5]
+yaw_deg = 32.7
+half = [6.2, 4.8, 5.8]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.62, 0.62, 0.62]
+min_lod = 6
+
+[[spots.solids]]
+pos = [-555.0, 241.5, 7.5]
+yaw_deg = 106.2
+half = [7.4, 5.3, 6.5]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.58, 0.58, 0.58]
+min_lod = 6
+
+[[spots.solids]]
+pos = [-559.7, 227.9, 5.5]
+yaw_deg = -92.4
+half = [7.7, 4.2, 9.5]
+shape = "Box"
+material = "DarkAshlar"
+tint = [0.86, 0.85, 0.83]
+min_lod = 5
+
+[[spots.solids]]
+pos = [-563.7, 228.2, 7.5]
+yaw_deg = 73.8
+half = [6.0, 5.3, 5.7]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.59, 0.59, 0.59]
+min_lod = 6
+
+[[spots.solids]]
+pos = [-551.2, 227.6, 7.5]
+yaw_deg = 17.1
+half = [7.1, 4.6, 6.5]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.57, 0.57, 0.57]
+min_lod = 6
+
+[[spots.solids]]
+pos = [-559.9, 213.8, 5.5]
+yaw_deg = -89.6
+half = [7.7, 4.2, 9.5]
+shape = "Box"
+material = "DarkAshlar"
+tint = [0.86, 0.85, 0.83]
+min_lod = 5
+
+[[spots.solids]]
+pos = [-567.4, 213.7, 7.5]
+yaw_deg = 75.4
+half = [7.7, 6.4, 7.0]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.63, 0.63, 0.63]
+min_lod = 6
+
+[[spots.solids]]
+pos = [-552.6, 213.8, 7.5]
+yaw_deg = 101.5
+half = [7.1, 4.8, 6.5]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.67, 0.67, 0.67]
+min_lod = 6
+
+[[spots.solids]]
+pos = [-559.5, 199.6, 5.5]
+yaw_deg = -86.8
+half = [7.7, 4.2, 9.5]
+shape = "Box"
+material = "DarkAshlar"
+tint = [0.86, 0.85, 0.83]
+min_lod = 5
+
+[[spots.solids]]
+pos = [-563.1, 199.2, 7.5]
+yaw_deg = 0.2
+half = [7.8, 5.2, 7.2]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.69, 0.69, 0.69]
+min_lod = 6
+
+[[spots.solids]]
+pos = [-552.6, 199.9, 7.5]
+yaw_deg = 160.4
+half = [7.8, 4.8, 6.6]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.57, 0.57, 0.57]
+min_lod = 6
+
+[[spots.solids]]
+pos = [-558.3, 185.4, 5.5]
+yaw_deg = -84.1
+half = [7.7, 4.2, 9.5]
+shape = "Box"
+material = "DarkAshlar"
+tint = [0.86, 0.85, 0.83]
+min_lod = 5
+
+[[spots.solids]]
+pos = [-565.2, 184.7, 7.5]
+yaw_deg = 68.4
+half = [6.7, 5.1, 7.4]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.61, 0.61, 0.61]
+min_lod = 6
+
+[[spots.solids]]
+pos = [-549.4, 186.1, 7.5]
+yaw_deg = 89.3
+half = [7.8, 5.0, 7.5]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.69, 0.69, 0.69]
+min_lod = 6
+
+[[spots.solids]]
+pos = [-556.5, 171.2, 5.5]
+yaw_deg = -81.4
+half = [7.8, 4.2, 9.5]
+shape = "Box"
+material = "DarkAshlar"
+tint = [0.86, 0.85, 0.83]
+min_lod = 5
+
+[[spots.solids]]
+pos = [-564.0, 170.3, 7.5]
+yaw_deg = 85.8
+half = [9.0, 5.5, 5.7]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.61, 0.61, 0.61]
+min_lod = 6
+
+[[spots.solids]]
+pos = [-549.4, 172.2, 7.5]
+yaw_deg = 148.8
+half = [7.3, 5.1, 7.0]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.57, 0.57, 0.57]
+min_lod = 6
+
+[[spots.solids]]
+pos = [-554.0, 157.1, 5.5]
+yaw_deg = -78.8
+half = [7.8, 4.2, 9.5]
+shape = "Box"
+material = "DarkAshlar"
+tint = [0.86, 0.85, 0.83]
+min_lod = 5
+
+[[spots.solids]]
+pos = [-560.2, 155.8, 7.5]
+yaw_deg = 44.2
+half = [6.8, 6.4, 7.0]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.55, 0.55, 0.55]
+min_lod = 6
+
+[[spots.solids]]
+pos = [-549.7, 158.3, 7.5]
+yaw_deg = 85.4
+half = [9.0, 5.1, 6.5]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.59, 0.59, 0.59]
+min_lod = 6
+
+[[spots.solids]]
+pos = [-459.3, -482.9, 5.5]
+yaw_deg = 121.0
+half = [8.9, 4.2, 9.5]
+shape = "Box"
+material = "DarkAshlar"
+tint = [0.86, 0.85, 0.83]
+min_lod = 5
+
+[[spots.solids]]
+pos = [-453.1, -479.6, 7.5]
+yaw_deg = 54.1
+half = [8.2, 4.7, 6.9]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.65, 0.65, 0.65]
+min_lod = 6
+
+[[spots.solids]]
+pos = [-465.8, -486.3, 7.5]
+yaw_deg = 65.0
+half = [6.9, 5.6, 6.2]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.63, 0.63, 0.63]
+min_lod = 6
+
+[[spots.solids]]
+pos = [-467.7, -468.8, 5.5]
+yaw_deg = 120.8
+half = [8.8, 4.2, 9.5]
+shape = "Box"
+material = "DarkAshlar"
+tint = [0.86, 0.85, 0.83]
+min_lod = 5
+
+[[spots.solids]]
+pos = [-461.6, -465.4, 7.5]
+yaw_deg = 165.0
+half = [6.1, 5.0, 6.1]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.66, 0.66, 0.66]
+min_lod = 6
+
+[[spots.solids]]
+pos = [-473.0, -472.1, 7.5]
+yaw_deg = 103.6
+half = [6.0, 6.1, 6.1]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.68, 0.68, 0.68]
+min_lod = 6
+
+[[spots.solids]]
+pos = [-476.1, -454.6, 5.5]
+yaw_deg = 120.5
+half = [8.8, 4.2, 9.5]
+shape = "Box"
+material = "DarkAshlar"
+tint = [0.86, 0.85, 0.83]
+min_lod = 5
+
+[[spots.solids]]
+pos = [-469.7, -451.3, 7.5]
+yaw_deg = 70.5
+half = [7.4, 6.3, 6.0]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.66, 0.66, 0.66]
+min_lod = 6
+
+[[spots.solids]]
+pos = [-483.6, -457.9, 7.5]
+yaw_deg = 150.5
+half = [6.9, 6.2, 5.2]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.68, 0.68, 0.68]
+min_lod = 6
+
+[[spots.solids]]
+pos = [-484.4, -440.4, 5.5]
+yaw_deg = 120.0
+half = [8.8, 4.2, 9.5]
+shape = "Box"
+material = "DarkAshlar"
+tint = [0.86, 0.85, 0.83]
+min_lod = 5
+
+[[spots.solids]]
+pos = [-479.2, -437.2, 7.5]
+yaw_deg = 25.7
+half = [6.9, 6.1, 7.3]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.65, 0.65, 0.65]
+min_lod = 6
+
+[[spots.solids]]
+pos = [-489.7, -443.7, 7.5]
+yaw_deg = 105.5
+half = [7.5, 5.2, 5.4]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.62, 0.62, 0.62]
+min_lod = 6
+
+[[spots.solids]]
+pos = [-492.5, -426.2, 5.5]
+yaw_deg = 119.3
+half = [8.7, 4.2, 9.5]
+shape = "Box"
+material = "DarkAshlar"
+tint = [0.86, 0.85, 0.83]
+min_lod = 5
+
+[[spots.solids]]
+pos = [-489.4, -423.1, 7.5]
+yaw_deg = 119.4
+half = [6.7, 6.1, 7.0]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.67, 0.67, 0.67]
+min_lod = 6
+
+[[spots.solids]]
+pos = [-496.8, -429.4, 7.5]
+yaw_deg = 8.8
+half = [8.9, 6.5, 6.8]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.55, 0.55, 0.55]
+min_lod = 6
+
+[[spots.solids]]
+pos = [-500.3, -412.1, 5.5]
+yaw_deg = 118.5
+half = [8.7, 4.2, 9.5]
+shape = "Box"
+material = "DarkAshlar"
+tint = [0.86, 0.85, 0.83]
+min_lod = 5
+
+[[spots.solids]]
+pos = [-496.3, -409.0, 7.5]
+yaw_deg = 24.2
+half = [7.9, 6.4, 6.8]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.68, 0.68, 0.68]
+min_lod = 6
+
+[[spots.solids]]
+pos = [-503.5, -415.2, 7.5]
+yaw_deg = 29.0
+half = [6.4, 5.7, 6.0]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.59, 0.59, 0.59]
+min_lod = 6
+
+[[spots.solids]]
+pos = [-507.8, -397.9, 5.5]
+yaw_deg = 117.5
+half = [8.6, 4.2, 9.5]
+shape = "Box"
+material = "DarkAshlar"
+tint = [0.86, 0.85, 0.83]
+min_lod = 5
+
+[[spots.solids]]
+pos = [-504.8, -394.9, 7.5]
+yaw_deg = 10.4
+half = [6.3, 5.3, 5.2]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.64, 0.64, 0.64]
+min_lod = 6
+
+[[spots.solids]]
+pos = [-512.1, -400.9, 7.5]
+yaw_deg = 56.6
+half = [8.6, 4.8, 6.1]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.64, 0.64, 0.64]
+min_lod = 6
+
+[[spots.solids]]
+pos = [-515.0, -383.8, 5.5]
+yaw_deg = 116.3
+half = [8.5, 4.2, 9.5]
+shape = "Box"
+material = "DarkAshlar"
+tint = [0.86, 0.85, 0.83]
+min_lod = 5
+
+[[spots.solids]]
+pos = [-509.2, -380.9, 7.5]
+yaw_deg = 125.5
+half = [8.8, 5.2, 5.1]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.64, 0.64, 0.64]
+min_lod = 6
+
+[[spots.solids]]
+pos = [-520.0, -386.6, 7.5]
+yaw_deg = 111.8
+half = [7.5, 6.3, 6.4]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.57, 0.57, 0.57]
+min_lod = 6
+
+[[spots.solids]]
+pos = [-521.8, -369.6, 5.5]
+yaw_deg = 114.9
+half = [8.4, 4.2, 9.5]
+shape = "Box"
+material = "DarkAshlar"
+tint = [0.86, 0.85, 0.83]
+min_lod = 5
+
+[[spots.solids]]
+pos = [-515.6, -366.8, 7.5]
+yaw_deg = 24.1
+half = [6.8, 6.0, 6.3]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.59, 0.59, 0.59]
+min_lod = 6
+
+[[spots.solids]]
+pos = [-528.4, -372.3, 7.5]
+yaw_deg = 117.9
+half = [8.2, 4.9, 6.8]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.59, 0.59, 0.59]
+min_lod = 6
+
+[[spots.solids]]
+pos = [-528.1, -355.4, 5.5]
+yaw_deg = 113.3
+half = [8.3, 4.2, 9.5]
+shape = "Box"
+material = "DarkAshlar"
+tint = [0.86, 0.85, 0.83]
+min_lod = 5
+
+[[spots.solids]]
+pos = [-521.1, -352.8, 7.5]
+yaw_deg = 42.9
+half = [6.3, 4.7, 6.5]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.56, 0.56, 0.56]
+min_lod = 6
+
+[[spots.solids]]
+pos = [-534.2, -358.0, 7.5]
+yaw_deg = 130.5
+half = [7.0, 6.1, 5.1]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.68, 0.68, 0.68]
+min_lod = 6
+
+[[spots.solids]]
+pos = [-534.0, -341.2, 5.5]
+yaw_deg = 111.6
+half = [8.2, 4.2, 9.5]
+shape = "Box"
+material = "DarkAshlar"
+tint = [0.86, 0.85, 0.83]
+min_lod = 5
+
+[[spots.solids]]
+pos = [-530.0, -338.9, 7.5]
+yaw_deg = 20.9
+half = [8.9, 5.9, 5.6]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.56, 0.56, 0.56]
+min_lod = 6
+
+[[spots.solids]]
+pos = [-539.0, -343.6, 7.5]
+yaw_deg = 63.8
+half = [8.5, 4.8, 6.6]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.70, 0.70, 0.70]
+min_lod = 6
+
+[[spots.solids]]
+pos = [-539.3, -327.1, 5.5]
+yaw_deg = 109.7
+half = [8.1, 4.2, 9.5]
+shape = "Box"
+material = "DarkAshlar"
+tint = [0.86, 0.85, 0.83]
+min_lod = 5
+
+[[spots.solids]]
+pos = [-534.2, -324.9, 7.5]
+yaw_deg = 24.6
+half = [7.8, 5.2, 6.0]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.59, 0.59, 0.59]
+min_lod = 6
+
+[[spots.solids]]
+pos = [-544.5, -329.3, 7.5]
+yaw_deg = 93.1
+half = [8.4, 5.4, 7.1]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.67, 0.67, 0.67]
+min_lod = 6
+
+[[spots.solids]]
+pos = [-544.1, -312.9, 5.5]
+yaw_deg = 107.6
+half = [8.0, 4.2, 9.5]
+shape = "Box"
+material = "DarkAshlar"
+tint = [0.86, 0.85, 0.83]
+min_lod = 5
+
+[[spots.solids]]
+pos = [-537.5, -310.9, 7.5]
+yaw_deg = 6.0
+half = [8.2, 5.3, 5.2]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.64, 0.64, 0.64]
+min_lod = 6
+
+[[spots.solids]]
+pos = [-553.1, -314.9, 7.5]
+yaw_deg = 0.1
+half = [8.7, 5.5, 6.9]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.58, 0.58, 0.58]
+min_lod = 6
+
+[[spots.solids]]
+pos = [-548.3, -298.8, 5.5]
+yaw_deg = 105.4
+half = [7.9, 4.2, 9.5]
+shape = "Box"
+material = "DarkAshlar"
+tint = [0.86, 0.85, 0.83]
+min_lod = 5
+
+[[spots.solids]]
+pos = [-539.7, -297.0, 7.5]
+yaw_deg = 18.0
+half = [7.9, 5.4, 6.2]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.62, 0.62, 0.62]
+min_lod = 6
+
+[[spots.solids]]
+pos = [-556.6, -300.5, 7.5]
+yaw_deg = 27.4
+half = [7.1, 5.3, 7.2]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.57, 0.57, 0.57]
+min_lod = 6
+
+[[spots.solids]]
+pos = [-551.9, -284.6, 5.5]
+yaw_deg = 103.0
+half = [7.9, 4.2, 9.5]
+shape = "Box"
+material = "DarkAshlar"
+tint = [0.86, 0.85, 0.83]
+min_lod = 5
+
+[[spots.solids]]
+pos = [-546.9, -283.1, 7.5]
+yaw_deg = 86.8
+half = [6.5, 5.1, 5.6]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.59, 0.59, 0.59]
+min_lod = 6
+
+[[spots.solids]]
+pos = [-555.7, -286.0, 7.5]
+yaw_deg = 121.3
+half = [7.1, 6.4, 6.7]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.55, 0.55, 0.55]
+min_lod = 6
+
+[[spots.solids]]
+pos = [-554.8, -270.4, 5.5]
+yaw_deg = 100.5
+half = [7.8, 4.2, 9.5]
+shape = "Box"
+material = "DarkAshlar"
+tint = [0.86, 0.85, 0.83]
+min_lod = 5
+
+[[spots.solids]]
+pos = [-545.8, -269.2, 7.5]
+yaw_deg = 121.4
+half = [6.4, 5.8, 5.7]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.62, 0.62, 0.62]
+min_lod = 6
+
+[[spots.solids]]
+pos = [-563.2, -271.6, 7.5]
+yaw_deg = 14.1
+half = [6.6, 4.5, 5.6]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.66, 0.66, 0.66]
+min_lod = 6
+
+[[spots.solids]]
+pos = [-557.1, -256.2, 5.5]
+yaw_deg = 97.9
+half = [7.8, 4.2, 9.5]
+shape = "Box"
+material = "DarkAshlar"
+tint = [0.86, 0.85, 0.83]
+min_lod = 5
+
+[[spots.solids]]
+pos = [-547.8, -255.4, 7.5]
+yaw_deg = 51.0
+half = [7.1, 5.1, 6.2]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.61, 0.61, 0.61]
+min_lod = 6
+
+[[spots.solids]]
+pos = [-562.2, -257.1, 7.5]
+yaw_deg = 169.3
+half = [6.5, 5.0, 6.7]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.66, 0.66, 0.66]
+min_lod = 6
+
+[[spots.solids]]
+pos = [-558.7, -242.1, 5.5]
+yaw_deg = 95.2
+half = [7.7, 4.2, 9.5]
+shape = "Box"
+material = "DarkAshlar"
+tint = [0.86, 0.85, 0.83]
+min_lod = 5
+
+[[spots.solids]]
+pos = [-552.7, -241.5, 7.5]
+yaw_deg = 140.3
+half = [8.9, 4.5, 5.2]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.65, 0.65, 0.65]
+min_lod = 6
+
+[[spots.solids]]
+pos = [-567.9, -242.7, 7.5]
+yaw_deg = 63.0
+half = [7.6, 6.5, 6.3]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.61, 0.61, 0.61]
+min_lod = 6
+
+[[spots.solids]]
+pos = [-559.7, -227.9, 5.5]
+yaw_deg = 92.4
+half = [7.7, 4.2, 9.5]
+shape = "Box"
+material = "DarkAshlar"
+tint = [0.86, 0.85, 0.83]
+min_lod = 5
+
+[[spots.solids]]
+pos = [-555.7, -227.6, 7.5]
+yaw_deg = 9.7
+half = [8.7, 5.5, 7.3]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.56, 0.56, 0.56]
+min_lod = 6
+
+[[spots.solids]]
+pos = [-568.9, -228.2, 7.5]
+yaw_deg = 73.3
+half = [7.2, 4.6, 5.6]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.59, 0.59, 0.59]
+min_lod = 6
+
+[[spots.solids]]
+pos = [-559.9, -213.8, 5.5]
+yaw_deg = 89.6
+half = [7.7, 4.2, 9.5]
+shape = "Box"
+material = "DarkAshlar"
+tint = [0.86, 0.85, 0.83]
+min_lod = 5
+
+[[spots.solids]]
+pos = [-556.1, -213.8, 7.5]
+yaw_deg = 91.6
+half = [6.1, 6.4, 5.4]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.60, 0.60, 0.60]
+min_lod = 6
+
+[[spots.solids]]
+pos = [-566.2, -213.7, 7.5]
+yaw_deg = 97.5
+half = [6.3, 5.1, 5.3]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.61, 0.61, 0.61]
+min_lod = 6
+
+[[spots.solids]]
+pos = [-559.5, -199.6, 5.5]
+yaw_deg = 86.8
+half = [7.7, 4.2, 9.5]
+shape = "Box"
+material = "DarkAshlar"
+tint = [0.86, 0.85, 0.83]
+min_lod = 5
+
+[[spots.solids]]
+pos = [-552.4, -199.9, 7.5]
+yaw_deg = 97.1
+half = [8.6, 4.9, 5.0]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.69, 0.69, 0.69]
+min_lod = 6
+
+[[spots.solids]]
+pos = [-565.5, -199.2, 7.5]
+yaw_deg = 164.3
+half = [7.1, 5.8, 6.8]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.62, 0.62, 0.62]
+min_lod = 6
+
+[[spots.solids]]
+pos = [-558.3, -185.4, 5.5]
+yaw_deg = 84.1
+half = [7.7, 4.2, 9.5]
+shape = "Box"
+material = "DarkAshlar"
+tint = [0.86, 0.85, 0.83]
+min_lod = 5
+
+[[spots.solids]]
+pos = [-552.2, -186.1, 7.5]
+yaw_deg = 56.1
+half = [8.5, 4.9, 5.3]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.60, 0.60, 0.60]
+min_lod = 6
+
+[[spots.solids]]
+pos = [-563.2, -184.7, 7.5]
+yaw_deg = 14.8
+half = [8.5, 5.1, 5.3]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.56, 0.56, 0.56]
+min_lod = 6
+
+[[spots.solids]]
+pos = [-556.5, -171.2, 5.5]
+yaw_deg = 81.4
+half = [7.8, 4.2, 9.5]
+shape = "Box"
+material = "DarkAshlar"
+tint = [0.86, 0.85, 0.83]
+min_lod = 5
+
+[[spots.solids]]
+pos = [-552.6, -172.2, 7.5]
+yaw_deg = 11.1
+half = [7.3, 5.7, 5.6]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.59, 0.59, 0.59]
+min_lod = 6
+
+[[spots.solids]]
+pos = [-565.7, -170.3, 7.5]
+yaw_deg = 17.7
+half = [6.6, 5.1, 5.9]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.66, 0.66, 0.66]
+min_lod = 6
+
+[[spots.solids]]
+pos = [-554.0, -157.1, 5.5]
+yaw_deg = 78.8
+half = [7.8, 4.2, 9.5]
+shape = "Box"
+material = "DarkAshlar"
+tint = [0.86, 0.85, 0.83]
+min_lod = 5
+
+[[spots.solids]]
+pos = [-548.8, -158.3, 7.5]
+yaw_deg = 117.7
+half = [8.3, 5.6, 7.2]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.61, 0.61, 0.61]
+min_lod = 6
+
+[[spots.solids]]
+pos = [-560.0, -155.8, 7.5]
+yaw_deg = 171.9
+half = [7.3, 6.1, 6.6]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.66, 0.66, 0.66]
+min_lod = 6
+
+[[spots.solids]]
+pos = [-558.0, 150.0, 12.0]
+half = [9.0, 9.0, 7.0]
+shape = "Cylinder"
+material = "DarkAshlar"
+tint = [0.80, 0.80, 0.80]
+min_lod = 4
+
+[[spots.solids]]
+pos = [-558.0, 150.0, 34.0]
+half = [5.4, 4.2, 17.0]
+shape = "Cylinder"
+material = "PaleLimestone"
+tint = [0.96, 0.95, 0.92]
+min_lod = 4
+
+[[spots.solids]]
+pos = [-558.0, 150.0, 52.0]
+half = [6.0, 6.0, 1.2]
+shape = "Cylinder"
+material = "PaleLimestone"
+tint = [0.90, 0.90, 0.88]
+min_lod = 6
+
+[[spots.solids]]
+pos = [-558.0, 150.0, 56.0]
+half = [3.4, 3.4, 3.2]
+shape = "Cylinder"
+material = "StormlightGlass"
+tint = [1.00, 0.95, 0.80]
+min_lod = 5
+
+[[spots.solids]]
+pos = [-558.0, 150.0, 61.0]
+half = [4.6, 4.6, 2.6]
+shape = "Dome"
+material = "Bronze"
+tint = [0.92, 0.80, 0.50]
+min_lod = 5
+
+# Sheds, and cranes on the quay.
+
+[[spots.solids]]
+pos = [-345.0, -190.0, 4.0]
+half = [9.0, 16.0, 5.0]
+shape = "Box"
+material = "Facade"
+tint = [0.80, 0.70, 0.58]
+min_lod = 7
+
+[[spots.solids]]
+pos = [-345.0, -190.0, 11.8]
+yaw_deg = 90.0
+half = [17.0, 10.0, 3.2]
+shape = "GableRoof"
+material = "StormRoof"
+tint = [0.70, 0.60, 0.50]
+min_lod = 7
+
+[[spots.solids]]
+pos = [-345.0, -150.0, 4.0]
+half = [9.0, 16.0, 5.0]
+shape = "Box"
+material = "Facade"
+tint = [0.80, 0.70, 0.58]
+min_lod = 7
+
+[[spots.solids]]
+pos = [-345.0, -150.0, 11.8]
+yaw_deg = 90.0
+half = [17.0, 10.0, 3.2]
+shape = "GableRoof"
+material = "StormRoof"
+tint = [0.70, 0.60, 0.50]
+min_lod = 7
+
+[[spots.solids]]
+pos = [-345.0, -108.0, 4.0]
+half = [9.0, 16.0, 5.0]
+shape = "Box"
+material = "Facade"
+tint = [0.80, 0.70, 0.58]
+min_lod = 7
+
+[[spots.solids]]
+pos = [-345.0, -108.0, 11.8]
+yaw_deg = 90.0
+half = [17.0, 10.0, 3.2]
+shape = "GableRoof"
+material = "StormRoof"
+tint = [0.70, 0.60, 0.50]
+min_lod = 7
+
+[[spots.solids]]
+pos = [-345.0, 108.0, 4.0]
+half = [9.0, 16.0, 5.0]
+shape = "Box"
+material = "Facade"
+tint = [0.80, 0.70, 0.58]
+min_lod = 7
+
+[[spots.solids]]
+pos = [-345.0, 108.0, 11.8]
+yaw_deg = 90.0
+half = [17.0, 10.0, 3.2]
+shape = "GableRoof"
+material = "StormRoof"
+tint = [0.70, 0.60, 0.50]
+min_lod = 7
+
+[[spots.solids]]
+pos = [-345.0, 150.0, 4.0]
+half = [9.0, 16.0, 5.0]
+shape = "Box"
+material = "Facade"
+tint = [0.80, 0.70, 0.58]
+min_lod = 7
+
+[[spots.solids]]
+pos = [-345.0, 150.0, 11.8]
+yaw_deg = 90.0
+half = [17.0, 10.0, 3.2]
+shape = "GableRoof"
+material = "StormRoof"
+tint = [0.70, 0.60, 0.50]
+min_lod = 7
+
+[[spots.solids]]
+pos = [-345.0, 190.0, 4.0]
+half = [9.0, 16.0, 5.0]
+shape = "Box"
+material = "Facade"
+tint = [0.80, 0.70, 0.58]
+min_lod = 7
+
+[[spots.solids]]
+pos = [-345.0, 190.0, 11.8]
+yaw_deg = 90.0
+half = [17.0, 10.0, 3.2]
+shape = "GableRoof"
+material = "StormRoof"
+tint = [0.70, 0.60, 0.50]
+min_lod = 7
+
+[[spots.solids]]
+pos = [-384.0, -165.0, 5.0]
+half = [0.5, 0.5, 6.0]
+shape = "Box"
+material = "Timber"
+tint = [0.70, 0.60, 0.50]
+min_lod = 9
+
+[[spots.solids]]
+pos = [-390.0, -165.0, 11.0]
+half = [8.0, 0.3, 0.3]
+shape = "Box"
+material = "Timber"
+tint = [0.70, 0.60, 0.50]
+min_lod = 9
+
+[[spots.solids]]
+pos = [-384.0, -85.0, 5.0]
+half = [0.5, 0.5, 6.0]
+shape = "Box"
+material = "Timber"
+tint = [0.70, 0.60, 0.50]
+min_lod = 9
+
+[[spots.solids]]
+pos = [-390.0, -85.0, 11.0]
+half = [8.0, 0.3, 0.3]
+shape = "Box"
+material = "Timber"
+tint = [0.70, 0.60, 0.50]
+min_lod = 9
+
+[[spots.solids]]
+pos = [-384.0, 85.0, 5.0]
+half = [0.5, 0.5, 6.0]
+shape = "Box"
+material = "Timber"
+tint = [0.70, 0.60, 0.50]
+min_lod = 9
+
+[[spots.solids]]
+pos = [-390.0, 85.0, 11.0]
+half = [8.0, 0.3, 0.3]
+shape = "Box"
+material = "Timber"
+tint = [0.70, 0.60, 0.50]
+min_lod = 9
+
+[[spots.solids]]
+pos = [-384.0, 165.0, 5.0]
+half = [0.5, 0.5, 6.0]
+shape = "Box"
+material = "Timber"
+tint = [0.70, 0.60, 0.50]
+min_lod = 9
+
+[[spots.solids]]
+pos = [-390.0, 165.0, 11.0]
+half = [8.0, 0.3, 0.3]
+shape = "Box"
+material = "Timber"
+tint = [0.70, 0.60, 0.50]
+min_lod = 9
+
+# --- The wall, mended with bronze where the thunderclast broke it ---
+
+[[spots.solids]]
+pos = [-189.2, -92.0, 7.0]
+half = [4.3, 15.0, 7.6]
+shape = "Box"
+material = "Bronze"
+tint = [0.95, 0.82, 0.55]
+min_lod = 5
+
+# --- Gemstone reserve in the Low Ward ---
+
+[[spots.solids]]
+pos = [-92.0, -118.0, 3.0]
+half = [32.0, 34.0, 5.0]
+shape = "Box"
+material = "PaleLimestone"
+tint = [0.80, 0.80, 0.80]
+min_lod = 5
+
+[[spots.solids]]
+pos = [-92.0, -118.0, 14.0]
+half = [26.0, 28.0, 8.0]
+shape = "Box"
+material = "DarkAshlar"
+tint = [1.00, 0.98, 0.95]
+min_lod = 5
+
+[[spots.solids]]
+pos = [-65.0, -89.0, 14.0]
+half = [5.0, 5.0, 14.0]
+shape = "Cylinder"
+material = "DarkAshlar"
+tint = [1.00, 0.98, 0.95]
+min_lod = 6
+
+[[spots.solids]]
+pos = [-65.0, -89.0, 30.0]
+half = [5.6, 0.1, 4.0]
+shape = "Cylinder"
+material = "Bronze"
+tint = [0.92, 0.80, 0.50]
+min_lod = 6
+
+[[spots.solids]]
+pos = [-65.0, -147.0, 14.0]
+half = [5.0, 5.0, 14.0]
+shape = "Cylinder"
+material = "DarkAshlar"
+tint = [1.00, 0.98, 0.95]
+min_lod = 6
+
+[[spots.solids]]
+pos = [-65.0, -147.0, 30.0]
+half = [5.6, 0.1, 4.0]
+shape = "Cylinder"
+material = "Bronze"
+tint = [0.92, 0.80, 0.50]
+min_lod = 6
+
+[[spots.solids]]
+pos = [-119.0, -147.0, 14.0]
+half = [5.0, 5.0, 14.0]
+shape = "Cylinder"
+material = "DarkAshlar"
+tint = [1.00, 0.98, 0.95]
+min_lod = 6
+
+[[spots.solids]]
+pos = [-119.0, -147.0, 30.0]
+half = [5.6, 0.1, 4.0]
+shape = "Cylinder"
+material = "Bronze"
+tint = [0.92, 0.80, 0.50]
+min_lod = 6
+
+[[spots.solids]]
+pos = [-119.0, -89.0, 14.0]
+half = [5.0, 5.0, 14.0]
+shape = "Cylinder"
+material = "DarkAshlar"
+tint = [1.00, 0.98, 0.95]
+min_lod = 6
+
+[[spots.solids]]
+pos = [-119.0, -89.0, 30.0]
+half = [5.6, 0.1, 4.0]
+shape = "Cylinder"
+material = "Bronze"
+tint = [0.92, 0.80, 0.50]
+min_lod = 6
+
+[[spots.solids]]
+pos = [-92.0, -118.0, 23.0]
+half = [24.0, 24.0, 1.6]
+shape = "Box"
+material = "PaleLimestone"
+tint = [0.90, 0.90, 0.88]
+min_lod = 6
+
+[[spots.solids]]
+pos = [-92.0, -118.0, 29.0]
+half = [19.0, 19.0, 10.0]
+shape = "Dome"
+material = "Bronze"
+tint = [0.92, 0.80, 0.50]
+min_lod = 4
+
+# --- Temple square of the Ancient Ward: a star of terraces with the old temple in its middle ---
+
+[[spots.solids]]
+pos = [172.0, 0.0, -0.8]
+half = [80.6, 80.6, 3.2]
+shape = "Box"
+material = "PaleLimestone"
+tint = [0.84, 0.82, 0.78]
+min_lod = 5
+
+[[spots.solids]]
+pos = [172.0, 0.0, -0.8]
+yaw_deg = 45.0
+half = [80.6, 80.6, 3.2]
+shape = "Box"
+material = "PaleLimestone"
+tint = [0.84, 0.82, 0.78]
+min_lod = 5
+
+[[spots.solids]]
+pos = [172.0, 0.0, 1.4]
+half = [66.2, 66.2, 3.2]
+shape = "Box"
+material = "PaleLimestone"
+tint = [0.81, 0.79, 0.75]
+min_lod = 5
+
+[[spots.solids]]
+pos = [172.0, 0.0, 1.4]
+yaw_deg = 45.0
+half = [66.2, 66.2, 3.2]
+shape = "Box"
+material = "PaleLimestone"
+tint = [0.81, 0.79, 0.75]
+min_lod = 5
+
+[[spots.solids]]
+pos = [172.0, 0.0, 3.6]
+half = [51.8, 51.8, 3.3]
+shape = "Box"
+material = "PaleLimestone"
+tint = [0.78, 0.76, 0.72]
+min_lod = 5
+
+[[spots.solids]]
+pos = [172.0, 0.0, 3.6]
+yaw_deg = 45.0
+half = [51.8, 51.8, 3.3]
+shape = "Box"
+material = "PaleLimestone"
+tint = [0.78, 0.76, 0.72]
+min_lod = 5
+
+[[spots.solids]]
+pos = [172.0, 0.0, 16.0]
+half = [27.0, 27.0, 10.0]
+shape = "Cylinder"
+material = "PaleLimestone"
+tint = [0.90, 0.88, 0.84]
+min_lod = 4
+
+[[spots.solids]]
+pos = [208.0, 0.0, 15.5]
+half = [1.7, 1.4, 9.5]
+shape = "Cylinder"
+material = "PaleLimestone"
+tint = [0.94, 0.92, 0.88]
+min_lod = 7
+
+[[spots.solids]]
+pos = [206.2, 11.1, 15.5]
+half = [1.7, 1.4, 9.5]
+shape = "Cylinder"
+material = "PaleLimestone"
+tint = [0.94, 0.92, 0.88]
+min_lod = 7
+
+[[spots.solids]]
+pos = [201.1, 21.2, 15.5]
+half = [1.7, 1.4, 9.5]
+shape = "Cylinder"
+material = "PaleLimestone"
+tint = [0.94, 0.92, 0.88]
+min_lod = 7
+
+[[spots.solids]]
+pos = [193.2, 29.1, 15.5]
+half = [1.7, 1.4, 9.5]
+shape = "Cylinder"
+material = "PaleLimestone"
+tint = [0.94, 0.92, 0.88]
+min_lod = 7
+
+[[spots.solids]]
+pos = [183.1, 34.2, 15.5]
+half = [1.7, 1.4, 9.5]
+shape = "Cylinder"
+material = "PaleLimestone"
+tint = [0.94, 0.92, 0.88]
+min_lod = 7
+
+[[spots.solids]]
+pos = [172.0, 36.0, 15.5]
+half = [1.7, 1.4, 9.5]
+shape = "Cylinder"
+material = "PaleLimestone"
+tint = [0.94, 0.92, 0.88]
+min_lod = 7
+
+[[spots.solids]]
+pos = [160.9, 34.2, 15.5]
+half = [1.7, 1.4, 9.5]
+shape = "Cylinder"
+material = "PaleLimestone"
+tint = [0.94, 0.92, 0.88]
+min_lod = 7
+
+[[spots.solids]]
+pos = [150.8, 29.1, 15.5]
+half = [1.7, 1.4, 9.5]
+shape = "Cylinder"
+material = "PaleLimestone"
+tint = [0.94, 0.92, 0.88]
+min_lod = 7
+
+[[spots.solids]]
+pos = [142.9, 21.2, 15.5]
+half = [1.7, 1.4, 9.5]
+shape = "Cylinder"
+material = "PaleLimestone"
+tint = [0.94, 0.92, 0.88]
+min_lod = 7
+
+[[spots.solids]]
+pos = [137.8, 11.1, 15.5]
+half = [1.7, 1.4, 9.5]
+shape = "Cylinder"
+material = "PaleLimestone"
+tint = [0.94, 0.92, 0.88]
+min_lod = 7
+
+[[spots.solids]]
+pos = [136.0, 0.0, 15.5]
+half = [1.7, 1.4, 9.5]
+shape = "Cylinder"
+material = "PaleLimestone"
+tint = [0.94, 0.92, 0.88]
+min_lod = 7
+
+[[spots.solids]]
+pos = [137.8, -11.1, 15.5]
+half = [1.7, 1.4, 9.5]
+shape = "Cylinder"
+material = "PaleLimestone"
+tint = [0.94, 0.92, 0.88]
+min_lod = 7
+
+[[spots.solids]]
+pos = [142.9, -21.2, 15.5]
+half = [1.7, 1.4, 9.5]
+shape = "Cylinder"
+material = "PaleLimestone"
+tint = [0.94, 0.92, 0.88]
+min_lod = 7
+
+[[spots.solids]]
+pos = [150.8, -29.1, 15.5]
+half = [1.7, 1.4, 9.5]
+shape = "Cylinder"
+material = "PaleLimestone"
+tint = [0.94, 0.92, 0.88]
+min_lod = 7
+
+[[spots.solids]]
+pos = [160.9, -34.2, 15.5]
+half = [1.7, 1.4, 9.5]
+shape = "Cylinder"
+material = "PaleLimestone"
+tint = [0.94, 0.92, 0.88]
+min_lod = 7
+
+[[spots.solids]]
+pos = [172.0, -36.0, 15.5]
+half = [1.7, 1.4, 9.5]
+shape = "Cylinder"
+material = "PaleLimestone"
+tint = [0.94, 0.92, 0.88]
+min_lod = 7
+
+[[spots.solids]]
+pos = [183.1, -34.2, 15.5]
+half = [1.7, 1.4, 9.5]
+shape = "Cylinder"
+material = "PaleLimestone"
+tint = [0.94, 0.92, 0.88]
+min_lod = 7
+
+[[spots.solids]]
+pos = [193.2, -29.1, 15.5]
+half = [1.7, 1.4, 9.5]
+shape = "Cylinder"
+material = "PaleLimestone"
+tint = [0.94, 0.92, 0.88]
+min_lod = 7
+
+[[spots.solids]]
+pos = [201.1, -21.2, 15.5]
+half = [1.7, 1.4, 9.5]
+shape = "Cylinder"
+material = "PaleLimestone"
+tint = [0.94, 0.92, 0.88]
+min_lod = 7
+
+[[spots.solids]]
+pos = [206.2, -11.1, 15.5]
+half = [1.7, 1.4, 9.5]
+shape = "Cylinder"
+material = "PaleLimestone"
+tint = [0.94, 0.92, 0.88]
+min_lod = 7
+
+[[spots.solids]]
+pos = [172.0, 0.0, 25.8]
+half = [39.0, 39.0, 1.5]
+shape = "Cylinder"
+material = "PaleLimestone"
+tint = [0.92, 0.90, 0.86]
+min_lod = 5
+
+[[spots.solids]]
+pos = [172.0, 0.0, 31.0]
+half = [26.0, 26.0, 4.5]
+shape = "Cylinder"
+material = "PaleLimestone"
+tint = [0.90, 0.88, 0.84]
+min_lod = 5
+
+[[spots.solids]]
+pos = [172.0, 0.0, 43.0]
+half = [25.0, 25.0, 14.0]
+shape = "Dome"
+material = "Bronze"
+tint = [0.92, 0.80, 0.50]
+min_lod = 3
+
+[[spots.solids]]
+pos = [172.0, 0.0, 58.0]
+half = [0.9, 0.1, 6.0]
+shape = "Cylinder"
+material = "Bronze"
+tint = [0.92, 0.80, 0.50]
+min_lod = 6
+
+[[spots.solids]]
+pos = [229.3, 23.7, 9.0]
+yaw_deg = 22.5
+half = [3.2, 3.2, 3.0]
+shape = "Box"
+material = "PaleLimestone"
+tint = [0.80, 0.78, 0.74]
+min_lod = 7
+
+[[spots.solids]]
+pos = [229.3, 23.7, 15.5]
+half = [1.7, 1.3, 4.6]
+shape = "Rock"
+material = "DarkAshlar"
+tint = [0.75, 0.76, 0.80]
+min_lod = 8
+
+[[spots.solids]]
+pos = [195.7, 57.3, 9.0]
+yaw_deg = 67.5
+half = [3.2, 3.2, 3.0]
+shape = "Box"
+material = "PaleLimestone"
+tint = [0.80, 0.78, 0.74]
+min_lod = 7
+
+[[spots.solids]]
+pos = [195.7, 57.3, 15.5]
+yaw_deg = 40.0
+half = [1.7, 1.3, 4.6]
+shape = "Rock"
+material = "DarkAshlar"
+tint = [0.75, 0.76, 0.80]
+min_lod = 8
+
+[[spots.solids]]
+pos = [148.3, 57.3, 9.0]
+yaw_deg = 112.5
+half = [3.2, 3.2, 3.0]
+shape = "Box"
+material = "PaleLimestone"
+tint = [0.80, 0.78, 0.74]
+min_lod = 7
+
+[[spots.solids]]
+pos = [148.3, 57.3, 15.5]
+yaw_deg = 80.0
+half = [1.7, 1.3, 4.6]
+shape = "Rock"
+material = "DarkAshlar"
+tint = [0.75, 0.76, 0.80]
+min_lod = 8
+
+[[spots.solids]]
+pos = [114.7, 23.7, 9.0]
+yaw_deg = 157.5
+half = [3.2, 3.2, 3.0]
+shape = "Box"
+material = "PaleLimestone"
+tint = [0.80, 0.78, 0.74]
+min_lod = 7
+
+[[spots.solids]]
+pos = [114.7, 23.7, 15.5]
+yaw_deg = 120.0
+half = [1.7, 1.3, 4.6]
+shape = "Rock"
+material = "DarkAshlar"
+tint = [0.75, 0.76, 0.80]
+min_lod = 8
+
+[[spots.solids]]
+pos = [114.7, -23.7, 9.0]
+yaw_deg = 202.5
+half = [3.2, 3.2, 3.0]
+shape = "Box"
+material = "PaleLimestone"
+tint = [0.80, 0.78, 0.74]
+min_lod = 7
+
+[[spots.solids]]
+pos = [114.7, -23.7, 15.5]
+yaw_deg = 160.0
+half = [1.7, 1.3, 4.6]
+shape = "Rock"
+material = "DarkAshlar"
+tint = [0.75, 0.76, 0.80]
+min_lod = 8
+
+[[spots.solids]]
+pos = [148.3, -57.3, 9.0]
+yaw_deg = 247.5
+half = [3.2, 3.2, 3.0]
+shape = "Box"
+material = "PaleLimestone"
+tint = [0.80, 0.78, 0.74]
+min_lod = 7
+
+[[spots.solids]]
+pos = [148.3, -57.3, 15.5]
+yaw_deg = 200.0
+half = [1.7, 1.3, 4.6]
+shape = "Rock"
+material = "DarkAshlar"
+tint = [0.75, 0.76, 0.80]
+min_lod = 8
+
+[[spots.solids]]
+pos = [195.7, -57.3, 9.0]
+yaw_deg = 292.5
+half = [3.2, 3.2, 3.0]
+shape = "Box"
+material = "PaleLimestone"
+tint = [0.80, 0.78, 0.74]
+min_lod = 7
+
+[[spots.solids]]
+pos = [195.7, -57.3, 15.5]
+yaw_deg = 240.0
+half = [1.7, 1.3, 4.6]
+shape = "Rock"
+material = "DarkAshlar"
+tint = [0.75, 0.76, 0.80]
+min_lod = 8
+
+[[spots.solids]]
+pos = [229.3, -23.7, 9.0]
+yaw_deg = 337.5
+half = [3.2, 3.2, 3.0]
+shape = "Box"
+material = "PaleLimestone"
+tint = [0.80, 0.78, 0.74]
+min_lod = 7
+
+[[spots.solids]]
+pos = [229.3, -23.7, 15.5]
+yaw_deg = 280.0
+half = [1.7, 1.3, 4.6]
+shape = "Rock"
+material = "DarkAshlar"
+tint = [0.75, 0.76, 0.80]
+min_lod = 8
+
+# --- The palace over the Royal Ward ---
+
+[[spots.solids]]
+pos = [842.0, 0.0, 2.0]
+half = [66.0, 92.0, 7.0]
+shape = "Box"
+material = "PaleLimestone"
+tint = [0.84, 0.82, 0.78]
+min_lod = 4
+
+[[spots.solids]]
+pos = [850.0, 0.0, 22.0]
+half = [24.0, 40.0, 13.0]
+shape = "Box"
+material = "Facade"
+tint = [1.10, 1.08, 1.02]
+min_lod = 5
+
+[[spots.solids]]
+pos = [850.0, 0.0, 35.4]
+half = [24.9, 40.9, 0.6]
+shape = "Box"
+material = "PaleLimestone"
+tint = [0.94, 0.92, 0.88]
+min_lod = 7
+
+[[spots.solids]]
+pos = [850.0, 0.0, 48.0]
+yaw_deg = 90.0
+half = [40.0, 24.0, 12.0]
+shape = "HipRoof"
+material = "StormRoof"
+tint = [0.50, 0.62, 0.84]
+min_lod = 5
+
+[[spots.solids]]
+pos = [860.0, 62.0, 18.0]
+half = [18.0, 24.0, 9.0]
+shape = "Box"
+material = "Facade"
+tint = [1.10, 1.08, 1.02]
+min_lod = 5
+
+[[spots.solids]]
+pos = [860.0, 62.0, 27.4]
+half = [18.9, 24.9, 0.6]
+shape = "Box"
+material = "PaleLimestone"
+tint = [0.94, 0.92, 0.88]
+min_lod = 7
+
+[[spots.solids]]
+pos = [860.0, 62.0, 37.0]
+yaw_deg = 90.0
+half = [24.0, 18.0, 9.0]
+shape = "HipRoof"
+material = "StormRoof"
+tint = [0.50, 0.62, 0.84]
+min_lod = 5
+
+[[spots.solids]]
+pos = [860.0, -62.0, 18.0]
+half = [18.0, 24.0, 9.0]
+shape = "Box"
+material = "Facade"
+tint = [1.10, 1.08, 1.02]
+min_lod = 5
+
+[[spots.solids]]
+pos = [860.0, -62.0, 27.4]
+half = [18.9, 24.9, 0.6]
+shape = "Box"
+material = "PaleLimestone"
+tint = [0.94, 0.92, 0.88]
+min_lod = 7
+
+[[spots.solids]]
+pos = [860.0, -62.0, 37.0]
+yaw_deg = 90.0
+half = [24.0, 18.0, 9.0]
+shape = "HipRoof"
+material = "StormRoof"
+tint = [0.50, 0.62, 0.84]
+min_lod = 5
+
+[[spots.solids]]
+pos = [820.0, 60.0, 15.5]
+half = [20.0, 11.0, 6.5]
+shape = "Box"
+material = "Facade"
+tint = [1.10, 1.08, 1.02]
+min_lod = 5
+
+[[spots.solids]]
+pos = [820.0, 60.0, 22.4]
+half = [20.9, 11.9, 0.6]
+shape = "Box"
+material = "PaleLimestone"
+tint = [0.94, 0.92, 0.88]
+min_lod = 7
+
+[[spots.solids]]
+pos = [820.0, 60.0, 28.5]
+half = [20.0, 11.0, 5.5]
+shape = "HipRoof"
+material = "StormRoof"
+tint = [0.50, 0.62, 0.84]
+min_lod = 5
+
+[[spots.solids]]
+pos = [820.0, -60.0, 15.5]
+half = [20.0, 11.0, 6.5]
+shape = "Box"
+material = "Facade"
+tint = [1.10, 1.08, 1.02]
+min_lod = 5
+
+[[spots.solids]]
+pos = [820.0, -60.0, 22.4]
+half = [20.9, 11.9, 0.6]
+shape = "Box"
+material = "PaleLimestone"
+tint = [0.94, 0.92, 0.88]
+min_lod = 7
+
+[[spots.solids]]
+pos = [820.0, -60.0, 28.5]
+half = [20.0, 11.0, 5.5]
+shape = "HipRoof"
+material = "StormRoof"
+tint = [0.50, 0.62, 0.84]
+min_lod = 5
+
+[[spots.solids]]
+pos = [850.0, 0.0, 43.0]
+half = [17.0, 17.0, 8.0]
+shape = "Cylinder"
+material = "PaleLimestone"
+tint = [0.93, 0.91, 0.87]
+min_lod = 4
+
+[[spots.solids]]
+pos = [850.0, 0.0, 51.0]
+half = [18.5, 18.5, 1.2]
+shape = "Cylinder"
+material = "PaleLimestone"
+tint = [0.93, 0.91, 0.87]
+min_lod = 6
+
+[[spots.solids]]
+pos = [850.0, 0.0, 61.0]
+half = [17.0, 17.0, 10.5]
+shape = "Dome"
+material = "Bronze"
+tint = [0.92, 0.80, 0.50]
+min_lod = 3
+
+[[spots.solids]]
+pos = [850.0, 0.0, 74.0]
+half = [0.8, 0.1, 6.0]
+shape = "Cylinder"
+material = "Bronze"
+tint = [0.92, 0.80, 0.50]
+min_lod = 6
+
+[[spots.solids]]
+pos = [818.0, -32.0, 18.0]
+half = [1.3, 1.1, 9.0]
+shape = "Cylinder"
+material = "PaleLimestone"
+tint = [0.94, 0.92, 0.88]
+min_lod = 7
+
+[[spots.solids]]
+pos = [818.0, -24.0, 18.0]
+half = [1.3, 1.1, 9.0]
+shape = "Cylinder"
+material = "PaleLimestone"
+tint = [0.94, 0.92, 0.88]
+min_lod = 7
+
+[[spots.solids]]
+pos = [818.0, -16.0, 18.0]
+half = [1.3, 1.1, 9.0]
+shape = "Cylinder"
+material = "PaleLimestone"
+tint = [0.94, 0.92, 0.88]
+min_lod = 7
+
+[[spots.solids]]
+pos = [818.0, -8.0, 18.0]
+half = [1.3, 1.1, 9.0]
+shape = "Cylinder"
+material = "PaleLimestone"
+tint = [0.94, 0.92, 0.88]
+min_lod = 7
+
+[[spots.solids]]
+pos = [818.0, 0.0, 18.0]
+half = [1.3, 1.1, 9.0]
+shape = "Cylinder"
+material = "PaleLimestone"
+tint = [0.94, 0.92, 0.88]
+min_lod = 7
+
+[[spots.solids]]
+pos = [818.0, 8.0, 18.0]
+half = [1.3, 1.1, 9.0]
+shape = "Cylinder"
+material = "PaleLimestone"
+tint = [0.94, 0.92, 0.88]
+min_lod = 7
+
+[[spots.solids]]
+pos = [818.0, 16.0, 18.0]
+half = [1.3, 1.1, 9.0]
+shape = "Cylinder"
+material = "PaleLimestone"
+tint = [0.94, 0.92, 0.88]
+min_lod = 7
+
+[[spots.solids]]
+pos = [818.0, 24.0, 18.0]
+half = [1.3, 1.1, 9.0]
+shape = "Cylinder"
+material = "PaleLimestone"
+tint = [0.94, 0.92, 0.88]
+min_lod = 7
+
+[[spots.solids]]
+pos = [818.0, 32.0, 18.0]
+half = [1.3, 1.1, 9.0]
+shape = "Cylinder"
+material = "PaleLimestone"
+tint = [0.94, 0.92, 0.88]
+min_lod = 7
+
+[[spots.solids]]
+pos = [821.0, 0.0, 28.0]
+half = [8.0, 37.0, 1.4]
+shape = "Box"
+material = "PaleLimestone"
+tint = [0.93, 0.91, 0.87]
+min_lod = 6
+
+[[spots.solids]]
+pos = [821.0, 0.0, 33.5]
+yaw_deg = 90.0
+half = [37.0, 8.0, 4.2]
+shape = "GableRoof"
+material = "PaleLimestone"
+tint = [0.93, 0.91, 0.87]
+min_lod = 6
+
+[[spots.solids]]
+pos = [802.0, -88.0, 26.0]
+half = [4.4, 4.0, 19.0]
+shape = "Cylinder"
+material = "PaleLimestone"
+tint = [0.93, 0.91, 0.87]
+min_lod = 5
+
+[[spots.solids]]
+pos = [802.0, -88.0, 50.0]
+half = [5.0, 0.1, 5.5]
+shape = "Cylinder"
+material = "StormRoof"
+tint = [0.50, 0.62, 0.84]
+min_lod = 5
+
+[[spots.solids]]
+pos = [876.0, -38.0, 26.0]
+half = [4.4, 4.0, 19.0]
+shape = "Cylinder"
+material = "PaleLimestone"
+tint = [0.93, 0.91, 0.87]
+min_lod = 5
+
+[[spots.solids]]
+pos = [876.0, -38.0, 50.0]
+half = [5.0, 0.1, 5.5]
+shape = "Cylinder"
+material = "StormRoof"
+tint = [0.50, 0.62, 0.84]
+min_lod = 5
+
+[[spots.solids]]
+pos = [876.0, 38.0, 26.0]
+half = [4.4, 4.0, 19.0]
+shape = "Cylinder"
+material = "PaleLimestone"
+tint = [0.93, 0.91, 0.87]
+min_lod = 5
+
+[[spots.solids]]
+pos = [876.0, 38.0, 50.0]
+half = [5.0, 0.1, 5.5]
+shape = "Cylinder"
+material = "StormRoof"
+tint = [0.50, 0.62, 0.84]
+min_lod = 5
+
+[[spots.solids]]
+pos = [802.0, 88.0, 26.0]
+half = [4.4, 4.0, 19.0]
+shape = "Cylinder"
+material = "PaleLimestone"
+tint = [0.93, 0.91, 0.87]
+min_lod = 5
+
+[[spots.solids]]
+pos = [802.0, 88.0, 50.0]
+half = [5.0, 0.1, 5.5]
+shape = "Cylinder"
+material = "StormRoof"
+tint = [0.50, 0.62, 0.84]
+min_lod = 5
+
+[[spots.solids]]
+pos = [775.0, 0.0, 5.4]
+half = [0.8, 22.0, 3.4]
+shape = "Box"
+material = "PaleLimestone"
+tint = [0.92, 0.90, 0.86]
+min_lod = 8
+
+[[spots.solids]]
+pos = [773.7, 0.0, 4.4]
+half = [0.8, 22.0, 3.4]
+shape = "Box"
+material = "PaleLimestone"
+tint = [0.92, 0.90, 0.86]
+min_lod = 8
+
+[[spots.solids]]
+pos = [772.4, 0.0, 3.4]
+half = [0.8, 22.0, 3.4]
+shape = "Box"
+material = "PaleLimestone"
+tint = [0.92, 0.90, 0.86]
+min_lod = 8
+
+[[spots.solids]]
+pos = [771.1, 0.0, 2.4]
+half = [0.8, 22.0, 3.4]
+shape = "Box"
+material = "PaleLimestone"
+tint = [0.92, 0.90, 0.86]
+min_lod = 8
+
+[[spots.solids]]
+pos = [769.8, 0.0, 1.4]
+half = [0.8, 22.0, 3.4]
+shape = "Box"
+material = "PaleLimestone"
+tint = [0.92, 0.90, 0.86]
+min_lod = 8
+
+[[spots.solids]]
+pos = [768.5, 0.0, 0.4]
+half = [0.8, 22.0, 3.4]
+shape = "Box"
+material = "PaleLimestone"
+tint = [0.92, 0.90, 0.86]
+min_lod = 8
+
+[[spots.solids]]
+pos = [767.2, 0.0, -0.6]
+half = [0.8, 22.0, 3.4]
+shape = "Box"
+material = "PaleLimestone"
+tint = [0.92, 0.90, 0.86]
+min_lod = 8
+
+[[spots.solids]]
+pos = [765.9, 0.0, -1.6]
+half = [0.8, 22.0, 3.4]
+shape = "Box"
+material = "PaleLimestone"
+tint = [0.92, 0.90, 0.86]
+min_lod = 8
+
+[[spots.solids]]
+pos = [764.6, 0.0, -2.6]
+half = [0.8, 22.0, 3.4]
+shape = "Box"
+material = "PaleLimestone"
+tint = [0.92, 0.90, 0.86]
+min_lod = 8
+
+# --- The Oathgate on its height north of the Royal Ward ---
+
+[[spots.solids]]
+pos = [720.0, 450.0, -3.0]
+half = [56.0, 54.0, 6.0]
+shape = "Cylinder"
+material = "PaleLimestone"
+tint = [0.84, 0.82, 0.78]
+min_lod = 4
+
+[[spots.solids]]
+pos = [720.0, 450.0, 4.4]
+half = [34.0, 34.0, 1.8]
 shape = "OathgateRing"
 material = "Bronze"
-tint = [0.90, 0.76, 0.44]
+tint = [0.98, 0.84, 0.60]
 min_lod = 4
 
 [[spots.solids]]
-pos = [720.0, 450.0, 8.5]
-half = [9.0, 9.0, 5.0]
+pos = [720.0, 450.0, 7.6]
+half = [5.2, 5.0, 4.2]
 shape = "Cylinder"
 material = "PaleLimestone"
-tint = [0.92, 0.90, 0.86]
-min_lod = 5
+tint = [0.94, 0.92, 0.88]
+min_lod = 6
+
+[[spots.solids]]
+pos = [720.0, 450.0, 14.5]
+half = [5.4, 5.4, 3.2]
+shape = "Dome"
+material = "Bronze"
+tint = [0.92, 0.80, 0.50]
+min_lod = 6
+
+[[spots.flatten]]
+shape = "circle"
+center = [172.0, 0.0]
+radius_m = 116.0
+feather_m = 14.0
+
+[[spots.flatten]]
+shape = "box"
+center = [842.0, 0.0]
+half = [70.0, 96.0]
+feather_m = 16.0
+
+[[spots.flatten]]
+shape = "circle"
+center = [720.0, 450.0]
+radius_m = 58.0
+feather_m = 16.0
+
+# --- Ships at the docks, and some at sea ---
+
+[[spots.ships]]
+pos = [-436, -193]
+yaw_deg = 180
+length_m = 34
+tint = [0.9, 0.86, 0.76]
+
+[[spots.ships]]
+pos = [-440, -113]
+yaw_deg = 180
+length_m = 40
+tint = [0.9, 0.86, 0.76]
+
+[[spots.ships]]
+pos = [-430, -137]
+yaw_deg = 0
+length_m = 30
+tint = [0.9, 0.86, 0.76]
+
+[[spots.ships]]
+pos = [-446, -33]
+yaw_deg = 180
+length_m = 44
+tint = [0.9, 0.86, 0.76]
+
+[[spots.ships]]
+pos = [-436, 33]
+yaw_deg = 0
+length_m = 36
+tint = [0.9, 0.86, 0.76]
+
+[[spots.ships]]
+pos = [-438, 57]
+yaw_deg = 180
+length_m = 38
+tint = [0.9, 0.86, 0.76]
+
+[[spots.ships]]
+pos = [-442, 113]
+yaw_deg = 180
+length_m = 42
+tint = [0.9, 0.86, 0.76]
+
+[[spots.ships]]
+pos = [-430, 137]
+yaw_deg = 180
+length_m = 30
+tint = [0.9, 0.86, 0.76]
+
+[[spots.ships]]
+pos = [-428, 193]
+yaw_deg = 0
+length_m = 32
+tint = [0.9, 0.86, 0.76]
+
+[[spots.ships]]
+pos = [-700, 40]
+yaw_deg = 8
+length_m = 42
+sails = true
+tint = [0.92, 0.88, 0.78]
+
+[[spots.ships]]
+pos = [-905, -170]
+yaw_deg = 20
+length_m = 46
+sails = true
+tint = [0.8, 0.42, 0.32]
+
+[[spots.ships]]
+pos = [-1040, 260]
+yaw_deg = 160
+length_m = 40
+sails = true
+tint = [0.9, 0.86, 0.76]
+
+[[spots.ships]]
+pos = [-1230, 40]
+yaw_deg = -14
+length_m = 48
+sails = true
+tint = [0.55, 0.66, 0.76]

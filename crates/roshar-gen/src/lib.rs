@@ -26,6 +26,7 @@ mod noise;
 mod objects;
 mod roads;
 pub mod shadesmar;
+mod ships;
 mod surface;
 pub mod terrain_lint;
 mod waterfalls;
@@ -382,6 +383,7 @@ mod tests {
         }];
 
         let spots = vec![SpotOverride {
+            ships: Vec::new(),
             name: "Test Plaza".into(),
             center: kholinar_pos + DVec2::new(400.0, 0.0),
             radius_m: 60.0,

@@ -11,7 +11,7 @@ use serde::Deserialize;
 
 use crate::{
     props::{BarricadeDef, CampDef, LadderDef, RubbleDef, fires_in},
-    schema::{EffectDef, FlattenDef, SolidDef, build_effects, parse_ground, shape},
+    schema::{EffectDef, FlattenDef, ShipDef, SolidDef, build_effects, parse_ground, shape},
     sorted_toml_files,
 };
 
@@ -37,6 +37,8 @@ struct SceneFile {
     solids: Vec<SolidDef>,
     #[serde(default)]
     effects: Vec<EffectDef>,
+    #[serde(default)]
+    ships: Vec<ShipDef>,
     #[serde(default)]
     camps: Vec<CampDef>,
     #[serde(default)]
@@ -207,12 +209,14 @@ impl SceneFile {
         (self.ladders.into_iter()).try_for_each(|l| l.build(&mut solids))?;
 
         let reach = |s: &Solid| s.pos.truncate().length() + s.half.length();
+        let ships: Vec<_> = self.ships.into_iter().map(ShipDef::into_ship).collect();
         let reaches = (hide.iter().map(|h| h.area.reach_m()))
             .chain(paint.iter().map(|p| p.area.reach_m()))
             .chain(ruin.iter().map(|r| r.area.reach_m()))
             .chain(flatten.iter().map(|f| f.center.length() + f.reach_m()))
             .chain(solids.iter().map(reach))
-            .chain((effects.iter()).map(|e| e.pos.truncate().length() + e.radius_m));
+            .chain((effects.iter()).map(|e| e.pos.truncate().length() + e.radius_m))
+            .chain((ships.iter()).map(|s| s.pos.length() + s.length_m));
         let far = reaches.fold(0.0, f32::max);
         ensure!(
             far <= self.radius_m,
@@ -230,6 +234,7 @@ impl SceneFile {
                 solids,
                 streams: Vec::new(),
                 effects,
+                ships,
             },
             event,
             hide,

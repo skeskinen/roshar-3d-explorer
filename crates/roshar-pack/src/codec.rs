@@ -7,12 +7,12 @@
 use glam::{DVec2, DVec3, Quat, Vec2, Vec3, Vec4};
 
 use crate::{
-    Area, Biome, CityPlan, Effect, EffectKind, Event, Flatten, FlattenHeight, FlattenShape, Ground,
-    Hidden, Hide, LOD0_COVER_SIDE, LOD0_VERTS, Layer, Lore, LoreEntry, LoreKind, LoreTag,
-    MacroLandmark, Material, NODE_QUADS, NODE_VERTS, NationMeta, NodeId, Paint, Patch, Place,
-    PlaceKind, REGION_COUNT, RegionLod0, RiverMouth, RiverSpline, RoadSpline, RosharDate, Ruin,
-    Scene, SceneLight, SceneSky, Settlement, SettlementKind, Shape, Solid, SpotOverride, Stream,
-    TerrainPack, Windblade, WorldPack, ZonePack,
+    Area, Biome, CityPlan, CityStyle, Effect, EffectKind, Event, Flatten, FlattenHeight,
+    FlattenShape, Ground, Hidden, Hide, LOD0_COVER_SIDE, LOD0_VERTS, Layer, Lore, LoreEntry,
+    LoreKind, LoreTag, MacroLandmark, Material, NODE_QUADS, NODE_VERTS, NationMeta, NodeId, Paint,
+    Patch, Place, PlaceKind, REGION_COUNT, RegionLod0, RiverMouth, RiverSpline, RoadSpline,
+    RosharDate, Ruin, Scene, SceneLight, SceneSky, Settlement, SettlementKind, Shape, Ship, Solid,
+    SpotOverride, Stream, Strip, Terrace, TerrainPack, Ward, Windblade, WorldPack, ZonePack,
 };
 
 pub const WORLD_MAGIC: [u8; 4] = *b"RSHW";
@@ -26,7 +26,9 @@ pub const ZONE_MAGIC: [u8; 4] = *b"RSHZ";
 /// 9: scenes.
 /// 10: effects of spots.
 /// 11: ruins and clouds of scenes.
-pub const PACK_VERSION: u32 = 12;
+/// 12: a scene with both storms, and lightning.
+/// 13: wards, terraces, stairs and styles of cities, and ships.
+pub const PACK_VERSION: u32 = 13;
 /// Zone packs dropped their object lists in version 3; world packs are unaffected.
 pub const ZONE_VERSION: u32 = 3;
 
@@ -156,6 +158,72 @@ impl Writer {
             }
             self.vec3(e.tint.into());
         }
+        self.u32(sp.ships.len() as u32);
+        for s in &sp.ships {
+            self.vec2(s.pos);
+            self.f32(s.yaw);
+            self.f32(s.length_m);
+            self.u8(s.sails as u8);
+            self.vec3(s.tint.into());
+        }
+    }
+    fn write_city(&mut self, c: &CityPlan) {
+        self.text(&c.settlement);
+        self.dvec2(c.center);
+        self.vec2s(&c.wall);
+        self.vec2s(&c.gates);
+        for areas in [&c.parks, &c.blocks] {
+            self.u32(areas.len() as u32);
+            areas.iter().for_each(|a| self.vec2s(a));
+        }
+        self.u32(c.grounds.len() as u32);
+        for (outline, ground) in &c.grounds {
+            self.vec2s(outline);
+            self.u8(*ground as u8);
+        }
+        self.u32(c.temples.len() as u32);
+        c.temples.iter().for_each(|&t| self.vec3(t));
+        self.u32(c.windblades.len() as u32);
+        for b in &c.windblades {
+            self.vec2s(&b.crest);
+            self.f32(b.half_m);
+            self.f32(b.height_m);
+        }
+        self.u32(c.wards.len() as u32);
+        for w in &c.wards {
+            self.vec2s(&w.outline);
+            self.f32(w.yaw);
+            self.vec2(w.block_m);
+            self.f32(w.street_m);
+            self.f32(w.taller);
+        }
+        self.u8(c.wall_ends.is_some() as u8);
+        (c.wall_ends.iter().flatten()).for_each(|&p| self.vec2(p));
+        self.u32(c.terraces.len() as u32);
+        for t in &c.terraces {
+            self.vec2s(&t.line);
+            self.f32(t.parapet_m);
+        }
+        for strips in [&c.stairs, &c.piers] {
+            self.u32(strips.len() as u32);
+            for s in strips {
+                self.vec2(s.from);
+                self.vec2(s.to);
+                self.f32(s.half_m);
+            }
+        }
+        let s = &c.style;
+        for colours in [&s.houses, &s.roofs] {
+            self.u32(colours.len() as u32);
+            colours.iter().for_each(|&c| self.vec3(c.into()));
+        }
+        (s.roof_kinds.iter().chain(&s.storeys)).for_each(|&v| self.f32(v));
+        self.f32(s.pitch);
+        self.f32(s.wall_height_m);
+        self.vec3(s.wall_tint.into());
+        self.vec3(s.banner.into());
+        self.u8(s.wall_rock as u8);
+        self.u8(s.farms as u8);
     }
     fn write_patch(&mut self, p: &Patch) {
         self.write_shape(&p.shape);
@@ -429,7 +497,18 @@ impl<'a> Reader<'a> {
                 tint: self.vec3()?.to_array(),
             });
         }
+        let mut ships = Vec::new();
+        for _ in 0..self.u32()? {
+            ships.push(Ship {
+                pos: self.vec2()?,
+                yaw: self.f32()?,
+                length_m: self.f32()?,
+                sails: self.u8()? != 0,
+                tint: self.vec3()?.to_array(),
+            });
+        }
         Ok(SpotOverride {
+            ships,
             name,
             center,
             radius_m,
@@ -439,6 +518,103 @@ impl<'a> Reader<'a> {
             solids,
             streams,
             effects,
+        })
+    }
+    fn read_city(&mut self) -> Result<CityPlan, DecodeError> {
+        let settlement = self.text()?;
+        let center = self.dvec2()?;
+        let (wall, gates) = (self.vec2s()?, self.vec2s()?);
+        let mut areas = [Vec::new(), Vec::new()];
+        for list in &mut areas {
+            for _ in 0..self.u32()? {
+                list.push(self.vec2s()?);
+            }
+        }
+        let [parks, blocks] = areas;
+        let mut grounds = Vec::new();
+        for _ in 0..self.u32()? {
+            let outline = self.vec2s()?;
+            let kind = self.u8()?;
+            let ground = Ground::from_u8(kind)
+                .ok_or_else(|| DecodeError(format!("bad ground of a city: {kind}")))?;
+            grounds.push((outline, ground));
+        }
+        let mut temples = Vec::new();
+        for _ in 0..self.u32()? {
+            temples.push(self.vec3()?);
+        }
+        let mut windblades = Vec::new();
+        for _ in 0..self.u32()? {
+            windblades.push(Windblade {
+                crest: self.vec2s()?,
+                half_m: self.f32()?,
+                height_m: self.f32()?,
+            });
+        }
+        let mut wards = Vec::new();
+        for _ in 0..self.u32()? {
+            wards.push(Ward {
+                outline: self.vec2s()?,
+                yaw: self.f32()?,
+                block_m: self.vec2()?,
+                street_m: self.f32()?,
+                taller: self.f32()?,
+            });
+        }
+        let wall_ends = match self.u8()? {
+            0 => None,
+            _ => Some([self.vec2()?, self.vec2()?]),
+        };
+        let mut terraces = Vec::new();
+        for _ in 0..self.u32()? {
+            terraces.push(Terrace {
+                line: self.vec2s()?,
+                parapet_m: self.f32()?,
+            });
+        }
+        let mut strips = [Vec::new(), Vec::new()];
+        for list in &mut strips {
+            for _ in 0..self.u32()? {
+                list.push(Strip {
+                    from: self.vec2()?,
+                    to: self.vec2()?,
+                    half_m: self.f32()?,
+                });
+            }
+        }
+        let [stairs, piers] = strips;
+        let mut style = CityStyle::default();
+        for colours in [&mut style.houses, &mut style.roofs] {
+            colours.clear();
+            for _ in 0..self.u32()? {
+                colours.push(self.vec3()?.to_array());
+            }
+        }
+        for v in style.roof_kinds.iter_mut().chain(&mut style.storeys) {
+            *v = self.f32()?;
+        }
+        style.pitch = self.f32()?;
+        style.wall_height_m = self.f32()?;
+        style.wall_tint = self.vec3()?.to_array();
+        style.banner = self.vec3()?.to_array();
+        style.wall_rock = self.u8()? != 0;
+        style.farms = self.u8()? != 0;
+        Ok(CityPlan {
+            settlement,
+            center,
+            wall,
+            gates,
+            parks,
+            grounds,
+            temples,
+            blocks,
+            wards,
+            windblades,
+            wall_ends,
+            terraces,
+            stairs,
+            piers,
+            style,
         })
     }
     fn read_patch(&mut self) -> Result<Patch, DecodeError> {
@@ -762,26 +938,7 @@ pub fn encode_world(world: &WorldPack) -> Vec<u8> {
     }
 
     w.u32(world.cities.len() as u32);
-    for c in &world.cities {
-        w.text(&c.settlement);
-        w.dvec2(c.center);
-        w.vec2s(&c.wall);
-        w.vec2s(&c.gates);
-        for areas in [&c.parks, &c.blocks] {
-            w.u32(areas.len() as u32);
-            areas.iter().for_each(|a| w.vec2s(a));
-        }
-        w.u32(c.temples.len() as u32);
-        for v in c.temples.iter().flat_map(|t| t.to_array()) {
-            w.f32(v);
-        }
-        w.u32(c.windblades.len() as u32);
-        for b in &c.windblades {
-            w.vec2s(&b.crest);
-            w.f32(b.half_m);
-            w.f32(b.height_m);
-        }
-    }
+    world.cities.iter().for_each(|c| w.write_city(c));
 
     w.write_lore(&world.lore);
 
@@ -996,38 +1153,7 @@ pub fn decode_world(bytes: &[u8]) -> Result<WorldPack, DecodeError> {
 
     let mut cities = Vec::new();
     for _ in 0..r.u32()? {
-        let settlement = r.text()?;
-        let center = r.dvec2()?;
-        let (wall, gates) = (r.vec2s()?, r.vec2s()?);
-        let mut areas = [Vec::new(), Vec::new()];
-        for list in &mut areas {
-            for _ in 0..r.u32()? {
-                list.push(r.vec2s()?);
-            }
-        }
-        let [parks, blocks] = areas;
-        let mut temples = Vec::new();
-        for _ in 0..r.u32()? {
-            temples.push(Vec3::new(r.f32()?, r.f32()?, r.f32()?));
-        }
-        let mut windblades = Vec::new();
-        for _ in 0..r.u32()? {
-            windblades.push(Windblade {
-                crest: r.vec2s()?,
-                half_m: r.f32()?,
-                height_m: r.f32()?,
-            });
-        }
-        cities.push(CityPlan {
-            settlement,
-            center,
-            wall,
-            gates,
-            parks,
-            temples,
-            blocks,
-            windblades,
-        });
+        cities.push(r.read_city()?);
     }
 
     let lore = r.read_lore()?;

@@ -388,10 +388,14 @@ pub enum Shape {
     HipRoof = 10,
     /// Crenellated parapets along both sides (±y) of a wall walk running along x.
     Battlement = 11,
+    /// Hull of a ship with its deck, the bow towards +X.
+    Hull = 12,
+    /// Sail across the ship, filled by a wind from behind.
+    Sail = 13,
 }
 
 impl Shape {
-    pub const COUNT: usize = 12;
+    pub const COUNT: usize = 14;
     pub const ALL: [Shape; Self::COUNT] = [
         Shape::Box,
         Shape::Cylinder,
@@ -405,6 +409,8 @@ impl Shape {
         Shape::GableRoof,
         Shape::HipRoof,
         Shape::Battlement,
+        Shape::Hull,
+        Shape::Sail,
     ];
 
     pub fn from_u8(v: u8) -> Option<Self> {
@@ -610,6 +616,7 @@ pub struct SpotOverride {
     /// Hand-placed running water.
     pub streams: Vec<Stream>,
     pub effects: Vec<Effect>,
+    pub ships: Vec<Ship>,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Hash, Serialize, Deserialize)]
@@ -677,11 +684,121 @@ pub struct CityPlan {
     pub gates: Vec<Vec2>,
     /// Open ground that keeps its plants.
     pub parks: Vec<Vec<Vec2>>,
+    /// Outlines of cleared ground of another kind, also outside the walls.
+    pub grounds: Vec<(Vec<Vec2>, Ground)>,
     /// Place and radius.
     pub temples: Vec<Vec3>,
     /// Outlines of the built-up blocks between the streets, anticlockwise.
     pub blocks: Vec<Vec<Vec2>>,
+    /// Quarters that the world generator divides into blocks, where there is no map to trace.
+    pub wards: Vec<Ward>,
     pub windblades: Vec<Windblade>,
+    /// The wall only stands along its course from the first of these points to the second.
+    pub wall_ends: Option<[Vec2; 2]>,
+    /// Walls that hold up the ground above them.
+    pub terraces: Vec<Terrace>,
+    pub stairs: Vec<Strip>,
+    /// Timber jetties a little above the sea.
+    pub piers: Vec<Strip>,
+    pub style: CityStyle,
+}
+
+/// A quarter of a city.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Ward {
+    pub outline: Vec<Vec2>,
+    /// Direction of its longer streets, radians.
+    pub yaw: f32,
+    /// Length and depth of a block.
+    pub block_m: Vec2,
+    pub street_m: f32,
+    /// Added to the storeys of its houses.
+    pub taller: f32,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Terrace {
+    pub line: Vec<Vec2>,
+    /// Of the parapet above the upper ground.
+    pub parapet_m: f32,
+}
+
+/// Something straight with a width.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Strip {
+    pub from: Vec2,
+    pub to: Vec2,
+    pub half_m: f32,
+}
+
+/// How a city is built.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct CityStyle {
+    /// Colours of the houses and their roofs, picked at random.
+    pub houses: Vec<[f32; 3]>,
+    pub roofs: Vec<[f32; 3]>,
+    /// Shares of flat, gabled, hipped and domed roofs.
+    pub roof_kinds: [f32; 4],
+    /// Shares of houses with one to four storeys.
+    pub storeys: [f32; 4],
+    /// Height of a roof for each metre of half its width, on average.
+    pub pitch: f32,
+    /// 0 without a wall.
+    pub wall_height_m: f32,
+    pub wall_tint: [f32; 3],
+    /// The wall stands on a crown of striated rock.
+    pub wall_rock: bool,
+    pub banner: [f32; 3],
+    /// Farms and roadside houses outside.
+    pub farms: bool,
+}
+
+impl Default for CityStyle {
+    /// Kholinar.
+    fn default() -> Self {
+        Self {
+            houses: vec![
+                [0.86, 0.80, 0.70],
+                [0.74, 0.66, 0.56],
+                [0.92, 0.88, 0.80],
+                [0.80, 0.62, 0.46],
+                [0.66, 0.62, 0.60],
+                [0.88, 0.74, 0.54],
+                [0.70, 0.50, 0.40],
+                [0.62, 0.66, 0.68],
+            ],
+            roofs: vec![
+                [0.72, 0.78, 0.86],
+                [0.98, 0.70, 0.54],
+                [0.86, 0.78, 0.68],
+                [0.62, 0.66, 0.74],
+                [1.05, 0.62, 0.44],
+                [0.66, 0.78, 0.74],
+            ],
+            roof_kinds: [0.30, 0.48, 0.19, 0.03],
+            storeys: [0.0, 0.16, 0.64, 0.20],
+            pitch: 0.95,
+            wall_height_m: 19.0,
+            wall_tint: [0.80, 0.77, 0.73],
+            wall_rock: true,
+            banner: [0.10, 0.20, 0.62],
+            farms: true,
+        }
+    }
+}
+
+/// A ship at anchor or under sail on the sea.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Ship {
+    /// Relative to the spot.
+    pub pos: Vec2,
+    pub yaw: f32,
+    pub length_m: f32,
+    /// Sails are set, not furled.
+    pub sails: bool,
+    /// Of the sails.
+    pub tint: [f32; 3],
 }
 
 /// A fin of layered rock standing in a city.

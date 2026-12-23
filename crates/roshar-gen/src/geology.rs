@@ -727,6 +727,20 @@ fn eval_caldera(world: &WorldPack, land: &Land, xy: DVec2, cell_size_m: f32) -> 
 const YEDDAW_CENTER: DVec2 = DVec2::new(1_765_376.0, 1_044_480.0);
 const KHARBRANTH_CENTER: DVec2 = DVec2::new(3_083_650.0, 839_800.0);
 const THAYLEN_CENTER: DVec2 = DVec2::new(3_157_150.0, 472_000.0);
+/// Brinks of the terraces of Thaylen City on its axis, and how much higher the ground is behind them.
+/// `world/cities/thaylen_city.toml` has the walls and stairs that go with them.
+const THAYLEN_TERRACES: [(f32, f32); 5] = [
+    (0.0, 14.0),
+    (350.0, 16.0),
+    (450.0, 16.0),
+    (550.0, 16.0),
+    (655.0, 20.0),
+];
+
+/// How much farther up the hill a place off the axis of Thaylen City counts.
+fn thaylen_bow(y: f32) -> f32 {
+    y * y * 2.4e-4
+}
 const RATHALAS_CENTER: DVec2 = DVec2::new(4_138_000.0, 1_272_000.0);
 const NIGHTWATCHER_CENTER: DVec2 = DVec2::new(2_347_008.0, 1_105_920.0);
 const URITHIRU_CENTER: DVec2 = DVec2::new(2_420_736.0, 1_257_472.0);
@@ -1259,28 +1273,42 @@ fn eval_hero_geomorphology(
                 let x = rel.x as f32;
                 let y = rel.y as f32;
 
-                // Western harbor bay aligned to dry quay bulkhead at x = -376 m (+4.5 m),
-                // sloping gently across waterline (z = 0 at x ~ -400 m) into -11.5 m open bay!
-                let bay_x = 1.0 - smoothstep(-455.0, -376.0, x);
-                let bay_y = 1.0 - smoothstep(490.0, 680.0, y.abs());
+                // The bay, 11.5 m deep: up to the wall of the quay (+4.5 m) at the docks, with beaches beside it.
+                let beach = smoothstep(236.0, 330.0, y.abs());
+                let bay_x = 1.0 - smoothstep(-402.0 - 53.0 * beach, -384.0 + 8.0 * beach, x);
+                let bay_y = 1.0 - smoothstep(500.0, 680.0, y.abs());
                 let bay_w = bay_x * bay_y;
 
-                // Stepped W -> E wards: Field (+4.5) -> Low (+8.5) -> Ancient (+26) -> Loft (+44..+110) -> Royal (+132) -> Mountain (+280).
-                let mut city_z = 4.5f32;
-                city_z += smoothstep(-200.0, -165.0, x) * 4.0;
-                city_z += smoothstep(-35.0, 0.0, x) * 18.0;
-                city_z += smoothstep(345.0, 385.0, x) * 18.0;
-                city_z += smoothstep(430.0, 465.0, x) * 20.0;
-                city_z += smoothstep(515.0, 550.0, x) * 22.0;
-                city_z += smoothstep(600.0, 645.0, x) * 24.0;
-                city_z += smoothstep(665.0, 710.0, x) * 22.0;
-                city_z += smoothstep(930.0, 1_220.0, x) * 160.0;
-                city_z += relief(THAYLEN_CENTER) * smoothstep(645.0, 1_300.0, x);
+                // Thaylen Field (+4.5), the Low Ward behind the wall, the Ancient Ward, three Loft Wards and
+                // the Royal Ward, each on a terrace. They curve around the harbour like seats in a theatre.
+                let up = x + thaylen_bow(y);
+                let mut city_z = 4.5 + smoothstep(-200.0, -165.0, x) * 4.0;
+                // The city narrows towards the top. Past its sides the steps run out into slopes.
+                let side = 505.0 - 100.0 * smoothstep(330.0, 660.0, x);
+                let past = smoothstep(side - 15.0, side + 50.0, y.abs());
+                for (brink, rise) in THAYLEN_TERRACES {
+                    let foot = brink - 13.0 - 70.0 * past;
+                    city_z += smoothstep(foot, brink + 60.0 * past, up) * rise;
+                }
+                // Every ward still climbs a little towards the mountain.
+                city_z += (up + 165.0).clamp(0.0, 1_050.0) * 0.022;
+                // The mountain that shelters it from the storms.
+                let ridges = ridged_fbm2(0x7A1F, rel * (1.0 / 420.0), 4, 2.1, 0.5);
+                let massif = smoothstep(930.0, 1_560.0, x + thaylen_bow(y).min(140.0));
+                city_z += massif * (230.0 + 190.0 * ridges);
+                city_z += relief(THAYLEN_CENTER) * smoothstep(900.0, 1_300.0, up);
 
-                // Northern Oathgate cliff bluff (`x in +600..+840, y in +340..+560` -> +136 m).
-                let og_w = (1.0 - smoothstep(95.0, 155.0, (x - 720.0).abs()))
-                    * (1.0 - smoothstep(95.0, 155.0, (y - 450.0).abs()));
-                city_z = city_z * (1.0 - og_w) + 136.0 * og_w;
+                // Bluff of the Oathgate.
+                let og_w = (1.0 - smoothstep(80.0, 118.0, (x - 720.0).abs()))
+                    * (1.0 - smoothstep(66.0, 100.0, (y - 450.0).abs()));
+                city_z = city_z * (1.0 - og_w) + 142.0 * og_w;
+
+                // Headlands of bare rock shelter the city and its bay on both sides.
+                let arm = smoothstep(side, side + 65.0, y.abs())
+                    * smoothstep(-455.0, -400.0, x)
+                    * (1.0 - smoothstep(520.0, 700.0, x));
+                let crag = grad_noise2(0x7A1E, rel * (1.0 / 70.0)) * 16.0;
+                city_z += arm * (34.0 + crag).max(12.0) * (1.0 - og_w);
 
                 // Northern sea drop beyond Oathgate bluff (`y > +610 m`).
                 let north_sea = smoothstep(575.0, 675.0, y) * (1.0 - smoothstep(820.0, 1_050.0, x));
@@ -1291,10 +1319,8 @@ fn eval_hero_geomorphology(
                 let is_water = h <= SEA_LEVEL_M;
                 let ground = if is_water {
                     Some(Ground::Ocean)
-                } else if x > 920.0 && blend > 0.5 {
-                    Some(Ground::HighlandRock)
-                } else if x > -305.0 && x < -180.0 && y.abs() < 460.0 && blend > 0.5 {
-                    Some(Ground::Sand)
+                } else if (x > 950.0 || arm > 0.2) && blend > 0.5 {
+                    Some(Ground::Shale)
                 } else {
                     None
                 };

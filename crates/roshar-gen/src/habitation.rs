@@ -957,6 +957,7 @@ pub fn apply_habitation_mod(xy: DVec2, geo: &GeoSample, ctx: &ZoneHabContext<'_>
             };
             // Fields come up to the walls of a mapped city, whatever their course.
             let inner = match planned_city(ctx.world, site.pos) {
+                Some(city) if !city.plan.style.farms => continue,
                 Some(_) => site.radius_m * 0.4,
                 None => inner,
             };
@@ -1071,6 +1072,12 @@ pub fn apply_habitation_mod(xy: DVec2, geo: &GeoSample, ctx: &ZoneHabContext<'_>
         }
 
         if let Some(city) = planned_city(ctx.world, site.pos) {
+            let to = (xy - site.pos).as_vec2();
+            for (outline, kind) in &city.plan.grounds {
+                if !geo.is_water && polygon_distance(outline, to) < 0.0 {
+                    (cleared, ground) = (true, *kind);
+                }
+            }
             let at = city.ground(ctx.world, xy);
             cleared |= !matches!(at, CityGround::Outside | CityGround::Park);
             if !geo.is_water && !geo.ground.is_water() {
@@ -1457,6 +1464,15 @@ pub(crate) fn emit_spot(
     let origin = node.origin_m();
     let max_xy = origin + DVec2::splat(node.size_m());
     let in_node = |p: DVec2| p.x >= origin.x && p.x < max_xy.x && p.y >= origin.y && p.y < max_xy.y;
+    for ship in &sp.ships {
+        crate::ships::emit(ship, |s| {
+            let p = sp.center + s.pos.truncate().as_dvec2();
+            if in_node(p) && s.min_lod <= node.lod {
+                let pos = (p - origin).as_vec2().extend(s.pos.z);
+                out.push(Solid { pos, ..s });
+            }
+        });
+    }
     for s in &sp.solids {
         if s.min_lod > node.lod {
             continue;

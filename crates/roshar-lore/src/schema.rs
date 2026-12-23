@@ -4,9 +4,9 @@
 use anyhow::{Context, Result, bail};
 use glam::{DVec2, DVec3, Quat, Vec2, Vec3, Vec4};
 use roshar_pack::{
-    Biome, CityPlan, Effect, EffectKind, Flatten, FlattenHeight, FlattenShape, Ground,
-    MacroLandmark, Material, NationMeta, RoadSpline, Settlement, SettlementKind, Shape, Solid,
-    SpotOverride, Stream, Windblade,
+    Biome, CityPlan, CityStyle, Effect, EffectKind, Flatten, FlattenHeight, FlattenShape, Ground,
+    MacroLandmark, Material, NationMeta, RoadSpline, Settlement, SettlementKind, Shape, Ship,
+    Solid, SpotOverride, Stream, Strip, Terrace, Ward, Windblade,
 };
 use serde::Deserialize;
 
@@ -79,6 +79,45 @@ pub struct SpotDef {
     pub streams: Vec<StreamDef>,
     #[serde(default)]
     pub effects: Vec<EffectDef>,
+    #[serde(default)]
+    pub ships: Vec<ShipDef>,
+}
+
+/// `[[spots.ships]]` and `[[ships]]` of scenes: a ship on the sea.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ShipDef {
+    pub pos: Vec2,
+    /// Where the bow points, anticlockwise from east.
+    pub yaw_deg: f32,
+    #[serde(default = "ship_length")]
+    pub length_m: f32,
+    /// Under sail instead of at anchor.
+    #[serde(default)]
+    pub sails: bool,
+    /// Of the sails.
+    #[serde(default = "ship_tint")]
+    pub tint: [f32; 3],
+}
+
+fn ship_length() -> f32 {
+    32.0
+}
+
+fn ship_tint() -> [f32; 3] {
+    [0.90, 0.86, 0.76]
+}
+
+impl ShipDef {
+    pub fn into_ship(self) -> Ship {
+        Ship {
+            pos: self.pos,
+            yaw: self.yaw_deg.to_radians(),
+            length_m: self.length_m,
+            sails: self.sails,
+            tint: self.tint,
+        }
+    }
 }
 
 /// `world/cities/*.toml`: see `CityPlan`.
@@ -87,11 +126,91 @@ pub struct SpotDef {
 pub struct CityFile {
     pub settlement: String,
     pub wall: Vec<Vec2>,
+    #[serde(default)]
+    pub wall_ends: Option<[Vec2; 2]>,
     pub gates: Vec<Vec2>,
+    #[serde(default)]
     pub parks: Vec<Vec<Vec2>>,
+    #[serde(default)]
+    pub grounds: Vec<GroundDef>,
+    #[serde(default)]
     pub temples: Vec<Vec3>,
+    #[serde(default)]
     pub blocks: Vec<Vec<Vec2>>,
+    #[serde(default)]
+    pub wards: Vec<WardDef>,
+    #[serde(default)]
     pub windblades: Vec<WindbladeDef>,
+    #[serde(default)]
+    pub terraces: Vec<TerraceDef>,
+    #[serde(default)]
+    pub stairs: Vec<StripDef>,
+    #[serde(default)]
+    pub piers: Vec<StripDef>,
+    #[serde(default)]
+    pub style: CityStyle,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct GroundDef {
+    pub outline: Vec<Vec2>,
+    pub ground: String,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct WardDef {
+    /// Anticlockwise.
+    pub outline: Vec<Vec2>,
+    /// Direction of the longer streets, anticlockwise from east.
+    #[serde(default)]
+    pub streets_deg: f32,
+    #[serde(default = "ward_block")]
+    pub block_m: Vec2,
+    #[serde(default = "ward_street")]
+    pub street_m: f32,
+    #[serde(default)]
+    pub taller: f32,
+}
+
+fn ward_block() -> Vec2 {
+    Vec2::new(58.0, 27.0)
+}
+
+fn ward_street() -> f32 {
+    6.0
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct TerraceDef {
+    pub line: Vec<Vec2>,
+    #[serde(default = "one")]
+    pub parapet_m: f32,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StripDef {
+    pub from: Vec2,
+    pub to: Vec2,
+    #[serde(default = "strip_half")]
+    pub half_m: f32,
+}
+
+impl StripDef {
+    fn into_strip(self) -> Strip {
+        Strip {
+            from: self.from,
+            to: self.to,
+            half_m: self.half_m,
+        }
+    }
+}
+
+fn strip_half() -> f32 {
+    3.0
 }
 
 #[derive(Debug, Deserialize)]
@@ -109,7 +228,16 @@ impl CityFile {
             bail!("city plan for unknown settlement '{}'", self.settlement);
         };
         let areas = self.blocks.iter().chain(&self.parks).chain([&self.wall]);
-        if areas.into_iter().any(|a| a.len() < 3)
+        let style = &self.style;
+        if style.houses.is_empty() || style.roofs.is_empty() {
+            bail!("city plan of '{}' needs colours", self.settlement);
+        }
+        if (areas
+            .into_iter()
+            .chain(self.wards.iter().map(|w| &w.outline)))
+        .any(|a| a.len() < 3)
+            || self.terraces.iter().any(|t| t.line.len() < 2)
+            || (self.wards.iter()).any(|w| w.block_m.min_element() < 12.0)
             || self.windblades.iter().any(|b| b.points.len() < 2)
         {
             bail!(
@@ -123,8 +251,30 @@ impl CityFile {
             wall: self.wall,
             gates: self.gates,
             parks: self.parks,
+            grounds: (self.grounds.into_iter())
+                .map(|g| Ok((g.outline, parse_ground(&g.ground)?)))
+                .collect::<Result<_>>()?,
             temples: self.temples,
             blocks: self.blocks,
+            wards: (self.wards.into_iter())
+                .map(|w| Ward {
+                    outline: w.outline,
+                    yaw: w.streets_deg.to_radians(),
+                    block_m: w.block_m,
+                    street_m: w.street_m,
+                    taller: w.taller,
+                })
+                .collect(),
+            wall_ends: self.wall_ends,
+            terraces: (self.terraces.into_iter())
+                .map(|t| Terrace {
+                    line: t.line,
+                    parapet_m: t.parapet_m,
+                })
+                .collect(),
+            stairs: self.stairs.into_iter().map(StripDef::into_strip).collect(),
+            piers: self.piers.into_iter().map(StripDef::into_strip).collect(),
+            style: self.style,
             windblades: (self.windblades.into_iter())
                 .map(|b| Windblade {
                     crest: b.points,
@@ -447,6 +597,7 @@ impl SpotDef {
             clear_flora: self.clear_flora,
             solids,
             streams,
+            ships: self.ships.into_iter().map(ShipDef::into_ship).collect(),
         })
     }
 }
@@ -541,6 +692,8 @@ pub fn parse_shape(s: &str) -> Result<Shape> {
         "GableRoof" => Ok(Shape::GableRoof),
         "HipRoof" => Ok(Shape::HipRoof),
         "Battlement" => Ok(Shape::Battlement),
+        "Hull" => Ok(Shape::Hull),
+        "Sail" => Ok(Shape::Sail),
         _ => bail!("unknown Shape variant '{s}'"),
     }
 }

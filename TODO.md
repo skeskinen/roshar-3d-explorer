@@ -151,7 +151,6 @@ Arriving at a place through an event shows the place as it was then.
     figures: the singing listeners and the army. New for all scenes: `sky = "clash"` and the effect
     `lightning`, whose `tint` is its colour.
   - [ ] `the-battle-of-thaylen-field`: the broken wall, the fleet, the red mist, the thunderclast.
-    *Needs the plan of Thaylen City (5.2)*, today a few large blocks: build that first.
   - [ ] `battle-of-the-tower`: the plateau, bridges, both armies
   - [ ] `return-to-the-rift`: Rathalas burning, with the city as it stood before
   - [ ] `gavilars-assassination`: the palace in Kholinar at night, during the feast
@@ -173,8 +172,17 @@ Arriving at a place through an event shows the place as it was then.
   - Include the ten tiers with terraces and fields, the plaza with ten Oathgates, the great eastern
     window, the mountains it stands against, and the hall and atrium inside.
   - It has to read well from orbit down to walking distance.
-- [ ] **5.2 City plans** like Kholinar's for Thaylen City, Azimir, Kharbranth, Vedenar, Rathalas, Yeddaw and
-  Rall Elorim, one at a time. Today they are loosely scattered houses.
+- [ ] **5.2 City plans** like Kholinar's, one at a time. The ones still open are loosely scattered houses.
+  A plan without a traced map lists `[[wards]]`, which `roshar_gen::city` cuts into blocks and streets, and
+  has a `[style]` for its houses; `wall_ends`, `[[terraces]]`, `[[stairs]]`, `[[piers]]` and `[[grounds]]`
+  do the rest, see `world/cities/thaylen_city.toml`. Landmarks go into the spot, ships are `[[spots.ships]]`.
+  - [x] Thaylen City: tiers around the harbour, docks, wall, temple square, palace, mountain behind it
+  - [ ] Azimir
+  - [ ] Kharbranth
+  - [ ] Vedenar
+  - [ ] Rathalas
+  - [ ] Yeddaw
+  - [ ] Rall Elorim
 - [ ] **5.3 Kholinar**: roads for the four gates that have none, and smooth joints on the windblades.
 - [ ] **5.4 The warcamps**: ten distinct camps in their craters, with bridge crew yards and barracks.
 - [ ] **5.5 Inside the chasms**: plants, debris, pools and remains on the floor, for a walk along the bottom.

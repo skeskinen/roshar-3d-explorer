@@ -8,7 +8,9 @@ use std::f32::consts::{FRAC_PI_2, TAU};
 use std::sync::OnceLock;
 
 use glam::{DVec2, Quat, Vec2, Vec3};
-use roshar_pack::{CityPlan, Material, Shape, Solid, WorldPack, polygon_distance};
+use roshar_pack::{
+    CityPlan, Material, SEA_LEVEL_M, Shape, Solid, Ward, WorldPack, polygon_distance,
+};
 
 use crate::geology::{EmitArea, geo_sample};
 use crate::noise::{hash2, splitmix64, u64_to_f32};
@@ -18,7 +20,6 @@ use crate::sample_height;
 const CELL_M: f32 = 2.0;
 /// Bare ground kept open in front of the wall.
 const GLACIS_M: f32 = 26.0;
-const WALL_HEIGHT_M: f32 = 19.0;
 const WALL_HALF_M: f32 = 2.6;
 /// How far the houses of a block reach into the streets of the map.
 const STREET_TRIM_M: f32 = 2.6;
@@ -28,6 +29,8 @@ const OUTSKIRTS_M: f32 = 3_000.0;
 /// Clearings around the buildings outside.
 const YARD_CELL_M: f32 = 8.0;
 
+/// The one city whose landmarks are built here instead of in `world/spots`.
+const KHOLINAR: &str = "Kholinar";
 const KHOLIN_BLUE: [f32; 3] = [0.10, 0.20, 0.62];
 const PALE: [f32; 3] = [0.94, 0.92, 0.88];
 
@@ -51,6 +54,8 @@ pub(crate) struct City {
     min: Vec2,
     cols: usize,
     raster: Vec<CityGround>,
+    /// Outlines of all blocks between the streets, and what is added to their storeys.
+    blocks: Vec<(Vec<Vec2>, f32)>,
     built: OnceLock<Built>,
 }
 
@@ -74,12 +79,18 @@ impl City {
             min,
             cols,
             raster: vec![CityGround::Outside; cols * size.y as usize],
+            // Maps draw streets wider than they are.
+            blocks: (plan.blocks.iter())
+                .map(|b| (grown(b, STREET_TRIM_M), 0.0))
+                .collect(),
             built: OnceLock::new(),
         };
         for i in 0..city.raster.len() {
             let p = min + (Vec2::new((i % cols) as f32, (i / cols) as f32) + 0.5) * CELL_M;
             let d = polygon_distance(&plan.wall, p);
+            let bare = plan.wall_ends.is_some() || plan.style.wall_height_m == 0.0;
             city.raster[i] = match d {
+                d if bare && d >= WALL_HALF_M => CityGround::Outside,
                 d if d < WALL_HALF_M => CityGround::Street,
                 d if d < GLACIS_M => CityGround::Glacis,
                 _ => CityGround::Outside,
@@ -90,6 +101,12 @@ impl City {
             (&plan.parks, CityGround::Park),
         ] {
             areas.iter().for_each(|a| city.fill(a, kind));
+        }
+        for ward in &plan.wards {
+            for block in divided(ward) {
+                city.fill(&block, CityGround::Yard);
+                city.blocks.push((block, ward.taller));
+            }
         }
         city
     }
@@ -222,14 +239,37 @@ impl Dice {
 struct Builder<'a> {
     world: &'a WorldPack,
     city: &'a City,
+    /// Of the landmarks in `world/spots`.
+    landmarks: Vec<Lot>,
     out: Built,
 }
 
 impl<'a> Builder<'a> {
     fn new(world: &'a WorldPack, city: &'a City) -> Self {
+        let mut landmarks = Vec::new();
+        // Traced maps leave room for theirs.
+        if !city.plan.wards.is_empty() {
+            for sp in &world.spots {
+                let to = (sp.center - city.plan.center).as_vec2();
+                if to.length() > 6_000.0 {
+                    continue;
+                }
+                landmarks.extend((sp.solids.iter()).filter(|s| s.pos.z - s.half.z < 6.0).map(
+                    |s| {
+                        let x = (s.rot * Vec3::X).truncate();
+                        Lot {
+                            c: to + s.pos.truncate(),
+                            half: s.half.truncate() + 2.5,
+                            yaw: x.y.atan2(x.x),
+                        }
+                    },
+                ));
+            }
+        }
         Self {
             world,
             city,
+            landmarks,
             out: Built::default(),
         }
     }
@@ -239,10 +279,17 @@ impl<'a> Builder<'a> {
         self.wall();
         self.houses();
         self.temples();
-        self.palace();
-        self.monastery();
-        self.squares();
-        self.outskirts();
+        self.terraces();
+        self.stairs();
+        self.piers();
+        if self.city.plan.settlement == KHOLINAR {
+            self.palace();
+            self.monastery();
+            self.squares();
+        }
+        if self.city.plan.style.farms {
+            self.outskirts();
+        }
         self.out
     }
 
@@ -390,19 +437,38 @@ impl<'a> Builder<'a> {
     /// The wall fills the gaps between the outer windblades up to one height.
     fn wall(&mut self) {
         let plan = &self.city.plan;
+        if plan.style.wall_height_m <= 0.0 {
+            return;
+        }
         const PIECE_M: f32 = 18.0;
         const GATE_HALF_M: f32 = 8.0;
-        let stone = [0.80, 0.77, 0.73];
+        let stone = plan.style.wall_tint;
         let ring = Ring::new(&plan.wall);
         let mut gates: Vec<f32> = plan.gates.iter().map(|&g| ring.nearest(g)).collect();
         gates.sort_by(f32::total_cmp);
         let mut index = 0;
-        for (k, &from) in gates.iter().enumerate() {
-            let to = match gates.get(k + 1) {
-                Some(&g) => g,
-                None => gates[0] + ring.length(),
-            };
-            let (s0, s1) = (from + GATE_HALF_M, to - GATE_HALF_M);
+        let mut runs: Vec<(f32, f32)> = Vec::new();
+        if let Some(ends) = plan.wall_ends {
+            let [from, to] = ends.map(|p| ring.nearest(p));
+            let after = |s: f32| (s - from).rem_euclid(ring.length());
+            gates.retain(|&g| after(g) < after(to));
+            gates.sort_by(|a, b| after(*a).total_cmp(&after(*b)));
+            let mut s = from;
+            for &g in &gates {
+                runs.push((s, from + after(g) - GATE_HALF_M));
+                s = from + after(g) + GATE_HALF_M;
+            }
+            runs.push((s, from + after(to)));
+        } else {
+            for (k, &from) in gates.iter().enumerate() {
+                let to = match gates.get(k + 1) {
+                    Some(&g) => g,
+                    None => gates[0] + ring.length(),
+                };
+                runs.push((from + GATE_HALF_M, to - GATE_HALF_M));
+            }
+        }
+        for (s0, s1) in runs {
             let n = ((s1 - s0) / PIECE_M).ceil().max(1.0) as usize;
             let at = |i: usize| s0 + (s1 - s0) * i as f32 / n as f32;
             let line: Vec<Vec2> = (0..=n).map(|i| ring.at(at(i))).collect();
@@ -411,7 +477,7 @@ impl<'a> Builder<'a> {
                 .map(|i| {
                     let near = &ground[i.saturating_sub(3)..(i + 4).min(n + 1)];
                     let mean = near.iter().sum::<f32>() / near.len() as f32;
-                    line[i].extend(mean.max(ground[i] - 3.0) + WALL_HEIGHT_M)
+                    line[i].extend(mean.max(ground[i] - 3.0) + self.city.plan.style.wall_height_m)
                 })
                 .collect();
             for i in 0..n {
@@ -439,6 +505,14 @@ impl<'a> Builder<'a> {
                     stone,
                     9,
                 );
+                index += 1;
+                if index % 5 == 0 {
+                    // A guard tower every three hundred feet.
+                    self.tower(line[i], foot - 3.0, a.z + 7.0, 5.2, stone);
+                }
+                if !plan.style.wall_rock {
+                    continue;
+                }
                 // Clockwise course: the outside is on the left.
                 let out = (line[i + 1] - line[i]).normalize().perp() * (WALL_HALF_M + 0.6);
                 let crown = |j: usize| {
@@ -456,11 +530,6 @@ impl<'a> Builder<'a> {
                     [1.0; 3],
                     5,
                 );
-                // A guard tower every three hundred feet.
-                index += 1;
-                if index % 5 == 0 {
-                    self.tower(line[i], foot - 3.0, a.z + 7.0, 5.2, stone);
-                }
             }
         }
         for &s in &gates {
@@ -490,7 +559,7 @@ impl<'a> Builder<'a> {
         let sides = [-1.0f32, 1.0];
         let zs = sides.map(|s| self.z(p + x * s * 10.0));
         let ground = self.z(p);
-        let top = zs[0].max(zs[1]).max(ground) + WALL_HEIGHT_M;
+        let top = zs[0].max(zs[1]).max(ground) + self.city.plan.style.wall_height_m;
         for (s, z) in sides.into_iter().zip(zs) {
             self.tower(p + x * s * 11.0, z - 4.0, top + 6.0, 6.4, stone);
             // Banner of the house, and a leaf of the open gate.
@@ -505,7 +574,7 @@ impl<'a> Builder<'a> {
                 top + 1.0,
                 Shape::Box,
                 Material::Canvas,
-                KHOLIN_BLUE,
+                self.city.plan.style.banner,
                 8,
             );
             let leaf = Lot {
@@ -570,7 +639,11 @@ impl<'a> Builder<'a> {
             to.length() < 6_000.0
                 && (sp.flatten.iter()).any(|f| corners.iter().any(|&p| f.weight(to + p) > 0.3))
         });
-        !(blade || temple || level)
+        let stairs = (plan.stairs.iter()).any(|s| {
+            segment_distance(lot.c, s.from, s.to) < s.half_m + lot.half.max_element() + 1.0
+        });
+        !(blade || temple || level || stairs)
+            && !self.landmarks.iter().any(|o| o.overlaps(lot))
             && corners
                 .iter()
                 .all(|&p| polygon_distance(&plan.wall, p) < -8.0)
@@ -578,12 +651,11 @@ impl<'a> Builder<'a> {
 
     /// Rows of touching houses along the streets around every block, then sheds and back houses.
     fn houses(&mut self) {
-        // The map draws streets wider than they are.
-        let blocks: Vec<Vec<Vec2>> = (self.city.plan.blocks.iter())
-            .map(|b| grown(b, STREET_TRIM_M))
-            .collect();
-        self.houses_by_the_wall(&blocks);
-        for block in &blocks {
+        if !self.city.plan.blocks.is_empty() {
+            let blocks: Vec<Vec<Vec2>> = self.city.blocks.iter().map(|b| b.0.clone()).collect();
+            self.houses_by_the_wall(&blocks);
+        }
+        for (block, taller) in &self.city.blocks {
             let mut lots: Vec<Lot> = Vec::new();
             let sides: Vec<(Vec2, Vec2)> = (0..block.len())
                 .map(|i| (block[i], block[(i + 1) % block.len()]))
@@ -647,13 +719,19 @@ impl<'a> Builder<'a> {
             }
             for (i, lot) in lots.iter().enumerate() {
                 let mut dice = Dice::at(self.world, lot.c, 0x4B03);
-                let storeys = match dice.unit() {
-                    _ if i >= rows => 1 + (dice.unit() < 0.4) as u32,
-                    r if r < 0.16 => 2,
-                    r if r < 0.80 => 3,
-                    _ => 4,
+                let storeys = if i >= rows {
+                    1 + (dice.unit() < 0.4) as u32
+                } else {
+                    let shares = self.city.plan.style.storeys;
+                    let more = taller.floor()
+                        + (taller.fract() > 0.0 && dice.unit() < taller.fract()) as u8 as f32;
+                    (1 + which(shares, dice.unit()) as i32 + more as i32).clamp(1, 6) as u32
                 };
-                self.house(*lot, storeys, &mut dice);
+                // No house stands on a cliff between two terraces.
+                let (lo, hi) = self.span(lot);
+                if self.city.plan.wards.is_empty() || hi - lo < STOREY_M * 1.3 {
+                    self.house(*lot, storeys, &mut dice);
+                }
             }
         }
     }
@@ -719,28 +797,11 @@ impl<'a> Builder<'a> {
     }
 
     fn house(&mut self, lot: Lot, storeys: u32, dice: &mut Dice) {
-        const WALLS: [[f32; 3]; 8] = [
-            [0.86, 0.80, 0.70],
-            [0.74, 0.66, 0.56],
-            [0.92, 0.88, 0.80],
-            [0.80, 0.62, 0.46],
-            [0.66, 0.62, 0.60],
-            [0.88, 0.74, 0.54],
-            [0.70, 0.50, 0.40],
-            [0.62, 0.66, 0.68],
-        ];
-        const ROOFS: [[f32; 3]; 6] = [
-            [0.72, 0.78, 0.86],
-            [0.98, 0.70, 0.54],
-            [0.86, 0.78, 0.68],
-            [0.62, 0.66, 0.74],
-            [1.05, 0.62, 0.44],
-            [0.66, 0.78, 0.74],
-        ];
+        let style = &self.city.plan.style;
         let (lo, hi) = self.span(&lot);
         let floor = lo + (hi - lo) * 0.6;
         let tone = dice.range(0.88, 1.08);
-        let wall = dice.pick(&WALLS).map(|c| c * tone);
+        let wall = dice.pick(&style.houses).map(|c| c * tone);
         let eaves = floor + storeys as f32 * STOREY_M;
         if floor - lo > 0.2 {
             let base = Lot {
@@ -762,11 +823,12 @@ impl<'a> Builder<'a> {
             half: lot.half + by,
             ..lot
         };
-        let roof = dice.pick(&ROOFS);
+        let roof = dice.pick(&style.roofs);
         let narrow = lot.half.x.min(lot.half.y);
-        match dice.unit() {
+        let kind = dice.unit();
+        match which(style.roof_kinds, kind) {
             // Flat, with a stair house or cistern on some.
-            r if r < 0.30 => {
+            0 => {
                 self.block(
                     over(0.25),
                     eaves,
@@ -793,9 +855,9 @@ impl<'a> Builder<'a> {
                     );
                 }
             }
-            r if r < 0.78 => {
+            1 => {
                 // Ridge along the street, or a gable towards it.
-                let turned = r > 0.62;
+                let turned = kind > style.roof_kinds[0] + style.roof_kinds[1] * (2.0 / 3.0);
                 let (half, yaw) = if turned {
                     (Vec2::new(lot.half.y, lot.half.x), lot.yaw + FRAC_PI_2)
                 } else {
@@ -809,14 +871,14 @@ impl<'a> Builder<'a> {
                 self.block(
                     lot,
                     eaves,
-                    eaves + half.y * dice.range(0.75, 1.15),
+                    eaves + half.y * dice.range(0.79, 1.21) * style.pitch,
                     Shape::GableRoof,
                     Material::StormRoof,
                     roof,
                     8,
                 );
             }
-            r if r < 0.97 => {
+            2 => {
                 let (half, yaw) = if lot.half.y > lot.half.x {
                     (Vec2::new(lot.half.y, lot.half.x), lot.yaw + FRAC_PI_2)
                 } else {
@@ -830,7 +892,7 @@ impl<'a> Builder<'a> {
                 self.block(
                     lot,
                     eaves,
-                    eaves + narrow * dice.range(0.7, 1.1),
+                    eaves + narrow * dice.range(0.74, 1.16) * style.pitch,
                     Shape::HipRoof,
                     Material::StormRoof,
                     roof,
@@ -877,6 +939,109 @@ impl<'a> Builder<'a> {
                 [0.75; 3],
                 11,
             );
+        }
+    }
+
+    /// Retaining walls along the brinks of terraces, open where stairs pass.
+    fn terraces(&mut self) {
+        const PIECE_M: f32 = 9.0;
+        let plan = &self.city.plan;
+        let stone = plan.style.wall_tint;
+        for t in &plan.terraces {
+            let line = curve(&t.line, PIECE_M);
+            let across = |i: usize| {
+                let d = line[(i + 1).min(line.len() - 1)] - line[i.saturating_sub(1)];
+                d.normalize_or(Vec2::X).perp()
+            };
+            let level = |i: usize| {
+                let zs = [-9.0, -5.0, 0.0, 5.0, 9.0].map(|d| self.z(line[i] + across(i) * d));
+                (
+                    zs.into_iter().fold(f32::MAX, f32::min),
+                    zs.into_iter().fold(f32::MIN, f32::max),
+                )
+            };
+            let levels: Vec<(f32, f32)> = (0..line.len()).map(level).collect();
+            for i in 0..line.len() - 1 {
+                let (a, b) = (line[i], line[i + 1]);
+                let middle = (a + b) * 0.5;
+                let open = |s: &roshar_pack::Strip| {
+                    segment_distance(middle, s.from, s.to) < s.half_m + PIECE_M * 0.45
+                };
+                if plan.stairs.iter().any(open) {
+                    continue;
+                }
+                let ((lo0, hi0), (lo1, hi1)) = (levels[i], levels[i + 1]);
+                let (a, b) = (a.extend(hi0 + t.parapet_m), b.extend(hi1 + t.parapet_m));
+                let depth = a.z.max(b.z) - lo0.min(lo1) + 1.5;
+                let m = Material::CremStone;
+                self.sloped(a, b, 0.9, depth, Shape::Box, m, stone, 6);
+                let coping = |p: Vec3| p + Vec3::Z * 0.25;
+                let light = stone.map(|c| c * 1.12);
+                self.sloped(coping(a), coping(b), 1.15, 0.4, Shape::Box, m, light, 9);
+            }
+        }
+    }
+
+    /// Flights of steps up the hill, between low walls.
+    fn stairs(&mut self) {
+        const TREAD_M: f32 = 1.1;
+        let m = Material::PaleLimestone;
+        for s in &self.city.plan.stairs {
+            let d = s.to - s.from;
+            let (x, yaw) = (d.normalize_or(Vec2::X), d.y.atan2(d.x));
+            let n = (d.length() / TREAD_M).ceil().max(1.0) as usize;
+            let at = |i: usize| s.from.lerp(s.to, i as f32 / n as f32);
+            let ground: Vec<f32> = (0..=n).map(|i| self.z(at(i))).collect();
+            // Averaged, so that the flight does not stumble over every bump.
+            let level = |i: usize| {
+                let near = &ground[i.saturating_sub(4)..(i + 5).min(n + 1)];
+                (near.iter().sum::<f32>() / near.len() as f32).max(ground[i]) + 0.15
+            };
+            for i in 0..n {
+                let tread = Lot {
+                    c: at(i) + x * (TREAD_M * 0.5),
+                    half: Vec2::new(TREAD_M * 0.52, s.half_m),
+                    yaw,
+                };
+                let top = level(i).max(level(i + 1));
+                self.block(tread, top - 3.5, top, Shape::Box, m, PALE, 9);
+            }
+            let pieces = (d.length() / 8.0).ceil().max(1.0) as usize;
+            for k in 0..pieces {
+                let (i, j) = (k * n / pieces, (k + 1) * n / pieces);
+                for side in [-1.0f32, 1.0] {
+                    let edge = |i: usize| {
+                        (at(i) + x.perp() * side * (s.half_m + 0.3)).extend(level(i) + 1.0)
+                    };
+                    self.sloped(edge(i), edge(j), 0.3, 3.5, Shape::Box, m, PALE, 8);
+                }
+            }
+        }
+    }
+
+    /// Decks on piles, with bollards.
+    fn piers(&mut self) {
+        const DECK_M: f32 = 3.6;
+        const BAY_M: f32 = 9.0;
+        let m = Material::Timber;
+        for s in &self.city.plan.piers {
+            let d = s.to - s.from;
+            let (x, yaw) = (d.normalize_or(Vec2::X), d.y.atan2(d.x));
+            let deck = SEA_LEVEL_M + DECK_M;
+            let n = (d.length() / BAY_M).ceil().max(1.0) as usize;
+            for i in 0..n {
+                let bay = Lot {
+                    c: s.from.lerp(s.to, (i as f32 + 0.5) / n as f32),
+                    half: Vec2::new(d.length() / n as f32 * 0.5, s.half_m),
+                    yaw,
+                };
+                self.block(bay, deck - 0.6, deck, Shape::Box, m, [0.78, 0.70, 0.62], 7);
+                for side in [-1.0f32, 1.0] {
+                    let p = bay.c + x.perp() * side * (s.half_m - 0.3);
+                    let foot = self.z(p).min(deck - 1.0) - 1.0;
+                    self.column(p, foot, deck + 0.9, (0.32, 0.30), m, [0.5; 3], 9);
+                }
+            }
         }
     }
 
@@ -1573,6 +1738,79 @@ const THEATRE: Vec2 = Vec2::new(554.0, -454.0);
 const MONUMENT: Vec2 = Vec2::new(-724.0, -433.0);
 const MARKET: Vec2 = Vec2::new(-68.0, -12.0);
 
+/// Index into `shares`, which add up to 1, for a random number.
+fn which(shares: [f32; 4], r: f32) -> usize {
+    let mut sum = 0.0;
+    for (i, s) in shares.into_iter().enumerate() {
+        sum += s;
+        if r < sum {
+            return i;
+        }
+    }
+    (0..4).rfind(|&i| shares[i] > 0.0).unwrap_or(0)
+}
+
+/// Cuts a ward into blocks with streets between them, halving it again and again.
+fn divided(ward: &Ward) -> Vec<Vec<Vec2>> {
+    let mut out = Vec::new();
+    let seed = (ward.outline.iter()).fold(0x3A2D_u64, |h, p| {
+        hash2(h, p.x.to_bits() as i64, p.y.to_bits() as i64)
+    });
+    let mut parts = vec![(ward.outline.clone(), Dice(seed), 0)];
+    while let Some((part, mut dice, depth)) = parts.pop() {
+        let axes = [ward.yaw, ward.yaw + FRAC_PI_2].map(Vec2::from_angle);
+        let spans = axes.map(|a| {
+            part.iter().fold((f32::MAX, f32::MIN), |(lo, hi), p| {
+                (lo.min(p.dot(a)), hi.max(p.dot(a)))
+            })
+        });
+        let sizes = spans.map(|(lo, hi)| hi - lo);
+        // How many blocks would fit, both ways.
+        let fits = [sizes[0] / ward.block_m.x, sizes[1] / ward.block_m.y];
+        let way = (fits[1] > fits[0]) as usize;
+        if fits[way] < 1.45 || depth > 14 {
+            if part.len() >= 3 && sizes[0].min(sizes[1]) > 9.0 {
+                out.push(part);
+            }
+            continue;
+        }
+        // The first cuts are the main streets.
+        let street = ward.street_m * if depth < 2 { 1.5 } else { 1.0 };
+        let share = dice.range(0.42, 0.58);
+        let (lo, hi) = spans[way];
+        let middle = axes[way] * (lo + (hi - lo) * share)
+            + axes[1 - way] * ((spans[1 - way].0 + spans[1 - way].1) * 0.5);
+        let normal = Vec2::from_angle(dice.range(-0.09, 0.09)).rotate(axes[way]);
+        for side in [-1.0f32, 1.0] {
+            let kept = clipped(&part, middle + normal * side * street * 0.5, normal * side);
+            if kept.len() >= 3 {
+                parts.push((
+                    kept,
+                    Dice(splitmix64(dice.0 ^ side.to_bits() as u64)),
+                    depth + 1,
+                ));
+            }
+        }
+    }
+    out
+}
+
+/// The part of an outline in front of a line through `p`.
+fn clipped(area: &[Vec2], p: Vec2, normal: Vec2) -> Vec<Vec2> {
+    let mut out = Vec::new();
+    for (i, &a) in area.iter().enumerate() {
+        let b = area[(i + 1) % area.len()];
+        let (da, db) = ((a - p).dot(normal), (b - p).dot(normal));
+        if da >= 0.0 {
+            out.push(a);
+        }
+        if (da >= 0.0) != (db >= 0.0) {
+            out.push(a.lerp(b, da / (da - db)));
+        }
+    }
+    out
+}
+
 /// A convex-ish anticlockwise outline moved outwards by `by`.
 fn grown(area: &[Vec2], by: f32) -> Vec<Vec2> {
     let n = area.len();
@@ -1682,6 +1920,13 @@ mod tests {
                 half_m: 14.0,
                 height_m: 30.0,
             }],
+            grounds: Vec::new(),
+            wards: Vec::new(),
+            wall_ends: None,
+            terraces: Vec::new(),
+            stairs: Vec::new(),
+            piers: Vec::new(),
+            style: Default::default(),
         }];
         world
     }
@@ -1724,6 +1969,52 @@ mod tests {
             });
             assert!(covered, "gap in the wall at {p}");
         }
+    }
+
+    #[test]
+    fn wards_become_blocks_with_streets_between_them() {
+        let outline = [
+            (-150.0, -90.0),
+            (160.0, -80.0),
+            (120.0, 100.0),
+            (-130.0, 80.0),
+        ];
+        let ward = Ward {
+            outline: outline.map(Vec2::from).to_vec(),
+            yaw: 0.3,
+            block_m: Vec2::new(56.0, 27.0),
+            street_m: 6.0,
+            taller: 0.0,
+        };
+        let blocks = divided(&ward);
+        assert!((12..60).contains(&blocks.len()), "{} blocks", blocks.len());
+        assert_eq!(blocks, divided(&ward));
+        for (i, block) in blocks.iter().enumerate() {
+            for &p in block {
+                assert!(polygon_distance(&ward.outline, p) < 0.01);
+                for other in blocks.iter().skip(i + 1) {
+                    assert!(polygon_distance(other, p) > 4.0, "no street at {p}");
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn a_wall_can_close_one_side_only() {
+        let mut world = town();
+        let ends = [Vec2::new(900.0, -900.0), Vec2::new(-900.0, -900.0)];
+        world.cities[0].wall_ends = Some(ends);
+        let city = City::new(&world.cities[0]);
+        let built = city.built(&world);
+        let walls: Vec<&Solid> = (built.solids.iter())
+            .filter(|s| s.shape == Shape::Box && s.half.y == WALL_HALF_M)
+            .collect();
+        assert!(walls.iter().all(|s| s.pos.y < -880.0));
+        let length: f32 = walls.iter().map(|s| s.half.x * 2.0).sum();
+        // Without the gate, and with the overlaps of the pieces.
+        assert!((1_750.0..1_900.0).contains(&length), "{length} m of wall");
+        let at = |x: f64, y: f64| city.within(city.plan.center + DVec2::new(x, y));
+        assert_eq!(at(0.0, 912.0), CityGround::Outside);
     }
 
     #[test]
