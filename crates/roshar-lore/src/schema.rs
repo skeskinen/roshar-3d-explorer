@@ -309,7 +309,7 @@ pub struct EffectDef {
     pub height_m: f32,
     #[serde(default = "one")]
     pub strength: f32,
-    /// Colour of smoke, dust and lightning.
+    /// Colour of smoke, dust, lightning and Stormlight.
     pub tint: Option<[f32; 3]>,
 }
 
@@ -345,6 +345,7 @@ impl EffectDef {
             let tint = match kind {
                 Dust => [0.42, 0.34, 0.25],
                 Lightning => [0.55, 0.75, 1.60],
+                Stormlight => [0.29, 0.52, 1.0],
                 _ => [0.085, 0.080, 0.078],
             };
             Effect {

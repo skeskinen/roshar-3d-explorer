@@ -100,7 +100,7 @@ fn light(e: &Effect, seed: f32, time: f32) -> Option<(Vec3, f32)> {
     let pulse = 1.0 + 0.06 * (t * 2.1).sin();
     let colour = match e.kind {
         EffectKind::Fire => Vec3::new(5.0, 1.75, 0.38) * flicker,
-        EffectKind::Stormlight => Vec3::new(1.1, 2.4, 5.0) * pulse,
+        EffectKind::Stormlight => Vec3::from_array(e.tint).powf(1.25) * 5.0 * pulse,
         EffectKind::Voidlight => Vec3::new(0.55, 0.07, 1.5) * pulse,
         EffectKind::Lightning => {
             let colour = Vec3::from_array(e.tint) * 3.0 * flash(seed, time);

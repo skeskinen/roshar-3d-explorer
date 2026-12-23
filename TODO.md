@@ -150,7 +150,9 @@ Arriving at a place through an event shows the place as it was then.
   - [x] `battle-of-narak-and-the-everstorm`: two storms meeting over the central plateau. Left for
     figures: the singing listeners and the army. New for all scenes: `sky = "clash"` and the effect
     `lightning`, whose `tint` is its colour.
-  - [ ] `the-battle-of-thaylen-field`: the broken wall, the fleet, the red mist, the thunderclast.
+  - [x] `the-battle-of-thaylen-field`: the broken wall, the fleet, the red mist, two thunderclasts, the pillar
+    of light. Left for figures: Dalinar, the Radiants, the armies. New: `[[ships]]` in scenes, and `tint`
+    also colours `stormlight`.
   - [ ] `battle-of-the-tower`: the plateau, bridges, both armies
   - [ ] `return-to-the-rift`: Rathalas burning, with the city as it stood before
   - [ ] `gavilars-assassination`: the palace in Kholinar at night, during the feast

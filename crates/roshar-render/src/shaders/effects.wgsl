@@ -262,7 +262,7 @@ fn fs_main(in: PuffOut) -> @location(0) vec4<f32> {
     let mist = noise2(p * 0.9 + 8.8);
     if kind == STORMLIGHT {
         let k = edge * (pow(thread, 5.0) * 0.62 + mist * 0.13);
-        return vec4<f32>(display(vec3<f32>(0.75, 1.35, 2.6) * clear) * k, k * 0.25);
+        return vec4<f32>(display(in.tint.rgb * 2.6 * clear) * k, k * 0.25);
     }
     let k = edge * (pow(thread, 9.0) * 0.42 + mist * 0.03);
     let dark = edge * smoothstep(0.10, 0.65, mist) * 0.62;
