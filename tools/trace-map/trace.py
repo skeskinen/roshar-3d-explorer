@@ -1,16 +1,18 @@
-"""Trace the mountain mask and river lines from the official Roshar map into world/terrain/.
+"""Trace the mountain mask from the official Roshar map into world/terrain/mountains.bin.
 
 Run from the repository root (needs numpy, Pillow and the git-ignored illustrations/):
 
     python3 tools/trace-map/trace.py
 
-Writes coast.bin, mountains.bin and rivers.toml there. The coloured Rhythm of War map is
-registered to the endpaper map, which defines the world frame, with an affine fit over city dots.
+The coloured Rhythm of War map is registered to the endpaper map, which defines the world frame,
+with an affine fit over city dots and then by matching the coasts of both. This script also made the
+first coastline and the named rivers; coast.py has replaced that part, which is in the git history.
 The regions of interest below only keep coastlines and labels out; outlines come from the drawing.
 """
-import heapq, struct, zlib
+import struct, zlib
 import numpy as np
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image, ImageDraw
+from coast import paint, parts
 R='illustrations/04-rhythm-of-war/maps/map_of_roshar.jpg';E='illustrations/02-words-of-radiance/maps/endpaper_map_of_roshar.jpg'
 N='Rall,Kasitor,Eila,Kurth,Panatham,FuNamir,Zawfix,Azimir,Berizhet,Sesemalex,Icewater,RuParat,Elanar,Valath,Silnasen,Vedenar,Dumadari,Karanak,Kharbranth,Northgrip,Mourn,Revolar,Kholinar,Varikev,Shulin,Rathalas,DawnShadow,NewNatanan,ShallowCrypts'.split(',')
 r=[(604,214),(500,312),(519,430),(805,310),(676,523),(914,580),(843,644),(717,730),(575,748),(688,804),(454,863),(996,472),(1126,519),(1222,564),(1123,686),(1187,737),(1246,738),(1298,776),(1107,834),(1254,363),(1463,379),(1440,478),(1492,538),(1640,450),(1581,554),(1471,667),(1673,679),(1716,827),(1546,959)]
@@ -72,92 +74,10 @@ for n,poly in ROI.items():
     w=warp(np.asarray(m).astype(float),inv); glyph=np.maximum(glyph,S*w)
 # close label holes: smooth, threshold softly
 f=blur(glyph,3); mask=np.clip((f-.36)/.36,0,1)
-im=np.asarray(Image.open(R).convert('RGB').filter(ImageFilter.GaussianBlur(.8))).astype(float)
-r,g,b=im[...,0],im[...,1],im[...,2]
-F=dict(ne=(1420,440,1000/1800),se=(1420,860,1000/1800),mid=(620,560,1000/1800),shin=(440,480,1/3))
-from numpy.lib.stride_tricks import sliding_window_view as sw
-teal=np.minimum(g,b)-r
-def box(a,k): return sw(np.pad(a,k,mode='edge'),(2*k+1,2*k+1)).mean((2,3))
-score=teal-box(teal,9)            # locally more teal than surroundings
-water=(b>150)&(r<110)
-cost=1/(0.06+np.clip(score/45,0,1.2)); cost[water]=2.5
-RV=[ # name, frame, mouth -> source, parent index optional
-('Bayla','ne',[(90,235),(60,330),(90,380),(140,390),(150,440),(145,505)]),
-('Northgrip','ne',[(605,55),(615,130),(620,225),(690,250),(700,315)]),
-('Herdazian','ne',[(850,100),(835,150),(805,205),(835,250),(870,265),(850,380),(800,500),(800,565)]),
-('Windrunner','ne',[(1150,125),(1135,260),(1105,310),(1130,350),(1215,440),(1290,490),(1385,510),(1390,560)]),
-('Windrunner west fork','ne',[(1105,310),(1040,310),(950,310)]),
-('Revolar','ne',[(1130,350),(1085,405),(1040,430),(1005,475),(970,550),(940,580)]),
-('Kholinar','ne',[(1215,450),(1190,490),(1190,540),(1187,645)]),
-('Kholinar west fork','ne',[(1180,528),(1130,550),(1120,585)]),
-('Dumadari','ne',[(560,1057),(615,980),(630,930),(620,870),(690,820),(720,770)]),
-('Dumadari east','ne',[(560,1057),(650,1040),(690,1000),(765,980)]),
-('Veden','ne',[(395,1030),(410,970),(480,905),(500,880)]),
-('Deathbend','ne',[(640,1135),(740,1137),(800,1163),(830,1148),(910,1105),(1000,1105),(1100,1080),(1200,1110),(1240,1110),(1300,1078)]),
-('Alethkar central','ne',[(740,1137),(765,1110),(820,1060),(830,960),(855,870),(860,825)]),
-('Alethkar lake outflow','ne',[(860,1118),(885,1080),(912,1045)]),
-('Lake inflow west','ne',[(1070,895),(1075,865),(1010,820),(960,790),(960,768)]),
-('Lake inflow Rathalas','ne',[(1075,865),(1110,800),(1095,760)]),
-('Deathbend north fork','ne',[(1005,1105),(1080,1030),(1140,970)]),
-('Deathbend hills fork','ne',[(1110,1078),(1150,1050),(1225,970),(1290,935)]),
-('Deathbend south fork','ne',[(1100,1080),(1083,1125),(1120,1190)]),
-('Frostlands east','se',[(815,405),(825,480),(910,490),(925,525),(1000,530),(1045,525)]),
-('Frostlands west','se',[(580,415),(615,475),(700,490),(765,490)]),
-('Frostlands south','se',[(838,772),(900,770),(950,785)]),
-('Varikev','ne',[(1450,215),(1420,270),(1410,300)]),
-('Azish Imperial','mid',[(580,940),(650,870),(670,850),(720,845),(770,790),(780,765),(840,740)]),
-('Emuli','mid',[(575,985),(640,975),(740,1005),(790,980),(840,965)]),
-('Tukari','mid',[(865,1110),(860,1060),(920,990),(905,950)]),
-('Purelake Bayla feeder','mid',[(1215,385),(1240,430),(1235,480),(1270,530)]),
-('Purelake Yulay feeder','mid',[(692,335),(657,350),(650,390)]),
-('Alm','shin',[(840,1555),(890,1465),(940,1380),(960,1345)]),
-('Liafor','mid',[(60,892),(180,870),(270,845),(310,850)]),
-('Shin north','shin',[(335,525),(415,635),(490,625),(545,665),(620,730),(670,765)]),
-('Shin north fork','shin',[(545,665),(600,655),(655,650)]),
-('Shin northeast','shin',[(425,460),(490,530),(555,537)]),
-('Shin central','shin',[(390,1160),(400,1080),(430,990),(490,930),(560,920),(690,875)]),
-('Shin south','shin',[(480,1245),(520,1180),(485,1110),(540,1100),(600,1045),(655,1045)])]
-def path(a,c):
-    (ax,ay),(cx,cy)=a,c;m=22;x0,x1=min(ax,cx)-m,max(ax,cx)+m+1;y0,y1=min(ay,cy)-m,max(ay,cy)+m+1
-    C=cost[y0:y1,x0:x1];h,w=C.shape;D=np.full((h,w),1e18);P={};s=(ay-y0,ax-x0);t=(cy-y0,cx-x0);D[s]=0;q=[(0,s)]
-    while q:
-        d,u=heapq.heappop(q)
-        if u==t:break
-        if d>D[u]:continue
-        for i in(-1,0,1):
-            for j in(-1,0,1):
-                v=(u[0]+i,u[1]+j)
-                if (i or j) and 0<=v[0]<h and 0<=v[1]<w:
-                    n=d+C[v]*(i*i+j*j)**.5
-                    if n<D[v]:D[v]=n;P[v]=u;heapq.heappush(q,(n,v))
-    o=[t]
-    while o[-1]!=s:o.append(P[o[-1]])
-    return [(x+x0,y+y0) for y,x in o[::-1]]
-def snap(p,rad=5):
-    x,y=p;w=score[y-rad:y+rad+1,x-rad:x+rad+1];j=np.unravel_index(w.argmax(),w.shape);return (x-rad+j[1],y-rad+j[0]) if w.max()>12 else p
-def rdp(p,e):
-    if len(p)<3:return p
-    a,b=p[0],p[-1];d=b-a;n=np.hypot(*d)+1e-9;h=np.abs(d[0]*(p[:,1]-a[1])-d[1]*(p[:,0]-a[0]))/n;k=h.argmax()
-    return np.r_[rdp(p[:k+1],e)[:-1],rdp(p[k:],e)] if h[k]>e else p[[0,-1]]
 res=np.hypot(*(np.c_[p,np.ones(len(p))]@A-q).T);print('registration residual: rms %.1f km, max %.1f km over %d points'%((res**2).mean()**.5,res.max(),len(p)))
-out=[];cov=[]
-ends={}
-for n,f,wp in RV:
-    ox,oy,s=F[f];px=[snap((round(ox+x*s),round(oy+y*s))) for x,y in wp]
-    # tributaries start exactly on the parent path
-    if n in('Windrunner west fork','Revolar','Kholinar','Kholinar west fork','Alethkar central','Alethkar lake outflow','Lake inflow Rathalas','Deathbend north fork','Deathbend hills fork','Deathbend south fork','Frostlands east','Shin north fork'):
-        al=np.concatenate(list(ends.values()));px[0]=tuple(int(v) for v in al[((al-np.array(px[0]))**2).sum(1).argmin()])
-    P=[px[0]]
-    for a,c in zip(px,px[1:]):P+=path(a,c)[1:]
-    P=np.array(P);ends[n]=P;cov.append((score[P[:,1],P[:,0]]>8).mean())
-    sm=P.astype(float).copy();
-    for _ in range(3): sm[1:-1]=(sm[:-2]+2*sm[1:-1]+sm[2:])/4
-    k=np.c_[sm+.5,np.ones(len(sm))]@A;k=rdp(k,1.2);out.append((n,k))
-    print(f'{n:24s} {len(k):3d} pts {np.hypot(*np.diff(k,axis=0).T).sum():6.0f} km  on-ink {cov[-1]:.2f}')
-# --- Coastline -------------------------------------------------------------------------------
-# Both maps draw the same coast. Each is classified into sea and land on a 1.28 km grid, the coloured
-# map is nudged onto the endpaper by local block matching, and the two scores are combined so that
-# labels, sand banks, wave lines and meridian lines of one map are settled by the other.
+# --- Coasts of both maps ----------------------------------------------------------------------
+# Both maps draw the same coast. Each is classified into sea and land on a 1.28 km grid, and the
+# coloured map is nudged onto the endpaper by local block matching.
 CW,CH,CC=4096,2458,1.28
 ends_px,ends_km=np.array(ee),np.array([km(v) for v in ee])
 AE=np.linalg.lstsq(np.c_[ends_px,np.ones(len(ee))],ends_km,rcond=None)[0];invE=np.linalg.inv(np.vstack([AE.T,[0,0,1]]))
@@ -175,15 +95,6 @@ def look(path,M,dx=0,dy=0):  # row 0 = south
     u=np.clip(M[0,0]*X+M[0,1]*Y+M[0,2]-.5,0,img.shape[1]-1.01);v=np.clip(M[1,0]*X+M[1,1]*Y+M[1,2]-.5,0,img.shape[0]-1.01)
     i,j=u.astype(int),v.astype(int);s,t=(u-i)[...,None],(v-j)[...,None]
     return (img[j,i]*(1-s)*(1-t)+img[j,i+1]*s*(1-t)+img[j+1,i]*(1-s)*t+img[j+1,i+1]*s*t).astype(np.float32)
-# Labels standing in open water (km); no land is drawn inside these outlines.
-SEA_LABELS=[[(2010,2520),(2010,2690),(2500,2720),(2500,2590)],[(2760,2540),(2760,2680),(2860,2680),(3190,2590),(3190,2470),(3000,2490)],[(2180,2050),(2180,2160),(2540,2230),(2540,2130)],
-[(2750,2190),(2750,2300),(2960,2350),(2960,2250)],[(1990,2985),(1990,3130),(3200,3130),(3200,2985)],[(1990,150),(1990,290),(3130,290),(3130,150)],[(3700,2935),(4250,2745),(4640,2520),(4640,2380),(4200,2620),(3700,2810)],
-[(380,2050),(380,2200),(1060,2830),(1120,2740),(480,2060)],[(530,1700),(640,1700),(720,1470),(890,1220),(890,1130),(800,1130),(640,1330)],[(1990,1640),(1990,1770),(2300,1740),(2560,1750),(2560,1660),(2250,1640)],
-[(2930,870),(2930,950),(3440,1045),(3450,1000),(3450,985),(3335,955),(3100,915)],[(2760,640),(2760,740),(3080,665),(3300,640),(3300,575),(3180,578)],[(3410,570),(3430,610),(3560,560),(3720,480),(3735,455),(3690,430)],[(4860,1190),(4860,1335),(4965,1335),(4965,1190)],
-[(4915,770),(4915,825),(5040,825),(5040,770)],[(1112,744),(1112,805),(1318,805),(1318,749),(1190,744)],[(2150,2290),(2150,2322),(2285,2342),(2330,2352),(2330,2290)],[(0,100),(0,470),(900,470),(900,100)]]
-wide=Image.new('L',(CW,CH));dr=ImageDraw.Draw(wide)
-for q in SEA_LABELS: dr.polygon([(x/CC,y/CC) for x,y in q],fill=1)
-wide=np.asarray(wide)>0
 def letters(G,dark):
     r_,g_,b_=G[...,0],G[...,1],G[...,2];o=(r_>b_+45)&(r_>g_+14)&(r_>120);o&=fblur(o,2,1)>.2
     return grow(o,2)|(grow(o,5)&(G.mean(-1)<dark))
@@ -210,80 +121,7 @@ def nudge(x,y):
     for a,b_,u,v,w in mt:
         k=w*np.exp(-((x-a)**2+(y-b_)**2)/(2*240.**2));d+=k;n[...,0]+=k*u;n[...,1]+=k*v
     return n/d[...,None]
-cg=nudge(*np.meshgrid(np.arange(0,5250,40.),np.arange(0,3160,40.)))
-def full(f):
-    u=np.clip(CX/40,0,f.shape[1]-1.01);v=np.clip(CY/40,0,f.shape[0]-1.01);i,j=u.astype(int),v.astype(int);s,t=u-i,v-j
-    return (f[j,i]*(1-s)*(1-t)+f[j,i+1]*s*(1-t)+f[j+1,i]*(1-s)*t+f[j+1,i+1]*s*t).astype(np.float32)
-RG=look(R,inv,full(cg[...,0]),full(cg[...,1]));m2=match(RG)
-print('coast match after:  %d tiles, median offset %.1f km, 90%% %.1f km'%(len(m2),np.median(np.hypot(m2[:,2],m2[:,3])),np.percentile(np.hypot(m2[:,2],m2[:,3]),90)))
-sr,ur=sea(RG,36,14),letters(RG,80)
-wR,wE=(~ur)*1.,(~ue)*1.6
-val=np.where(wR+wE>0,(wR*sr+wE*se)/np.maximum(wR+wE,1e-6),0).astype(np.float32)
-# Clear blue on the coloured map settles thin wave and meridian lines of the endpaper.
-# Thaylenah is painted blue-grey there, so the endpaper decides alone.
-thaylen=((CX>3010)&(CX<3695)&(CY>300)&(CY<620))|((CX>2800)&(CX<2935)&(CY>480)&(CY<600))
-val[(~ur)&(sr>.95)&~thaylen]=1
-wide|=CX<20;have=wR+wE>0;val[wide]=1;have|=wide
-for rad in(1,2,3,5,8,12,20,40):
-    n_,d_=fblur(np.where(have,val,0),rad),fblur(have,rad);new=~have&(d_>.12);val[new]=(n_/np.maximum(d_,1e-6))[new];have|=new
-wet=fblur(val,1,1)>0
-def parts(m):
-    """8-connected parts as (label per run, runs)."""
-    runs=[];par=[];prev=[]
-    def find(a):
-        while par[a]!=a: par[a]=par[par[a]];a=par[a]
-        return a
-    for y in range(m.shape[0]):
-        d=np.diff(np.r_[0,m[y].astype(np.int8),0]);cur=[];k=0
-        for a,b_ in zip(np.flatnonzero(d>0),np.flatnonzero(d<0)):
-            i=len(runs);runs.append((y,a,b_));par.append(i);cur.append(i)
-            while k<len(prev) and runs[prev[k]][2]<a: k+=1
-            q=k
-            while q<len(prev) and runs[prev[q]][1]<=b_: par[find(prev[q])]=find(i);q+=1
-        prev=cur
-    g={}
-    for i,rn in enumerate(runs): g.setdefault(find(i),[]).append(rn)
-    return list(g.values())
-def paint(m,rs,v):
-    for y,a,b_ in rs: m[y,a:b_]=v
-# Drawn rivers are blue too: along their lines only water wide enough to be a bay stays water.
-line=Image.new('L',(CW,CH));dr=ImageDraw.Draw(line)
-for n,k in out:
-    k-=nudge(k[:,0],k[:,1]);dr.line([(x/CC,y/CC) for x,y in k],fill=1,width=9)
-broad=grow(fblur(wet,3,1)>.999,3)
-wet&=broad|~(np.asarray(line)>0)
-at=lambda x,y,rs:any(yy==int(y/CC) and a<=x/CC<b_ for yy,a,b_ in rs)
-kind=np.zeros((CH,CW),np.uint8)
-for rs in parts(wet):
-    size=sum(b_-a for _,a,b_ in rs)
-    if at(2300,1690,rs): paint(kind,rs,2)
-    elif size>200000: paint(kind,rs,1)
-    elif size>1500: paint(kind,rs,3);print('lake at',np.mean([(a+b_)/2*CC for _,a,b_ in rs]).round(),np.mean([y*CC for y,_,_ in rs]).round(),'km, %d km2'%(size*CC*CC))
-isl=0;lost=0
-for rs in parts(kind==0):
-    size=sum(b_-a for _,a,b_ in rs)
-    if size<5: paint(kind,rs,1);lost+=1
-    else: isl+=1
-print('land parts kept %d, specks dropped %d'%(isl,lost))
-wet=kind>0
-# Signed distance to the shore, positive on land, clamped to 7 steps of 0.8 km.
-sd=np.full((CH,CW),6.4,np.float32);sw_=sd.copy()
-for j in range(-5,6):
-    for i in range(-5,6):
-        d=np.hypot(i,j)*CC
-        if 0<d<6.5: s_=np.roll(wet,(j,i),(0,1));sd[s_]=np.minimum(sd[s_],d);sw_[~s_]=np.minimum(sw_[~s_],d)
-sd=fblur(np.where(wet,-(sw_-CC/2),sd-CC/2),1,1)[::2,::2]
-q=np.clip(np.round(sd/.8),-7,7).astype(int);q[(q==0)&(sd>0)]=1
-kn=kind[::2,::2];lake=np.zeros(kn.shape,np.uint8)
-for v in(2,3): lake[grow(kind==v,2)[::2,::2]]=v
-b=((q+8)|(lake<<4)).astype(np.uint8)
-d=b'RSHC'+struct.pack('<HHf',b.shape[1],b.shape[0],CC*2000)+zlib.compress(b.tobytes(),9)[2:-4];open('world/terrain/coast.bin','wb').write(d)
-print('coast bytes',len(d),'land nodes',(q>0).sum())
-
 # --- Output ----------------------------------------------------------------------------------
-with open('world/terrain/rivers.toml','w') as h:
-    h.write('# Centre lines of the rivers drawn on the official Roshar map, traced by us and registered to the\n# endpaper-map world frame (29 city control points, 1.7 km rms). Mouth first; kilometres (x east, y north).\n')
-    for n,k in out:h.write(f'\n[[rivers]]\nname = "{n}"\npoints_km = [{", ".join(f"[{x:.1f}, {y:.1f}]" for x,y in k)}]\n')
 gx,gy=np.meshgrid((np.arange(1280)+.5)*cell,(np.arange(768)+.5)*cell);o=nudge(gx,gy)/cell
 u=np.clip(gx/cell-.5+o[...,0],0,1278.9);v=np.clip(gy/cell-.5+o[...,1],0,766.9);i,j=u.astype(int),v.astype(int);s,t=u-i,v-j
 m=mask[::-1];m=m[j,i]*(1-s)*(1-t)+m[j,i+1]*s*(1-t)+m[j+1,i]*(1-s)*t+m[j+1,i+1]*s*t

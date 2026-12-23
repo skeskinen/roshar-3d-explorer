@@ -28,13 +28,13 @@ The plan and its order are in [TODO.md](TODO.md); the design for figures and the
 
 1. Build and look first: `cargo run --release -p roshar-build`, then a `roshar-view` screenshot of the place you will change.
 2. Run `python3 tools/fetch-references/fetch.py` if the task needs map references. It fills `references/roshar-map/`:
-   - `hq_map.png` (land, coast and rivers without labels), `hq_map_bg.jpg` (painted relief), `hq_map_text.png` (place names), plus Silver Kingdoms, factions and Shadesmar maps.
+   - `hq_map.png` (distances to the coast in green, borders of nations in blue), `hq_map_bg.jpg` (painted relief), `hq_map_text.png` (place names), plus Silver Kingdoms, factions and Shadesmar maps.
    - `locations.json` (places with map positions and Coppermind links) and `events.json` (timeline; full of spoilers).
    - Positions in `locations.json` (1024 x 512, y down) are turned into ours by the grid in `world/lore/warp.toml`, fitted to both coastlines by `tools/fit-map/fit.py`. Coasts agree within about 10 km. Several of our inland towns are not where that map has them (Hearthstone 300 km, Kholinar 124 km).
 3. Where to change what:
    - A single site or landmark: `world/spots/<name>.toml`. A city with streets: `world/cities/<name>.toml`, see `kholinar.toml` and `roshar_gen::city`.
    - Settlements and roads: `world/world.toml`. Nations: `world/regions/`. What there is to read about them: `world/lore/`.
-   - Coast, mountains and rivers: `world/terrain/`. `coast.bin`, `mountains.bin` and `rivers.toml` are written by `tools/trace-map/trace.py` from two official maps in `illustrations/`; a better source map means changing that script, not the build.
+   - Coast, mountains and rivers: `world/terrain/`. `coast.bin` and the last 12 rivers of `rivers.toml` are written by `tools/trace-map/coast.py` from `hq_map.png`, `mountains.bin` by `trace.py` from two official maps in `illustrations/`; a better source map means changing those scripts, not the build. After a change, render every preset and `--pictures`, since harbours stand on the shore.
 4. For lore, use the [Coppermind](https://coppermind.net) and the books. Put facts in your own words and name the book and chapter in a comment. Say what is invented.
 5. Before a pull request: the checks under Common Commands pass and the screenshots look right.
 

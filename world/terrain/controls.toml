@@ -111,6 +111,14 @@ center = [1760000.0, 1045000.0]
 radius_km = 32.0
 relief_m = 36.0
 
+# The Nightwatcher's valley: a hollow in the mountains (Oathbringer, chapter 114).
+[[plain]]
+name = "The Valley"
+center = [2347008.0, 1105920.0]
+radius_km = 5.0
+relief_m = 160.0
+level_m = 1100.0
+
 # Landforms of open country; what no entry covers is rolling hills. `points_km` are centres of discs
 # with frayed edges.
 [[country]]

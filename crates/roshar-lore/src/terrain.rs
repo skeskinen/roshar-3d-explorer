@@ -31,6 +31,8 @@ pub struct PlainControl {
     pub radius_km: f64,
     /// Intended relief within roughly 10 km.
     pub relief_m: f32,
+    /// Height of the floor of a basin, which also cuts into ranges.
+    pub level_m: Option<f32>,
 }
 
 #[derive(Clone, Debug, Deserialize)]

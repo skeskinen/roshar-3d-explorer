@@ -93,10 +93,15 @@ up to and including *Rhythm of War*.
   (a tower whose inside is walked on all four walls), the ten pillars of Nohadon's Stairways, Riino's
   lighthouse, spren in the sky and ships drawn by mandras. They need solids and plants of their own,
   drawn only there: add a list to the pack beside `spots`, and let `solid.wgsl` keep those. *Needs 2.8.*
-- [ ] **2.9 Better coastline.** Retrace coast, islands and rivers from roshar-map's `hq_map.png`, which has
-  far more small islands than our source. Warp it onto our world so that cities, roads and presets stay
-  where they are. Change `tools/trace-map/trace.py`, not the build. Compare every preset before and
-  after.
+- [x] **2.9 Better coastline.** Retrace coast, islands and rivers from roshar-map's `hq_map.png`, warped
+  onto our world so that cities, roads and presets stay where they are.
+  *Done by `tools/trace-map/coast.py`. That map turned out to have the same islands as ours, give or take
+  18; what it adds is the fjords of Herdaz, 12 rivers and a cleaner outline. Within 20 km of towns, sites
+  and roads the old shore stays to the metre, because harbours are built on it. A changed coast shifts
+  the solved terrain everywhere by some metres, so presets that search for a site can find another one.*
+- [ ] **2.10 Borders.** The blue channel of `hq_map.png` holds the borders of nations where no river marks
+  them. With the rivers they close into the outlines of today's nations: a map layer like the ones of 2.6,
+  and a check on `world/regions/`. *Needs 2.6.*
 
 ## 3. The timeline
 
@@ -155,6 +160,10 @@ Arriving at a place through an event shows the place as it was then.
 - [ ] **5.3 Kholinar**: roads for the four gates that have none, and smooth joints on the windblades.
 - [ ] **5.4 The warcamps**: ten distinct camps in their craters, with bridge crew yards and barracks.
 - [ ] **5.5 Inside the chasms**: plants, debris, pools and remains on the floor, for a walk along the bottom.
+- [ ] **5.6 The Valley** of the Nightwatcher is a real hollow in the mountains since 2.9, but the forest
+  covers little of it and the way in is not a gorge.
+- [ ] **5.7 River banks**: saw-toothed shadows along the edge from close by, and straight corners where
+  rivers meet (presets `river_valley_lait` and `river_confluence`).
 
 ## 6. Characters
 

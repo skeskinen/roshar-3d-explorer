@@ -2467,16 +2467,34 @@ mod tests {
         let Some(world) = crate::tests::real_world() else {
             return;
         };
-        // The coarse grid puts its nearest water 9 km from this inlet.
-        // Switching distances abruptly created a 14 m cliff on dry land.
-        let p = DVec2::new(3_402_097.96, 1_075_968.0);
-        let a = geo_sample(&world, p - DVec2::X * 0.25);
-        let b = geo_sample(&world, p + DVec2::X * 0.25);
-        assert!(a.shore_m.abs() < 50.0 && b.shore_m.abs() < 50.0);
-        assert!((a.shore_m - b.shore_m).abs() < 5.0);
-        assert!((a.height - b.height).abs() < 1.0);
-        let report = crate::terrain_lint::lint_terrain(&world, Some((p, 2_500.0)));
-        assert!(report.drops.is_empty(), "{:?}", report.drops);
+        // Fjords of Herdaz and the long inlet behind New Natanan, 3 to 8 km wide. Switching from
+        // the traced shore to distances of the coarse grid once made a 14 m cliff on dry land.
+        let places = [
+            DVec2::new(4_370_000.0, 2_177_000.0),
+            DVec2::new(4_506_000.0, 2_086_000.0),
+            DVec2::new(4_664_000.0, 2_087_000.0),
+            DVec2::new(4_843_000.0, 1_919_000.0),
+            DVec2::new(4_990_000.0, 1_463_000.0),
+        ];
+        for at in places {
+            let mut wet = 0;
+            for across in [DVec2::X, DVec2::Y] {
+                let mut last: Option<GeoSample> = None;
+                for k in -1_000..=1_000 {
+                    let p = at + across * k as f64 * 10.0;
+                    let s = geo_sample(&world, p);
+                    wet += s.is_water as i32;
+                    if let Some(l) = last {
+                        let (shore, rise) = (s.shore_m - l.shore_m, s.height - l.height);
+                        assert!(shore.abs() < 120.0, "shore jumps {shore} m at {p}");
+                        let dry = !s.is_water && !l.is_water;
+                        assert!(!dry || rise.abs() < 5.0, "{rise} m cliff at {p}");
+                    }
+                    last = Some(s);
+                }
+            }
+            assert!(wet > 200, "no inlet at {at}");
+        }
     }
 
     #[test]

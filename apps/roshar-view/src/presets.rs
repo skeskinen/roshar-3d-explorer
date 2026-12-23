@@ -1035,10 +1035,15 @@ fn preset_river_valley_lait(world: &WorldPack, aspect: f32, time: f32) -> ShotSp
 
     // Aim slightly east of the midpoint between the village and river so the steep eastern
     // protective rock cliff forms a dramatic amphitheater wall behind the sheltered village.
-    let mid_xy = site_xy.lerp(water_anchor, 0.25) + DVec2::new(26.0, 0.0);
+    let mid_xy = site_xy.lerp(water_anchor, 0.4);
     let target = DVec3::new(mid_xy.x, mid_xy.y, site_z + 12.0);
 
+    // From the far bank or upstream, so that the river runs between the camera and the village.
+    let across = (water_anchor - site_xy).normalize_or(DVec2::NEG_X);
+    let bank = |turn: f64| water_anchor - site_xy + DVec2::from_angle(turn).rotate(across) * 150.0;
     let candidates = [
+        bank(1.0),
+        bank(-1.0),
         DVec2::new(-142.0, side_sign * 56.0),
         DVec2::new(-152.0, -side_sign * 58.0),
         DVec2::new(-165.0, side_sign * 82.0),

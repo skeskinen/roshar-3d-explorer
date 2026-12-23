@@ -6045,16 +6045,21 @@ mod tests {
             return;
         };
         let village = |x, y| eval_proc_stilt_village(&world, x, y, &world.settlements);
-        // A dry cape included in the macro map, and a wet centre with an
-        // outlying house on an islet. Neither can support this layout.
-        assert!(village(1387, 1003).is_none());
-        assert!(village(1388, 1006).is_none());
-        let site = (1475..1495)
-            .find_map(|x| village(x, 1100))
-            .expect("open lake");
-        for (p, _, _) in stilt_plots(&site) {
-            assert_eq!(crate::sample_height(&world, p), PURELAKE_WATER_Z);
+        // Along the lake's west and south shores there are dry capes that the macro map counts as
+        // lake, and islets under single houses.
+        let mut n = 0;
+        for y in (1_000..1_110).step_by(2) {
+            for site in (1_255..1_500).filter_map(|x| village(x, y)) {
+                n += 1;
+                for (p, _, _) in stilt_plots(&site) {
+                    for corner in [DVec2::ONE, -DVec2::ONE, DVec2::new(1.0, -1.0)] {
+                        let z = crate::sample_height(&world, p + corner * 6.0);
+                        assert!(z < PURELAKE_WATER_Z + 0.1, "house on land at {p}");
+                    }
+                }
+            }
         }
+        assert!(n > 100, "{n} villages");
     }
 
     #[test]

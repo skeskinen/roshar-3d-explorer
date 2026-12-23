@@ -366,7 +366,12 @@ fn build_fields(g: &Grid, coast: Coast, c: &TerrainControls) -> Fields {
             };
             for (n, pl) in c.plains.iter().enumerate() {
                 let w = soft_disc(p, pl.center, pl.radius_km * 1e3, SEED ^ (70 + n as u64));
-                flat(w * (1.0 - rough), pl.relief_m, None);
+                let w = if pl.level_m.is_some() {
+                    w
+                } else {
+                    w * (1.0 - rough)
+                };
+                flat(w, pl.relief_m, pl.level_m);
             }
             flat(
                 w,
