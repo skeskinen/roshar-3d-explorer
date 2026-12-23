@@ -7,9 +7,10 @@
 use glam::{DVec2, DVec3, Quat, Vec2, Vec3, Vec4};
 
 use crate::{
-    Biome, CityPlan, Flatten, FlattenHeight, FlattenShape, Ground, LOD0_COVER_SIDE, LOD0_VERTS,
-    MacroLandmark, Material, NODE_QUADS, NODE_VERTS, NationMeta, NodeId, REGION_COUNT, RegionLod0,
-    RiverMouth, RiverSpline, RoadSpline, Settlement, SettlementKind, Shape, Solid, SpotOverride,
+    Biome, CityPlan, Event, Flatten, FlattenHeight, FlattenShape, Ground, LOD0_COVER_SIDE,
+    LOD0_VERTS, Lore, LoreEntry, LoreKind, LoreTag, MacroLandmark, Material, NODE_QUADS,
+    NODE_VERTS, NationMeta, NodeId, Place, PlaceKind, REGION_COUNT, RegionLod0, RiverMouth,
+    RiverSpline, RoadSpline, RosharDate, Settlement, SettlementKind, Shape, Solid, SpotOverride,
     Stream, TerrainPack, Windblade, WorldPack, ZonePack,
 };
 
@@ -18,7 +19,8 @@ pub const ZONE_MAGIC: [u8; 4] = *b"RSHZ";
 /// 3: eroded base terrain and `flatten` entries.
 /// 4: `streams` of spots.
 /// 5: city plans.
-pub const PACK_VERSION: u32 = 5;
+/// 6: lore.
+pub const PACK_VERSION: u32 = 6;
 /// Zone packs dropped their object lists in version 3; world packs are unaffected.
 pub const ZONE_VERSION: u32 = 3;
 
@@ -138,6 +140,47 @@ impl Writer {
         self.u8(tag);
         self.f32(v);
         self.f32(f.level_m);
+    }
+    fn indices(&mut self, v: &[u16]) {
+        self.u32(v.len() as u32);
+        v.iter().for_each(|&i| self.u16(i));
+    }
+    fn write_lore(&mut self, lore: &Lore) {
+        self.u32(lore.tags.len() as u32);
+        for t in &lore.tags {
+            self.text(&t.id);
+            self.text(&t.name);
+            self.u8(t.book as u8);
+        }
+        self.u32(lore.entries.len() as u32);
+        for e in &lore.entries {
+            for text in [&e.id, &e.name, &e.text, &e.coppermind] {
+                self.text(text);
+            }
+            self.indices(&e.related);
+            match &e.kind {
+                LoreKind::Place(p) => {
+                    self.u8(0);
+                    self.u8(p.kind as u8);
+                    self.u8(p.shadesmar as u8);
+                    self.vec2(p.map);
+                    self.u16(p.settlement.unwrap_or(u16::MAX));
+                }
+                LoreKind::Event(e) => {
+                    self.u8(1);
+                    self.u32(e.date.year as u32);
+                    self.bytes(&[e.date.month, e.date.week, e.date.day]);
+                    self.u8(e.circa as u8);
+                    self.text(&e.chapter);
+                    self.indices(&e.tags);
+                    self.u8(e.shadesmar as u8);
+                    self.u8(e.map.is_some() as u8);
+                    self.vec2(e.map.unwrap_or_default());
+                }
+                LoreKind::Character => self.u8(2),
+                LoreKind::Group => self.u8(3),
+            }
+        }
     }
     fn write_solid(&mut self, s: &Solid) {
         self.vec3(s.pos);
@@ -277,6 +320,70 @@ impl<'a> Reader<'a> {
             height,
             level_m: self.f32()?,
         })
+    }
+    /// Indices into a list of `len` items.
+    fn indices(&mut self, len: usize) -> Result<Vec<u16>, DecodeError> {
+        let n = self.u32()? as usize;
+        self.has(n * 2)?;
+        let v = (0..n).map(|_| self.u16()).collect::<Result<Vec<_>, _>>()?;
+        if v.iter().any(|&i| i as usize >= len) {
+            return Err(DecodeError("bad lore index".into()));
+        }
+        Ok(v)
+    }
+    fn read_lore(&mut self) -> Result<Lore, DecodeError> {
+        let mut tags = Vec::new();
+        for _ in 0..self.u32()? {
+            tags.push(LoreTag {
+                id: self.text()?,
+                name: self.text()?,
+                book: self.u8()? != 0,
+            });
+        }
+        let n = self.u32()? as usize;
+        let mut entries = Vec::new();
+        for _ in 0..n {
+            let (id, name) = (self.text()?, self.text()?);
+            let (text, coppermind) = (self.text()?, self.text()?);
+            let related = self.indices(n)?;
+            let kind = match self.u8()? {
+                0 => LoreKind::Place(Place {
+                    kind: PlaceKind::from_u8(self.u8()?)
+                        .ok_or_else(|| DecodeError("bad place kind".into()))?,
+                    shadesmar: self.u8()? != 0,
+                    map: self.vec2()?,
+                    settlement: Some(self.u16()?).filter(|&s| s != u16::MAX),
+                }),
+                1 => LoreKind::Event(Event {
+                    date: RosharDate {
+                        year: self.u32()? as i32,
+                        month: self.u8()?,
+                        week: self.u8()?,
+                        day: self.u8()?,
+                    },
+                    circa: self.u8()? != 0,
+                    chapter: self.text()?,
+                    tags: self.indices(tags.len())?,
+                    shadesmar: self.u8()? != 0,
+                    map: {
+                        let known = self.u8()? != 0;
+                        known.then_some(self.vec2()?)
+                    },
+                }),
+                2 => LoreKind::Character,
+                3 => LoreKind::Group,
+                k => return Err(DecodeError(format!("bad lore kind {k}"))),
+            };
+            entries.push(LoreEntry {
+                id,
+                name,
+                text,
+                coppermind,
+                kind,
+                related,
+            });
+        }
+        Ok(Lore { tags, entries })
     }
     fn read_solid(&mut self) -> Result<Solid, DecodeError> {
         let pos = self.vec3()?;
@@ -464,6 +571,8 @@ pub fn encode_world(world: &WorldPack) -> Vec<u8> {
             w.f32(b.height_m);
         }
     }
+
+    w.write_lore(&world.lore);
 
     let t = &world.terrain;
     w.dvec2(t.shattered_center);
@@ -742,6 +851,8 @@ pub fn decode_world(bytes: &[u8]) -> Result<WorldPack, DecodeError> {
         });
     }
 
+    let lore = r.read_lore()?;
+
     let terrain = TerrainPack {
         shattered_center: r.dvec2()?,
         shattered_radius_km: r.f64()?,
@@ -772,6 +883,7 @@ pub fn decode_world(bytes: &[u8]) -> Result<WorldPack, DecodeError> {
         spots,
         landmarks,
         cities,
+        lore,
     })
 }
 

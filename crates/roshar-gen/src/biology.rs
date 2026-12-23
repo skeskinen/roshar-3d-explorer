@@ -1423,6 +1423,7 @@ mod tests {
             landmarks: Vec::new(),
             terrain: Default::default(),
             cities: Vec::new(),
+            lore: Default::default(),
             derived: Default::default(),
         }
     }

@@ -1,0 +1,17 @@
+# Secret societies.
+# Ids, dates, map positions, chapters, tags and relations come from the interactive map of Roshar by
+# the 17th Shard (roshar.17thshard.com), MIT licence, see LICENSE-roshar-map. The texts are our own.
+
+[[groups]]
+id = "diagram"
+name = "The Diagram"
+text = "Taravangian's secret circle, named after the book of predictions he wrote in a single day. Its members murder and topple kings so that some small part of humankind may live."
+coppermind = "Diagram_(group)"
+related = ["characters/taravangian", "places/kharbranth"]
+
+[[groups]]
+id = "ghostbloods"
+name = "The Ghostbloods"
+text = "A secret society with agents in every city, recognisable by a tattoo of three overlapping diamonds. Shallan joins to learn what they know, and finds that their plans go beyond Roshar."
+coppermind = "Ghostbloods"
+related = ["characters/shallan"]

@@ -1,0 +1,472 @@
+# People and Shards. Full of spoilers.
+# Ids, dates, map positions, chapters, tags and relations come from the interactive map of Roshar by
+# the 17th Shard (roshar.17thshard.com), MIT licence, see LICENSE-roshar-map. The texts are our own.
+
+[[characters]]
+id = "taravangian"
+name = "Taravangian"
+text = "King of Kharbranth, later also of Jah Keved. He wakes each day with a different measure of wit and compassion, and on his most brilliant day he wrote the Diagram, a plan to save a part of humankind at any price."
+coppermind = "Taravangian"
+related = [
+    "characters/odium",
+    "events/creation-of-the-diagram",
+    "events/dalinar-visits-taravangian",
+    "events/diagram-disbands",
+    "events/first-meeting-of-monarchs",
+    "events/taravangian-arrives-in-urithiru",
+    "events/taravangian-ascends",
+    "events/taravangian-crowned-king-of-jah-keved",
+    "events/taravangians-treachery",
+    "events/the-battle-of-thaylen-field",
+    "places/kharbranth",
+]
+
+[[characters]]
+id = "dalinar"
+name = "Dalinar Kholin"
+text = "The Blackthorn, who won his brother a kingdom and burned a city doing it. Visions in the highstorms turn him into the man who refounds the Knights Radiant and stands as Bondsmith against Odium."
+coppermind = "Dalinar_Kholin"
+related = [
+    "characters/adolin",
+    "characters/gavilar",
+    "characters/navani",
+    "characters/renarin",
+    "events/battle-of-narak-and-the-everstorm",
+    "events/battle-of-the-tower",
+    "events/chasmfiend-hunt-disaster",
+    "events/coalition-convenes",
+    "events/contest-of-champions",
+    "events/dalinar-and-navani-are-married",
+    "events/dalinar-confronts-the-thrill-in-vedenar",
+    "events/dalinar-decides-to-abdicate",
+    "events/dalinar-meets-ishar",
+    "events/dalinar-meets-odium",
+    "events/dalinar-venli-meet",
+    "events/dalinar-visits-taravangian",
+    "events/dalinar-visits-the-nightwatcher",
+    "events/dalinar-wins-oathbringer",
+    "events/end-of-emul-campaign",
+    "events/first-meeting-of-monarchs",
+    "events/hearthstone-evacuated",
+    "events/kholin-conquest-of-alethkar-begins",
+    "events/odium-appears-to-dalinar",
+    "events/return-to-the-rift",
+    "events/ruthar-replaced",
+    "events/state-of-the-world",
+    "events/szeth-attacks-dalinar",
+    "events/the-battle-of-thaylen-field",
+    "events/war-in-emul",
+    "places/alethkar",
+    "places/urithiru",
+]
+
+[[characters]]
+id = "gavilar"
+name = "Gavilar Kholin"
+text = "The king who united Alethkar. He was murdered on the night he signed a treaty with the Parshendi, and the secrets he kept have grown more troubling ever since."
+coppermind = "Gavilar_Kholin"
+related = [
+    "characters/dalinar",
+    "characters/elhokar",
+    "characters/jasnah",
+    "characters/navani",
+    "events/gavilars-assassination",
+    "events/kholin-conquest-of-alethkar-begins",
+    "events/the-parshendi-discovered",
+    "events/unification-of-alethkar",
+    "places/alethkar",
+    "places/kholinar",
+]
+
+[[characters]]
+id = "adolin"
+name = "Adolin Kholin"
+text = "Dalinar's elder son, a duellist with a taste for good clothes. He is no Radiant, but he talks to his sword, and one day the dead spren inside it begins to answer."
+coppermind = "Adolin_Kholin"
+related = [
+    "characters/dalinar",
+    "characters/renarin",
+    "characters/shallan",
+    "events/adolin-begins-dueling",
+    "events/adolin-is-born",
+    "events/adolin-murders-sadeas",
+    "events/adolin-trial-day-1",
+    "events/adolin-trial-day-2",
+    "events/adolin-trial-day-3",
+    "events/battle-of-kholinar",
+    "events/battle-of-narak-and-the-everstorm",
+    "events/battle-of-the-tower",
+    "events/coalition-convenes",
+    "events/disadvantaged-duel",
+    "events/elhokars-team-arrive-in-kholinar",
+    "events/ialai-assassinated",
+    "events/lasting-integrity-arrival",
+    "events/nameless-arrival",
+    "events/riinos-lighthouse",
+    "events/re-shephir-driven-from-urithiru",
+    "events/shadesmar-envoy-departs",
+    "events/shallan-adolin-date",
+    "events/shallan-and-adolin-wedding",
+    "events/shallan-leaves-ghostbloods",
+    "events/state-of-the-world",
+    "events/stop-in-celebrant",
+    "events/the-battle-of-thaylen-field",
+    "events/trapped-in-shadesmar",
+    "places/alethkar",
+]
+
+[[characters]]
+id = "kaladin"
+name = "Kaladin"
+text = "A surgeon's son who became a soldier, a slave and a bridgeman, and pulled Bridge Four out of the chasms by refusing to let them die. First of the new Windrunners, he fights his own darkness as hard as the enemy."
+coppermind = "Kaladin"
+related = [
+    "characters/moash",
+    "events/battle-of-kholinar",
+    "events/battle-of-narak-and-the-everstorm",
+    "events/battle-of-the-tower",
+    "events/bridge-four-begins-training",
+    "events/bridge-four-begins-training-squires",
+    "events/disadvantaged-duel",
+    "events/dog-and-dragon",
+    "events/hearthstone-evacuated",
+    "events/kaladin-becomes-a-slave",
+    "events/kaladin-begins-training",
+    "events/kaladin-helps-noril",
+    "events/kaladin-in-hearthstone",
+    "events/kaladin-is-born",
+    "events/kaladin-joins-a-group-of-singers",
+    "events/kaladin-joins-bridge-four",
+    "events/kaladin-joins-the-army",
+    "events/kaladin-leaves-alethkar",
+    "events/kaladin-meets-highmarshal-azure",
+    "events/kaladin-promoted",
+    "events/kaladin-strung-up",
+    "events/kaladin-surgebinds",
+    "events/riinos-lighthouse",
+    "events/second-node-destroyed",
+    "events/shallan-and-kaladin-in-the-chasms",
+    "events/stop-in-celebrant",
+    "events/szeth-attacks-dalinar",
+    "events/the-battle-of-thaylen-field",
+    "events/third-node-destroyed",
+    "events/tien-dies",
+    "events/trapped-in-shadesmar",
+    "events/urithiru-captured",
+    "events/urithiru-liberated",
+    "places/alethkar",
+    "places/hearthstone",
+]
+
+[[characters]]
+id = "renarin"
+name = "Renarin Kholin"
+text = "Dalinar's younger son, quiet and often underestimated. A Truthwatcher bonded to a spren that one of the Unmade has changed, he sees the future, which his faith calls a sin."
+coppermind = "Renarin_Kholin"
+related = [
+    "characters/adolin",
+    "characters/dalinar",
+    "events/battle-of-narak-and-the-everstorm",
+    "events/coalition-convenes",
+    "events/disadvantaged-duel",
+    "events/end-of-emul-campaign",
+    "events/everstorm-countdown",
+    "events/hearthstone-evacuated",
+    "events/re-shephir-driven-from-urithiru",
+    "events/renarin-discovers-the-gemstone-library",
+    "events/renarin-is-born",
+    "events/ruthar-replaced",
+    "events/the-battle-of-thaylen-field",
+    "events/war-in-emul",
+    "places/alethkar",
+]
+
+[[characters]]
+id = "navani"
+name = "Navani Kholin"
+text = "Widow of one Kholin brother and wife of the other, and the driving mind behind the new fabrials. She long insisted that she was no scholar."
+coppermind = "Navani_Kholin"
+related = [
+    "events/battle-of-narak-and-the-everstorm",
+    "events/coalition-convenes",
+    "events/dalinar-and-navani-are-married",
+    "events/first-meeting-of-monarchs",
+    "events/hearthstone-evacuated",
+    "events/navani-creates-antilight",
+    "events/navani-is-born",
+    "events/navanis-tone-discovery",
+    "events/second-node-destroyed",
+    "events/the-battle-of-thaylen-field",
+    "events/third-node-destroyed",
+    "events/urithiru-captured",
+    "events/urithiru-liberated",
+    "events/vision-revelation",
+    "places/alethkar",
+]
+
+[[characters]]
+id = "elhokar"
+name = "Elhokar Kholin"
+text = "Gavilar's son and heir, king in a shadow he never outgrew. He died in Kholinar with the first words of an oath on his lips."
+coppermind = "Elhokar_Kholin"
+related = [
+    "characters/gavilar",
+    "characters/jasnah",
+    "characters/navani",
+    "events/battle-of-kholinar",
+    "events/chasmfiend-hunt-disaster",
+    "events/elhokar-is-born",
+    "events/elhokars-team-arrive-in-kholinar",
+    "events/gavinor-is-born",
+    "places/alethkar",
+    "places/kholinar",
+]
+
+[[characters]]
+id = "jasnah"
+name = "Jasnah Kholin"
+text = "Scholar, unbeliever and Elsecaller, who foresaw the return of the Voidbringers while everyone else laughed. She is queen of Alethkar after her brother."
+coppermind = "Jasnah_Kholin"
+related = [
+    "characters/elhokar",
+    "characters/gavilar",
+    "characters/navani",
+    "events/end-of-emul-campaign",
+    "events/jasnah-arrives",
+    "events/jasnah-crowned",
+    "events/jasnah-is-born",
+    "events/jasnah-returns-from-shadesmar",
+    "events/ruthar-replaced",
+    "events/shallan-becomes-jasnahs-ward",
+    "events/shallan-confronts-jasnah",
+    "events/the-battle-of-thaylen-field",
+    "events/the-lesson",
+    "events/war-in-emul",
+    "events/winds-pleasure-attacked",
+    "places/alethkar",
+]
+
+[[characters]]
+id = "shallan"
+name = "Shallan Davar"
+text = "A young artist who goes to Kharbranth to steal and stays to learn. She is a Lightweaver with several faces, some of them made to hide what she did as a child."
+coppermind = "Shallan"
+related = [
+    "characters/adolin",
+    "events/adolin-trial-day-1",
+    "events/adolin-trial-day-2",
+    "events/battle-of-kholinar",
+    "events/battle-of-narak-and-the-everstorm",
+    "events/coalition-convenes",
+    "events/ialai-assassinated",
+    "events/lasting-integrity-arrival",
+    "events/nameless-arrival",
+    "events/re-shephir-driven-from-urithiru",
+    "events/riinos-lighthouse",
+    "events/shadesmar-envoy-departs",
+    "events/shallan-adolin-date",
+    "events/shallan-and-adolin-wedding",
+    "events/shallan-and-kaladin-in-the-chasms",
+    "events/shallan-attends-the-revel",
+    "events/shallan-becomes-jasnahs-ward",
+    "events/shallan-bonds-testament",
+    "events/shallan-confronts-jasnah",
+    "events/shallan-discovers-the-midnight-essence",
+    "events/shallan-draws-a-cryptic",
+    "events/shallan-is-born",
+    "events/shallan-joins-tvlakvs-caravan",
+    "events/shallan-kills-her-father",
+    "events/shallan-kills-her-mother",
+    "events/shallan-kills-tyn",
+    "events/shallan-leaves-ghostbloods",
+    "events/shallan-meets-ghostbloods",
+    "events/shallan-meets-taln",
+    "events/shallan-meets-wit",
+    "events/shallan-recruits-deserters",
+    "events/shallan-recruits-ishnah",
+    "events/shallan-sees-pattern",
+    "events/shallan-undercover",
+    "events/shallan-visits-shadesmar",
+    "events/shallan-visits-the-breakaway",
+    "events/stop-in-celebrant",
+    "events/the-battle-of-thaylen-field",
+    "events/the-lesson",
+    "events/trapped-in-shadesmar",
+    "events/urithiru-rediscovered",
+    "events/veil-reintegrated",
+    "events/winds-pleasure-attacked",
+    "places/jah-keved",
+    "groups/ghostbloods",
+]
+
+[[characters]]
+id = "eshonai"
+name = "Eshonai"
+text = "The explorer who first met the humans, and later the listeners' only Shardbearer and general. She took stormform to save her people and lost herself."
+coppermind = "Eshonai"
+related = [
+    "characters/venli",
+    "events/battle-of-narak-and-the-everstorm",
+    "events/eshonai-adopts-stormform",
+    "events/eshonai-is-born",
+    "events/eshonai-seizes-control",
+    "events/the-parshendi-discovered",
+    "places/shattered-plains",
+]
+
+[[characters]]
+id = "venli"
+name = "Venli"
+text = "Eshonai's sister, a scholar whose ambition brought the Everstorm and nearly ended her people. Bonded to the spren Timbre, she slowly learns to undo what she can."
+coppermind = "Venli"
+related = [
+    "characters/eshonai",
+    "events/battle-of-narak-and-the-everstorm",
+    "events/dalinar-venli-meet",
+    "events/eshonai-adopts-stormform",
+    "events/raboniel-arrives",
+    "events/the-battle-of-thaylen-field",
+    "events/the-parshendi-discovered",
+    "events/urithiru-captured",
+    "events/urithiru-liberated",
+    "events/venli-frees-rlain",
+    "events/venli-is-born",
+    "events/venli-is-claimed-by-odium",
+    "events/venli-meets-ulim",
+    "events/venli-relocated-to-marat",
+    "places/shattered-plains",
+]
+
+[[characters]]
+id = "lift"
+name = "Lift"
+text = "A thief from Rall Elorim who asked not to grow older. She turns food into Stormlight, slides along floors on her Edgedancer's powers, and listens to those whom no one else hears."
+coppermind = "Lift"
+related = [
+    "events/coalition-convenes",
+    "events/hearthstone-evacuated",
+    "events/lift-is-born",
+    "events/lift-saves-gawx",
+    "events/lift-saves-the-stump",
+    "events/the-battle-of-thaylen-field",
+    "events/urithiru-captured",
+    "events/urithiru-liberated",
+    "places/rall-elorim",
+]
+
+[[characters]]
+id = "moash"
+name = "Moash"
+text = "One of Bridge Four and Kaladin's friend, until his wish for revenge on the king proved stronger. As Vyre he serves Odium, who takes his pain away."
+coppermind = "Moash"
+related = [
+    "characters/kaladin",
+    "events/battle-of-kholinar",
+    "events/battle-of-the-tower",
+    "events/bridge-four-begins-training",
+    "events/hearthstone-evacuated",
+    "events/meeting-with-graves",
+    "events/moash-and-graves-attacked",
+    "events/moash-arrives-outside-kholinar",
+    "events/moash-kills-jezrien",
+    "events/moash-travels-to-kholinar",
+    "events/urithiru-liberated",
+    "places/alethkar",
+]
+
+[[characters]]
+id = "odium"
+name = "Odium"
+text = "The Shard that calls itself Passion, bound to the worlds around Roshar's sun and set on breaking free. For most of history he was held by a man named Rayse."
+coppermind = "Odium"
+related = [
+    "characters/cultivation",
+    "characters/honor",
+    "characters/taravangian",
+    "events/contest-of-champions",
+    "events/dalinar-meets-odium",
+    "events/dalinar-venli-meet",
+    "events/odium-appears-to-dalinar",
+    "events/shattering-of-adonalsium",
+    "events/state-of-the-world",
+    "events/the-battle-of-thaylen-field",
+    "events/wit-meets-odium",
+]
+
+[[characters]]
+id = "szeth"
+name = "Szeth"
+text = "The Assassin in White, exiled as Truthless and bound to obey whoever holds his Oathstone. He killed kings while hating every step, and later follows Dalinar as his own law."
+coppermind = "Szeth"
+related = [
+    "events/battle-of-narak-and-the-everstorm",
+    "events/dalinar-meets-ishar",
+    "events/end-of-emul-campaign",
+    "events/gavilars-assassination",
+    "events/szeth-assassinates-hanavanar",
+    "events/szeth-attacks-dalinar",
+    "events/szeth-is-born",
+    "events/szeth-joins-the-skybreakers",
+    "events/szeth-named-truthless",
+    "events/szeths-killing-spree-begins",
+    "events/taravangian-ascends",
+    "events/taravangian-crowned-king-of-jah-keved",
+    "events/the-battle-of-thaylen-field",
+    "events/war-in-emul",
+    "places/shinovar",
+]
+
+[[characters]]
+id = "wit"
+name = "Wit"
+text = "The king's fool and a teller of stories, who turns up wherever something is about to happen. He is older than anyone suspects and has reasons of his own for being on Roshar."
+coppermind = "Hoid"
+related = [
+    "events/dog-and-dragon",
+    "events/ishikk",
+    "events/jasnah-returns-from-shadesmar",
+    "events/ruthar-replaced",
+    "events/shallan-meets-wit",
+    "events/shattering-of-adonalsium",
+    "events/taln-arrives-in-kholinar",
+    "events/war-in-emul",
+    "events/wit-meets-odium",
+]
+
+[[characters]]
+id = "cultivation"
+name = "Cultivation"
+text = "The Shard who looks far ahead and prunes what must be cut. She lives on Roshar still, and seldom shows herself; Dalinar, Taravangian and Lift each carry a change she made."
+coppermind = "Cultivation"
+related = [
+    "characters/honor",
+    "characters/odium",
+    "events/creation-of-the-diagram",
+    "events/dalinar-visits-the-nightwatcher",
+    "events/shattering-of-adonalsium",
+    "places/valley",
+]
+
+[[characters]]
+id = "honor"
+name = "Honor"
+text = "The Almighty of the Vorin church, dead since long before the story begins. His last messages reach Dalinar in the storms: unite them."
+coppermind = "Honor"
+related = [
+    "characters/cultivation",
+    "characters/odium",
+    "events/shattering-of-adonalsium",
+]
+
+[[characters]]
+id = "rysn"
+name = "Rysn"
+text = "A Thaylen apprentice trader whose fall in the Reshi Isles cost her the use of her legs and won her the larkin Chiri-Chiri. She sails to Akinah as owner of a ship and comes back with something far greater."
+coppermind = "Rysn"
+related = [
+    "events/rysn-in-shinovar",
+    "events/rysn-in-the-reshi-isles",
+    "events/rysn-is-born",
+    "events/the-battle-of-thaylen-field",
+    "places/thaylenah",
+]

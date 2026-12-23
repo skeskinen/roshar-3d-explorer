@@ -1,0 +1,1309 @@
+# Places of Roshar and of Shadesmar.
+# Ids, dates, map positions, chapters, tags and relations come from the interactive map of Roshar by
+# the 17th Shard (roshar.17thshard.com), MIT licence, see LICENSE-roshar-map. The texts are our own.
+# `settlement` names the town of world/world.toml that is this place.
+# `map` is a position on the map of the 17th Shard, 1024 x 512, y down.
+
+[[places]]
+id = "alethkar"
+name = "Alethkar"
+kind = "nation"
+map = [718.9, 277.2]
+text = "The largest and most warlike of the Vorin kingdoms, split between ten highprinces who follow the king when it suits them. Gavilar Kholin united it by conquest, and it has been held together by war ever since."
+coppermind = "Alethkar"
+related = [
+    "characters/adolin",
+    "characters/dalinar",
+    "characters/elhokar",
+    "characters/gavilar",
+    "characters/jasnah",
+    "characters/kaladin",
+    "characters/moash",
+    "characters/navani",
+    "characters/renarin",
+    "places/akak",
+    "places/dumadari",
+    "places/hearthstone",
+    "places/karanak",
+    "places/kholinar",
+    "places/rathalas",
+    "places/revolar",
+    "places/shulin",
+    "places/varikev",
+]
+
+[[places]]
+id = "jah-keved"
+name = "Jah Keved"
+kind = "nation"
+map = [621.1, 245.3]
+text = "Alethkar's old rival, a Vorin kingdom of mountains and deep valleys ruled from Vedenar. The murder of its king and the civil war that followed left it in Taravangian's hands."
+coppermind = "Jah_Keved"
+related = [
+    "characters/shallan",
+    "places/bavland",
+    "places/elanar",
+    "places/horneater-peaks",
+    "places/northgrip",
+    "places/silnasen",
+    "places/valath",
+    "places/vedenar",
+]
+
+[[places]]
+id = "herdaz"
+name = "Herdaz"
+kind = "nation"
+map = [690.6, 183.5]
+text = "A small, stubborn country in the north-east, wedged between bigger neighbours. Its people are known for their large families, their crystalline fingernails and, lately, for a general called the Mink."
+coppermind = "Herdaz"
+
+[[places]]
+id = "kharbranth"
+name = "Kharbranth"
+kind = "city"
+map = [577.9, 375.1]
+settlement = "Kharbranth"
+text = "The City of Bells climbs a sheltered cleft above its harbour, coloured houses stacked on ledges. It belongs to no kingdom, lives from trade, and keeps the Palanaeum, the greatest library in the world."
+coppermind = "Kharbranth"
+related = [
+    "characters/taravangian",
+    "events/creation-of-the-diagram",
+    "events/shallan-becomes-jasnahs-ward",
+    "events/shallan-confronts-jasnah",
+    "events/shallan-visits-shadesmar",
+    "events/the-lesson",
+    "groups/diagram",
+]
+
+[[places]]
+id = "thaylenah"
+name = "Thaylenah"
+kind = "nation"
+map = [615, 427.6]
+text = "An island kingdom of merchants and sailors, whose ships carry much of the world's trade. Its people are easy to recognise by the long white eyebrows they comb back over their ears."
+coppermind = "Thaylenah"
+related = [
+    "characters/rysn",
+    "places/klna",
+    "places/thaylen-city",
+]
+
+[[places]]
+id = "azir"
+name = "Azir"
+kind = "nation"
+map = [414.8, 303.2]
+text = "The great power of the west, run by clerks, essays and examinations rather than by swords. The Prime Aqasix in Azimir is in name also emperor over the smaller Makabaki states around it."
+coppermind = "Azir"
+related = ["places/azimir", "places/zawfix"]
+
+[[places]]
+id = "shinovar"
+name = "Shinovar"
+kind = "nation"
+map = [293.2, 262.4]
+text = "Behind the Misted Mountains, where highstorms arrive as rain, there is soil, grass and trees that never pull back their leaves. The Shin honour those who farm, hold warriors lowest of all, and will not walk on bare stone."
+coppermind = "Shinovar"
+related = [
+    "characters/szeth",
+    "events/szeth-is-born",
+    "events/szeth-named-truthless",
+]
+
+[[places]]
+id = "aimia"
+name = "Aimia"
+kind = "nation"
+map = [187.2, 312.5]
+text = "Islands off the western coast, once a Silver Kingdom and now mostly barren. Some disaster scoured them long ago, and the strange peoples who lived there are scattered or in hiding."
+coppermind = "Aimia"
+related = ["events/scouring-of-aimia", "events/wandersail-arrival"]
+
+[[places]]
+id = "akinah"
+name = "Akinah"
+kind = "island"
+# Not on their list of places; the position is that of their event `wandersail-arrival`.
+map = [233, 305]
+settlement = "Akinah"
+text = "The old capital of Aimia, hidden behind a storm that never moves and guarded by the Sleepless, who are each a swarm of thousands of creatures. An Oathgate and a Dawnshard were lost here."
+coppermind = "Akinah"
+related = ["places/aimia", "events/wandersail-arrival", "events/first-dreams-discovered"]
+
+[[places]]
+id = "iri"
+name = "Iri"
+kind = "nation"
+map = [342.4, 171.9]
+text = "A kingdom in the far north-west whose people have hair of real metallic gold. The Iriali believe they are travellers on a Long Trail through many lands, of which this is the fourth."
+coppermind = "Iri"
+related = [
+    "places/rall-elorim",
+    "places/kasitor",
+    "places/eila",
+]
+
+[[places]]
+id = "rira"
+name = "Rira"
+kind = "nation"
+map = [401.3, 165.4]
+text = "Iri's eastern neighbour, once part of it and still in its shadow. Many Rirans care a good deal about being thought of as a people of their own."
+coppermind = "Rira_(country)"
+related = ["places/kurth"]
+
+[[places]]
+id = "reshi-isles"
+name = "Reshi Isles"
+kind = "islands"
+map = [510.4, 120.8]
+text = "Dozens of islands strung across the northern sea, some of them alive: people build their villages on the backs of greatshells that wade slowly through the shallows. Every isle has its own king."
+coppermind = "Reshi_Isles"
+related = [
+    "events/rysn-in-the-reshi-isles",
+    "places/abri",
+    "places/arak",
+    "places/kadrix",
+    "places/quili",
+    "places/sumi",
+]
+
+[[places]]
+id = "urithiru"
+name = "Urithiru"
+kind = "city"
+map = [485.7, 318]
+settlement = "Urithiru"
+text = "The tower city of the Knights Radiant, ten great tiers of eighteen floors each, high in the mountains above the storms. It stood empty for centuries until Shallan found the way in through the Oathgates."
+coppermind = "Urithiru"
+related = [
+    "characters/dalinar",
+    "events/coalition-convenes",
+    "events/diagram-disbands",
+    "events/dog-and-dragon",
+    "events/first-meeting-of-monarchs",
+    "events/founding-of-the-knights-radiant-and-urithiru",
+    "events/fourth-bridge-arrival",
+    "events/kaladin-helps-noril",
+    "events/kaladin-promoted",
+    "events/navani-creates-antilight",
+    "events/navanis-tone-discovery",
+    "events/re-shephir-driven-from-urithiru",
+    "events/second-node-destroyed",
+    "events/shadesmar-envoy-departs",
+    "events/taravangian-arrives-in-urithiru",
+    "events/third-node-destroyed",
+    "events/urithiru-captured",
+    "events/urithiru-liberated",
+    "events/urithiru-rediscovered",
+    "events/venli-frees-rlain",
+    "events/warlight-discovered",
+]
+
+[[places]]
+id = "shattered-plains"
+name = "Shattered Plains"
+kind = "region"
+map = [768, 364.6]
+text = "Thousands of stone plateaus cut apart by chasms, as if a giant had struck the land. Here the Alethi fought the Parshendi for years, less for vengeance than for the gemhearts of chasmfiends."
+coppermind = "Shattered_Plains"
+related = [
+    "events/battle-of-the-tower",
+    "events/disadvantaged-duel",
+    "events/eshonai-is-born",
+    "events/ialai-assassinated",
+    "events/kaladin-joins-bridge-four",
+    "events/listeners-reunited",
+    "events/shallan-and-kaladin-in-the-chasms",
+    "events/shallan-meets-ghostbloods",
+    "events/shallan-undercover",
+    "events/szeth-attacks-dalinar",
+    "events/the-last-legion",
+    "events/the-parshendi-discovered",
+    "events/venli-is-born",
+    "events/venli-meets-ulim",
+    "events/wit-meets-odium",
+    "places/narak",
+]
+
+[[places]]
+id = "tashikk"
+name = "Tashikk"
+kind = "nation"
+map = [378, 344.7]
+text = "A small princedom beside Azir that made itself indispensable through information. Its spanreed offices in Yeddaw pass on messages between all corners of the world."
+coppermind = "Tashikk"
+related = ["places/yeddaw"]
+
+[[places]]
+id = "emul"
+name = "Emul"
+kind = "nation"
+map = [439.3, 342.4]
+text = "An old Makabaki kingdom, worn down by hunger and by a long holy war with its neighbour Tukar. During the war against Odium the coalition fought its main campaign here."
+coppermind = "Emul"
+related = [
+    "events/dalinar-meets-odium",
+    "events/dalinar-visits-taravangian",
+    "events/end-of-emul-campaign",
+    "events/lurnip-famine",
+    "events/ruthar-replaced",
+    "events/taravangian-ascends",
+    "events/taravangians-treachery",
+    "events/the-eightys-war",
+    "events/war-in-emul",
+    "places/sesemalex-dar",
+]
+
+[[places]]
+id = "tukar"
+name = "Tukar"
+kind = "nation"
+map = [411.4, 381.6]
+text = "Ruled by a man called Tezim, who says he is God. He is in fact Ishar, the Herald who bound the Oathpact, and he has long since lost his mind."
+coppermind = "Tukar"
+related = [
+    "events/dalinar-meets-ishar",
+    "events/the-eightys-war",
+    "places/sesemalex-dar",
+]
+
+[[places]]
+id = "marat"
+name = "Marat"
+kind = "nation"
+map = [479.3, 373.3]
+text = "A quiet kingdom on the southern coast that the rest of the world seldom thinks about. It fell early to Odium's armies."
+coppermind = "Marat"
+related = ["events/venli-relocated-to-marat"]
+
+[[places]]
+id = "liafor"
+name = "Liafor"
+kind = "nation"
+map = [337.1, 342.6]
+text = "A kingdom on a western peninsula, known everywhere for its tailors. Fashion folios from Liafor decide what is worn as far away as Alethkar."
+coppermind = "Liafor"
+related = ["places/berizhet"]
+
+[[places]]
+id = "babatharnam"
+name = "Babatharnam"
+kind = "nation"
+map = [386.6, 233.3]
+text = "A kingdom west of the Purelake, governed from Panatham. The veins of its women lie close under the skin and show as fine patterns."
+coppermind = "Babatharnam"
+related = ["places/panatham"]
+
+[[places]]
+id = "marabethia"
+name = "Marabethia"
+kind = "nation"
+map = [474.8, 226.5]
+text = "A land between the Purelake and the Reshi Sea. It is remembered for a grim custom: condemned criminals may choose to be hung over the water as bait for greatshells and go free if they survive."
+coppermind = "Marabethia"
+
+[[places]]
+id = "purelake"
+name = "The Purelake"
+kind = "lake"
+map = [463.1, 251]
+text = "A lake as wide as a sea and hardly deeper than a man's knees, warm and clear, with villages standing in the water. When a highstorm comes the whole lake drains away into holes in its bed, and afterwards it returns."
+coppermind = "Purelake"
+related = ["events/ishikk", "events/szeth-joins-the-skybreakers"]
+
+[[places]]
+id = "kholinar"
+name = "Kholinar"
+kind = "city"
+map = [738.7, 250.3]
+settlement = "Kholinar"
+text = "The capital of Alethkar and seat of House Kholin, built between the windblades, huge curved fins of striped stone that break the storms. It was besieged and lost to the Fused during the True Desolation."
+coppermind = "Kholinar"
+related = [
+    "characters/elhokar",
+    "characters/gavilar",
+    "events/battle-of-kholinar",
+    "events/gavilars-assassination",
+    "events/kaladin-meets-highmarshal-azure",
+    "events/moash-kills-jezrien",
+    "events/shallan-attends-the-revel",
+    "events/taln-arrives-in-kholinar",
+    "events/trapped-in-shadesmar",
+    "events/raboniel-arrives",
+    "places/alethkar",
+    "places/kholinar-oathgate",
+]
+
+[[places]]
+id = "rathalas"
+name = "Rathalas"
+kind = "city"
+map = [726.9, 304.8]
+settlement = "Rathalas (The Rift)"
+text = "A city built into a great cleft in the rock, also called the Rift. It rebelled against Gavilar twice; the second time Dalinar burned it with everyone inside, his own wife among them."
+coppermind = "Rathalas"
+related = [
+    "events/dalinar-wins-oathbringer",
+    "events/return-to-the-rift",
+    "places/alethkar",
+]
+
+[[places]]
+id = "new-natanan"
+name = "New Natanan"
+kind = "city"
+map = [832.1, 371.7]
+settlement = "New Natanan"
+text = "A lonely city-state on the storm-beaten eastern coast, all that remains of the kingdom of Natanatan. Its Natan people have a faintly blue skin."
+coppermind = "New_Natanan"
+
+[[places]]
+id = "thaylen-city"
+name = "Thaylen City"
+kind = "city"
+map = [596.9, 419.2]
+settlement = "Thaylen City"
+text = "The capital of Thaylenah rises in tiers from its harbour to the Royal Ward, protected on the land side by cliffs and towards the sea by walls. Odium's army was turned back on the field before them."
+coppermind = "Thaylen_City"
+related = [
+    "events/kings-drop-in-reserve",
+    "events/oathgate-to-thaylen-city-opened",
+    "events/the-battle-of-thaylen-field",
+    "events/wandersail-departure",
+    "places/thaylenah",
+    "places/thaylen-city-oathgate",
+]
+
+[[places]]
+id = "valley"
+name = "The Valley"
+kind = "site"
+map = [482.5, 328.8]
+text = "A pocket of tangled green forest in the mountains near Urithiru, where the Nightwatcher grants each visitor one boon and one curse. Sometimes it is not she who answers, but Cultivation herself."
+coppermind = "Valley"
+related = ["characters/cultivation", "events/dalinar-visits-the-nightwatcher"]
+
+[[places]]
+id = "narak"
+name = "Narak"
+kind = "city"
+map = [767.9, 364]
+settlement = "Narak (Stormseat)"
+text = "The plateau at the heart of the Shattered Plains where the listeners made their last home; the name means exile. Under the crem lies Stormseat, once capital of Natanatan, with its Oathgate."
+coppermind = "Narak"
+related = [
+    "events/battle-of-narak-and-the-everstorm",
+    "events/bridge-four-begins-training-squires",
+    "events/eshonai-adopts-stormform",
+    "events/eshonai-seizes-control",
+    "events/fourth-bridge-arrival",
+    "events/fourth-bridge-departure",
+    "places/shattered-plains",
+    "places/narak-oathgate",
+]
+
+[[places]]
+id = "hearthstone"
+name = "Hearthstone"
+kind = "town"
+map = [734, 196.4]
+settlement = "Hearthstone"
+text = "A farming town in northern Alethkar where little ever happens. Kaladin grew up here as the surgeon's son."
+coppermind = "Hearthstone"
+related = [
+    "characters/kaladin",
+    "events/kaladin-begins-training",
+    "events/kaladin-in-hearthstone",
+    "events/kaladin-is-born",
+    "events/kaladin-joins-the-army",
+    "events/oroden-is-born",
+    "events/roshone-arrives-in-hearthstone",
+    "events/wistiow-dies",
+    "events/hearthstone-evacuated",
+    "places/alethkar",
+]
+
+[[places]]
+id = "horneater-peaks"
+name = "Horneater Peaks"
+kind = "mountains"
+map = [642.5, 261.5]
+text = "Volcanic mountains whose craters hold warm lakes high above the frost. The Unkalaki who live beside them guard the pools as holy, and with good reason: one is a gate to Shadesmar."
+coppermind = "Horneater_Peaks"
+related = ["places/jah-keved"]
+
+[[places]]
+id = "revolar"
+name = "Revolar"
+kind = "city"
+map = [719.2, 225.9]
+settlement = "Revolar"
+text = "One of the larger cities of northern Alethkar, a few weeks on foot from Hearthstone. After the Everstorm it became a gathering place for freed singers and the Fused."
+coppermind = "Revolar"
+related = ["events/kaladin-leaves-alethkar", "places/alethkar"]
+
+[[places]]
+id = "rall-elorim"
+name = "Rall Elorim"
+kind = "city"
+map = [367.3, 115.7]
+settlement = "Rall Elorim"
+text = "The City of Shadows, in the mountains of northern Iri. It has an Oathgate, and Lift grew up in its streets."
+coppermind = "Rall_Elorim"
+related = [
+    "characters/lift",
+    "places/iri",
+    "places/rall-elorim-oathgate",
+]
+
+[[places]]
+id = "kurth"
+name = "Kurth"
+kind = "city"
+map = [449, 156.5]
+settlement = "Kurth"
+text = "The City of Lightning, on an island off the Riran coast. It was the capital of the Silver Kingdom of Rishir and still has that kingdom's Oathgate."
+coppermind = "Kurth"
+related = ["places/rira", "places/kurth-oathgate"]
+
+[[places]]
+id = "panatham"
+name = "Panatham"
+kind = "city"
+map = [397.4, 245.4]
+settlement = "Panatham"
+text = "The capital of Babatharnam, west of the Purelake, and site of one of the ten Oathgates."
+coppermind = "Panatham"
+related = ["places/babatharnam", "places/panatham-oathgate"]
+
+[[places]]
+id = "azimir"
+name = "Azimir"
+kind = "city"
+map = [414.2, 331.3]
+settlement = "Azimir"
+text = "The capital of Azir, spread around the great domes of the Bronze Palace. Its Oathgate stands under a dome of its own in the middle of a market."
+coppermind = "Azimir"
+related = [
+    "events/dalinar-travels-to-azimir",
+    "events/lift-saves-gawx",
+    "places/azir",
+    "places/azimir-oathgate",
+]
+
+[[places]]
+id = "vedenar"
+name = "Vedenar"
+kind = "city"
+map = [609.8, 334.7]
+settlement = "Vedenar"
+text = "The capital of Jah Keved, on the coast at the edge of the highlands. The war over the empty throne ended here in a battle that hardly anyone survived."
+coppermind = "Vedenar"
+related = [
+    "events/dalinar-confronts-the-thrill-in-vedenar",
+    "events/szeth-assassinates-hanavanar",
+    "events/taravangian-crowned-king-of-jah-keved",
+    "places/jah-keved",
+    "places/vedenar-oathgate",
+]
+
+[[places]]
+id = "akak"
+name = "Akak"
+kind = "island"
+map = [763, 164.7]
+text = "An island of the Reshi off the northern coast of Alethkar. Dalinar conquered it in the wars after the unification and wiped out its people."
+coppermind = "Akak"
+related = ["places/alethkar"]
+
+[[places]]
+id = "varikev"
+name = "Varikev"
+kind = "city"
+map = [802.2, 212.6]
+settlement = "Varikev"
+text = "A port on the northern coast of Alethkar, on Hoel Bay."
+coppermind = "Varikev"
+related = ["places/alethkar"]
+
+[[places]]
+id = "shulin"
+name = "Shulin"
+kind = "city"
+map = [775.9, 257.8]
+settlement = "Shulin"
+text = "A city on Alethkar's eastern side, where the settled princedoms give way to the Unclaimed Hills."
+coppermind = "Shulin"
+related = ["places/alethkar"]
+
+[[places]]
+id = "karanak"
+name = "Karanak"
+kind = "city"
+map = [657.1, 351.2]
+settlement = "Karanak"
+text = "A city in the south of Alethkar, on the Deathbend River not far from the sea."
+coppermind = "Karanak"
+related = ["places/alethkar"]
+
+[[places]]
+id = "dumadari"
+name = "Dumadari"
+kind = "city"
+map = [635.7, 334.9]
+settlement = "Dumadari"
+text = "A city on the border of Alethkar and Jah Keved. After his brother's murder Dalinar used an expedition through here as cover for his secret journey to the Nightwatcher."
+coppermind = "Dumadari"
+related = ["places/alethkar"]
+
+[[places]]
+id = "unclaimed-hills"
+name = "Unclaimed Hills"
+kind = "region"
+map = [794.2, 289.4]
+text = "Open country east of Alethkar, too exposed to the storms for anyone to have made much of it. The Shattered Plains lie at its southern end."
+coppermind = "Unclaimed_Hills"
+related = ["events/jasnah-returns-from-shadesmar"]
+
+[[places]]
+id = "dawns-shadow"
+name = "Dawn's Shadow"
+kind = "town"
+map = [814.7, 310]
+settlement = "Dawn's Shadow"
+text = "A settlement on the far eastern coast, among the first places on land that a highstorm reaches."
+coppermind = "Dawn's_Shadow"
+
+[[places]]
+id = "ocean-of-origins"
+name = "Ocean of Origins"
+kind = "sea"
+map = [887.7, 244.6]
+text = "The ocean to the east, out of which every highstorm comes. Few people live on its shores, and those who sailed towards the Origin did not return."
+coppermind = "Ocean_of_Origins"
+
+[[places]]
+id = "steamwaterocean"
+name = "Steamwater Ocean"
+kind = "sea"
+map = [756, 111.3]
+text = "The warm ocean off the north-eastern coast. The airship Fourth Bridge was tested above it on its first long flight."
+coppermind = "Steamwater_Ocean"
+
+[[places]]
+id = "reshi-sea"
+name = "Reshi Sea"
+kind = "sea"
+map = [516.3, 178.5]
+text = "A broad and shallow sea closed off from the northern ocean by the Reshi Isles. In places it is shallow enough for island-sized greatshells to walk through."
+coppermind = "Reshi_Sea"
+related = ["events/rysn-in-the-reshi-isles"]
+
+[[places]]
+id = "northern-depths"
+name = "Northern Depths"
+kind = "sea"
+map = [508.8, 57.9]
+text = "The open ocean beyond the Reshi Isles."
+coppermind = "Northern_Depths"
+
+[[places]]
+id = "endless-ocean"
+name = "Endless Ocean"
+kind = "sea"
+map = [186.4, 123.3]
+text = "The ocean to the west of the continent. Wit tells a story of Derethil, who sailed across it to find where the storms end."
+coppermind = "Endless_Ocean"
+
+[[places]]
+id = "aimian-sea"
+name = "Aimian Sea"
+kind = "sea"
+map = [237.4, 282]
+text = "The deep channel between Shinovar and the islands of Aimia. A storm that never moves on guards the approach to Akinah."
+coppermind = "Aimian_Sea"
+
+[[places]]
+id = "southern-depths"
+name = "Southern Depths"
+kind = "sea"
+map = [508.2, 456.7]
+text = "The ocean along the south coast and the busiest trade route in the world. Whoever holds Thaylen City can close it."
+coppermind = "Southern_Depths"
+related = ["events/first-dreams-discovered"]
+
+[[places]]
+id = "tarat-sea"
+name = "Tarat Sea"
+kind = "sea"
+map = [595.6, 350.8]
+text = "A gulf that reaches deep into the continent, with Kharbranth at its mouth and Vedenar on its northern shore."
+coppermind = "Tarat_Sea"
+
+[[places]]
+id = "longbrows-straits"
+name = "Longbrow's Straits"
+kind = "sea"
+map = [615.3, 402.6]
+text = "The narrow water between Thaylenah and the Frostlands, lined with lighthouses. Shallan drew a santhid here on her voyage aboard the Wind's Pleasure."
+coppermind = "Longbrow's_Straits"
+related = ["events/shallan-sees-pattern"]
+
+[[places]]
+id = "klna"
+name = "Klna"
+kind = "city"
+map = [619.1, 407.4]
+text = "A Thaylen port with sheltered shipyards. The Wandersail, Rysn's ship, was built here."
+coppermind = "Klna"
+related = ["places/thaylenah"]
+
+[[places]]
+id = "frostlands"
+name = "Frostlands"
+kind = "region"
+map = [709.3, 385.5]
+text = "Cold, thinly peopled country in the south-east that belongs to no one and gets the storms nearly at full strength. Caravans cross it on the way to the Shattered Plains."
+coppermind = "Frostlands"
+related = [
+    "events/moash-and-graves-attacked",
+    "events/shallan-joins-tvlakvs-caravan",
+    "events/shallan-recruits-deserters",
+    "places/shallow-crypts",
+]
+
+[[places]]
+id = "shallow-crypts"
+name = "The Shallow Crypts"
+kind = "town"
+map = [761.3, 426.6]
+settlement = "The Shallow Crypts"
+text = "A rough port on the southern edge of the Frostlands. Sailors advise not to go ashore without guards."
+coppermind = "Shallow_Crypts"
+related = ["places/frostlands"]
+
+[[places]]
+id = "northgrip"
+name = "Northgrip"
+kind = "city"
+map = [637.2, 176.8]
+settlement = "Northgrip"
+text = "The largest city in the north of Jah Keved, on a bay near the border with Herdaz."
+coppermind = "Northgrip"
+related = ["places/jah-keved"]
+
+[[places]]
+id = "elanar"
+name = "Elanar"
+kind = "city"
+map = [585.4, 242.5]
+settlement = "Elanar"
+text = "A city in the west of Jah Keved, near Tu Bayla."
+coppermind = "Elanar"
+related = ["places/jah-keved"]
+
+[[places]]
+id = "valath"
+name = "Valath"
+kind = "city"
+map = [626, 262]
+settlement = "Valath"
+text = "A city below the Horneater Peaks and home of the Holy Enclave, whose library is counted among the great ones."
+coppermind = "Valath"
+related = ["places/jah-keved"]
+
+[[places]]
+id = "silnasen"
+name = "Silnasen"
+kind = "city"
+map = [584.6, 312.6]
+settlement = "Silnasen"
+text = "A city in the south of Jah Keved, at the foot of the mountains near Triax."
+coppermind = "Silnasen"
+related = ["places/jah-keved"]
+
+[[places]]
+id = "bavland"
+name = "Bavland"
+kind = "region"
+map = [588.5, 288.5]
+text = "A poor mining district in Jah Keved. The assassin Szeth spent part of his years of servitude here, passed from one petty master to the next."
+coppermind = "Bavland"
+related = ["places/jah-keved"]
+
+[[places]]
+id = "triax"
+name = "Triax"
+kind = "nation"
+map = [564.4, 328]
+text = "A small kingdom on the Tarat Sea, between Jah Keved and Tu Fallia."
+coppermind = "Triax"
+
+[[places]]
+id = "tu-fallia"
+name = "Tu Fallia"
+kind = "nation"
+map = [528.3, 332.3]
+text = "A small kingdom at the southern foot of the Tower Mountains. The Unmade Re-Shephir fled through tunnels in this direction when Shallan drove her out of Urithiru."
+coppermind = "Tu_Fallia"
+
+[[places]]
+id = "greater-hexi"
+name = "Greater Hexi"
+kind = "nation"
+map = [512.2, 351]
+text = "A small country on the southern coast, between Marat and Tu Fallia."
+coppermind = "Greater_Hexi"
+
+[[places]]
+id = "sesemalex-dar"
+name = "Sesemalex Dar"
+kind = "city"
+map = [402, 361.8]
+settlement = "Sesemalex Dar"
+text = "The capital of Emul and one of the oldest cities there is. Emul and Tukar went to war over it."
+coppermind = "Sesemalex_Dar"
+related = [
+    "events/the-eightys-war",
+    "places/emul",
+    "places/tukar",
+]
+
+[[places]]
+id = "yeddaw"
+name = "Yeddaw"
+kind = "city"
+map = [399.9, 337.4]
+settlement = "Yeddaw"
+text = "A city sunk into the ground of Tashikk: its streets are trenches cut with Shardblades, so that the storms pass overhead. Lift faced the Herald Nale here."
+coppermind = "Yeddaw"
+related = ["events/lift-saves-the-stump", "places/tashikk"]
+
+[[places]]
+id = "berizhet"
+name = "Berizhet"
+kind = "city"
+map = [354.5, 339]
+settlement = "Berizhet"
+text = "A city in the east of Liafor, near the border with Tashikk."
+coppermind = "Berizhet"
+related = ["places/liafor"]
+
+[[places]]
+id = "yezier"
+name = "Yezier"
+kind = "nation"
+map = [356.2, 312.7]
+text = "A princedom of the Azish empire, ruled by a princess."
+coppermind = "Yezier"
+
+[[places]]
+id = "alm"
+name = "Alm"
+kind = "nation"
+map = [329.5, 320.6]
+text = "One of the small kingdoms that recognise the Prime in Azimir as their emperor."
+coppermind = "Alm"
+
+[[places]]
+id = "desh"
+name = "Desh"
+kind = "nation"
+map = [369.6, 285.7]
+text = "A small kingdom within the Azish empire."
+coppermind = "Desh"
+
+[[places]]
+id = "zawfix"
+name = "Zawfix"
+kind = "city"
+map = [465, 298.3]
+settlement = "Zawfix"
+text = "A city in the north-east of Azir, below the mountains. Its poor built their shanties inside old mines to be safe from the storms."
+coppermind = "Zawfix"
+related = ["places/azir"]
+
+[[places]]
+id = "steen"
+name = "Steen"
+kind = "nation"
+map = [304, 353.4]
+text = "A kingdom at the tip of the south-western peninsula. Its neighbours think its people tricky."
+coppermind = "Steen"
+
+[[places]]
+id = "icewater"
+name = "Icewater"
+kind = "town"
+map = [304.9, 386.6]
+settlement = "Icewater"
+text = "A port on an island far down in the Southern Depths, visited by few ships."
+coppermind = "Icewater"
+
+[[places]]
+id = "misted-mountains"
+name = "Misted Mountains"
+kind = "mountains"
+map = [330.5, 249]
+text = "The range that shields Shinovar. By the time a highstorm has crossed it, nothing is left but rain."
+coppermind = "Misted_Mountains"
+
+[[places]]
+id = "yulay"
+name = "Yulay"
+kind = "nation"
+map = [455.1, 277.1]
+text = "A narrow country between the southern shore of the Purelake and the mountains."
+coppermind = "Yulay"
+related = ["places/fu-namir"]
+
+[[places]]
+id = "fu-namir"
+name = "Fu Namir"
+kind = "town"
+map = [494.3, 268.6]
+settlement = "Fu Namir"
+text = "A town on the southern shore of the Purelake. The fisherman Ishikk asked here for the man the Seventeenth Shard was looking for."
+coppermind = "Fu_Namir"
+related = ["places/yulay"]
+
+[[places]]
+id = "tu-bayla"
+name = "Tu Bayla"
+kind = "nation"
+map = [541.5, 249.6]
+text = "A wide, little known country between the Purelake and Jah Keved."
+coppermind = "Tu_Bayla"
+related = ["events/bayala-dynastic-collapse", "places/ru-parat"]
+
+[[places]]
+id = "ru-parat"
+name = "Ru Parat"
+kind = "city"
+map = [529.9, 223]
+settlement = "Ru Parat"
+text = "A city in the north of Tu Bayla, near the Reshi Sea."
+coppermind = "Ru_Parat"
+related = ["places/tu-bayla"]
+
+[[places]]
+id = "kasitor"
+name = "Kasitor"
+kind = "city"
+map = [324, 154.7]
+settlement = "Kasitor"
+text = "A port in Iri with a famous visitor: every day at the same hour the great spren Cusicesh rises from the bay, faces east, and shows a hundred changing faces."
+coppermind = "Kasitor"
+related = ["places/iri"]
+
+[[places]]
+id = "eila"
+name = "Eila"
+kind = "city"
+map = [331.3, 205.7]
+settlement = "Eila"
+text = "A city in southern Iri at the foot of the Misted Mountains. The Eila Stele, which tells who the first Voidbringers really were, bears its name."
+coppermind = "Eila"
+related = ["places/iri"]
+
+[[places]]
+id = "quili"
+name = "Quili"
+kind = "island"
+map = [431.6, 94.7]
+text = "One of the western Reshi Isles."
+coppermind = "Quili"
+related = ["places/reshi-isles"]
+
+[[places]]
+id = "abri"
+name = "Abri"
+kind = "island"
+map = [476.3, 88.2]
+text = "One of the largest of the Reshi Isles, in the chain that separates the Reshi Sea from the ocean."
+coppermind = "Abri"
+related = ["places/reshi-isles"]
+
+[[places]]
+id = "kadrix"
+name = "Kadrix"
+kind = "island"
+map = [501.1, 86.9]
+text = "The largest of the Reshi Isles."
+coppermind = "kadrix"
+related = ["places/reshi-isles"]
+
+[[places]]
+id = "arak"
+name = "Arak"
+kind = "island"
+map = [658.3, 125.1]
+text = "One of the eastern Reshi Isles, off the coast of Herdaz."
+coppermind = "Arak"
+related = ["places/reshi-isles"]
+
+[[places]]
+id = "sumi"
+name = "Sumi"
+kind = "island"
+map = [644.9, 134.7]
+text = "A Reshi isle just north of Herdaz."
+coppermind = "Sumi"
+related = ["places/reshi-isles"]
+
+[[places]]
+id = "sea-of-regret"
+name = "Sea of Regret"
+kind = "sea"
+shadesmar = true
+map = [363.7, 263.6]
+text = "The western sea of beads, under the lands of Shinovar, Iri and Babatharnam. Few travellers go there."
+coppermind = "Sea_of_Regret"
+related = ["places/panatham-oathgate", "places/rall-elorim-oathgate"]
+
+[[places]]
+id = "sea-of-souls"
+name = "Sea of Souls"
+kind = "sea"
+shadesmar = true
+map = [505.7, 328]
+text = "The great middle sea of Shadesmar, where the heart of the continent would be. Urithiru's ten pillars rise from its southern part."
+coppermind = "Sea_of_Souls"
+related = [
+    "places/astral-banks",
+    "places/azimir-oathgate",
+    "places/basin-of-the-veiled-sun",
+    "places/empyrean-gulf",
+    "places/lasting-integrity",
+    "places/nameless",
+    "places/nohadons-stairways",
+    "places/radiant-depths",
+]
+
+[[places]]
+id = "sea-of-lost-lights"
+name = "Sea of Lost Lights"
+kind = "sea"
+shadesmar = true
+map = [674, 266.7]
+text = "The eastern sea of Shadesmar, below Alethkar and Jah Keved. Kaladin, Shallan and Adolin crossed it after the fall of Kholinar."
+coppermind = "Sea_of_Lost_Lights"
+related = [
+    "places/celebrant",
+    "places/glasswater-deep",
+    "places/kholinar-oathgate",
+    "places/luminous-shallows",
+    "places/narak-oathgate",
+    "places/riinos-lighthouse",
+    "places/salavashi-trench",
+    "places/sea-of-oracles",
+    "places/vedenar-oathgate",
+]
+
+[[places]]
+id = "nexus-of-imagination"
+name = "Nexus of Imagination"
+kind = "region"
+shadesmar = true
+map = [519.4, 451.8]
+text = "The land of Shadesmar that mirrors the Southern Depths, on the way towards other worlds."
+coppermind = "Nexus_of_Imagination"
+
+[[places]]
+id = "nexus-of-truth"
+name = "Nexus of Truth"
+kind = "region"
+shadesmar = true
+map = [269.2, 140]
+text = "The obsidian country that mirrors the ocean north-west of Iri."
+coppermind = "Nexus_of_Truth"
+
+[[places]]
+id = "nexus-of-transition"
+name = "Nexus of Transition"
+kind = "region"
+shadesmar = true
+map = [486.5, 112.3]
+text = "The solid ground of Shadesmar where the Reshi Sea lies in the physical world."
+coppermind = "Nexus_of_Transition"
+
+[[places]]
+id = "expanse-of-the-broken-sky"
+name = "Expanse of the Broken Sky"
+kind = "region"
+shadesmar = true
+map = [836.1, 96.2]
+text = "A border region of Shadesmar in the direction of Taldain, a world with one side always in daylight."
+coppermind = "Expanse_of_the_Broken_Sky"
+
+[[places]]
+id = "expanse-of-the-vapors"
+name = "Expanse of the Vapors"
+kind = "region"
+shadesmar = true
+map = [839.6, 415.2]
+text = "The way out of Rosharan Shadesmar towards Scadrial, the world of the mists."
+coppermind = "Expanse_of_the_Vapors"
+
+[[places]]
+id = "expanse-of-vibrance"
+name = "Expanse of Vibrance"
+kind = "region"
+shadesmar = true
+map = [185.3, 419.2]
+text = "A border region of Shadesmar, thought to lead to Nalthis, where colour itself holds power."
+coppermind = "Expanse_of_Vibrance"
+
+[[places]]
+id = "expanse-of-the-densities"
+name = "Expanse of the Densities"
+kind = "region"
+shadesmar = true
+map = [189, 91.4]
+text = "The way towards Sel. Travellers avoid it, because the power of two dead gods is trapped there and makes the crossing deadly."
+coppermind = "Expanse_of_the_Densities"
+
+[[places]]
+id = "celebrant"
+name = "Celebrant"
+kind = "city"
+shadesmar = true
+map = [708.6, 319.5]
+text = "The great trading port of the Sea of Lost Lights, where spren of all kinds do business. By the time Kaladin came through, the Fused already had a say in who might leave."
+coppermind = "Celebrant"
+related = ["events/stop-in-celebrant", "places/sea-of-lost-lights"]
+
+[[places]]
+id = "nameless"
+name = "Nameless"
+kind = "town"
+shadesmar = true
+map = [453.2, 382.5]
+text = "A free outpost on the coast of the Sea of Souls that belongs to neither side. The envoys to the honorspren left their ship here and went on by land."
+coppermind = "Nameless"
+related = [
+    "events/nameless-arrival",
+    "places/radiant-depths",
+    "places/sea-of-souls",
+]
+
+[[places]]
+id = "nohadons-stairways"
+name = "Nohadon's Stairways"
+kind = "site"
+shadesmar = true
+map = [485.9, 317.5]
+text = "Ten tall pillars with ramps winding around them down to the beads: what Urithiru's Oathgates look like from Shadesmar."
+coppermind = "Nohadon's_Staircases"
+related = [
+    "events/shadesmar-envoy-departs",
+    "places/sea-of-souls",
+    "places/urithiru",
+]
+
+[[places]]
+id = "lasting-integrity"
+name = "Lasting Integrity"
+kind = "city"
+shadesmar = true
+map = [412.5, 391.9]
+text = "The fortress of the honorspren, a hollow block of stone on whose inner walls people walk as if they were floors. Adolin stood trial here for the sins of all humankind."
+coppermind = "Lasting_Integrity"
+related = [
+    "events/adolin-murders-sadeas",
+    "events/adolin-trial-day-1",
+    "events/adolin-trial-day-2",
+    "events/adolin-trial-day-3",
+    "events/azure-leaves-lasting-integrity",
+    "events/lasting-integrity-arrival",
+    "events/shallan-leaves-ghostbloods",
+    "events/veil-reintegrated",
+    "places/astral-banks",
+    "places/sea-of-souls",
+]
+
+[[places]]
+id = "astral-banks"
+name = "Astral Banks"
+kind = "sea"
+shadesmar = true
+map = [412.8, 377.4]
+text = "A bay of the Sea of Souls, on the other side of Tukar."
+coppermind = "Astral_Banks"
+related = ["places/lasting-integrity", "places/sea-of-souls"]
+
+[[places]]
+id = "empyrean-gulf"
+name = "Empyrean Gulf"
+kind = "sea"
+shadesmar = true
+map = [432.4, 347.2]
+text = "A gulf of the Sea of Souls with settlements on the peninsulas around it, where Emul is in the physical world."
+coppermind = "Empyrean_Gulf"
+related = ["places/sea-of-souls"]
+
+[[places]]
+id = "radiant-depths"
+name = "Radiant Depths"
+kind = "sea"
+shadesmar = true
+map = [501.3, 358.8]
+text = "A trench in the Sea of Souls south of Urithiru's pillars."
+coppermind = "Radiant_Depths"
+related = ["places/nameless", "places/sea-of-souls"]
+
+[[places]]
+id = "basin-of-the-veiled-sun"
+name = "Basin of the Veiled Sun"
+kind = "sea"
+shadesmar = true
+map = [443.2, 292.8]
+text = "A part of the Sea of Souls to the west of Urithiru, near the Azimir Oathgate."
+coppermind = "Basin_of_the_Veiled_Sun"
+related = ["places/sea-of-souls"]
+
+[[places]]
+id = "glasswater-deep"
+name = "Glasswater Deep"
+kind = "sea"
+shadesmar = true
+map = [659.9, 387.9]
+text = "Deep beads under the northern Frostlands."
+coppermind = "Glasswater_Deep"
+related = ["places/sea-of-lost-lights"]
+
+[[places]]
+id = "salavashi-trench"
+name = "Salavashi Trench"
+kind = "sea"
+shadesmar = true
+map = [706.2, 277]
+text = "The mirror image of the Sunmaker Mountains, a trench that cuts through the Sea of Lost Lights."
+coppermind = "Salavashi_Trench"
+related = ["places/sea-of-lost-lights", "places/sea-of-oracles"]
+
+[[places]]
+id = "luminous-shallows"
+name = "Luminous Shallows"
+kind = "sea"
+shadesmar = true
+map = [707.6, 416]
+text = "Shallow beads near the place where the Shallow Crypts are in the physical world."
+coppermind = "Luminous_Shallows"
+related = ["places/sea-of-lost-lights"]
+
+[[places]]
+id = "thaylen-sea"
+name = "Thaylen Sea"
+kind = "sea"
+shadesmar = true
+map = [615.8, 430.2]
+text = "The sea of beads that stands for the island of Thaylenah. Its Oathgate is close to the northern shore."
+coppermind = "Thaylen_Sea"
+related = ["places/thaylen-city-oathgate"]
+
+[[places]]
+id = "sea-of-oracles"
+name = "Sea of Oracles"
+kind = "sea"
+shadesmar = true
+map = [768.4, 291.1]
+text = "The eastern part of the Sea of Lost Lights, under the Unclaimed Hills and the Shattered Plains."
+coppermind = "Sea_of_Oracles"
+related = ["places/sea-of-lost-lights", "places/salavashi-trench"]
+
+[[places]]
+id = "kholinar-oathgate"
+name = "Kholinar Oathgate"
+kind = "oathgate"
+shadesmar = true
+map = [738.3, 249.6]
+text = "A white platform guarded by two giant spren, just within sight of land. Shallan, Kaladin, Adolin and Azure were stranded here when Kholinar fell."
+coppermind = "Oathgate"
+related = [
+    "events/trapped-in-shadesmar",
+    "places/kholinar",
+    "places/sea-of-lost-lights",
+]
+
+[[places]]
+id = "narak-oathgate"
+name = "Narak Oathgate"
+kind = "oathgate"
+shadesmar = true
+map = [767.8, 363.4]
+text = "The far side of the gate at the centre of the Shattered Plains."
+coppermind = "Oathgate"
+related = ["places/narak", "places/sea-of-lost-lights"]
+
+[[places]]
+id = "thaylen-city-oathgate"
+name = "Thaylen City Oathgate"
+kind = "oathgate"
+shadesmar = true
+map = [596.7, 418.8]
+text = "This gate stands near the shore, and a bridge joins it to the land. Kaladin's party found an army camped in front of it."
+coppermind = "Oathgate"
+related = ["places/thaylen-city", "places/thaylen-sea"]
+
+[[places]]
+id = "vedenar-oathgate"
+name = "Vedenar Oathgate"
+kind = "oathgate"
+shadesmar = true
+map = [609.2, 334.4]
+text = "The far side of the gate at Vedenar, close to the coast."
+coppermind = "Oathgate"
+related = ["places/sea-of-lost-lights", "places/vedenar"]
+
+[[places]]
+id = "azimir-oathgate"
+name = "Azimir Oathgate"
+kind = "oathgate"
+shadesmar = true
+map = [414.2, 331.3]
+text = "The far side of the gate at Azimir, a long way out in the beads of the Sea of Souls."
+coppermind = "Oathgate"
+related = ["places/azimir", "places/sea-of-souls"]
+
+[[places]]
+id = "panatham-oathgate"
+name = "Panatham Oathgate"
+kind = "oathgate"
+shadesmar = true
+map = [397.4, 245.4]
+text = "The far side of the gate at Panatham, off the island that mirrors the Purelake."
+coppermind = "Oathgate"
+related = ["places/panatham", "places/sea-of-regret"]
+
+[[places]]
+id = "kurth-oathgate"
+name = "Kurth Oathgate"
+kind = "oathgate"
+shadesmar = true
+map = [448.5, 155.6]
+text = "The far side of the gate at Kurth, in a small lake of beads the size of the island."
+coppermind = "Oathgate"
+related = ["places/kurth"]
+
+[[places]]
+id = "rall-elorim-oathgate"
+name = "Rall Elorim Oathgate"
+kind = "oathgate"
+shadesmar = true
+map = [367.2, 115.1]
+text = "The far side of the gate at Rall Elorim, at the northern end of the Sea of Regret."
+coppermind = "Oathgate"
+related = ["places/rall-elorim", "places/sea-of-regret"]
+
+[[places]]
+id = "riinos-lighthouse"
+name = "Riino's lighthouse"
+kind = "site"
+shadesmar = true
+map = [730.7, 258.4]
+text = "A lighthouse at the end of a peninsula, kept by a man from another world who sells supplies and reads fortunes. Kaladin's party found a ship here."
+coppermind = "Riino's_lighthouse"
+related = ["events/riinos-lighthouse", "places/sea-of-lost-lights"]

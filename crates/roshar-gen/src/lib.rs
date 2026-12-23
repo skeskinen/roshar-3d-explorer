@@ -407,6 +407,7 @@ mod tests {
 
         WorldSource {
             cities: Vec::new(),
+            lore: Default::default(),
             seed: 42_1337,
             nations,
             settlements,

@@ -1,6 +1,7 @@
 //! Canonical Roshar geography, traced coastline and rivers, political/ecological regions,
 //! population mapping, road networks, and declarative TOML world loader.
 
+pub mod lore;
 pub mod regions;
 pub mod schema;
 pub mod terrain;
@@ -10,7 +11,7 @@ use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result};
 use roshar_pack::{
-    Biome, CityPlan, Ground, MacroLandmark, NationMeta, RoadSpline, Settlement, SpotOverride,
+    Biome, CityPlan, Ground, Lore, MacroLandmark, NationMeta, RoadSpline, Settlement, SpotOverride,
 };
 
 pub use regions::nation_at;
@@ -26,6 +27,7 @@ pub struct WorldSource {
     /// `pos.z` is an offset from the ground when not positive.
     pub landmarks: Vec<MacroLandmark>,
     pub cities: Vec<CityPlan>,
+    pub lore: Lore,
     pub terrain: terrain::TerrainControls,
 }
 
@@ -97,8 +99,11 @@ pub fn load_world_source(world_dir: &Path) -> Result<WorldSource> {
         }
     }
 
+    let lore = lore::load_lore(&world_dir.join("lore"), &settlements)?;
+
     Ok(WorldSource {
         cities,
+        lore,
         seed: world_file.seed,
         nations,
         settlements,

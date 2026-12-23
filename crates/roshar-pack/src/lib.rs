@@ -13,9 +13,12 @@
 //! loading prebuilt hero [`ZonePack`]s or generating detail layers on demand.
 
 pub mod codec;
+mod lore;
 
 use glam::{DVec2, DVec3, Quat, Vec2, Vec3, Vec4};
 use serde::{Deserialize, Serialize};
+
+pub use lore::*;
 
 /// Regions east-to-west across Roshar.
 pub const REGION_COLS: u32 = 20;
@@ -777,6 +780,7 @@ pub struct WorldPack {
     pub spots: Vec<SpotOverride>,
     pub landmarks: Vec<MacroLandmark>,
     pub cities: Vec<CityPlan>,
+    pub lore: Lore,
     pub terrain: TerrainPack,
     pub derived: Derived,
 }

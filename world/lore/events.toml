@@ -1,0 +1,2315 @@
+# Timeline of Roshar, in order. Full of spoilers.
+# Ids, dates, map positions, chapters, tags and relations come from the interactive map of Roshar by
+# the 17th Shard (roshar.17thshard.com), MIT licence, see LICENSE-roshar-map. The texts are our own.
+# `date` is [year, month, week, day], as far as known: 10 months of 10 weeks of 5 days.
+# Events without `map` concern the whole world.
+
+[[events]]
+id = "roshars-creation"
+name = "Roshar is created"
+date = [-20000]
+circa = true
+tags = ["history"]
+text = "Adonalsium shapes the world and much of what lives on it. How much was there before, no one knows."
+coppermind = "Roshar#Creation_and_Early_Inhabitants"
+
+[[events]]
+id = "shattering-of-adonalsium"
+name = "Adonalsium is shattered"
+date = [-10000]
+circa = true
+tags = ["history"]
+text = "The power that made the worlds is broken into sixteen Shards, each taken up by a person. Honor and Cultivation come to Roshar; Odium follows later."
+coppermind = "Shattering"
+related = [
+    "characters/cultivation",
+    "characters/honor",
+    "characters/odium",
+    "characters/wit",
+]
+
+[[events]]
+id = "spren-created"
+name = "The first thinking spren"
+date = [-9000]
+circa = true
+tags = ["history", "row"]
+text = "Spren with minds of their own come into being, among them those who will one day bond with humans."
+coppermind = "Spren#Creation"
+
+[[events]]
+id = "ashyn-exodus"
+name = "Humans arrive on Roshar"
+date = [-6100]
+circa = true
+tags = ["history", "ob"]
+map = [293.8, 264.3]
+text = "Having ruined their own world, Ashyn, with powers they did not understand, humans flee to Roshar. The singers give them Shinovar to live in."
+coppermind = "Roshar#The_Expulsion_and_Early_Interactions"
+
+[[events]]
+id = "the-first-desolation"
+name = "The First Desolation"
+date = [-6080]
+circa = true
+tags = ["history", "ob"]
+text = "The newcomers want more than the land they were given, and war breaks out. Ten Heralds swear the Oathpact to lock the souls of the enemy away between the wars."
+coppermind = "Desolation#The_First_Desolation"
+
+[[events]]
+id = "founding-of-the-knights-radiant-and-urithiru"
+name = "The Knights Radiant are founded"
+date = [-5000]
+circa = true
+tags = ["history", "wor"]
+map = [485.5, 317.9]
+text = "Spren begin to grant people the Heralds' powers through oaths. Ten orders of Radiants form, with Urithiru as their common home."
+coppermind = "Knights_Radiant#History"
+related = ["places/urithiru"]
+
+[[events]]
+id = "the-last-legion"
+name = "The Last Legion walks away"
+date = [-3301]
+circa = true
+tags = ["history", "wor"]
+map = [767.7, 363.3]
+text = "One group of singers gives up its gods. They take dullform, which has no powers and little thought, and hide in the wild. Their descendants call themselves the listeners."
+coppermind = "Listener#The_Last_Legion_and_Abandoning_of_the_Gods"
+related = ["places/shattered-plains"]
+
+[[events]]
+id = "the-last-desolation"
+name = "The Last Desolation"
+date = [-3300]
+circa = true
+tags = ["twok", "history"]
+text = "The war is won, but nine of the ten Heralds can bear no more torment and leave their swords behind. Only Taln, who died in the battle, goes back to hold the enemy alone."
+coppermind = "Last_Desolation"
+
+[[events]]
+id = "the-false-desolation"
+name = "The False Desolation"
+date = [-800]
+circa = true
+tags = ["history", "ob"]
+text = "The Unmade Ba-Ado-Mishram gives the singers forms of power without Odium. The Radiants trap her, and by doing so rob nearly all singers of their minds: they become parshmen."
+coppermind = "False_Desolation"
+
+[[events]]
+id = "the-recreance"
+name = "The Recreance"
+date = [-800]
+circa = true
+tags = ["history", "wor"]
+text = "The Knights Radiant lay down their Blades and Plate and walk away from their oaths. For centuries no one remembers why. Only the Skybreakers secretly go on."
+coppermind = "Day_of_Recreance"
+
+[[events]]
+id = "scouring-of-aimia"
+name = "The scouring of Aimia"
+date = [-300]
+circa = true
+tags = ["history"]
+map = [196.6, 294.3]
+text = "The islands of Aimia are laid waste. The lanceryn, greatshells that feed on Stormlight, are thought to die out here."
+coppermind = "Scouring_of_Aimia"
+related = ["places/aimia"]
+
+[[events]]
+id = "shin-invasions"
+name = "The Shin invasions"
+date = [-100]
+circa = true
+tags = ["history"]
+text = "Armies from Shinovar cross the mountains and strike deep into the continent, not for the only time."
+coppermind = "Shinovar"
+
+[[events]]
+id = "bayala-dynastic-collapse"
+name = "The fall of the Bayalan dynasty"
+date = [480]
+tags = ["history"]
+map = [540.5, 253.3]
+text = "A royal house drowns in its own excesses. The scholar Hessi suspects that the Unmade Ashertmarn had a hand in it."
+coppermind = "Bayala"
+related = ["places/tu-bayla"]
+
+[[events]]
+id = "the-war-of-loss"
+name = "The War of Loss"
+date = [675]
+circa = true
+tags = ["history"]
+map = [719.8, 275.9]
+text = "The Vorin church tries to rule the world outright. Sadees, the Sunmaker, breaks its power and builds an empire, which his ten sons divide after his death."
+coppermind = "War_of_Loss"
+
+[[events]]
+id = "kings-drop-in-reserve"
+name = "The King's Drop enters the Reserve"
+date = [950]
+circa = true
+tags = ["history", "ob"]
+map = [596.8, 419.2]
+text = "An almost flawless ruby is put into the Thaylen Gemstone Reserve. Two centuries later it still glows, a detail that will matter a great deal."
+coppermind = "King's_Drop"
+related = ["places/thaylen-city"]
+
+[[events]]
+id = "navani-is-born"
+name = "Navani is born"
+date = [1120]
+tags = ["navani"]
+map = [738.1, 249]
+text = "Navani is born in Alethkar."
+coppermind = "Navani_Kholin"
+related = ["characters/navani"]
+
+[[events]]
+id = "dalinar-is-born"
+name = "Dalinar is born"
+date = [1120]
+tags = ["dalinar"]
+map = [738.3, 249.9]
+text = "Dalinar is born into the Kholin family, a few years after his brother Gavilar."
+coppermind = "Dalinar"
+related = ["characters/dalinar"]
+
+[[events]]
+id = "szeth-is-born"
+name = "Szeth is born"
+date = [1138]
+tags = ["szeth"]
+map = [292.6, 259.6]
+text = "Szeth is born in Shinovar."
+coppermind = "Szeth#Early_Life"
+related = ["characters/szeth", "places/shinovar"]
+
+[[events]]
+id = "kholin-conquest-of-alethkar-begins"
+name = "The conquest of Alethkar begins"
+date = [1139]
+tags = ["ob", "dalinar", "history"]
+map = [719.7, 275.5]
+text = "Gavilar and Dalinar take over House Kholin and set out to make one kingdom of ten princedoms, with Torol Sadeas at their side."
+coppermind = "Gavilar_Kholin#Unification_of_Alethkar"
+related = ["characters/dalinar", "characters/gavilar"]
+
+[[events]]
+id = "jasnah-is-born"
+name = "Jasnah is born"
+date = [1139]
+tags = ["jasnah"]
+map = [738.1, 249.6]
+text = "Jasnah is born, the first child of Gavilar and Navani."
+coppermind = "Jasnah_Kholin"
+related = ["characters/jasnah"]
+
+[[events]]
+id = "dalinar-wins-oathbringer"
+name = "Dalinar wins Oathbringer"
+date = [1141]
+chapter = "Oathbringer ch. 11"
+tags = ["ob", "dalinar"]
+map = [726.8, 304.7]
+text = "At Rathalas Dalinar kills the lord Tanalan and takes his Shardblade. He lets the man's small son live."
+coppermind = "Oathbringer_(Shardblade)"
+related = ["places/rathalas", "characters/dalinar"]
+
+[[events]]
+id = "lurnip-famine"
+name = "The lurnip famine"
+date = [1143]
+tags = ["history"]
+map = [439.1, 342.6]
+text = "The lurnip harvest fails in Emul, and the country needs decades to recover from the hunger."
+coppermind = "Emul#War_and_Famine_.28.7E1153-1174.29"
+related = ["places/emul"]
+
+[[events]]
+id = "unification-of-alethkar"
+name = "Alethkar is united"
+date = [1145]
+chapter = "Oathbringer ch. 26"
+tags = ["ob", "dalinar", "history"]
+map = [738.7, 250.4]
+text = "The last highprince to resist, Kalanor, falls to Dalinar, who in the grip of the Thrill comes close to killing his brother too. Gavilar becomes king, and Dalinar marries Evi."
+coppermind = "Alethkar#History"
+related = ["characters/dalinar", "characters/gavilar"]
+
+[[events]]
+id = "elhokar-is-born"
+name = "Elhokar is born"
+date = [1146]
+tags = ["row"]
+map = [738.1, 249.6]
+text = "Elhokar is born, a son for Gavilar and Navani and an heir to the new throne."
+coppermind = "Elhokar_Kholin"
+related = ["characters/elhokar"]
+
+[[events]]
+id = "adolin-is-born"
+name = "Adolin is born"
+date = [1150, 3, 8, 3]
+chapter = "Oathbringer ch. 49"
+tags = ["ob", "dalinar", "adolin"]
+map = [738.5, 250]
+text = "Adolin is born to Dalinar and Evi while his father is away at war."
+coppermind = "Adolin_Kholin"
+related = ["characters/adolin", "characters/dalinar"]
+
+[[events]]
+id = "kaladin-is-born"
+name = "Kaladin is born"
+date = [1153]
+tags = ["kaladin"]
+map = [734, 196.5]
+text = "Kaladin is born in Hearthstone to the surgeon Lirin and his wife Hesina."
+coppermind = "Kaladin"
+related = ["places/hearthstone", "characters/kaladin"]
+
+[[events]]
+id = "renarin-is-born"
+name = "Renarin is born"
+date = [1154]
+tags = ["renarin"]
+map = [738.6, 250.4]
+text = "Renarin is born, the second son of Dalinar and Evi."
+coppermind = "Renarin_Kholin"
+related = ["characters/renarin"]
+
+[[events]]
+id = "shallan-is-born"
+name = "Shallan is born"
+date = [1156]
+tags = ["shallan"]
+map = [627.8, 253.6]
+text = "Shallan is born in Jah Keved, the youngest child and only daughter of Lin Davar."
+coppermind = "Shallan_Davar"
+related = ["characters/shallan"]
+
+[[events]]
+id = "rysn-is-born"
+name = "Rysn is born"
+date = [1156]
+tags = ["rysn"]
+map = [614.9, 425.6]
+text = "Rysn is born in Thaylenah."
+coppermind = "Rysn_Ftori"
+related = ["characters/rysn", "places/thaylenah"]
+
+[[events]]
+id = "eshonai-is-born"
+name = "Eshonai is born"
+date = [1156]
+tags = ["eshonai"]
+map = [760.1, 358.1]
+text = "Eshonai is born among the listeners, the elder daughter of Jaxlim."
+coppermind = "Eshonai"
+related = ["characters/eshonai"]
+
+[[events]]
+id = "venli-is-born"
+name = "Venli is born"
+date = [1157]
+tags = ["venli"]
+map = [760.1, 358.1]
+text = "Venli is born, the second daughter of Jaxlim, who keeps her people's songs."
+coppermind = "Venli"
+related = ["characters/venli"]
+
+[[events]]
+id = "lift-is-born"
+name = "Lift is born"
+date = [1160]
+tags = ["lift"]
+map = [367.3, 115.7]
+text = "Lift is born to a Reshi mother and grows up in Rall Elorim."
+coppermind = "Lift"
+related = ["characters/lift"]
+
+[[events]]
+id = "kaladin-begins-training"
+name = "Kaladin learns surgery"
+date = [1162]
+tags = ["twok", "kaladin"]
+map = [734.1, 196.4]
+text = "At nine years old Kaladin starts to learn his father's craft. Lirin means to send him to Kharbranth to study."
+coppermind = "Kaladin#Early_childhood"
+related = ["places/hearthstone", "characters/kaladin"]
+
+[[events]]
+id = "return-to-the-rift"
+name = "The burning of Rathalas"
+date = [1163]
+chapter = "Oathbringer ch. 71, 75, and 76"
+tags = ["ob", "dalinar"]
+map = [726.8, 305]
+text = "Tanalan's son, grown up, rebels and lures Dalinar into a trap. Dalinar answers by setting the whole city on fire, not knowing that Evi has gone down there to ask for peace."
+coppermind = "Rathalas#Destruction_of_Rathalas_.281163.29"
+related = ["characters/dalinar", "places/rathalas"]
+
+[[events]]
+id = "shallan-bonds-testament"
+name = "Shallan bonds Testament"
+date = [1165, 7]
+tags = ["shallan", "row"]
+map = [627.8, 253.6]
+text = "In her father's garden a small girl befriends a Cryptic. It is her first spren, and she will bury the memory of what became of it."
+coppermind = "Testament"
+related = ["characters/shallan"]
+
+[[events]]
+id = "szeth-named-truthless"
+name = "Szeth is named Truthless"
+date = [1165, 8]
+tags = ["szeth", "twok"]
+map = [293.5, 263.9]
+text = "Szeth says that the Voidbringers are returning. His people's leaders call it a lie, give him an Oathstone and drive him out to serve whoever holds it."
+coppermind = "Szeth#Early_Life"
+related = ["characters/szeth", "places/shinovar"]
+
+[[events]]
+id = "wistiow-dies"
+name = "The death of Wistiow"
+date = [1166, 3]
+chapter = "The Way of Kings ch. 16"
+tags = ["twok", "kaladin"]
+map = [734.1, 196.5]
+text = "Hearthstone's kindly citylord dies in spite of Lirin's care. The spheres he leaves for Kaladin's studies make the surgeon's family enemies in town."
+coppermind = "Hearthstone#History"
+related = ["characters/kaladin", "places/hearthstone"]
+
+[[events]]
+id = "the-parshendi-discovered"
+name = "The listeners are found"
+date = [1166, 4]
+chapter = "Rhythm of War ch. 45"
+tags = ["dalinar", "eshonai", "venli", "twok"]
+map = [760.7, 346.6]
+text = "Gavilar's expedition meets a tribe of free singers near the Shattered Plains. The Alethi call them Parshendi and are fascinated."
+coppermind = "Listener#History"
+related = [
+    "characters/dalinar",
+    "characters/gavilar",
+    "characters/eshonai",
+    "characters/venli",
+    "places/shattered-plains",
+]
+
+[[events]]
+id = "venli-meets-ulim"
+name = "Venli frees Ulim"
+date = [1166, 9]
+chapter = "Rhythm of War ch. 57"
+tags = ["venli", "row"]
+map = [760.7, 358.6]
+text = "Venli has been given a gemstone with a Voidspren trapped inside. She lets it out in a highstorm, and it promises her everything she wants to hear."
+coppermind = "Summary:Rhythm_of_War#Chapter_57:_Child_of_Odium"
+related = ["characters/venli", "places/shattered-plains"]
+
+[[events]]
+id = "roshone-arrives-in-hearthstone"
+name = "Roshone comes to Hearthstone"
+date = [1166, 10]
+chapter = "The Way of Kings ch. 25"
+tags = ["twok", "kaladin"]
+map = [734, 196.4]
+text = "A disgraced lighteyes from the capital is sent to govern Hearthstone. He takes his bitterness out on the surgeon's family."
+coppermind = "Hearthstone#History"
+related = ["characters/kaladin", "places/hearthstone"]
+
+[[events]]
+id = "shallan-kills-her-mother"
+name = "The death of Shallan's mother"
+date = [1167, 9]
+chapter = "Words of Radiance ch. 10"
+tags = ["wor", "shallan"]
+map = [627.3, 254.6]
+text = "Shallan's mother learns what her daughter is and tries to have her killed. The eleven-year-old defends herself with a Shardblade, and her father takes the blame."
+coppermind = "Shallan#Early_Childhood"
+related = ["characters/shallan"]
+
+[[events]]
+id = "the-eightys-war"
+name = "The Eighty's War"
+date = [1167, 10]
+tags = ["history"]
+map = [402, 362]
+text = "Tukar and Emul go to war over Sesemalex Dar. Tezim, the priest who rules Tukar, claims that the city is holy ground."
+coppermind = "Eighty's_War"
+related = [
+    "places/emul",
+    "places/tukar",
+    "places/sesemalex-dar",
+]
+
+[[events]]
+id = "gavilars-assassination"
+name = "Gavilar is assassinated"
+date = [1167, 10]
+chapter = "The Way of Kings prologue"
+tags = ["twok", "dalinar", "szeth", "navani", "adolin", "renarin", "jasnah", "eshonai", "venli"]
+map = [738.7, 250.4]
+text = "On the night of the treaty with the Parshendi, an assassin in white walks along the walls of the palace in Kholinar and kills the king. The Parshendi admit that they sent him, and the highprinces swear vengeance."
+coppermind = "Assassination_of_Gavilar"
+related = [
+    "places/kholinar",
+    "characters/gavilar",
+    "characters/szeth",
+    "characters/dalinar",
+    "characters/eshonai",
+    "characters/venli",
+]
+
+[[events]]
+id = "dalinar-visits-the-nightwatcher"
+name = "Dalinar visits the Valley"
+date = [1168, 5]
+chapter = "Oathbringer ch. 114"
+tags = ["ob", "dalinar"]
+map = [484.1, 334.2]
+text = "Broken by guilt and drink, Dalinar asks the Nightwatcher for forgiveness. Cultivation answers in her place and takes away every memory of Evi."
+coppermind = "Dalinar_Kholin#Gavilar.27s_Death_and_Dalinar.27s_Transformation"
+related = [
+    "characters/cultivation",
+    "characters/dalinar",
+    "places/valley",
+]
+
+[[events]]
+id = "creation-of-the-diagram"
+name = "Taravangian writes the Diagram"
+date = [1168, 7]
+tags = ["taravangian", "wor", "diagram"]
+map = [578, 375.2]
+text = "Taravangian asked in the Valley for the power to save his people. On one day of unmatched brilliance he covers the walls, floor and furniture of a room with a plan to do it."
+coppermind = "Taravangian#The_Nightwatcher_and_the_creation_of_the_Diagram"
+related = [
+    "characters/taravangian",
+    "groups/diagram",
+    "places/valley",
+]
+
+[[events]]
+id = "kaladin-joins-the-army"
+name = "Kaladin goes to war"
+date = [1168, 10]
+chapter = "The Way of Kings ch. 44"
+tags = ["twok", "kaladin"]
+map = [734, 196.3]
+text = "Out of spite, Roshone has Kaladin's gentle little brother Tien conscripted. Kaladin enlists as well and promises to bring him home."
+coppermind = "Kaladin#A_decision_made"
+related = ["characters/kaladin", "places/hearthstone"]
+
+[[events]]
+id = "tien-dies"
+name = "Tien dies"
+date = [1169, 4]
+chapter = "The Way of Kings ch. 67"
+tags = ["twok", "kaladin"]
+map = [715.4, 200.3]
+text = "Untrained and put in the front line to slow the enemy down, Tien falls within months. Kaladin sees it and comes too late."
+coppermind = "Kaladin#Tien.27s_Death"
+related = ["characters/kaladin"]
+
+[[events]]
+id = "lin-davar-accused-of-murder"
+name = "Lin Davar is accused"
+date = [1169, 10]
+chapter = "Words of Radiance ch. 39"
+tags = ["wor", "shallan"]
+map = [628.8, 254]
+text = "The king's bastard son comes to the Davar house and charges Shallan's father with killing his wife. Shallan, who knows better, stays silent."
+coppermind = "Shallan_Davar#Cutting_the_Thorns"
+related = ["characters/shallan"]
+
+[[events]]
+id = "gavinor-is-born"
+name = "Gavinor is born"
+date = [1170, 2]
+tags = ["row"]
+map = [738.7, 250.4]
+text = "Gavinor is born, the son of King Elhokar and Queen Aesudan."
+coppermind = "Gavinor"
+related = ["places/kholinar", "characters/elhokar"]
+
+[[events]]
+id = "shallan-meets-wit"
+name = "Shallan meets Wit"
+date = [1170, 6]
+chapter = "Words of Radiance ch. 45"
+tags = ["wor", "shallan"]
+map = [628.2, 254.9]
+text = "At the Middlefest fair a stranger makes Shallan laugh and speak her mind, for the first time in years."
+coppermind = "Shallan_Davar#Cutting_the_Thorns"
+related = ["characters/shallan", "characters/wit"]
+
+[[events]]
+id = "rysn-in-shinovar"
+name = "Rysn in Shinovar"
+date = [1172, 6]
+chapter = "The Way of Kings interlude 4"
+tags = ["twok", "rysn"]
+map = [319.4, 294.2]
+text = "Rysn's master Vstim trades scrap metal for chickens with the Shin. She is given a pot of grass that does not move, and told to look after it until it no longer seems strange."
+coppermind = "Rysn#Shinovar"
+related = ["characters/rysn", "places/shinovar"]
+
+[[events]]
+id = "kaladin-becomes-a-slave"
+name = "Kaladin is made a slave"
+date = [1172, 9]
+chapter = "The Way of Kings ch. 47 and 51"
+tags = ["twok", "kaladin"]
+map = [714.7, 199.6]
+text = "Kaladin kills a Shardbearer in battle and refuses the reward. Amaram has his squad killed, keeps the Shards, and brands him as a deserter."
+coppermind = "Kaladin#Fighting_the_Shardbearer"
+related = ["characters/kaladin"]
+
+[[events]]
+id = "shallan-kills-her-father"
+name = "The death of Lin Davar"
+date = [1172, 10]
+chapter = "Words of Radiance ch. 73"
+tags = ["wor", "shallan", "ghostbloods"]
+map = [628.1, 254.7]
+text = "Shallan's father kills his second wife when she tries to leave and turns on his son. Shallan poisons him and finishes what the poison began."
+coppermind = "Shallan_Davar#The_Perfect_Daughter"
+related = ["characters/shallan", "groups/ghostbloods"]
+
+[[events]]
+id = "oroden-is-born"
+name = "Oroden is born"
+date = [1173, 1]
+tags = ["ob"]
+map = [734.1, 196.3]
+text = "Oroden is born in Hearthstone, a brother Kaladin will not hear of for a year."
+coppermind = "Oroden"
+related = ["places/hearthstone", "characters/kaladin"]
+
+[[events]]
+id = "rysn-in-the-reshi-isles"
+name = "Rysn falls on Relu-na"
+date = [1173, 1]
+chapter = "Words of Radiance interlude 3"
+tags = ["wor", "rysn"]
+map = [510, 121.3]
+text = "To win a trade, Rysn lets herself down the side of a living island to speak with it, and the rope is cut. She survives without the use of her legs, and the island sends her a larkin."
+coppermind = "Rysn#Reshi_Isles"
+related = [
+    "characters/rysn",
+    "places/reshi-isles",
+    "places/reshi-sea",
+]
+
+[[events]]
+id = "ishikk"
+name = "Strangers on the Purelake"
+date = [1173, 3]
+circa = true
+chapter = "The Way of Kings interlude 1"
+tags = ["wit", "twok"]
+map = [466.5, 250.3]
+text = "A fisherman reports to three odd foreigners who pay him to look for a white-haired man. He has found nothing, and thinks them quite mad."
+coppermind = "Ishikk"
+related = ["characters/wit", "places/purelake"]
+
+[[events]]
+id = "shallan-becomes-jasnahs-ward"
+name = "Shallan becomes Jasnah's ward"
+date = [1173, 6]
+chapter = "The Way of Kings ch. 3, 5, 7, and 8"
+tags = ["twok", "shallan", "jasnah"]
+map = [578, 375.2]
+text = "After months of pursuit Shallan catches up with Jasnah in Kharbranth. She wants to be her student, and to steal her Soulcaster and save her family from ruin."
+coppermind = "Shallan_Davar#Kharbranth_.281173.29"
+related = [
+    "characters/shallan",
+    "characters/jasnah",
+    "places/kharbranth",
+]
+
+[[events]]
+id = "szeths-killing-spree-begins"
+name = "The Assassin in White returns"
+date = [1173, 7]
+chapter = "The Way of Kings interlude 6"
+tags = ["twok", "szeth", "diagram"]
+map = [590, 286.2]
+text = "Szeth's Oathstone comes into Taravangian's hands, along with a list of names. Across the world, rulers begin to die."
+coppermind = "Szeth#Taravangian.27s_Killer"
+related = ["characters/szeth", "groups/diagram"]
+
+[[events]]
+id = "kaladin-joins-bridge-four"
+name = "Kaladin joins Bridge Four"
+date = [1173, 7, 9, 3]
+chapter = "The Way of Kings ch. 6"
+tags = ["twok", "kaladin"]
+map = [759, 358.4]
+text = "Sold to Sadeas's army, Kaladin is put into the bridge crew with the worst losses. Bridgemen carry bridges towards the enemy's archers without armour or shield."
+coppermind = "Kaladin#Bridgeman_.281173.29"
+related = ["characters/kaladin", "places/shattered-plains"]
+
+[[events]]
+id = "kaladin-strung-up"
+name = "Kaladin is left to the storm"
+date = [1173, 8, 5, 3]
+chapter = "The Way of Kings ch. 32, 34, and 35"
+tags = ["twok", "kaladin"]
+map = [759.1, 358.8]
+text = "Kaladin teaches his crew to carry the bridge on its side as cover, which wrecks the whole assault. Sadeas's men hang him from the barrack roof for the highstorm to judge, and he lives."
+coppermind = "Kaladin#The_Stormfather.27s_Judgement"
+related = ["places/shattered-plains", "characters/kaladin"]
+
+[[events]]
+id = "chasmfiend-hunt-disaster"
+name = "The hunt goes wrong"
+date = [1173, 8, 7, 3]
+chapter = "The Way of Kings ch. 13"
+tags = ["twok", "dalinar", "adolin"]
+map = [763.6, 363.5]
+text = "A chasmfiend far bigger than expected climbs onto the plateau where the king's party has gathered. Dalinar, in his Plate, holds up its claw with both hands to save Elhokar."
+coppermind = "Dalinar_Kholin#The_War_Changes"
+related = [
+    "characters/dalinar",
+    "characters/adolin",
+    "characters/elhokar",
+    "places/shattered-plains",
+]
+
+[[events]]
+id = "bridge-four-begins-training"
+name = "Bridge Four trains with spears"
+date = [1173, 8, 8, 3]
+chapter = "The Way of Kings ch. 27"
+tags = ["twok", "kaladin"]
+map = [760.1, 358.1]
+text = "Deep in the chasms, where no one watches, Kaladin starts to turn his bridgemen into soldiers who can escape."
+coppermind = "Kaladin#Transforming_Bridge_Four_into_spearmen"
+related = [
+    "characters/kaladin",
+    "places/shattered-plains",
+    "characters/moash",
+]
+
+[[events]]
+id = "dalinar-decides-to-abdicate"
+name = "Dalinar means to step down"
+date = [1173, 8, 9, 4]
+chapter = "The Way of Kings ch. 28"
+tags = ["twok", "dalinar", "adolin", "navani", "renarin"]
+map = [760.2, 358.4]
+text = "Mocked by the other highprinces and afraid that his visions are madness, Dalinar resolves to hand his house to Adolin."
+coppermind = "Dalinar_Kholin#Dalinar_Reaches_Out"
+related = ["characters/dalinar"]
+
+[[events]]
+id = "shallan-draws-a-cryptic"
+name = "A stranger in the drawing"
+date = [1173, 8, 10, 3]
+chapter = "The Way of Kings ch. 29"
+tags = ["twok", "shallan", "jasnah", "taravangian"]
+map = [577.8, 375.3]
+text = "While sketching King Taravangian at lunch, Shallan finds that she has drawn a figure with a symbol for a head standing behind him."
+coppermind = "Shallan_Davar#A_Scholar.27s_Mantle"
+related = [
+    "characters/shallan",
+    "characters/jasnah",
+    "characters/taravangian",
+    "places/kharbranth",
+]
+
+[[events]]
+id = "dalinar-and-sadeas-begin-joint-bridge-runs"
+name = "An alliance with Sadeas"
+date = [1173, 9, 1, 1]
+chapter = "The Way of Kings ch. 55"
+tags = ["twok", "dalinar", "adolin", "kaladin"]
+map = [759.8, 358.1]
+text = "Sadeas clears Dalinar of an attempt on the king's life, and the old friends agree to attack plateaus together. Their first joint assault is a triumph."
+coppermind = "Dalinar_Kholin#Dalinar_Reaches_Out"
+related = [
+    "characters/dalinar",
+    "characters/adolin",
+    "characters/kaladin",
+    "places/shattered-plains",
+]
+
+[[events]]
+id = "szeth-assassinates-hanavanar"
+name = "The king of Jah Keved is killed"
+date = [1173, 9, 1, 4]
+chapter = "The Way of Kings interlude 9"
+tags = ["twok", "szeth", "diagram"]
+map = [609.7, 334.5]
+text = "Szeth cuts his way through a feast and kills King Hanavanar. With no clear heir, Jah Keved falls into civil war."
+coppermind = "Szeth#Taravangian.27s_Killer"
+related = [
+    "characters/szeth",
+    "places/vedenar",
+    "groups/diagram",
+]
+
+[[events]]
+id = "the-lesson"
+name = "Jasnah's lesson"
+date = [1173, 9, 2, 4]
+chapter = "The Way of Kings ch. 36"
+tags = ["twok", "shallan", "jasnah"]
+map = [577.9, 375.1]
+text = "Jasnah walks into a dark alley with her jewels on show and uses Soulcasting to kill the four men who attack her. In the shock of that night Shallan swaps the Soulcasters."
+coppermind = "Shallan_Davar#Heart_of_a_Thief"
+related = [
+    "characters/shallan",
+    "characters/jasnah",
+    "places/kharbranth",
+]
+
+[[events]]
+id = "kaladin-surgebinds"
+name = "Kaladin draws in Stormlight"
+date = [1173, 9, 3, 1]
+chapter = "The Way of Kings ch. 57"
+tags = ["twok", "kaladin"]
+map = [762.8, 361.6]
+text = "Teft shows Kaladin what he has been doing without knowing it. That evening Kaladin runs along the wall of a chasm and laughs."
+coppermind = "Kaladin#Discovery_of_Surgebinding_powers"
+related = ["characters/kaladin", "places/shattered-plains"]
+
+[[events]]
+id = "vision-revelation"
+name = "The visions are real"
+date = [1173, 9, 4, 4]
+chapter = "The Way of Kings ch. 60"
+tags = ["twok", "dalinar", "adolin", "navani", "renarin"]
+map = [760.8, 358.2]
+text = "Navani writes down what Dalinar says during a vision and recognises lines in the Dawnchant, a language no living person can speak."
+coppermind = "Dalinar_Kholin#Dalinar_Reaches_Out"
+related = [
+    "characters/dalinar",
+    "characters/navani",
+    "characters/adolin",
+    "characters/renarin",
+    "places/shattered-plains",
+]
+
+[[events]]
+id = "shallan-visits-shadesmar"
+name = "Shallan falls into Shadesmar"
+date = [1173, 9, 5, 3]
+chapter = "The Way of Kings ch. 45"
+tags = ["twok", "shallan", "jasnah"]
+shadesmar = true
+map = [577.8, 375.2]
+text = "Frightened by the symbol-headed creatures, Shallan answers a voice with a truth and drops into an ocean of glass beads. A goblet in her room turns to blood."
+coppermind = "Shallan_Davar#Heart_of_a_Thief"
+related = [
+    "characters/shallan",
+    "characters/jasnah",
+    "places/kharbranth",
+]
+
+[[events]]
+id = "shallan-confronts-jasnah"
+name = "Shallan demands the truth"
+date = [1173, 9, 6, 1]
+chapter = "The Way of Kings ch. 70, 72, and 74"
+tags = ["twok", "shallan", "jasnah"]
+map = [578, 375.3]
+text = "Dismissed as a thief, Shallan works out that Jasnah needs no Soulcaster because she is one. Jasnah takes her back and tells her what she fears: the parshmen are the Voidbringers."
+coppermind = "Shallan_Davar#Questions_and_Answers"
+related = [
+    "characters/shallan",
+    "characters/jasnah",
+    "places/kharbranth",
+]
+
+[[events]]
+id = "battle-of-the-tower"
+name = "The Battle of the Tower"
+date = [1173, 9, 6, 4]
+chapter = "The Way of Kings ch. 65"
+tags = ["twok", "kaladin", "dalinar", "adolin", "renarin", "navani"]
+map = [761.8, 360.2]
+text = "In the middle of a joint assault Sadeas withdraws with all the bridges and leaves Dalinar's army to die. Bridge Four turns back alone. In return for them Dalinar gives away his Shardblade."
+coppermind = "Battle_of_the_Tower"
+related = [
+    "characters/dalinar",
+    "characters/adolin",
+    "characters/kaladin",
+    "places/shattered-plains",
+    "characters/moash",
+]
+
+[[events]]
+id = "shallan-sees-pattern"
+name = "Shallan sees Pattern"
+date = [1173, 9, 6, 5]
+chapter = "Words of Radiance ch. 1"
+tags = ["wor", "shallan", "jasnah"]
+map = [666.4, 427.6]
+text = "On the voyage to the Shattered Plains Shallan sketches a santhid swimming beside the ship. Among her drawings a pattern begins to move."
+coppermind = "Shallan_Davar#The_Wind.27s_Pleasure"
+related = [
+    "characters/shallan",
+    "characters/jasnah",
+    "places/longbrows-straits",
+]
+
+[[events]]
+id = "taln-arrives-in-kholinar"
+name = "A man at the gates of Kholinar"
+date = [1173, 9, 7, 5]
+chapter = "The Way of Kings epilogue"
+tags = ["twok", "wit"]
+map = [738.6, 250.3]
+text = "A ragged man with a Shardblade tells the guards that he is Talenel, Herald of War, and that the Desolation has come. Wit, who has been waiting for him, watches him fall."
+coppermind = "Talenel#Return_to_Kholinar"
+related = ["characters/wit", "places/kholinar"]
+
+[[events]]
+id = "everstorm-countdown"
+name = "Numbers on the wall"
+date = [1173, 9, 8, 1]
+chapter = "Words of Radiance ch. 4"
+tags = ["wor", "dalinar", "kaladin", "adolin", "renarin", "navani"]
+map = [760.7, 358.6]
+text = "Glyphs scratched into stone begin to count the days to a coming disaster. Renarin is writing them, and tells no one."
+coppermind = "Dalinar_Kholin#The_Start"
+related = [
+    "characters/dalinar",
+    "characters/renarin",
+    "places/shattered-plains",
+]
+
+[[events]]
+id = "winds-pleasure-attacked"
+name = "The Wind's Pleasure goes down"
+date = [1173, 9, 8, 3]
+chapter = "Words of Radiance ch. 6 and 7"
+tags = ["wor", "shallan", "jasnah", "ghostbloods"]
+map = [738.7, 434.5]
+text = "Assassins board the ship at night and stab Jasnah. To save the sailors Shallan persuades the ship to become water, and is left alone in the sea."
+coppermind = "Shallan_Davar#The_Wind.27s_Pleasure"
+related = [
+    "characters/shallan",
+    "characters/jasnah",
+    "groups/ghostbloods",
+]
+
+[[events]]
+id = "amarams-arrival"
+name = "Amaram comes to the warcamps"
+date = [1173, 9, 8, 4]
+chapter = "Words of Radiance ch. 12"
+tags = ["wor", "dalinar", "kaladin"]
+map = [759.1, 357.3]
+text = "The man who branded Kaladin arrives on the Shattered Plains and is welcomed by Dalinar as a friend."
+coppermind = "Kaladin#Becoming_What_Dalinar_Needs"
+related = [
+    "characters/kaladin",
+    "characters/dalinar",
+    "places/shattered-plains",
+]
+
+[[events]]
+id = "shallan-joins-tvlakvs-caravan"
+name = "Shallan and the slavers"
+date = [1173, 9, 8, 5]
+chapter = "Words of Radiance ch. 11 and 13"
+tags = ["wor", "shallan"]
+map = [738.6, 431.2]
+text = "Washed ashore in the Frostlands without shoes, Shallan talks a slaver into taking her to the Shattered Plains and paying her the respect due to a lady."
+coppermind = "Shallan_Davar#Tradesman_Tvlakv"
+related = ["characters/shallan", "places/frostlands"]
+
+[[events]]
+id = "adolin-begins-dueling"
+name = "Adolin takes up duelling"
+date = [1173, 9, 9, 5]
+chapter = "Words of Radiance ch. 14"
+tags = ["wor", "adolin", "dalinar"]
+map = [759.3, 357.3]
+text = "Dalinar wants the highprinces brought to heel, so Adolin starts to win their Shards in the arena, one after another."
+coppermind = "Adolin_Kholin#Disarming_the_Shardbearers"
+related = ["characters/adolin", "places/shattered-plains"]
+
+[[events]]
+id = "shallan-recruits-deserters"
+name = "Shallan and the deserters"
+date = [1173, 9, 10, 1]
+chapter = "Words of Radiance ch. 20 and 21"
+tags = ["wor", "shallan"]
+map = [745.7, 404.9]
+text = "Shallan meets a band of deserters and tells them they can be better men. They charge down a hill and save a caravan."
+coppermind = "Shallan_Davar#Tradesman_Tvlakv"
+related = ["characters/shallan", "places/frostlands"]
+
+[[events]]
+id = "boots"
+name = "Boots!"
+date = [1173, 10, 2, 3]
+chapter = "Words of Radiance ch. 28"
+tags = ["wor", "shallan", "kaladin"]
+map = [754.8, 373]
+text = "To avoid questions Shallan plays a haughty Horneater princess, and the first soldier she meets has to give up his boots. The soldier is Kaladin."
+coppermind = "Shallan_Davar#Tyn.27s_Apprentice"
+related = [
+    "characters/shallan",
+    "characters/kaladin",
+    "places/shattered-plains",
+]
+
+[[events]]
+id = "eshonai-adopts-stormform"
+name = "Eshonai takes stormform"
+date = [1173, 10, 2, 5]
+chapter = "Words of Radiance interlude 5 and interlude 8"
+tags = ["wor", "eshonai", "venli"]
+map = [767.7, 363.7]
+text = "Eshonai walks into a highstorm with a captured spren to try out a form of power. The one who comes back has red eyes, and something inside her is screaming."
+coppermind = "Eshonai#The_Everstorm"
+related = [
+    "characters/eshonai",
+    "characters/venli",
+    "places/narak",
+]
+
+[[events]]
+id = "szeth-attacks-dalinar"
+name = "The assassin comes for Dalinar"
+date = [1173, 10, 2, 5]
+chapter = "Words of Radiance ch. 29 and 30"
+tags = ["wor", "dalinar", "kaladin", "adolin", "renarin", "szeth", "diagram"]
+map = [760, 357.4]
+text = "During a storm Szeth breaks into the palace at the Shattered Plains. Kaladin follows him out through the wall and falls into the sky, and Szeth sees that a Radiant lives."
+coppermind = "Dalinar_Kholin#The_Assassin_in_White"
+related = [
+    "characters/dalinar",
+    "characters/adolin",
+    "characters/kaladin",
+    "characters/szeth",
+    "places/shattered-plains",
+    "groups/diagram",
+]
+
+[[events]]
+id = "shallan-kills-tyn"
+name = "The end of Tyn"
+date = [1173, 10, 2, 5]
+chapter = "Words of Radiance ch. 31, 32, and 34"
+tags = ["wor", "shallan", "ghostbloods"]
+map = [756.3, 367]
+text = "The con artist who took Shallan under her wing turns out to have ordered the attack on Jasnah's ship. Shallan calls her Shardblade."
+coppermind = "Shallan_Davar#Tyn.27s_Apprentice"
+related = [
+    "characters/shallan",
+    "places/shattered-plains",
+    "groups/ghostbloods",
+]
+
+[[events]]
+id = "shallan-meets-ghostbloods"
+name = "Shallan meets the Ghostbloods"
+date = [1173, 10, 3, 1]
+chapter = "Words of Radiance ch. 42 and 43"
+tags = ["wor", "shallan", "ghostbloods"]
+map = [758.3, 360.3]
+text = "Shallan answers Tyn's spanreed in her stead and goes to meet the people who wanted Jasnah dead, wearing a new face she calls Veil."
+coppermind = "Shallan_Davar#The_Ghostbloods"
+related = [
+    "characters/shallan",
+    "places/shattered-plains",
+    "groups/ghostbloods",
+]
+
+[[events]]
+id = "meeting-with-graves"
+name = "A plot against the king"
+date = [1173, 10, 3, 5]
+chapter = "Words of Radiance ch. 46"
+tags = ["wor", "kaladin", "diagram"]
+map = [759.4, 357.7]
+text = "Moash brings Kaladin to a group who say that Elhokar has to die for the good of Alethkar."
+coppermind = "Kaladin#Preparing_for_the_Assassin_in_White"
+related = [
+    "characters/kaladin",
+    "characters/moash",
+    "places/shattered-plains",
+    "groups/diagram",
+]
+
+[[events]]
+id = "shallan-adolin-date"
+name = "A walk to the winehouse"
+date = [1173, 10, 4, 1]
+chapter = "Words of Radiance ch. 49"
+tags = ["shallan", "adolin", "wor"]
+map = [759, 357.4]
+text = "Adolin takes Shallan out for the first time. She asks how one goes to the privy in Shardplate, and he is delighted."
+coppermind = "Shallan_Davar#Adolin_Kholin.27s_Betrothed"
+related = [
+    "characters/shallan",
+    "characters/adolin",
+    "places/shattered-plains",
+]
+
+[[events]]
+id = "disadvantaged-duel"
+name = "Four against one"
+date = [1173, 10, 4, 5]
+chapter = "Words of Radiance ch. 56 and 57"
+tags = ["wor", "dalinar", "kaladin", "adolin", "renarin", "shallan", "navani"]
+map = [759, 357.4]
+text = "Through a careless word Adolin has to face four Shardbearers at once. Renarin and then Kaladin, armed with a spear, jump into the arena to help him."
+coppermind = "Adolin_Kholin#The_Duel"
+related = [
+    "characters/adolin",
+    "characters/kaladin",
+    "characters/renarin",
+    "places/shattered-plains",
+]
+
+[[events]]
+id = "eshonai-seizes-control"
+name = "The listeners take stormform"
+date = [1173, 10, 6, 1]
+chapter = "Words of Radiance interlude 11"
+tags = ["wor", "eshonai"]
+map = [767.9, 363.7]
+text = "Eshonai pushes the council of the Five aside and gives her people the new form. Those who refuse are to be got rid of."
+coppermind = "Eshonai#The_Everstorm"
+related = [
+    "characters/eshonai",
+    "characters/venli",
+    "places/narak",
+]
+
+[[events]]
+id = "lift-saves-gawx"
+name = "A thief makes an emperor"
+date = [1173, 10, 6, 1]
+chapter = "Words of Radiance interlude 9"
+tags = ["wor", "lift"]
+map = [414.5, 331.5]
+text = "Lift breaks into the Bronze Palace of Azimir to eat the viziers' dinner. When a boy who came with her is killed she brings him back, and the clerks take the miracle as a sign and make him Prime."
+coppermind = "Lift#Bronze_Palace_Heist"
+related = ["characters/lift", "places/azimir"]
+
+[[events]]
+id = "shallan-meets-taln"
+name = "Shallan and the madman"
+date = [1173, 10, 6, 4]
+chapter = "Words of Radiance ch. 63 and 64"
+tags = ["wor", "shallan"]
+map = [759, 356.9]
+text = "Mraize sends Shallan into a monastery to look at the man who calls himself a Herald. Amaram is there too, and Shallan passes the test."
+coppermind = "Shallan_Davar#The_Ghostbloods"
+related = ["places/shattered-plains", "characters/shallan"]
+
+[[events]]
+id = "taravangian-crowned-king-of-jah-keved"
+name = "Taravangian takes a second crown"
+date = [1173, 10, 7, 2]
+chapter = "Words of Radiance interlude 14"
+tags = ["wor", "taravangian", "szeth", "diagram"]
+map = [609.7, 334.5]
+text = "The Veden war ends with every claimant dead and a document that names Taravangian heir. All of it went by the Diagram."
+coppermind = "Taravangian#King_of_Jah_Keved"
+related = [
+    "characters/taravangian",
+    "characters/szeth",
+    "places/vedenar",
+    "groups/diagram",
+]
+
+[[events]]
+id = "shallan-and-kaladin-in-the-chasms"
+name = "Two in the chasms"
+date = [1173, 10, 8, 4]
+chapter = "Words of Radiance ch. 68–75"
+tags = ["wor", "kaladin", "shallan"]
+map = [762.8, 360]
+text = "A bridge collapses, and Shallan and Kaladin fall together. They quarrel, kill a chasmfiend and sit out a highstorm in a hole in the rock."
+coppermind = "Chasmfiend_Fight_by_Ellie_L..png"
+related = [
+    "characters/kaladin",
+    "characters/shallan",
+    "places/shattered-plains",
+]
+
+[[events]]
+id = "battle-of-narak-and-the-everstorm"
+name = "The Battle of Narak"
+date = [1173, 10, 10, 3]
+chapter = "Words of Radiance ch. 81"
+tags = ["wor", "dalinar", "kaladin", "adolin", "renarin", "shallan", "navani", "eshonai", "venli", "szeth", "diagram"]
+map = [768, 363.6]
+text = "On the last day of the countdown the Alethi reach the heart of the Plains while the listeners sing. The Everstorm rises in the west and crashes into a highstorm above them, as Shallan finds the Oathgate."
+coppermind = "Battle_of_Narak"
+related = [
+    "characters/dalinar",
+    "characters/adolin",
+    "characters/kaladin",
+    "characters/renarin",
+    "characters/navani",
+    "characters/shallan",
+    "characters/eshonai",
+    "characters/venli",
+    "characters/szeth",
+    "places/narak",
+    "places/shattered-plains",
+    "groups/diagram",
+]
+
+[[events]]
+id = "urithiru-rediscovered"
+name = "Urithiru is found"
+date = [1173, 10, 10, 4]
+chapter = "Words of Radiance ch. 86"
+tags = ["wor", "dalinar", "kaladin", "adolin", "renarin", "shallan", "navani", "ghostbloods"]
+map = [486.1, 318.3]
+text = "Shallan's gate carries the armies out of two storms and onto a mountain. Before them stands the lost tower of the Radiants, dark and empty."
+coppermind = "Urithiru#True_Desolation"
+related = [
+    "characters/shallan",
+    "places/urithiru",
+    "groups/ghostbloods",
+]
+
+[[events]]
+id = "adolin-murders-sadeas"
+name = "Adolin kills Sadeas"
+date = [1174, 1, 1, 3]
+chapter = "Words of Radiance ch. 89"
+tags = ["wor", "adolin"]
+map = [486.1, 318.5]
+text = "Alone with Adolin in a corridor of Urithiru, Sadeas promises to go on until Dalinar is ruined. Adolin puts a knife through his eye."
+coppermind = "Adolin_Kholin#Exploring_Urithiru"
+related = ["characters/adolin", "places/urithiru"]
+
+[[events]]
+id = "jasnah-returns-from-shadesmar"
+name = "Jasnah comes back"
+date = [1174, 1, 1, 4]
+chapter = "Words of Radiance epilogue"
+tags = ["wor", "jasnah", "wit"]
+map = [785.8, 307]
+text = "Months after her death at sea Jasnah steps out of Shadesmar into the wilderness. Wit is sitting there, waiting."
+coppermind = "Jasnah_Kholin#Return_to_the_Physical_Realm_.281173.E2.80.94.29"
+related = [
+    "characters/jasnah",
+    "characters/wit",
+    "places/unclaimed-hills",
+]
+
+[[events]]
+id = "lift-saves-the-stump"
+name = "Lift in Yeddaw"
+date = [1174, 1, 1, 5]
+chapter = "Edgedancer"
+tags = ["lift", "ed"]
+map = [400.3, 337.7]
+text = "Nale has come to Yeddaw to kill a Radiant before she can speak her oaths. Lift hugs him as the Everstorm breaks over the city, and shows him that he was wrong."
+coppermind = "Lift#Yeddaw"
+related = ["characters/lift", "places/yeddaw"]
+
+[[events]]
+id = "dalinar-and-navani-are-married"
+name = "A wedding on the tower"
+date = [1174, 1, 2, 1]
+chapter = "Oathbringer ch. 4"
+tags = ["ob", "dalinar", "navani", "adolin", "renarin"]
+map = [486.3, 318.5]
+text = "The church refuses to marry Dalinar and Navani, so they ask the Stormfather."
+coppermind = "Dalinar_Kholin#Leading_the_Knights_Radiant_.281174_-_.29"
+related = [
+    "characters/dalinar",
+    "characters/navani",
+    "places/urithiru",
+]
+
+[[events]]
+id = "kaladin-in-hearthstone"
+name = "Kaladin goes home"
+date = [1174, 1, 2, 2]
+chapter = "Oathbringer ch. 5–7"
+tags = ["ob", "kaladin"]
+map = [734.3, 196.5]
+text = "Kaladin reaches his home town too late to warn it. He finds his parents alive, a little brother he knew nothing of, and Roshone still in charge, whom he punches."
+coppermind = "Kaladin#Returning_to_Hearthstone"
+related = ["characters/kaladin", "places/hearthstone"]
+
+[[events]]
+id = "murders-in-urithiru"
+name = "A second body"
+date = [1174, 1, 2, 3]
+chapter = "Oathbringer ch. 8 and 9"
+tags = ["ob", "adolin", "shallan", "renarin", "dalinar"]
+map = [486.3, 318.5]
+text = "A man is found dead in just the same way as Sadeas. Adolin has to investigate a murder that he knows he did only once."
+coppermind = "Kaladin#Returning_to_Hearthstone"
+related = [
+    "characters/dalinar",
+    "characters/adolin",
+    "characters/shallan",
+    "places/urithiru",
+]
+
+[[events]]
+id = "kaladin-joins-a-group-of-singers"
+name = "Among the singers"
+date = [1174, 1, 3, 1]
+chapter = "Oathbringer ch. 14"
+tags = ["ob", "kaladin"]
+map = [730.6, 201.7]
+text = "Kaladin tracks a band of runaway parshmen and lets himself be caught. They are farmers and families, frightened and angry, playing cards by the fire."
+coppermind = "Kaladin#Finding_the_Parshmen"
+related = ["characters/kaladin"]
+
+[[events]]
+id = "shallan-visits-the-breakaway"
+name = "Veil in the Breakaway"
+date = [1174, 1, 4, 1]
+chapter = "Oathbringer ch. 18"
+tags = ["ob", "shallan", "ghostbloods"]
+map = [486.3, 318.7]
+text = "Shallan goes looking for the murderer in Urithiru's rough market, disguised as Veil and drinking more than she can hold."
+coppermind = "Shallan_Davar#Veil.27s_Investigation"
+related = [
+    "characters/shallan",
+    "places/urithiru",
+    "groups/ghostbloods",
+]
+
+[[events]]
+id = "taravangian-arrives-in-urithiru"
+name = "Taravangian comes to the tower"
+date = [1174, 1, 4, 3]
+chapter = "Oathbringer ch. 24"
+tags = ["ob", "taravangian", "dalinar", "diagram"]
+map = [486.1, 318.7]
+text = "The first king to join Dalinar's coalition is the man who tried to have him killed. He brings a Radiant of his own, the Dustbringer Malata."
+coppermind = "Taravangian#Dalinar.27s_coalition_of_Roshar"
+related = [
+    "groups/diagram",
+    "characters/taravangian",
+    "places/urithiru",
+]
+
+[[events]]
+id = "shallan-discovers-the-midnight-essence"
+name = "Something in the walls"
+date = [1174, 1, 4, 3]
+chapter = "Oathbringer ch. 25"
+tags = ["ob", "shallan"]
+map = [486.1, 318.5]
+text = "Shallan performs an old story for her own comfort, deep under the tower. Something is watching from the back of the room, and it copies what it sees."
+coppermind = "Shallan_Davar#A_New_Job"
+related = ["characters/shallan", "places/urithiru"]
+
+[[events]]
+id = "re-shephir-driven-from-urithiru"
+name = "The Midnight Mother"
+date = [1174, 1, 5, 2]
+chapter = "Oathbringer ch. 29 and 30"
+tags = ["ob", "shallan", "adolin", "renarin"]
+map = [486.3, 318.5]
+text = "Shallan traces the copied murders to Re-Shephir, an Unmade hidden below Urithiru, and drives her out."
+coppermind = "Shallan_Davar#Encounter_with_Re-Shephir"
+related = [
+    "characters/shallan",
+    "characters/adolin",
+    "characters/renarin",
+    "places/urithiru",
+]
+
+[[events]]
+id = "kaladin-leaves-alethkar"
+name = "Kaladin shows himself"
+date = [1174, 1, 5, 2]
+chapter = "Oathbringer ch. 31"
+tags = ["ob", "kaladin"]
+map = [719.5, 226.2]
+text = "When a highstorm catches the singers in the open, Kaladin shields them and gives himself away as a Radiant. He leaves them alive, against all sense."
+coppermind = "Kaladin#Revolar"
+related = ["characters/kaladin", "places/revolar"]
+
+[[events]]
+id = "jasnah-arrives"
+name = "Jasnah walks in"
+date = [1174, 1, 5, 2]
+chapter = "Oathbringer ch. 32"
+tags = ["ob", "shallan", "jasnah", "navani"]
+map = [485.9, 318]
+text = "Her family mourned her for months. Jasnah turns up in Urithiru and asks what they have been doing."
+coppermind = "Shallan_Davar#Jasnah.27s_Return"
+related = ["characters/jasnah", "places/urithiru"]
+
+[[events]]
+id = "moash-and-graves-attacked"
+name = "The Fused attack"
+date = [1174, 1, 5, 2]
+chapter = "Oathbringer ch. 43"
+tags = ["ob", "moash", "diagram"]
+map = [740.1, 375.1]
+text = "Fleeing through the Frostlands, Moash and the conspirators are cut down by beings that fly. Moash kills one of them and is spared for it."
+coppermind = "Moash#Attempted_Regicide_and_Desertion"
+related = [
+    "characters/moash",
+    "places/frostlands",
+    "groups/diagram",
+]
+
+[[events]]
+id = "bridge-four-begins-training-squires"
+name = "Bridge Four learns to glow"
+date = [1174, 1, 6, 1]
+chapter = "Oathbringer ch. 35"
+tags = ["ob", "kaladin"]
+map = [768, 363.9]
+text = "On the Shattered Plains the men of Bridge Four try to breathe in Stormlight, and one by one they can. Rock's family arrives from the Peaks."
+coppermind = "Kaladin#Training_and_Recruiting_Bridge_Four_Squires"
+related = ["characters/kaladin", "places/narak"]
+
+[[events]]
+id = "shallan-recruits-ishnah"
+name = "Shallan's first spy"
+date = [1174, 1, 7, 1]
+chapter = "Oathbringer ch. 40"
+tags = ["ob", "shallan"]
+map = [486.3, 318.5]
+text = "A woman follows Veil in order to join the Ghostbloods. Shallan takes her into her own service instead."
+coppermind = "Ishnah#History"
+related = ["characters/shallan"]
+
+[[events]]
+id = "venli-is-claimed-by-odium"
+name = "Venli is kept"
+date = [1174, 1, 7, 4]
+chapter = "Oathbringer interlude 6"
+tags = ["ob", "venli"]
+map = [759.3, 369.4]
+text = "Nine listeners are promised new forms of power. Ancient souls take their bodies and wipe them out, except for Venli, whom Odium wants as a witness."
+coppermind = "Venli#True_Desolation"
+related = ["characters/venli"]
+
+[[events]]
+id = "renarin-discovers-the-gemstone-library"
+name = "Voices in the gemstones"
+date = [1174, 1, 9, 1]
+chapter = "Oathbringer ch. 53"
+tags = ["ob", "renarin", "jasnah", "navani"]
+map = [486.1, 318.3]
+text = "Renarin finds drawers of gems hidden in a library wall. They hold the last words the Radiants left before they gave up the tower."
+coppermind = "Urithiru_gem_archive"
+related = ["characters/renarin"]
+
+[[events]]
+id = "odium-appears-to-dalinar"
+name = "Odium introduces himself"
+date = [1174, 1, 9, 3]
+chapter = "Oathbringer ch. 56 and 57"
+tags = ["ob", "dalinar"]
+map = [486.1, 318.3]
+text = "A god walks into one of Dalinar's visions uninvited: a kindly old man in gold, who lets Dalinar see for a moment what is underneath."
+coppermind = "Dalinar_Kholin#Uniting_Roshar"
+related = ["characters/dalinar", "characters/odium"]
+
+[[events]]
+id = "oathgate-to-thaylen-city-opened"
+name = "The gate to Thaylen City"
+date = [1174, 1, 9, 4]
+chapter = "Oathbringer ch. 58 and 59"
+tags = ["ob", "dalinar", "kaladin", "shallan", "renarin"]
+map = [597.3, 419.2]
+text = "Queen Fen has no trust in the Blackthorn and tells him so to his face. His honesty persuades her, and the Oathgate opens."
+coppermind = "Thaylen_City#Alliance_with_Urithiru"
+related = [
+    "characters/dalinar",
+    "characters/kaladin",
+    "characters/shallan",
+    "places/thaylen-city",
+]
+
+[[events]]
+id = "moash-travels-to-kholinar"
+name = "Moash pulls a sledge"
+date = [1174, 1, 10, 1]
+chapter = "Oathbringer ch. 48"
+tags = ["ob", "moash"]
+map = [728.3, 237.1]
+text = "Left in Revolar with nothing, Moash hauls supplies for the enemy. He finds the singers treat him more fairly than his own people did."
+coppermind = "Moash#Servant_of_the_Fused"
+related = ["characters/moash"]
+
+[[events]]
+id = "elhokars-team-arrive-in-kholinar"
+name = "Into the besieged city"
+date = [1174, 1, 10, 2]
+chapter = "Oathbringer ch. 61"
+tags = ["ob", "kaladin", "adolin", "shallan"]
+map = [738.7, 250.4]
+text = "Elhokar, Kaladin, Adolin and Shallan slip into Kholinar in disguise to open its Oathgate. The palace has fallen silent, and Adolin's old tailor takes them in."
+coppermind = "Siege_of_Kholinar"
+related = [
+    "characters/kaladin",
+    "characters/adolin",
+    "characters/shallan",
+    "characters/elhokar",
+    "places/kholinar",
+]
+
+[[events]]
+id = "dalinar-travels-to-azimir"
+name = "Dalinar and the essays"
+date = [1174, 1, 10, 2]
+chapter = "Oathbringer ch. 65"
+tags = ["ob", "dalinar", "jasnah", "lift"]
+map = [414.4, 331.5]
+text = "To win over Azir, Dalinar arrives alone, with a stack of papers. Jasnah's essay does what no army could."
+coppermind = "Dalinar_Kholin#Uniting_Roshar"
+related = [
+    "characters/dalinar",
+    "places/azimir",
+    "characters/lift",
+]
+
+[[events]]
+id = "moash-arrives-outside-kholinar"
+name = "Moash at the walls"
+date = [1174, 1, 10, 4]
+chapter = "Oathbringer ch. 51"
+tags = ["ob", "moash"]
+map = [738.1, 249.4]
+text = "Moash reaches the camp of the besiegers and is told that human slaves will go up the ladders first. He starts to train them."
+coppermind = "Siege_of_Kholinar"
+related = ["characters/moash", "places/kholinar"]
+
+[[events]]
+id = "kaladin-meets-highmarshal-azure"
+name = "Kaladin joins the Wall Guard"
+date = [1174, 1, 10, 5]
+chapter = "Oathbringer ch. 70"
+tags = ["ob", "kaladin"]
+map = [738.7, 250.4]
+text = "Someone is still defending Kholinar. Kaladin joins the Guard and meets its commander, Azure, a woman from far away with a very unusual sword."
+coppermind = "Kaladin#Infiltrating_the_Wall_Guard"
+related = ["characters/kaladin", "places/kholinar"]
+
+[[events]]
+id = "shallan-attends-the-revel"
+name = "The revel"
+date = [1174, 2, 3, 2]
+chapter = "Oathbringer ch. 78"
+tags = ["ob", "shallan"]
+map = [738.7, 250.4]
+text = "Around the Oathgate a feast goes on without end. Shallan gets inside and finds the Unmade Ashertmarn beating like a heart at its centre."
+coppermind = "Cult_of_Moments"
+related = ["characters/shallan", "places/kholinar"]
+
+[[events]]
+id = "battle-of-kholinar"
+name = "The fall of Kholinar"
+date = [1174, 2, 3, 3]
+chapter = "Oathbringer ch. 83"
+tags = ["ob", "kaladin", "adolin", "shallan", "moash"]
+map = [738.7, 250.4]
+text = "The singers storm the walls as Elhokar's party makes for the Oathgate. Moash kills the king with his small son in his arms, and the city is lost."
+coppermind = "Siege_of_Kholinar"
+related = [
+    "characters/adolin",
+    "characters/elhokar",
+    "characters/kaladin",
+    "characters/moash",
+    "characters/shallan",
+    "places/kholinar",
+]
+
+[[events]]
+id = "trapped-in-shadesmar"
+name = "Stranded"
+date = [1174, 2, 3, 3]
+chapter = "Oathbringer ch. 87"
+tags = ["ob", "kaladin", "adolin", "shallan"]
+shadesmar = true
+map = [738.9, 250.6]
+text = "Shallan turns the key of Kholinar's Oathgate although she has been warned that it is a trap. The platform and those on it are thrown into Shadesmar."
+coppermind = "Shallan_Davar#Journey_through_Shadesmar"
+related = [
+    "characters/kaladin",
+    "characters/shallan",
+    "characters/adolin",
+    "places/kholinar",
+    "places/kholinar-oathgate",
+]
+
+[[events]]
+id = "riinos-lighthouse"
+name = "A light over the beads"
+date = [1174, 2, 4, 1]
+chapter = "Oathbringer ch. 97 and 99"
+tags = ["ob", "kaladin", "adolin", "shallan"]
+shadesmar = true
+map = [731, 258.6]
+text = "Kaladin's party reaches the lighthouse of Riino. A glimpse of the future tells Kaladin that Dalinar will need him in Thaylen City."
+coppermind = "Riino's_lighthouse"
+related = [
+    "characters/adolin",
+    "characters/kaladin",
+    "characters/shallan",
+    "places/riinos-lighthouse",
+]
+
+[[events]]
+id = "first-meeting-of-monarchs"
+name = "The monarchs meet"
+date = [1174, 2, 4, 1]
+chapter = "Oathbringer ch. 96"
+tags = ["ob", "navani", "jasnah", "taravangian", "dalinar"]
+map = [486.3, 318.3]
+text = "With Dalinar overwhelmed by the memories coming back to him, Navani brings the rulers of the coalition to one table for the first time."
+coppermind = "Navani_Kholin#Uniting_Roshar"
+related = [
+    "characters/navani",
+    "places/urithiru",
+    "characters/taravangian",
+    "characters/dalinar",
+]
+
+[[events]]
+id = "szeth-joins-the-skybreakers"
+name = "Szeth among the Skybreakers"
+date = [1174, 2, 4, 5]
+chapter = "Oathbringer ch. 92"
+tags = ["ob", "szeth"]
+map = [467.1, 251]
+text = "Szeth is tested with others on the shore of the Purelake, hunting escaped convicts. He does better than all of them and asks harder questions."
+coppermind = "Szeth#Skybreaker_Trainee"
+related = ["characters/szeth", "places/purelake"]
+
+[[events]]
+id = "stop-in-celebrant"
+name = "A day in Celebrant"
+date = [1174, 2, 5, 5]
+chapter = "Oathbringer ch. 102"
+tags = ["ob", "kaladin", "adolin", "shallan"]
+shadesmar = true
+map = [705.7, 316.7]
+text = "Among spren merchants Adolin tries to buy weapons and Kaladin tries to find a ship. The Fused are looking for them, and an honorspren captain takes them on board against his own interest."
+coppermind = "Celebrant#History"
+related = [
+    "places/celebrant",
+    "characters/adolin",
+    "characters/kaladin",
+    "characters/shallan",
+]
+
+[[events]]
+id = "dalinar-confronts-the-thrill-in-vedenar"
+name = "The Thrill in Vedenar"
+date = [1174, 2, 5, 5]
+chapter = "Oathbringer ch. 100"
+tags = ["ob", "dalinar", "taravangian"]
+map = [609.8, 334.7]
+text = "Visiting the troops, Dalinar is seized by the old joy of killing, and the memory of Rathalas with it. He flees back to the tower and to drink."
+coppermind = "Dalinar_Kholin#Uniting_Roshar"
+related = [
+    "characters/dalinar",
+    "places/vedenar",
+    "characters/taravangian",
+]
+
+[[events]]
+id = "venli-relocated-to-marat"
+name = "Venli is punished"
+date = [1174, 2, 6, 5]
+chapter = "Oathbringer interlude 9"
+tags = ["ob", "venli"]
+map = [484.1, 391]
+text = "Odium burns Venli for her doubts and sends her on a ship to the gathering army in Marat. A small spren she hides goes with her."
+coppermind = "Venli#True_Desolation"
+related = ["characters/venli", "places/marat"]
+
+[[events]]
+id = "dalinar-venli-meet"
+name = "Two in a vision"
+date = [1174, 2, 7, 4]
+chapter = "Oathbringer ch. 109"
+tags = ["ob", "dalinar", "venli"]
+map = [485.8, 317.8]
+text = "Dalinar looks for someone on the other side to talk to, and the Stormfather brings him Venli. Odium breaks in before either can say much."
+coppermind = "Venli#True_Desolation"
+related = [
+    "characters/dalinar",
+    "characters/venli",
+    "characters/odium",
+]
+
+[[events]]
+id = "the-battle-of-thaylen-field"
+name = "The Battle of Thaylen Field"
+date = [1174, 2, 7, 5]
+chapter = "Oathbringer ch. 115–120"
+tags = ["ob", "navani", "dalinar", "szeth", "jasnah", "adolin", "kaladin", "renarin", "shallan", "lift", "venli", "taravangian", "rysn"]
+map = [597.3, 419.2]
+text = "Betrayed by his allies' doubts, Dalinar stands alone before Odium's army and will not give up his pain. He joins the three realms in a pillar of light, and the Radiants gather around him."
+coppermind = "Battle_of_Thaylen_Field"
+related = [
+    "characters/rysn",
+    "characters/dalinar",
+    "characters/taravangian",
+    "characters/kaladin",
+    "characters/renarin",
+    "characters/navani",
+    "characters/adolin",
+    "characters/jasnah",
+    "characters/shallan",
+    "characters/venli",
+    "characters/lift",
+    "characters/odium",
+    "characters/szeth",
+    "places/thaylen-city",
+    "places/thaylen-city-oathgate",
+]
+
+[[events]]
+id = "moash-kills-jezrien"
+name = "The death of a Herald"
+date = [1174, 2, 7, 5]
+chapter = "Oathbringer ch. 121"
+tags = ["ob", "moash"]
+map = [738.9, 250.6]
+text = "With a golden knife that holds more than it cuts, Moash kills a drunken beggar who was once Jezrien, king of the Heralds. The enemy names him Vyre."
+coppermind = "Moash#Servant_of_the_Fused"
+related = ["characters/moash", "places/kholinar"]
+
+[[events]]
+id = "state-of-the-world"
+name = "A map of the war"
+date = [1174, 2, 9, 5]
+chapter = "Oathbringer ch. 122"
+tags = ["ob", "navani", "dalinar", "szeth", "jasnah", "adolin", "kaladin", "renarin", "shallan", "lift", "venli", "taravangian", "rysn", "wit", "moash"]
+text = "In Urithiru Shallan draws the world in light, coloured by who holds what. The coalition looks at how much is lost and begins to plan."
+coppermind = "True_Desolation"
+related = [
+    "characters/dalinar",
+    "characters/adolin",
+    "characters/shallan",
+]
+
+[[events]]
+id = "jasnah-crowned"
+name = "Queen Jasnah"
+date = [1174, 2, 9, 5]
+chapter = "Oathbringer ch. 122"
+tags = ["ob", "jasnah"]
+map = [485.9, 318.5]
+text = "With Elhokar dead and Dalinar unwilling, Jasnah becomes queen of an Alethkar held by the enemy."
+coppermind = "Jasnah_Kholin#Battle_Aftermath"
+related = ["characters/jasnah", "places/urithiru"]
+
+[[events]]
+id = "shallan-and-adolin-wedding"
+name = "Shallan and Adolin marry"
+date = [1174, 2, 10, 5]
+chapter = "Oathbringer ch. 122"
+tags = ["ob", "shallan", "adolin"]
+map = [486.1, 318.5]
+text = "Shallan marries Adolin in Urithiru with her brothers beside her. Kaladin's present is a pair of boots."
+coppermind = "Summary:Oathbringer#Chapter_122:_A_Debt_Repaid"
+related = [
+    "characters/adolin",
+    "characters/shallan",
+    "places/urithiru",
+]
+
+[[events]]
+id = "first-dreams-discovered"
+name = "A ship without a crew"
+date = [1174, 6, 2]
+chapter = "Dawnshard prologue"
+tags = ["ds"]
+map = [508.2, 456.7]
+text = "Thaylen sailors come across the First Dreams, which set out for Akinah, drifting empty on the southern ocean."
+coppermind = "First_Dreams"
+related = ["places/southern-depths"]
+
+[[events]]
+id = "wandersail-departure"
+name = "The Wandersail sets out"
+date = [1174, 8, 2]
+chapter = "Dawnshard ch. 4"
+tags = ["ds", "rysn"]
+map = [597.3, 419.2]
+text = "Rysn sails from Thaylen City for Akinah, partly for Navani and partly to find a cure for the ailing Chiri-Chiri."
+coppermind = "Summary:Dawnshard"
+related = ["places/thaylen-city", "characters/rysn"]
+
+[[events]]
+id = "wandersail-arrival"
+name = "The Wandersail reaches Akinah"
+date = [1174, 9, 3]
+chapter = "Dawnshard ch. 11"
+tags = ["ds", "rysn"]
+map = [233, 305]
+text = "Behind the storm around Akinah the Sleepless are waiting to kill whoever learns their secret. Rysn takes the Dawnshard into herself and bargains for her crew's lives."
+coppermind = "Summary:Dawnshard"
+related = ["places/aimia", "characters/rysn"]
+
+[[events]]
+id = "azure-leaves-lasting-integrity"
+name = "Azure leaves the honorspren"
+date = [1174, 9, 9]
+tags = ["row"]
+shadesmar = true
+map = [412.7, 392.4]
+text = "After half a year in Lasting Integrity Azure goes on her way, without telling her hosts where."
+coppermind = "Vivenna#On_Roshar"
+related = ["places/lasting-integrity"]
+
+[[events]]
+id = "shallan-undercover"
+name = "Shallan becomes Chanasha"
+date = [1175, 2, 1, 4]
+tags = ["shallan", "row"]
+map = [759, 357.4]
+text = "Shallan borrows a merchant's identity to be recruited by the Sons of Honor."
+coppermind = "Shallan_Davar#The_War_Continues_.281174-1175.29"
+related = ["places/shattered-plains", "characters/shallan"]
+
+[[events]]
+id = "fourth-bridge-departure"
+name = "The Fourth Bridge takes off"
+date = [1175, 2, 8, 4]
+tags = ["row"]
+map = [768, 363.6]
+text = "Navani's flying ship leaves the Shattered Plains for the northern ocean on its first great voyage."
+coppermind = "Fourth_Bridge"
+related = ["places/narak"]
+
+[[events]]
+id = "hearthstone-evacuated"
+name = "The rescue of Hearthstone"
+date = [1175, 3, 3, 4]
+chapter = "Rhythm of War ch. 1–9"
+tags = ["row", "kaladin", "moash", "navani", "dalinar", "lift", "renarin"]
+map = [734.3, 196.5]
+text = "The airship comes down over Kaladin's home town to bring out its people and the Mink. Kaladin fights the Pursuer and then freezes in front of Moash."
+coppermind = "Hearthstone#History"
+related = [
+    "places/hearthstone",
+    "characters/kaladin",
+    "characters/navani",
+    "characters/dalinar",
+    "characters/renarin",
+    "characters/moash",
+    "characters/lift",
+]
+
+[[events]]
+id = "ialai-assassinated"
+name = "The death of Ialai Sadeas"
+date = [1175, 3, 3, 4]
+chapter = "Rhythm of War ch. 7"
+tags = ["row", "shallan", "adolin"]
+map = [759, 357.4]
+text = "Shallan reaches the leader of the Sons of Honor, who is ready to talk. Someone among Shallan's own people sees to it that she can't."
+coppermind = "Ialai_Sadeas#Return_to_the_Shattered_Plains_and_Death"
+related = [
+    "places/shattered-plains",
+    "characters/shallan",
+    "characters/adolin",
+]
+
+[[events]]
+id = "raboniel-arrives"
+name = "Raboniel's plan"
+date = [1175, 3, 3, 5]
+chapter = "Rhythm of War ch. 14"
+tags = ["row", "venli"]
+map = [738.7, 250.4]
+text = "The Lady of Wishes, a Fused who has tried before to end the war at one blow, tells the Nine how to take Urithiru."
+coppermind = "Fused#The_Nine"
+related = ["places/kholinar", "characters/venli"]
+
+[[events]]
+id = "kaladin-promoted"
+name = "Kaladin is taken off duty"
+date = [1175, 3, 5, 4]
+chapter = "Rhythm of War ch. 12 and 15"
+tags = ["row", "kaladin"]
+map = [486.1, 318.3]
+text = "Dalinar sees that Kaladin can't go on and relieves him of command. Kaladin asks the swordmaster Zahel what comes after being a soldier."
+coppermind = "Kaladin#Retirement"
+related = ["places/urithiru", "characters/kaladin"]
+
+[[events]]
+id = "fourth-bridge-arrival"
+name = "The Fourth Bridge returns"
+date = [1175, 3, 7, 3]
+chapter = "Rhythm of War ch. 18"
+tags = ["row", "kaladin"]
+map = [486.1, 318.3]
+text = "The refugees of Hearthstone come home to a tower. Kaladin decides to work beside his father again."
+coppermind = "Fourth_Bridge"
+related = ["places/urithiru"]
+
+[[events]]
+id = "coalition-convenes"
+name = "A council of war"
+date = [1175, 3, 10, 4]
+chapter = "Rhythm of War ch. 19"
+tags = ["row", "dalinar", "navani", "lift", "renarin", "adolin", "shallan", "jasnah"]
+map = [486.1, 318.3]
+text = "The monarchs choose where to strike next: in Emul, with the Mink's plan and Taravangian's troops."
+coppermind = "Summary:Rhythm_of_War#Chapter_19"
+related = [
+    "places/urithiru",
+    "characters/shallan",
+    "characters/navani",
+    "characters/dalinar",
+    "characters/renarin",
+    "characters/adolin",
+    "characters/lift",
+]
+
+[[events]]
+id = "shadesmar-envoy-departs"
+name = "Envoys to the honorspren"
+date = [1175, 4, 1, 4]
+chapter = "Rhythm of War ch. 21 and 22"
+tags = ["row", "shallan", "adolin"]
+shadesmar = true
+map = [486.1, 318.3]
+text = "Adolin and Shallan lead a small party into Shadesmar to ask the honorspren for help. One of Shallan's people is a traitor, and she is on a mission of her own."
+coppermind = "Nohadon's_Stairways"
+related = [
+    "places/nohadons-stairways",
+    "characters/shallan",
+    "characters/adolin",
+]
+
+[[events]]
+id = "kaladin-helps-noril"
+name = "Kaladin finds Noril"
+date = [1175, 4, 2, 4]
+chapter = "Rhythm of War ch. 25"
+tags = ["row", "kaladin"]
+map = [486.1, 318.3]
+text = "In a dark cell of a hospital Kaladin finds a man with the same illness as himself. He takes him out into the light and brings the sufferers together to talk."
+coppermind = "Noril"
+related = ["places/urithiru", "characters/kaladin"]
+
+[[events]]
+id = "diagram-disbands"
+name = "The end of the Diagram"
+date = [1175, 4, 3, 4]
+chapter = "Rhythm of War interlude 3"
+tags = ["row", "taravangian", "diagram"]
+map = [486.1, 318.3]
+text = "Taravangian tells his friends goodbye. What he plans now goes against the Diagram, and he will do it alone."
+coppermind = "Diagram_(group)"
+related = [
+    "places/urithiru",
+    "characters/taravangian",
+    "groups/diagram",
+]
+
+[[events]]
+id = "nameless-arrival"
+name = "Ashore at Nameless"
+date = [1175, 4, 3, 4]
+chapter = "Rhythm of War ch. 29 and 30"
+tags = ["row", "shallan", "adolin"]
+shadesmar = true
+map = [454, 383]
+text = "The envoys reach a small town at the edge of the beads, from where the way to Lasting Integrity is on foot."
+coppermind = "Nameless"
+related = [
+    "places/nameless",
+    "characters/shallan",
+    "characters/adolin",
+]
+
+[[events]]
+id = "taravangians-treachery"
+name = "Taravangian waits for the sign"
+date = [1175, 4, 6, 3]
+chapter = "Rhythm of War interlude 6"
+tags = ["row", "taravangian", "diagram"]
+map = [434.7, 337.2]
+text = "On one of his slow days Taravangian sits with his army behind Dalinar's lines, about to betray him, and wonders whether kindness might have been the better gift."
+coppermind = "True_Desolation"
+related = ["characters/taravangian", "groups/diagram"]
+
+[[events]]
+id = "urithiru-captured"
+name = "Urithiru falls"
+date = [1175, 4, 6, 4]
+chapter = "Rhythm of War ch. 37–43"
+tags = ["row", "navani", "kaladin", "venli", "lift"]
+map = [486.1, 318.3]
+text = "Raboniel's forces come up through the tunnels, and a light the tower was never meant to hold robs the Radiants of consciousness. Navani shields the tower's heart at the last moment. Kaladin alone stays on his feet."
+coppermind = "Urithiru#True_Desolation"
+related = [
+    "places/urithiru",
+    "characters/navani",
+    "characters/kaladin",
+    "characters/venli",
+    "characters/lift",
+]
+
+[[events]]
+id = "second-node-destroyed"
+name = "The second node"
+date = [1175, 4, 6, 5]
+chapter = "Rhythm of War ch. 55, 58, and 59"
+tags = ["row", "navani", "kaladin"]
+map = [486.1, 318.3]
+text = "The Sibling, the tower's own spren, asks Kaladin to break one of the four gems that hold up its shield before it can be corrupted."
+coppermind = "Kaladin#Capture_of_Urithiru"
+related = [
+    "places/urithiru",
+    "characters/kaladin",
+    "characters/navani",
+]
+
+[[events]]
+id = "venli-frees-rlain"
+name = "Venli and Rlain"
+date = [1175, 4, 7, 1]
+chapter = "Rhythm of War ch. 60"
+tags = ["row", "venli"]
+map = [486.1, 318.3]
+text = "Rlain, once of Bridge Four, is in the tower's prison. Venli has him put in her charge, and he learns what she has become."
+coppermind = "Venli#Urithiru"
+related = ["places/urithiru", "characters/venli"]
+
+[[events]]
+id = "ruthar-replaced"
+name = "Jasnah's duel"
+date = [1175, 4, 7, 1]
+chapter = "Rhythm of War ch. 50"
+tags = ["row", "jasnah", "wit", "dalinar", "renarin"]
+map = [434.7, 337.2]
+text = "Highprince Ruthar insults the queen once too often. She fights him with a sword, without Plate or powers, and takes his title."
+coppermind = "Ruthar"
+related = [
+    "places/emul",
+    "characters/jasnah",
+    "characters/dalinar",
+    "characters/renarin",
+    "characters/wit",
+]
+
+[[events]]
+id = "war-in-emul"
+name = "The queen in the ranks"
+date = [1175, 4, 7, 5]
+chapter = "Rhythm of War ch. 64"
+tags = ["row", "jasnah", "wit", "dalinar", "renarin", "szeth"]
+map = [434.7, 337.2]
+text = "Jasnah fights in Emul as an ordinary soldier would, to understand what she asks of others."
+coppermind = "True_Desolation"
+related = [
+    "places/emul",
+    "characters/jasnah",
+    "characters/dalinar",
+    "characters/renarin",
+    "characters/wit",
+    "characters/szeth",
+]
+
+[[events]]
+id = "lasting-integrity-arrival"
+name = "At the gates of Lasting Integrity"
+date = [1175, 4, 7, 5]
+chapter = "Rhythm of War ch. 34–36"
+tags = ["row", "shallan", "adolin"]
+shadesmar = true
+map = [412.7, 392.4]
+text = "The honorspren will not hear envoys. So Adolin offers to be judged himself for what the old Radiants did."
+coppermind = "Adolin_Kholin#Caravanning_to_Lasting_Integrity"
+related = [
+    "places/lasting-integrity",
+    "characters/shallan",
+    "characters/adolin",
+]
+
+[[events]]
+id = "third-node-destroyed"
+name = "The third node"
+date = [1175, 4, 8, 1]
+chapter = "Rhythm of War ch. 70"
+tags = ["row", "navani", "kaladin"]
+map = [486.1, 318.3]
+text = "Kaladin breaks another node in the open well of the tower and falls a long way, badly hurt."
+coppermind = "Kaladin#Capture_of_Urithiru"
+related = [
+    "places/urithiru",
+    "characters/kaladin",
+    "characters/navani",
+]
+
+[[events]]
+id = "warlight-discovered"
+name = "Navani makes Warlight"
+date = [1175, 4, 8, 2]
+chapter = "Rhythm of War ch. 76"
+tags = ["row", "navani"]
+map = [486.1, 318.3]
+text = "Navani and Raboniel, enemies who understand each other, find a common tone for two Lights that were thought to be opposites."
+coppermind = "Lights#Warlight"
+related = ["places/urithiru"]
+
+[[events]]
+id = "dalinar-visits-taravangian"
+name = "Dalinar and his prisoner"
+date = [1175, 4, 8, 2]
+chapter = "Rhythm of War ch. 66"
+tags = ["row", "taravangian", "dalinar", "szeth", "renarin"]
+map = [434.7, 337.2]
+text = "Dalinar asks Taravangian why. The old man answers that he saved those who could be saved."
+coppermind = "True_Desolation"
+related = [
+    "places/emul",
+    "characters/dalinar",
+    "characters/taravangian",
+]
+
+[[events]]
+id = "end-of-emul-campaign"
+name = "Victory in Emul"
+date = [1175, 4, 8, 5]
+chapter = "Rhythm of War ch. 98 and 99"
+tags = ["row", "jasnah", "dalinar", "renarin", "wit", "szeth"]
+map = [434.7, 337.2]
+text = "The coalition wins its campaign. Dalinar walks over the battlefield and thinks of the Rift."
+coppermind = "True_Desolation"
+related = [
+    "places/emul",
+    "characters/dalinar",
+    "characters/jasnah",
+    "characters/renarin",
+    "characters/szeth",
+]
+
+[[events]]
+id = "dog-and-dragon"
+name = "The Dog and the Dragon"
+date = [1175, 4, 9, 2]
+chapter = "Rhythm of War ch. 80"
+tags = ["row", "kaladin", "wit"]
+map = [486.1, 318.3]
+text = "Lost in nightmares, Kaladin finds a fire and Wit beside it, who tells him about a dog that wanted to be a dragon."
+coppermind = "Summary:Rhythm_of_War#Chapter_80"
+related = [
+    "places/urithiru",
+    "characters/kaladin",
+    "characters/wit",
+]
+
+[[events]]
+id = "adolin-trial-day-1"
+name = "The trial, first day"
+date = [1175, 4, 10, 2]
+chapter = "Rhythm of War ch. 87"
+tags = ["row", "shallan", "adolin"]
+shadesmar = true
+map = [412.7, 392.4]
+text = "Adolin stands before the honorspren, and their witnesses show him the deadeyes."
+coppermind = "Adolin_Kholin#The_Trial"
+related = [
+    "places/lasting-integrity",
+    "characters/shallan",
+    "characters/adolin",
+]
+
+[[events]]
+id = "navanis-tone-discovery"
+name = "Voice of Lights"
+date = [1175, 4, 10, 2]
+chapter = "Rhythm of War ch. 89"
+tags = ["row", "navani"]
+map = [486.1, 318.3]
+text = "Raboniel gives Navani a title no human has had, and plates of metal that make sound visible in sand. The last piece of the puzzle falls into place."
+coppermind = "Rhythm#The_Pure_Tones"
+related = ["places/urithiru", "characters/navani"]
+
+[[events]]
+id = "adolin-trial-day-2"
+name = "The trial, second day"
+date = [1175, 4, 10, 3]
+chapter = "Rhythm of War ch. 90"
+tags = ["row", "shallan", "adolin"]
+shadesmar = true
+map = [412.7, 392.4]
+text = "Adolin speaks for himself and is shouted down."
+coppermind = "Adolin_Kholin#The_Trial"
+related = [
+    "places/lasting-integrity",
+    "characters/shallan",
+    "characters/adolin",
+]
+
+[[events]]
+id = "navani-creates-antilight"
+name = "Anti-Light"
+date = [1175, 4, 10, 3]
+chapter = "Rhythm of War ch. 97"
+tags = ["row", "navani"]
+map = [486.1, 318.3]
+text = "Navani finds the tone that destroys Voidlight. Raboniel uses it to give her mad daughter an ending, and then orders the same against spren."
+coppermind = "Lights#Anti-Lights"
+related = ["places/urithiru", "characters/navani"]
+
+[[events]]
+id = "veil-reintegrated"
+name = "Shallan remembers"
+date = [1175, 4, 10, 4]
+chapter = "Rhythm of War ch. 93"
+tags = ["row", "shallan"]
+shadesmar = true
+map = [412.7, 392.4]
+text = "Shallan lets herself know what she did to her first spren. Veil, no longer needed, says goodbye."
+coppermind = "Shallan#The_War_Continues_.281174-1175.29"
+related = ["places/lasting-integrity", "characters/shallan"]
+
+[[events]]
+id = "adolin-trial-day-3"
+name = "The trial, third day"
+date = [1175, 4, 10, 4]
+chapter = "Rhythm of War ch. 94"
+tags = ["row", "adolin"]
+shadesmar = true
+map = [412.7, 392.4]
+text = "The last witness is Maya, the spren of Adolin's sword, dead for two thousand years. She speaks: the spren chose it too."
+coppermind = "Adolin_Kholin#The_Trial"
+related = ["places/lasting-integrity", "characters/adolin"]
+
+[[events]]
+id = "urithiru-liberated"
+name = "Urithiru wakes"
+date = [1175, 4, 10, 4]
+chapter = "Rhythm of War ch. 100 and 102–111"
+tags = ["row", "navani", "lift", "kaladin", "venli"]
+map = [486.1, 318.3]
+text = "Kaladin jumps after his father into the storm and speaks the Fourth Ideal as he falls. Below, Navani bonds the Sibling, and the whole tower lights up."
+coppermind = "Urithiru"
+related = [
+    "places/urithiru",
+    "characters/navani",
+    "characters/lift",
+    "characters/kaladin",
+    "characters/venli",
+]
+
+[[events]]
+id = "dalinar-meets-ishar"
+name = "Dalinar and Ishar"
+date = [1175, 4, 10, 4]
+chapter = "Rhythm of War ch. 111"
+tags = ["row", "dalinar", "szeth"]
+map = [447.4, 358.7]
+text = "Dalinar seeks out the Herald who rules Tukar. For a moment Ishar is sane and tells him how the Oathpact might be renewed. In his tents lie spren dragged into the physical world."
+coppermind = "Ishar"
+related = [
+    "places/tukar",
+    "characters/dalinar",
+    "characters/szeth",
+]
+
+[[events]]
+id = "dalinar-meets-odium"
+name = "The terms"
+date = [1175, 4, 10, 4]
+chapter = "Rhythm of War ch. 112"
+tags = ["row", "dalinar", "odium"]
+map = [434.7, 337.2]
+text = "Dalinar and Odium agree on a contest of champions in ten days' time, and on what each stands to lose."
+coppermind = "Odium"
+related = [
+    "places/shattered-plains",
+    "characters/dalinar",
+    "characters/odium",
+]
+
+[[events]]
+id = "taravangian-ascends"
+name = "Taravangian becomes a god"
+date = [1175, 4, 10, 4]
+chapter = "Rhythm of War ch. 113 and 114"
+tags = ["row", "taravangian", "odium", "szeth"]
+text = "Odium comes to gloat over a stupid old man. Taravangian has Szeth's black sword and just enough courage. When it is over, he is Odium."
+coppermind = "Odium"
+related = [
+    "places/shattered-plains",
+    "characters/dalinar",
+    "characters/taravangian",
+    "characters/szeth",
+]
+
+[[events]]
+id = "listeners-reunited"
+name = "Venli finds her people"
+date = [1175, 4, 10, 5]
+chapter = "Rhythm of War ch. 115"
+tags = ["row", "venli"]
+map = [775, 363.4]
+text = "The listeners who refused stormform survived, out beyond the Plains, and Venli's mother is among them."
+coppermind = "Listener"
+related = ["places/shattered-plains", "characters/venli"]
+
+[[events]]
+id = "shallan-leaves-ghostbloods"
+name = "Shallan breaks with Mraize"
+date = [1175, 4, 10, 5]
+chapter = "Rhythm of War ch. 115"
+tags = ["row", "shallan", "adolin", "ghostbloods"]
+shadesmar = true
+map = [412.7, 392.4]
+text = "Shallan tells the Ghostbloods that she won't kill for them, and that she will come for them."
+related = [
+    "places/lasting-integrity",
+    "characters/shallan",
+    "characters/adolin",
+    "groups/ghostbloods",
+]
+
+[[events]]
+id = "wit-meets-odium"
+name = "Wit is outplayed"
+date = [1175, 4, 10, 5]
+chapter = "Rhythm of War epilogue"
+tags = ["row", "wit", "odium", "taravangian"]
+map = [759, 357.4]
+text = "Wit has a talk with Odium and believes he won. He doesn't know who he was speaking to, nor what has been taken from his memory."
+coppermind = "Summary:Rhythm_of_War#Epilogue:_Dirty_Tricks"
+related = [
+    "places/shattered-plains",
+    "characters/wit",
+    "characters/taravangian",
+    "characters/odium",
+]
+
+[[events]]
+id = "first-of-the-final-ten-days"
+name = "Ten days left"
+date = [1175, 5, 1, 1]
+tags = ["row"]
+text = "The Fused called El writes a poem to welcome the end of the war."
+coppermind = "True_Desolation"
+related = ["events/contest-of-champions"]
+
+[[events]]
+id = "contest-of-champions"
+name = "The contest of champions"
+date = [1175, 5, 2, 5]
+tags = ["row", "odium", "dalinar"]
+text = "The day on which the war is to be decided, as Dalinar and Odium agreed."
+coppermind = "True_Desolation"
+related = ["characters/dalinar", "characters/odium"]

@@ -65,3 +65,7 @@ and its maps belong to Brandon Sanderson and Dragonsteel.
 
 The fonts in `crates/roshar-ui/fonts`, Source Sans 3 and EB Garamond, are under the SIL Open Font
 License.
+
+The dates, relations, chapters and map positions in `world/lore` come from the 17th Shard's
+[interactive map](https://github.com/17thshard/roshar-map), under
+[its MIT License](world/lore/LICENSE-roshar-map).

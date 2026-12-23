@@ -41,9 +41,13 @@ Everything the [17th Shard map](https://roshar.17thshard.com) does, on top of ou
 `src/stores/main.js`) before designing. Its data covers 119 places, 178 events and about 20 characters,
 up to and including *Rhythm of War*.
 
-- [ ] **2.1 Lore data.** Bring places, events and characters into `world/lore/` as TOML: id, date, tags,
+- [x] **2.1 Lore data.** Bring places, events and characters into `world/lore/` as TOML: id, date, tags,
   chapter, related entries, Coppermind link, map position, plus a short description of our own. Load it
   into the world pack. Test that every relation and link target exists.
+  *Done: 116 places, 178 events, 20 characters, 2 groups in `WorldPack::lore`. Positions are still those
+  of their map. Places that are towns of ours name them in `settlement`; Klna is the one city of theirs
+  that we don't have. The tests can't see whether a Coppermind page exists; the names are the ones their
+  map links to.*
 - [ ] **2.2 Positions.** Convert their positions to our world. Use our own position wherever the place
   already exists in `world/world.toml`; for the rest, fit a smooth warp through the shared cities, since
   a plain linear fit is off by 44 km RMS. No land place may end up in the sea, or the reverse.

@@ -1,0 +1,108 @@
+# What events can be filtered by: the book that tells them, or a story line. The id of a story line is
+# also that of the character or group it is about, if there is one.
+
+[[tags]]
+id = "twok"
+name = "The Way of Kings"
+book = true
+
+[[tags]]
+id = "wor"
+name = "Words of Radiance"
+book = true
+
+[[tags]]
+id = "ed"
+name = "Edgedancer"
+book = true
+
+[[tags]]
+id = "ob"
+name = "Oathbringer"
+book = true
+
+[[tags]]
+id = "ds"
+name = "Dawnshard"
+book = true
+
+[[tags]]
+id = "row"
+name = "Rhythm of War"
+book = true
+
+[[tags]]
+id = "dalinar"
+name = "Dalinar"
+
+[[tags]]
+id = "kaladin"
+name = "Kaladin"
+
+[[tags]]
+id = "shallan"
+name = "Shallan"
+
+[[tags]]
+id = "szeth"
+name = "Szeth"
+
+[[tags]]
+id = "eshonai"
+name = "Eshonai"
+
+[[tags]]
+id = "venli"
+name = "Venli"
+
+[[tags]]
+id = "adolin"
+name = "Adolin"
+
+[[tags]]
+id = "renarin"
+name = "Renarin"
+
+[[tags]]
+id = "navani"
+name = "Navani"
+
+[[tags]]
+id = "jasnah"
+name = "Jasnah"
+
+[[tags]]
+id = "lift"
+name = "Lift"
+
+[[tags]]
+id = "rysn"
+name = "Rysn"
+
+[[tags]]
+id = "taravangian"
+name = "Taravangian"
+
+[[tags]]
+id = "wit"
+name = "Wit"
+
+[[tags]]
+id = "moash"
+name = "Moash"
+
+[[tags]]
+id = "odium"
+name = "Odium"
+
+[[tags]]
+id = "history"
+name = "Ancient history"
+
+[[tags]]
+id = "diagram"
+name = "The Diagram"
+
+[[tags]]
+id = "ghostbloods"
+name = "The Ghostbloods"

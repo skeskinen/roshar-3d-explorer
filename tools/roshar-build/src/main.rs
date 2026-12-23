@@ -250,6 +250,9 @@ fn verify_world_pack(orig: &WorldPack, dec: &WorldPack) -> Result<()> {
     {
         bail!("roundtrip metadata count mismatch");
     }
+    if dec.lore != orig.lore {
+        bail!("the lore changed in the roundtrip");
+    }
 
     // Verify exact shared edge heights across all 240 decoded LOD 0 regions.
     for ry in 0..REGION_ROWS {

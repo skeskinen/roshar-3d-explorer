@@ -15,7 +15,7 @@ Whole-continent 3D simulation and procedural world engine for Roshar (from *The 
   - `apps/roshar-view` — Headless offscreen `wgpu` screenshot and LOD-budget auditing CLI (`--all-presets` or arbitrary `--eye`/`--yaw`/`--pitch`, `--highstorm`).
   - `apps/roshar-window` — Interactive `winit` + `wgpu` orbital-to-ground explorer.
 - **Data Directories**:
-  - `world/` — Declarative TOML definitions: `world.toml` (settlements, roads), `terrain/` (controls of the base terrain solver), `regions/*.toml` (22 canonical nations with population density, storm exposure, biome & architectural tints), `spots/*.toml` (authored hero sites and landmarks), `cities/*.toml` (street plans traced from the book maps; `roshar_gen::city` builds them).
+  - `world/` — Declarative TOML definitions: `world.toml` (settlements, roads), `terrain/` (controls of the base terrain solver), `regions/*.toml` (22 canonical nations with population density, storm exposure, biome & architectural tints), `spots/*.toml` (authored hero sites and landmarks), `cities/*.toml` (street plans traced from the book maps; `roshar_gen::city` builds them), `lore/*.toml` (texts, dates and relations of places, events, people and groups; `roshar_lore::lore` checks every reference).
   - `world/build/` (git-ignored) — Compiled `roshar.world` pack and survey PNGs produced by `roshar-build`.
   - `references/` (git-ignored) — Map references downloaded by `tools/fetch-references/fetch.py`.
   - `books/` & `illustrations/` (git-ignored) — Your own copies of the epubs and official maps, if you have them. Never needed to build, run or test.
@@ -32,7 +32,7 @@ The plan and its order are in [TODO.md](TODO.md); the design for figures and the
    - Positions in `locations.json` convert to our world roughly as `x_km = 7.02 * x - 1008`, `y_km = 3480 - 7.11 * y`. Fitted over 30 cities this is off by 44 km RMS and up to about 110 km, so use it to find a place, not to position one.
 3. Where to change what:
    - A single site or landmark: `world/spots/<name>.toml`. A city with streets: `world/cities/<name>.toml`, see `kholinar.toml` and `roshar_gen::city`.
-   - Settlements and roads: `world/world.toml`. Nations: `world/regions/`.
+   - Settlements and roads: `world/world.toml`. Nations: `world/regions/`. What there is to read about them: `world/lore/`.
    - Coast, mountains and rivers: `world/terrain/`. `coast.bin`, `mountains.bin` and `rivers.toml` are written by `tools/trace-map/trace.py` from two official maps in `illustrations/`; a better source map means changing that script, not the build.
 4. For lore, use the [Coppermind](https://coppermind.net) and the books. Put facts in your own words and name the book and chapter in a comment. Say what is invented.
 5. Before a pull request: the checks under Common Commands pass and the screenshots look right.
