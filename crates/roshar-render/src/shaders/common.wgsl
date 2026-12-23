@@ -27,6 +27,9 @@ struct Frame {
     cascade_scale: vec4<f32>,
     // xyz: point terrain detail is measured from, relative to the camera (normally zero)
     lod_eye: vec4<f32>,
+    // x: how far the way into Shadesmar has gone (0..1); y: distance scale of the front (metres);
+    // z: how much of its light and sky is there
+    realm: vec4<f32>,
 }
 
 @group(0) @binding(0) var<uniform> frame: Frame;
@@ -35,6 +38,63 @@ struct Frame {
 
 fn rel_clip(rel: vec3<f32>) -> vec4<f32> {
     return frame.view_proj * vec4<f32>(rel, 1.0);
+}
+
+// Share of Shadesmar at a point relative to the camera. The change spreads out from below it. In step
+// with `shadesmar::ground_between`.
+fn realm_at(rel_xy: vec2<f32>) -> f32 {
+    let d = length(rel_xy);
+    return clamp((frame.realm.x * 1.25 - d / (d + frame.realm.y)) * 4.0, 0.0, 1.0);
+}
+
+fn world_km(rel: vec2<f32>) -> vec2<f32> {
+    return (frame.world_uv_eye.xy / frame.world_uv_eye.zw + rel) * 0.001;
+}
+
+// Height in kilometres, much steeper than the real hills.
+fn far_folds(km: vec2<f32>, px: f32) -> f32 {
+    var sum = 0.0;
+    for (var i = 0; i < 4; i++) {
+        let size = 110.0 / exp2(f32(i) * 1.3);
+        let seen = 1.0 - smoothstep(0.08, 0.25, px * 0.001 / size);
+        let p = km / size;
+        let turned = vec2<f32>(p.x * 0.8 - p.y * 0.6, (p.x * 0.6 + p.y * 0.8) * 0.55) + f32(i) * 7.3
+            + noise2(p * 0.7) * 0.8;
+        sum += (1.0 - abs(2.0 * noise2(turned) - 1.0)) * size * 0.11 * seen;
+    }
+    return sum;
+}
+
+// Its normal, for pixels `px` metres wide.
+fn fold_normal(km: vec2<f32>, px: f32) -> vec3<f32> {
+    let s = px * 0.0015;
+    let f0 = far_folds(km, px);
+    let fx = far_folds(km + vec2<f32>(s, 0.0), px);
+    let fy = far_folds(km + vec2<f32>(0.0, s), px);
+    return normalize(vec3<f32>(f0 - fx, f0 - fy, s));
+}
+
+// Level obsidian, as it goes on around the map.
+fn level_obsidian(rel: vec3<f32>, px: f32) -> vec3<f32> {
+    let v = normalize(-rel);
+    var n = vec3<f32>(0.0, 0.0, 1.0);
+    let far = smoothstep(120.0, 600.0, px);
+    if far > 0.0 {
+        n = normalize(mix(n, fold_normal(world_km(rel.xy), px), far));
+    }
+    let r = reflect(-v, n);
+    let mirror = shade_dome(vec3<f32>(r.xy, max(r.z, 0.02)));
+    let fresnel = 0.05 + 0.75 * pow(1.0 - max(dot(n, v), 0.0), 4.0);
+    let half_n = max(dot(n, normalize(v + frame.sun_dir_alt.xyz)), 0.0);
+    let shine = pow(half_n, 90.0) * 0.25 + pow(half_n, 12.0) * 0.045;
+    return lit_colour(vec3<f32>(0.020, 0.019, 0.025), n, 1.0, 1.0) + mirror * fresnel * 2.0
+        + frame.sun_light_c0.rgb * shine * far;
+}
+
+// Stormlight along the front.
+fn realm_edge(share: f32) -> vec3<f32> {
+    let k = pow(4.0 * share * (1.0 - share), 14.0);
+    return vec3<f32>(0.10, 0.38, 0.85) * k * 0.45;
 }
 
 fn hash2(p: vec2<f32>) -> f32 {
@@ -140,7 +200,25 @@ fn foliage_light(normal: vec3<f32>, shade: f32, sun: f32) -> vec3<f32> {
     return direct + ambient;
 }
 
+// The sky of Shadesmar without its clouds: black, with a cold glow low down towards the sun.
+fn shade_dome(direction: vec3<f32>) -> vec3<f32> {
+    let low = pow(1.0 - clamp(direction.z, 0.0, 1.0), 5.0);
+    let toward = clamp(dot(direction, frame.sun_dir_alt.xyz) * 0.5 + 0.5, 0.0, 1.0);
+    let glow = pow(toward, 6.0);
+    return vec3<f32>(0.004, 0.005, 0.012)
+        + vec3<f32>(0.030, 0.042, 0.085) * low * (0.35 + 1.1 * glow)
+        + vec3<f32>(0.10, 0.12, 0.17) * pow(toward, 24.0) * 0.6;
+}
+
 fn sky_dome(direction: vec3<f32>) -> vec3<f32> {
+    let share = frame.realm.z;
+    if share >= 1.0 {
+        return shade_dome(direction);
+    }
+    return mix(physical_dome(direction), shade_dome(direction), share);
+}
+
+fn physical_dome(direction: vec3<f32>) -> vec3<f32> {
     let alt = frame.sun_dir_alt.w;
     let storm = frame.wind_time_storm.w;
     let impact = smoothstep(0.80, 0.98, storm);

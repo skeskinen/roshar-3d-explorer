@@ -5,6 +5,7 @@ use std::ops::Range;
 
 use bytemuck::{Pod, Zeroable};
 use glam::Mat4;
+use roshar_gen::shadesmar;
 use wgpu::util::DeviceExt;
 
 use crate::{
@@ -103,12 +104,12 @@ impl TerrainRenderer {
             (Stage::FRAGMENT, filtered, Dim::D2Array),
             (Stage::FRAGMENT, filtered, Dim::D2Array),
             (Stage::FRAGMENT, Type::Uint, Dim::D2),
-            (Stage::FRAGMENT, filtered, Dim::D2),
+            (Stage::VERTEX_FRAGMENT, filtered, Dim::D2),
             (Stage::FRAGMENT, filtered, Dim::D2),
             (Stage::VERTEX, raw, Dim::D2),
             (Stage::FRAGMENT, filtered, Dim::D2),
             (Stage::FRAGMENT, filtered, Dim::D2),
-            (Stage::FRAGMENT, filtered, Dim::D2),
+            (Stage::VERTEX_FRAGMENT, filtered, Dim::D2),
             (Stage::FRAGMENT, filtered, Dim::D2),
             (Stage::VERTEX, raw, Dim::D2),
             (Stage::FRAGMENT, filtered, Dim::D2Array),
@@ -132,7 +133,7 @@ impl TerrainRenderer {
             .collect();
         entries.extend([13, 14].map(|binding| wgpu::BindGroupLayoutEntry {
             binding,
-            visibility: Stage::FRAGMENT,
+            visibility: Stage::VERTEX_FRAGMENT,
             ty: wgpu::BindingType::Sampler(wgpu::SamplerBindingType::Filtering),
             count: None,
         }));
@@ -170,7 +171,9 @@ impl TerrainRenderer {
 
         let module = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some("roshar terrain shader"),
-            source: wgpu::ShaderSource::Wgsl(format!("{COMMON_WGSL}\n{TERRAIN_WGSL}").into()),
+            source: wgpu::ShaderSource::Wgsl(
+                format!("{COMMON_WGSL}\n{}\n{TERRAIN_WGSL}", shadesmar::wgsl()).into(),
+            ),
         });
         let pipeline = |label, frame: &wgpu::BindGroupLayout, shadow: bool, two_sided: bool| {
             let layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {

@@ -12,9 +12,11 @@ pub mod labels;
 pub mod measure;
 pub mod painter;
 pub mod places;
+pub mod realm;
 pub mod search;
 pub mod text;
 
 pub use explorer::{Explorer, WeatherMode};
 pub use gpu::HudRenderer;
 pub use input::{Key, Step, parse_steps};
+pub use realm::Realm;

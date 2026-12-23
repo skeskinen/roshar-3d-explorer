@@ -15,6 +15,7 @@
 //! - `1-9, 0`: quick-jump to top 10 canonical landmarks
 //! - `F3` (or the US `/` key): search; click a name on the map to read about it
 //! - `G`: toggle between scenic ground altitude and regional/orbital overview
+//! - `X`: to Shadesmar and back
 //! - `H`: cycle weather (Clear -> Approaching Highstorm -> Highstorm Impact)
 //! - `F1`: toggle Explorer HUD (clean screenshot mode)
 //! - `P`: print current camera pose + `FrameStats`
@@ -28,10 +29,7 @@ use anyhow::{Context, Result, anyhow};
 use clap::Parser;
 use roshar_pack::{WorldPack, codec::decode_world};
 use roshar_render::{DEPTH_CLEAR, DEPTH_FORMAT, Renderer, SAMPLE_COUNT, lod::TerrainConfig};
-use roshar_ui::{
-    Explorer, HudRenderer, Key,
-    hud::{current_nation_biome, format_dist},
-};
+use roshar_ui::{Explorer, HudRenderer, Key, Realm, hud::format_dist, realm::location};
 use winit::{
     application::ApplicationHandler,
     dpi::PhysicalSize,
@@ -57,6 +55,10 @@ struct Cli {
 
     #[command(flatten)]
     camera: camera::Camera,
+
+    /// Start in Shadesmar.
+    #[arg(long)]
+    shadesmar: bool,
 
     /// Initial window width.
     #[arg(long, default_value_t = 1280)]
@@ -167,7 +169,12 @@ impl App {
         let aspect = cli.width as f32 / cli.height.max(1) as f32;
         let view = cli.camera.view(aspect, 0.0);
         Self {
-            explorer: Explorer::new(world, view, (cli.width, cli.height)),
+            explorer: Explorer::start(
+                world,
+                view,
+                (cli.width, cli.height),
+                Realm::of(cli.shadesmar),
+            ),
             terrain,
             window: None,
             gpu: None,
@@ -257,8 +264,11 @@ impl App {
         if now.duration_since(self.last_title_update).as_millis() >= 250 {
             self.last_title_update = now;
             if let Some(win) = &self.window {
-                let (nation, _) =
-                    current_nation_biome(&explorer.world, explorer.view.eye.truncate());
+                let (nation, _) = location(
+                    &explorer.world,
+                    explorer.view.eye.truncate(),
+                    explorer.realm.is_there(),
+                );
                 win.set_title(&format!(
                     "Simulated Roshar — {} | ALT {} | {} | {:.0} FPS",
                     nation,
@@ -295,6 +305,7 @@ impl App {
             });
 
         gpu.renderer.set_weather(explorer.weather_mode.to_weather());
+        gpu.renderer.set_realm(explorer.realm.share);
         explorer.last_stats = gpu.renderer.prepare(
             &gpu.device,
             &gpu.queue,

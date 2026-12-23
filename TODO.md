@@ -63,8 +63,7 @@ up to and including *Rhythm of War*.
   names follow their territory, and avoid overlaps. On the way down they fade into the landscape.
   *Needs 1.3, 2.2.*
   *Done in `roshar_ui::labels`. The line a name follows is `label` in `world/lore/places.toml`.
-  `Labels::hits` says which entry is where in the picture, for clicking. Names of Shadesmar are left out
-  until 2.8.*
+  `Labels::hits` says which entry is where in the picture, for clicking.*
 - [x] **2.4 Place panel.** Clicking a name highlights it, moves the camera there and opens a panel: a
   picture, the description, related entries, "Fly there" and a Coppermind link that opens in the browser.
   The picture is our own render of the place. Panel for characters too. *Needs 2.3.*
@@ -83,9 +82,17 @@ up to and including *Rhythm of War*.
 - [x] **2.7 Measuring.** Click points to get distances in kilometres and miles, and positions in Rosharan
   degrees (the scale runs from 0 to 200). *Needs 2.3.* `R`, or at the end of the Layers panel. Our world is
   2.4 times smaller than the planet of the books (radius 5,663 km), so long ways show both lengths.
-- [ ] **2.8 Shadesmar.** A second world shown by a transition: the land becomes a sea of glass beads, seas
-  and rivers become obsidian ground. Start with the map view and its 33 places, then make it something
-  to fly through. *Needs 2.4.*
+- [x] **2.8 Shadesmar.** A second world shown by a transition: the land becomes a sea of glass beads, seas
+  and rivers become obsidian ground. The map view with its 32 places, and flying over it. *Needs 2.4.*
+  *Done with key X or `--shadesmar`. Nothing is stored: `roshar_gen::shadesmar` turns the physical terrain
+  into the other one and writes the same function as WGSL for `terrain.wgsl`, so the camera and the picture
+  agree. `Realm` in `roshar-ui` says which world it is and how far the change has gone. Buildings turn
+  into the flames of souls in `solid.wgsl`. The shapes of the obsidian and the colours are our own.*
+- [ ] **2.8b Things to find in Shadesmar.** So far there are only beads, obsidian and flames. Glass plants
+  on the shores, the Oathgate platforms with their two giant spren, Celebrant's harbour, Lasting Integrity
+  (a tower whose inside is walked on all four walls), the ten pillars of Nohadon's Stairways, Riino's
+  lighthouse, spren in the sky and ships drawn by mandras. They need solids and plants of their own,
+  drawn only there: add a list to the pack beside `spots`, and let `solid.wgsl` keep those. *Needs 2.8.*
 - [ ] **2.9 Better coastline.** Retrace coast, islands and rivers from roshar-map's `hq_map.png`, which has
   far more small islands than our source. Warp it onto our world so that cities, roads and presets stay
   where they are. Change `tools/trace-map/trace.py`, not the build. Compare every preset before and

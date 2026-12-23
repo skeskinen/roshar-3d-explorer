@@ -25,6 +25,7 @@ mod land;
 mod noise;
 mod objects;
 mod roads;
+pub mod shadesmar;
 mod surface;
 pub mod terrain_lint;
 mod waterfalls;

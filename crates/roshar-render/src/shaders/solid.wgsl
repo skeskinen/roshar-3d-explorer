@@ -79,8 +79,43 @@ fn surface_of(v: SolidVert, inst: SolidInst, mat: f32, rel_z: f32) -> vec3<f32> 
     return vec3<f32>(v.uv * inst.half_uv.w, mat);
 }
 
+// Where people live, their souls show in Shadesmar as flames over the beads: one for some of the
+// parts of each building. Returns the position relative to the camera; nothing if it has no flame.
+fn flame(v: SolidVert, inst: SolidInst) -> vec4<f32> {
+    // The part's mesh, pressed flat and turned to the camera; the fragment shader cuts the shape.
+    let at = inst.pos_mat.xy + frame.world_uv_eye.xy / frame.world_uv_eye.zw;
+    let seed = floor(fract(at / 512.0) * 1024.0);
+    let h = vec3<f32>(hash2(seed), hash2(seed + 17.0), hash2(seed + 41.0));
+    if h.z > 0.45 {
+        return vec4<f32>(0.0);
+    }
+    let foot = inst.pos_mat.xy + (h.xy - 0.5) * 9.0;
+    let dist = length(vec3<f32>(foot, frame.eye_z_shadow.x));
+    // Never smaller than about two pixels.
+    let size = max(0.16, dist * 0.0011);
+    let time = frame.wind_time_storm.z;
+    let sway = sin(time * 3.1 + h.x * 40.0) * 0.12 + sin(time * 5.3 + h.y * 40.0) * 0.07;
+    let up = v.position.z * 0.5 + 0.5;
+    let z = 1.3 + h.y * 0.8 + (up * 3.0 - 0.6) * size;
+    let away = normalize(foot + vec2<f32>(0.001, 0.0));
+    let right = vec2<f32>(away.y, -away.x);
+    let xy = foot + right * (v.position.x + sway * up * up * 2.5) * size + away * v.position.y * size * 0.02;
+    return vec4<f32>(xy, z - frame.eye_z_shadow.x, 1.0);
+}
+
 @vertex
 fn vs_main(v: SolidVert, inst: SolidInst) -> SolidOut {
+    if frame.realm.x > 0.0 && realm_at(inst.pos_mat.xy) >= 0.5 {
+        var soul: SolidOut;
+        let at = flame(v, inst);
+        soul.clip = select(vec4<f32>(0.0), rel_clip(at.xyz), at.w > 0.5);
+        soul.rel_pos = at.xyz;
+        soul.normal = vec3<f32>(0.0, 0.0, 1.0);
+        soul.uv = vec2<f32>(v.position.x, v.position.z * 0.5 + 0.5);
+        soul.tint = vec3<f32>(0.0);
+        soul.mat_emissive = vec2<f32>(-1.0, 0.0);
+        return soul;
+    }
     let pn = solid_local_pos_and_normal(v, inst);
     let rel_pos = inst.pos_mat.xyz + quat_rotate(inst.rot, pn[0]);
     let world_n = normalize(quat_rotate(inst.rot, pn[1]));
@@ -99,6 +134,9 @@ fn vs_main(v: SolidVert, inst: SolidInst) -> SolidOut {
 
 @vertex
 fn vs_shadow(v: SolidVert, inst: SolidInst) -> @builtin(position) vec4<f32> {
+    if frame.realm.x > 0.0 && realm_at(inst.pos_mat.xy) >= 0.5 {
+        return vec4<f32>(0.0);
+    }
     let pn = solid_local_pos_and_normal(v, inst);
     let rel_pos = inst.pos_mat.xyz + quat_rotate(inst.rot, pn[0]);
     return rel_clip(rel_pos);
@@ -111,6 +149,19 @@ fn fs_main(in: SolidOut) -> @location(0) vec4<f32> {
     let tex = textureSample(surface_array, material_sampler, in.uv, mat).rgb;
     let storm = frame.wind_time_storm.w;
     let time = frame.wind_time_storm.z;
+    if in.mat_emissive.x < -0.5 {
+        // Round below, drawn out to a tip above.
+        let up = in.uv.y;
+        let wide = min(sqrt(max(up, 0.0) * 5.0), 1.0) * pow(max(1.0 - up, 0.0), 0.75) * 0.92 + 0.03;
+        let side = abs(in.uv.x) / wide;
+        // Where a pixel is as wide as the flame, all of it counts.
+        if side > 1.0 && fwidth(in.uv.x) < 0.6 {
+            discard;
+        }
+        let core = (1.0 - min(side, 1.0) * 0.8) * (1.0 - up);
+        let hot = mix(vec3<f32>(1.3, 0.36, 0.05), vec3<f32>(2.4, 1.7, 0.8), core);
+        return vec4<f32>(display(hazed(hot, in.rel_pos)), 1.0);
+    }
     let is_stormlight = mat == 9u || in.mat_emissive.y > 0.01;
 
     var albedo = tex * in.tint;

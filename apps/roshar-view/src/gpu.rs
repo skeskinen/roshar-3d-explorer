@@ -159,6 +159,11 @@ impl HeadlessGpu {
         });
     }
 
+    /// See `Renderer::set_realm`. Kept for all following pictures.
+    pub fn set_realm(&mut self, share: f32) {
+        self.renderer.set_realm(share);
+    }
+
     /// Settle all quadtree LODs for `view`, render a full MSAA reversed-Z frame,
     /// and return RGBA8 pixels (top-to-bottom) together with `FrameStats`.
     pub fn render(
@@ -179,6 +184,7 @@ impl HeadlessGpu {
         explorer: &mut Explorer,
         weather: Weather,
     ) -> Result<(Vec<u8>, FrameStats)> {
+        self.set_realm(explorer.realm.share);
         self.renderer.set_weather(weather);
         self.renderer.settle();
         let (width, height) = explorer.size;

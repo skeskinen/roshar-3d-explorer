@@ -54,6 +54,21 @@ struct TerrainOut {
     @location(4) @interpolate(flat) parent: vec4<f32>,
     // x: parent loaded; y: water near
     @location(5) @interpolate(flat) flags: vec2<f32>,
+    // Height in the physical world
+    @location(6) high: f32,
+}
+
+fn read_shore(source: vec4<f32>, grid: vec2<f32>) -> vec4<f32> {
+    let slot = i32(round(source.x));
+    let p = source.yz + grid * source.w;
+    var s: vec4<f32>;
+    if slot < 0 {
+        s = textureSampleLevel(world_shore, tile_sampler, (p * 32.0 + 0.5) / vec2<f32>(641.0, 385.0), 0.0);
+    } else {
+        let at = vec2<f32>(vec2<i32>(slot % 30, slot / 30)) * 68.0 + 1.5 + p * 64.0;
+        s = textureSampleLevel(tile_shore, tile_sampler, at / vec2<f32>(textureDimensions(tile_shore)), 0.0);
+    }
+    return vec4<f32>((s.x - 0.5) * 32.0, s.yz, s.w * 24.0);
 }
 
 fn load_heights(slot: i32, at: vec2<i32>) -> vec2<f32> {
@@ -84,8 +99,19 @@ fn source_heights(source: vec4<f32>, grid: vec2<f32>) -> vec2<f32> {
 }
 
 fn terrain_vertex(v: Vertex) -> TerrainOut {
-    let heights = source_heights(v.own, v.grid.xy);
+    var heights = source_heights(v.own, v.grid.xy);
+    let high = heights.x;
     let xy = v.offset_size_skirt.xy + v.grid.xy * v.offset_size_skirt.z;
+    if frame.realm.x > 0.0 {
+        let km = world_km(xy);
+        let local = v.local_fade.xy + v.grid.xy * v.offset_size_skirt.z;
+        let own = shade_height(km, local, read_shore(v.own, v.grid.xy));
+        var shades = vec2<f32>(own);
+        if v.state.y > 0.5 {
+            shades.y = shade_height(km, local, read_shore(v.parent, v.grid.xy));
+        }
+        heights = mix(heights, shades, realm_at(xy));
+    }
     let eye_z = frame.eye_z_shadow.x;
     // Measured to the parent's surface, which neighbours of every level agree on.
     let dist = length(vec3<f32>(xy, heights.y - eye_z) - frame.lod_eye.xyz);
@@ -104,6 +130,7 @@ fn terrain_vertex(v: Vertex) -> TerrainOut {
     out.own = v.own;
     out.parent = v.parent;
     out.flags = v.state.yz;
+    out.high = high;
     return out;
 }
 
@@ -134,7 +161,6 @@ fn read_baked(source: vec4<f32>, grid: vec2<f32>, dx: vec2<f32>, dy: vec2<f32>) 
         let uv = (p * 64.0 + 0.5) / vec2<f32>(1281.0, 769.0);
         b.colour = textureSampleLevel(world_colour, tile_sampler, uv, 0.0);
         b.normal = textureSampleLevel(world_normal, tile_sampler, uv, 0.0);
-        b.shore = textureSampleLevel(world_shore, tile_sampler, (p * 32.0 + 0.5) / vec2<f32>(641.0, 385.0), 0.0);
     } else {
         let cell = slot % 225;
         let layer = slot / 225;
@@ -145,10 +171,8 @@ fn read_baked(source: vec4<f32>, grid: vec2<f32>, dx: vec2<f32>, dy: vec2<f32>) 
         let k = source.w * 128.0 / 2048.0 * min(1.0, 2.0 * (max(edge, 0.0) + 2.4) / max(texels, 0.01));
         b.colour = textureSampleGrad(tile_colour, tile_sampler, uv, layer, dx * k, dy * k);
         b.normal = textureSampleGrad(tile_normal, tile_sampler, uv, layer, dx * k, dy * k);
-        let at = vec2<f32>(vec2<i32>(slot % 30, slot / 30)) * 68.0 + 1.5 + p * 64.0;
-        b.shore = textureSampleLevel(tile_shore, tile_sampler, at / vec2<f32>(textureDimensions(tile_shore)), 0.0);
     }
-    b.shore = vec4<f32>((b.shore.x - 0.5) * 32.0, b.shore.yz, b.shore.w * 24.0);
+    b.shore = read_shore(source, grid);
     return b;
 }
 
@@ -236,6 +260,7 @@ fn fs_main(in: TerrainOut) -> @location(0) vec4<f32> {
     let dgy = dpdy(grid);
     let dz = vec2<f32>(dpdx(world_z), dpdy(world_z));
     let px = max(length(dx), length(dy));
+    let facet = cross(dpdx(rel), dpdy(rel));
 
     let looks = dist * frame.eye_z_shadow.w;
     let close = 1.0 - smoothstep(60.0, 240.0, looks);
@@ -263,6 +288,14 @@ fn fs_main(in: TerrainOut) -> @location(0) vec4<f32> {
             b.colour = mix(b.colour, p.colour, fade);
             b.normal = mix(b.normal, p.normal, fade);
             b.shore = mix(b.shore, p.shore, fade);
+        }
+    }
+    let realm = realm_at(rel.xy);
+    var beyond = vec3<f32>(0.0);
+    if realm > 0.0 {
+        beyond = shadesmar_colour(in, b, px, facet);
+        if realm >= 1.0 {
+            return vec4<f32>(display(hazed(beyond, rel)), 1.0);
         }
     }
     let nxy = b.normal.xy * 2.0 - 1.0;
@@ -452,6 +485,9 @@ fn fs_main(in: TerrainOut) -> @location(0) vec4<f32> {
         colour = mix(colour, mist_col, mist);
     }
 
+    if realm > 0.0 {
+        colour = mix(colour, beyond, realm) + realm_edge(realm);
+    }
     return vec4<f32>(display(hazed(colour, rel)), 1.0);
 }
 
@@ -562,4 +598,190 @@ fn water_colour(
         * sun * mix(1.8, 0.16, orbital) * (1.0 - white * 0.85) * (1.0 - storm * 0.85);
     return mix(lit, sky_dome(vec3<f32>(mirror.xy, max(mirror.z, 0.02))), fresnel * mix(still, 0.16, white))
         + frame.sun_light_c0.rgb * glint;
+}
+
+// Lattice corners restart with the terrain's coordinates every 4096 m.
+fn wrapped_hash(cell: vec2<f32>, size: f32) -> vec3<f32> {
+    let period = 4096.0 / size;
+    let c = fract(cell / period) * period;
+    return vec3<f32>(hash2(c), hash2(c + 57.0), hash2(c.yx + 113.0));
+}
+
+// Nearest of scattered points: broken glass has flat faces with sharp edges between them.
+fn shard(xy: vec2<f32>, size: f32) -> vec3<f32> {
+    let p = xy / size;
+    let base = floor(p);
+    var best = 9.0;
+    var found = vec3<f32>(0.5);
+    for (var y = -1; y <= 1; y++) {
+        for (var x = -1; x <= 1; x++) {
+            let cell = base + vec2<f32>(f32(x), f32(y));
+            let h = wrapped_hash(cell, size);
+            let d = cell + h.xy - p;
+            let near = dot(d, d);
+            if near < best {
+                best = near;
+                found = h;
+            }
+        }
+    }
+    return found;
+}
+
+// Width of a bead in metres.
+const BEAD: f32 = 0.03125;
+
+fn jewel(h: f32) -> vec3<f32> {
+    return 0.5 + 0.5 * cos(6.2831853 * (vec3<f32>(h) + vec3<f32>(0.0, 0.33, 0.67)));
+}
+
+// Beads of one lattice: x, y tilt; z hue.
+fn bead_glint(xy: vec2<f32>, size: f32, half_v: vec3<f32>) -> vec3<f32> {
+    // Each row starts somewhere else, or the lattice would show.
+    var cell = xy / size;
+    cell.x += hash2(vec2<f32>(fract(floor(cell.y) * size / 4096.0) * 4096.0, size));
+    let h = wrapped_hash(floor(cell), size);
+    let n = normalize(vec3<f32>((h.xy - 0.5) * 1.5, 1.0));
+    let away = length(fract(cell) - 0.5);
+    let spec = pow(max(dot(n, half_v), 0.0), 90.0) * (1.0 - smoothstep(0.10, 0.28, away)) * 2.4 * step(0.45, h.z);
+    return mix(vec3<f32>(1.0), jewel(h.z), 0.7) * spec + jewel(h.z) * (h.x * h.y * 0.05) / (1.0 + size);
+}
+
+// Slope of smooth noise with cells `size` metres wide, which repeats like the terrain's coordinates.
+fn noise_slope(xy: vec2<f32>, size: f32) -> vec2<f32> {
+    let p = xy / size;
+    let cell = floor(p);
+    let f = p - cell;
+    let period = 4096.0 / size;
+    let at = vec4<f32>(cell, cell + 1.0);
+    let w = fract(at / period) * period + size;
+    let a = hash2(w.xy);
+    let b = hash2(w.zy);
+    let c = hash2(w.xw);
+    let d = hash2(w.zw);
+    let u = f * f * (3.0 - 2.0 * f);
+    let du = 6.0 * f * (1.0 - f);
+    let k = a - b - c + d;
+    return du * vec2<f32>(b - a + k * u.y, c - a + k * u.x);
+}
+
+// Slow waves in the beads: slope of the surface.
+fn bead_swell(xy: vec2<f32>, px: f32) -> vec2<f32> {
+    let time = frame.wind_time_storm.z;
+    var slope = vec2<f32>(0.0);
+    var size = 128.0;
+    for (var i = 0; i < 5; i++) {
+        let seen = 1.0 - smoothstep(0.08, 0.35, px / size);
+        // Each size drifts its own way.
+        let way = vec2<f32>(cos(f32(i) * 2.4), sin(f32(i) * 2.4)) * sqrt(size) * 0.12;
+        slope += noise_slope(xy + way * time + f32(i) * 37.0, size) * 0.13 * seen;
+        size *= 0.5;
+    }
+    return slope;
+}
+
+fn shadesmar_colour(in: TerrainOut, b: Baked, px: f32, facet: vec3<f32>) -> vec3<f32> {
+    let rel = in.rel_fade.xyz;
+    let xy = in.local_grid.xy;
+    let km = world_km(rel.xy);
+    let view_dir = normalize(-rel);
+    let sun_dir = frame.sun_dir_alt.xyz;
+    let half_v = normalize(view_dir + sun_dir);
+    let time = frame.wind_time_storm.z;
+    let blur = clamp(px * 0.3, 0.0, 3.0);
+    let solid = smoothstep(-0.5 - blur, 0.5 + blur, b.shore.x);
+
+    var ground = vec3<f32>(0.0);
+    if solid > 0.0 {
+        let e = max(px, 0.6);
+        let h0 = obsidian_height(km, xy, b.shore.w);
+        let hx = obsidian_height(km + vec2<f32>(e * 0.001, 0.0), xy + vec2<f32>(e, 0.0), b.shore.w);
+        let hy = obsidian_height(km + vec2<f32>(0.0, e * 0.001), xy + vec2<f32>(0.0, e), b.shore.w);
+        var n = normalize(vec3<f32>(h0 - hx, h0 - hy, e));
+        // From high up the hills are smaller than a pixel. Broad folds take their place.
+        let far = smoothstep(120.0, 600.0, px);
+        if far > 0.0 {
+            n = normalize(mix(n, fold_normal(km, px), far));
+        }
+        // On the banks the mesh knows better.
+        let mesh_n = normalize(facet) * select(-1.0, 1.0, facet.z > 0.0);
+        n = normalize(mix(mesh_n, n, max(smoothstep(6.0, 12.0, b.shore.x), smoothstep(1.0, 4.0, px))));
+        var tilt = vec2<f32>(0.0);
+        let coarse = 1.0 - smoothstep(4.0, 16.0, px);
+        if coarse > 0.0 {
+            tilt += (shard(xy, 32.0).xy - 0.5) * 0.34 * coarse;
+        }
+        let fine = 1.0 - smoothstep(0.3, 1.2, px);
+        if fine > 0.0 {
+            tilt += (shard(xy + vec2<f32>(11.0, 5.0), 2.0).xy - 0.5) * 0.09 * fine;
+        }
+        n = normalize(n + vec3<f32>(tilt, 0.0));
+        let ndv = max(dot(n, view_dir), 0.0);
+        let sun = sunlit(rel, n, 1.0);
+        let fresnel = 0.05 + 0.75 * pow(1.0 - ndv, 4.0);
+        let r = reflect(-view_dir, n);
+        let shine = pow(max(dot(n, half_v), 0.0), 90.0) * (0.5 - 0.25 * far) + pow(max(dot(n, half_v), 0.0), 12.0) * 0.045;
+        ground = lit_colour(vec3<f32>(0.020, 0.019, 0.025), n, sun, 1.0)
+            + shade_dome(vec3<f32>(r.xy, max(r.z, 0.02))) * fresnel * 2.0
+            + frame.sun_light_c0.rgb * shine * sun;
+        // Thin edges let some light through.
+        ground += vec3<f32>(0.012, 0.007, 0.022) * pow(1.0 - ndv, 2.0);
+        let world = vec2<f32>(5242.88, 3145.728);
+        let edge = min(km, world - km);
+        ground = mix(level_obsidian(rel, px), ground, smoothstep(0.0, 160.0, min(edge.x, edge.y)));
+    }
+
+    var beads = vec3<f32>(0.0);
+    if solid < 1.0 {
+        // The deepest beads lie where mountains stand in the physical world.
+        let deep = smoothstep(150.0, 2400.0, in.high);
+        var albedo = mix(vec3<f32>(0.034, 0.088, 0.105), vec3<f32>(0.007, 0.015, 0.030), deep);
+        // Every bead is the soul of something: they take a little of its colour.
+        albedo = mix(albedo, min(b.colour.rgb, vec3<f32>(0.3)) * vec3<f32>(0.32, 0.40, 0.42), 0.35);
+        let patches = noise2(km / 37.0) * 0.4 + noise2(km * 0.21) * 0.3 + noise2(km * 1.7 + vec2<f32>(time * 0.002, 0.0)) * 0.3;
+        albedo *= 0.55 + 0.9 * patches;
+        var n = vec3<f32>(0.0, 0.0, 1.0);
+        if px < 45.0 {
+            n = normalize(vec3<f32>(-bead_swell(xy, px), 1.0));
+        }
+        // Single beads underfoot, then ever larger patches that glint as one.
+        let size = max(px * 3.0, BEAD);
+        let level = log2(size);
+        let s0 = exp2(floor(level));
+        let k = fract(level) * step(BEAD * 1.001, size);
+        let glint = mix(bead_glint(xy, s0, half_v), bead_glint(xy, s0 * 2.0, half_v), k)
+            * (1.0 - smoothstep(0.15, 2.5, px));
+        let close = 1.0 - smoothstep(0.0035, 0.012, px);
+        var occlusion = 1.0;
+        var glass = vec3<f32>(0.0);
+        if close > 0.0 {
+            // Every other row is shifted by half a bead.
+            var p = xy / BEAD;
+            p.x += 0.5 * fract(floor(p.y) * 0.5) * 2.0;
+            let q = fract(p) - 0.5;
+            let ball = sqrt(max(1.0 - dot(q, q) * 4.0, 0.0));
+            let h = wrapped_hash(floor(p), BEAD);
+            let round_n = normalize(vec3<f32>(q * 2.0, ball + 0.12));
+            n = normalize(mix(n, round_n, close));
+            occlusion = mix(1.0, 0.14 + 0.86 * ball, close);
+            let tone = 0.35 + 1.3 * jewel(h.z);
+            albedo = mix(albedo, albedo * tone, close);
+            // Light goes through and gathers at the far side; the near side mirrors the sun.
+            let through = pow(max(dot(-round_n.xy, sun_dir.xy), 0.0), 3.0) * ball;
+            let mirror = pow(max(dot(round_n, half_v), 0.0), 220.0);
+            glass = (albedo * through * 5.0 + vec3<f32>(mirror * 1.6)) * close;
+        }
+        let ndv = max(dot(n, view_dir), 0.0);
+        let sun = sunlit(rel, n, 1.0);
+        let r = reflect(-view_dir, n);
+        let fresnel = 0.04 + 0.5 * pow(1.0 - ndv, 4.0);
+        beads = lit_colour(albedo, n, sun, 1.0) * occlusion
+            + (glint * (1.0 - close) * 0.8 + glass) * frame.sun_light_c0.rgb * sun
+            + shade_dome(vec3<f32>(r.xy, max(r.z, 0.02))) * fresnel
+            + frame.sun_light_c0.rgb * pow(max(dot(n, half_v), 0.0), 40.0) * 0.16 * sun;
+        // A pale line of small beads washed up on the shore.
+        let near_shore = smoothstep(-7.0 - blur * 2.0, -0.5, b.shore.x) * (1.0 - smoothstep(20.0, 200.0, px));
+        beads += albedo * near_shore * 0.5;
+    }
+    return mix(beads, ground, solid);
 }

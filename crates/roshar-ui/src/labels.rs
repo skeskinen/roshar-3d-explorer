@@ -217,19 +217,30 @@ impl Path {
 }
 
 impl Labels {
-    pub fn new(world: &WorldPack) -> Self {
-        let ground = |p: DVec2| p.extend(world.sample_macro_height(p).max(0.0) as f64);
+    /// The names of the physical world, or those of Shadesmar.
+    pub fn new(world: &WorldPack, shadesmar: bool) -> Self {
+        // The beads lie at height zero.
+        let height = |p| {
+            if shadesmar {
+                0.0
+            } else {
+                world.sample_macro_height(p).max(0.0)
+            }
+        };
+        let ground = |p: DVec2| p.extend(height(p) as f64);
         let mut labels = Vec::new();
         for (i, e) in world.lore.entries.iter().enumerate() {
-            let Some(place) = e.place().filter(|p| !p.shadesmar) else {
+            let Some(place) = e.place().filter(|p| p.shadesmar == shadesmar) else {
                 continue;
             };
             let town = place.settlement.map(|s| &world.settlements[s as usize]);
-            let oathgate = town.is_some_and(|t| t.has_oathgate);
+            let gate = place.kind == PlaceKind::Oathgate;
+            let oathgate = gate || town.is_some_and(|t| t.has_oathgate);
             let big = town.is_some_and(|t| {
                 matches!(t.kind, SettlementKind::Capital | SettlementKind::Urithiru)
             });
             let look = match place.kind {
+                PlaceKind::Oathgate => Look::point(6, Face::Map, CITY, 14.5, 3.4e6),
                 PlaceKind::Nation => Look::line(0, Face::Map, LAND, (11.0, 34.0), 0.55),
                 PlaceKind::City | PlaceKind::Town | PlaceKind::Island if oathgate || big => {
                     Look::point(2, Face::Map, CITY, 17.0, f64::INFINITY)
@@ -242,7 +253,7 @@ impl Labels {
                 PlaceKind::Mountains => Look::line(4, Face::MapItalic, REGION, (12.0, 24.0), 0.4),
                 PlaceKind::City => Look::point(5, Face::Map, CITY, 15.5, 3.4e6),
                 PlaceKind::Town => Look::point(6, Face::Map, CITY, 14.5, 1.9e6),
-                PlaceKind::Island | PlaceKind::Site | PlaceKind::Oathgate => {
+                PlaceKind::Island | PlaceKind::Site => {
                     Look::point(7, Face::MapItalic, REGION, 15.0, 1.6e6)
                 }
             };
@@ -272,7 +283,8 @@ impl Labels {
                 land: matches!(place.kind, PlaceKind::Nation | PlaceKind::Region),
             });
         }
-        for area in world.lore.areas.iter().filter(|a| a.label.len() > 1) {
+        let areas = world.lore.areas.iter().filter(|_| !shadesmar);
+        for area in areas.filter(|a| a.label.len() > 1) {
             let steps = (area.label.len() - 1) * 8;
             let at = |k| curve(&area.label, k as f64 / steps as f64);
             labels.push(Label {
@@ -289,7 +301,8 @@ impl Labels {
             });
         }
         // Towns of ours that no book page tells about.
-        for (i, s) in world.settlements.iter().enumerate() {
+        let towns = world.settlements.iter().enumerate();
+        for (i, s) in towns.filter(|_| !shadesmar) {
             let known = (world.lore.entries.iter())
                 .filter_map(|e| e.place())
                 .any(|p| p.settlement == Some(i as u16));
@@ -635,7 +648,7 @@ mod tests {
         };
         let mut paint = Painter::default();
         paint.start(1.0);
-        let mut labels = Labels::new(world);
+        let mut labels = Labels::new(world, false);
         labels.draw(
             &mut paint,
             &view,

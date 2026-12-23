@@ -1,13 +1,13 @@
 //! The ruler: points on the ground, the way between them and what it measures.
 
 use glam::{DVec2, DVec3, Vec2};
-use roshar_gen::camera_ground_z as sample_ground;
 use roshar_pack::{WORLD_HEIGHT_M, WORLD_WIDTH_M, WorldPack};
 
 use crate::{
     geo,
     labels::Camera,
     painter::{Color, Painter, Rect, Style},
+    realm::Realm,
 };
 
 const LINE: Color = [1.0, 0.80, 0.30, 1.0];
@@ -36,11 +36,11 @@ pub struct Ruler {
 }
 
 /// Where the ray through a pixel meets the ground or the sea.
-pub(crate) fn pick(world: &WorldPack, camera: &Camera, at: Vec2) -> Option<DVec3> {
+pub(crate) fn pick(world: &WorldPack, realm: Realm, camera: &Camera, at: Vec2) -> Option<DVec3> {
     let dir = camera.ray(at);
     let above = |t: f64| {
         let p = camera.eye + dir * t;
-        p.z - sample_ground(world, p.truncate())
+        p.z - realm.ground(world, p.truncate())
     };
     // Never further than the ground is away, so that peaks aren't stepped over.
     let (mut before, mut t) = (0.0, 0.0);
@@ -58,7 +58,7 @@ pub(crate) fn pick(world: &WorldPack, camera: &Camera, at: Vec2) -> Option<DVec3
             let xy = (camera.eye + dir * t).truncate();
             let inside =
                 xy.cmpge(DVec2::ZERO).all() && xy.x <= WORLD_WIDTH_M && xy.y <= WORLD_HEIGHT_M;
-            return inside.then(|| xy.extend(sample_ground(world, xy)));
+            return inside.then(|| xy.extend(realm.ground(world, xy)));
         }
         before = t;
         t += (height * 0.6).max(0.2 + t * 0.0005);
@@ -69,10 +69,10 @@ pub(crate) fn pick(world: &WorldPack, camera: &Camera, at: Vec2) -> Option<DVec3
     None
 }
 
-fn leg(world: &WorldPack, from: DVec3, to: DVec3) -> Leg {
+fn leg((world, realm): (&WorldPack, Realm), from: DVec3, to: DVec3) -> Leg {
     let at = |k: usize| {
         let xy = (from.truncate()).lerp(to.truncate(), k as f64 / PIECES as f64);
-        xy.extend(sample_ground(world, xy))
+        xy.extend(realm.ground(world, xy))
     };
     Leg {
         line: (0..=PIECES).map(at).collect(),
@@ -90,13 +90,22 @@ impl Ruler {
         Some(self.legs.get(index.checked_sub(1)?)?.length)
     }
 
-    pub fn add(&mut self, world: &WorldPack, point: Point) {
+    /// Lay the points and lines on the ground of `realm`.
+    pub fn settle(&mut self, world: &WorldPack, realm: Realm) {
+        for p in &mut self.points {
+            p.pos.z = realm.ground(world, p.pos.truncate());
+        }
+        let ways = self.points.windows(2);
+        self.legs = (ways.map(|w| leg((world, realm), w[0].pos, w[1].pos))).collect();
+    }
+
+    pub fn add(&mut self, world: &WorldPack, realm: Realm, point: Point) {
         if let Some(last) = self.points.last() {
             // A double click is one point.
             if last.pos.distance(point.pos) < 0.5 {
                 return;
             }
-            self.legs.push(leg(world, last.pos, point.pos));
+            self.legs.push(leg((world, realm), last.pos, point.pos));
         }
         self.points.push(point);
     }
@@ -125,13 +134,13 @@ impl Ruler {
         &self,
         paint: &mut Painter,
         camera: &Camera,
-        world: &WorldPack,
+        (world, realm): (&WorldPack, Realm),
         pointer: Option<&Point>,
         style: &Style,
     ) -> Vec<Rect> {
         let next = (self.points.last().zip(pointer))
             .filter(|(last, p)| last.pos.distance(p.pos) > 0.5)
-            .map(|(last, p)| leg(world, last.pos, p.pos));
+            .map(|(last, p)| leg((world, realm), last.pos, p.pos));
         let legs = (self.legs.iter().map(|l| (l, 1.0))).chain(next.iter().map(|l| (l, 0.6)));
         let faded = |[r, g, b, a]: Color, by: f32| [r, g, b, a * by];
         let mut texts = Vec::new();

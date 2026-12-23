@@ -285,10 +285,12 @@ impl Painter {
     }
 
     /// The minimap picture.
-    pub fn minimap(&mut self, r: Rect, color: Color) {
+    pub fn minimap(&mut self, r: Rect, shadesmar: bool, color: Color) {
+        // One lies above the other. Half a texel of the 768 stays clear of the seam.
+        let top = if shadesmar { 0.5 } else { 0.0 };
         self.quad(
             r,
-            Rect::new(0.0, 0.0, 1.0, 1.0),
+            Rect::new(0.0, top + 0.5 / 768.0, 1.0, 0.5 - 1.0 / 768.0),
             [MAP, 0.0, 0.0, 0.0],
             color,
         );

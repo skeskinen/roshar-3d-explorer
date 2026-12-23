@@ -97,13 +97,14 @@ impl HudRenderer {
         );
         let font_view = font_tex.create_view(&Default::default());
 
-        // 640 × 384 Roshar minimap baked straight from WorldPack!
-        let map_pixels = build_minimap_rgba(world);
+        // 640 × 384 Roshar minimap baked straight from WorldPack! Below it that of Shadesmar.
+        let mut map_pixels = build_minimap_rgba(world, minimap_color, [74, 162, 216]);
+        map_pixels.extend(build_minimap_rgba(world, shadesmar_color, [38, 82, 98]));
         let map_tex = device.create_texture(&wgpu::TextureDescriptor {
             label: Some("roshar hud minimap"),
             size: wgpu::Extent3d {
                 width: MAP_W,
-                height: MAP_H,
+                height: MAP_H * 2,
                 depth_or_array_layers: 1,
             },
             mip_level_count: 1,
@@ -124,11 +125,11 @@ impl HudRenderer {
             wgpu::TexelCopyBufferLayout {
                 offset: 0,
                 bytes_per_row: Some(MAP_W * 4),
-                rows_per_image: Some(MAP_H),
+                rows_per_image: Some(MAP_H * 2),
             },
             wgpu::Extent3d {
                 width: MAP_W,
-                height: MAP_H,
+                height: MAP_H * 2,
                 depth_or_array_layers: 1,
             },
         );
@@ -421,7 +422,11 @@ fn write_pixels(queue: &wgpu::Queue, tex: &wgpu::Texture, pixels: &[u8], size: (
 }
 
 /// Bake a crisp `640 × 384` north-up RGBA8 minimap texture directly from `WorldPack`.
-fn build_minimap_rgba(world: &WorldPack) -> Vec<u8> {
+fn build_minimap_rgba(
+    world: &WorldPack,
+    color: fn(Ground, Biome) -> [u8; 3],
+    water: [u8; 3],
+) -> Vec<u8> {
     let mut out = vec![0u8; (MAP_W * MAP_H * 4) as usize];
     let side = LOD0_COVER_SIDE as usize;
     for ry in 0..REGION_ROWS as usize {
@@ -435,7 +440,7 @@ fn build_minimap_rgba(world: &WorldPack) -> Vec<u8> {
                     let idx = ly * side + lx;
                     let g = reg.cover[idx];
                     let b = reg.biomes[idx];
-                    let rgb = minimap_color(g, b);
+                    let rgb = color(g, b);
                     let dst = (py_north * MAP_W as usize + gx) * 4;
                     out[dst] = rgb[0];
                     out[dst + 1] = rgb[1];
@@ -457,9 +462,7 @@ fn build_minimap_rgba(world: &WorldPack) -> Vec<u8> {
                 let py = (a.1 as f32 + (b.1 - a.1) as f32 * t).round() as i32;
                 if px >= 0 && px < MAP_W as i32 && py >= 0 && py < MAP_H as i32 {
                     let dst = (py as usize * MAP_W as usize + px as usize) * 4;
-                    out[dst] = 74;
-                    out[dst + 1] = 162;
-                    out[dst + 2] = 216;
+                    out[dst..dst + 3].copy_from_slice(&water);
                 }
             }
         }
@@ -494,5 +497,14 @@ fn minimap_color(g: Ground, b: Biome) -> [u8; 3] {
             Biome::AimianRuins => [120, 112, 122],
             _ => [172, 158, 136],
         },
+    }
+}
+
+/// Obsidian where there is water here, beads where there is land.
+fn shadesmar_color(g: Ground, _: Biome) -> [u8; 3] {
+    match g {
+        Ground::Ocean | Ground::PurelakeWater => [22, 20, 30],
+        Ground::Snow | Ground::HighlandRock => [28, 62, 82],
+        _ => [48, 104, 120],
     }
 }

@@ -6,16 +6,16 @@
 use std::{collections::HashSet, sync::Arc};
 
 use glam::DVec3;
-use roshar_gen::camera_ground_z as sample_ground;
 use roshar_pack::WorldPack;
 use roshar_render::{FrameStats, View, Weather};
 
 use crate::{
-    destinations::{Destination, destination_view, look_at, safe_eye},
+    destinations::{Destination, destination_view, look_at},
     flight::Flight,
-    hud::{ExplorerHud, HudAction, HudSnapshot, current_nation_biome},
+    hud::{ExplorerHud, HudAction, HudSnapshot},
     input::{Key, Step},
     places,
+    realm::{Realm, is_in_shadesmar, location},
 };
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -69,6 +69,7 @@ pub struct Explorer {
     pub hud: ExplorerHud,
     pub view: View,
     pub weather_mode: WeatherMode,
+    pub realm: Realm,
     /// Picture size in physical pixels.
     pub size: (u32, u32),
     /// Renderer statistics of the last frame, shown in the telemetry card.
@@ -93,9 +94,19 @@ pub struct Explorer {
 impl Explorer {
     /// Start at `view`, or in orbit over the whole continent without one.
     pub fn new(world: Arc<WorldPack>, view: Option<View>, size: (u32, u32)) -> Self {
+        Self::start(world, view, size, Realm::default())
+    }
+
+    /// Like `new`, in the given world.
+    pub fn start(
+        world: Arc<WorldPack>,
+        view: Option<View>,
+        size: (u32, u32),
+        realm: Realm,
+    ) -> Self {
         let aspect = size.0 as f32 / size.1.max(1) as f32;
         let (view, active_dest) = if let Some(mut view) = view {
-            view.eye = safe_eye(&world, view.eye.truncate(), view.eye.z, EYE_HEIGHT);
+            view.eye = realm.above(&world, view.eye.truncate(), view.eye.z, EYE_HEIGHT);
             (view, None)
         } else {
             let hud = ExplorerHud::default();
@@ -107,6 +118,7 @@ impl Explorer {
             hud: ExplorerHud::default(),
             view,
             weather_mode: WeatherMode::Clear,
+            realm,
             size,
             last_stats: FrameStats::default(),
             open_urls: Vec::new(),
@@ -137,6 +149,7 @@ impl Explorer {
             speed_dial: self.speed_dial,
             modifier_tag: self.last_modifier_tag,
             weather_label: self.weather_mode.label(),
+            realm: self.realm,
             stats: self.last_stats,
             fps,
             cursor_px: self.cursor_px,
@@ -175,7 +188,7 @@ impl Explorer {
             if self.hud.visible && self.hud.ruler.is_some() {
                 let point = self.hud.ground_at(&self.world, &self.view, (px, py));
                 if let Some((ruler, point)) = self.hud.ruler.as_mut().zip(point) {
-                    ruler.add(&self.world, point);
+                    ruler.add(&self.world, self.realm, point);
                 }
             } else if let Some(entry) = entry {
                 self.apply_action(HudAction::Select(entry));
@@ -263,7 +276,8 @@ impl Explorer {
             Key::F2 => self.apply_action(HudAction::ToggleHelp),
             Key::Char('l') if self.hud.visible => self.apply_action(HudAction::ToggleLayers),
             Key::Char('r') if self.hud.visible => self.apply_action(HudAction::ToggleRuler),
-            Key::Char('h') => self.apply_action(HudAction::CycleWeather),
+            Key::Char('x') => self.apply_action(HudAction::ToggleRealm),
+            Key::Char('h') if !self.realm.shadesmar => self.apply_action(HudAction::CycleWeather),
             Key::Char('g') => self.apply_action(HudAction::ToggleOrbitGround),
             Key::Char('[' | '-') => self.apply_action(HudAction::SpeedDown),
             Key::Char(']' | '=') => self.apply_action(HudAction::SpeedUp),
@@ -332,7 +346,7 @@ impl Explorer {
     }
 
     pub fn altitude_above_terrain(&self) -> f64 {
-        (self.view.eye.z - sample_ground(&self.world, self.view.eye.truncate())).max(EYE_HEIGHT)
+        (self.view.eye.z - self.realm.ground(&self.world, self.view.eye.truncate())).max(EYE_HEIGHT)
     }
 
     fn active_speed_modifier(&self) -> (f64, &'static str) {
@@ -357,9 +371,30 @@ impl Explorer {
         self.speed_dial = (self.speed_dial * factor).clamp(0.125, 64.0);
     }
 
+    /// Set out for the other world, or for this one again.
+    fn enter(&mut self, shadesmar: bool) {
+        self.realm.shadesmar = shadesmar;
+    }
+
+    /// Go on with the change to the other world. The camera stays as high above the ground as it was.
+    fn change_realm(&mut self, dt: f64) {
+        let xy = self.view.eye.truncate();
+        let before = self.realm.ground(&self.world, xy);
+        self.realm.advance(dt);
+        if self.flight.is_none() {
+            self.view.eye.z += self.realm.ground(&self.world, xy) - before;
+        }
+        if let Some(ruler) = &mut self.hud.ruler {
+            ruler.settle(&self.world, self.realm);
+        }
+    }
+
     pub fn update_camera(&mut self, dt: f64) -> f64 {
+        if self.realm.is_changing() {
+            self.change_realm(dt);
+        }
         let start = self.view.eye.truncate();
-        let ground = sample_ground(&self.world, start);
+        let ground = self.realm.ground(&self.world, start);
         let alt = (self.view.eye.z - ground).max(EYE_HEIGHT);
         // Generous height-adaptive speed: ~20 m/s on foot -> ~115 m/s over cities -> ~2,000 km/s in orbit.
         let base_speed = (18.0 + alt * 0.95).clamp(18.0, 2_000_000.0);
@@ -423,7 +458,7 @@ impl Explorer {
         let ground = if xy == start {
             ground
         } else {
-            sample_ground(&self.world, xy)
+            self.realm.ground(&self.world, xy)
         };
         let min_z = ground + EYE_HEIGHT;
         if self.view.eye.z < min_z {
@@ -441,14 +476,20 @@ impl Explorer {
         if let Some(index) = self.hud.entry() {
             let entry = &self.world.lore.entries[index];
             let covered = self.hud.covered();
-            self.fly_to(places::map_view(&self.world, entry, &self.view, covered));
+            let to = places::map_view(&self.world, entry, &self.view, covered);
+            let shadesmar = is_in_shadesmar(entry);
+            self.fly_to(to, shadesmar);
         }
     }
 
-    fn fly_to(&mut self, view: Option<View>) {
+    fn fly_to(&mut self, view: Option<View>, shadesmar: bool) {
         if let Some(to) = view {
-            let ground = |v: &View| sample_ground(&self.world, v.eye.truncate());
-            let grounds = (ground(&self.view), ground(&to));
+            let ground = |r: Realm, v: &View| r.ground(&self.world, v.eye.truncate());
+            let grounds = (
+                ground(self.realm, &self.view),
+                ground(Realm::of(shadesmar), &to),
+            );
+            self.enter(shadesmar);
             self.flight = Some(Flight::new(&self.view, &to, grounds));
             self.velocity = DVec3::ZERO;
             self.active_dest = None;
@@ -475,6 +516,7 @@ impl Explorer {
                 self.show_open_entry();
             }
             HudAction::CloseEntry => self.hud.close_entry(),
+            HudAction::ToggleRealm => self.enter(!self.realm.shadesmar),
             HudAction::ToggleRuler => self.hud.toggle_ruler(),
             HudAction::UndoPoint | HudAction::ClearPoints => {
                 if let Some(ruler) = &mut self.hud.ruler {
@@ -498,13 +540,16 @@ impl Explorer {
                 }
                 self.hud.close_entry();
                 let View { aspect, time, .. } = self.view;
-                self.fly_to(Some(places::town_view(&self.world, town, aspect, time)));
+                let to = places::town_view(&self.world, town, aspect, time);
+                self.fly_to(Some(to), false);
             }
             HudAction::FlyToEntry => {
                 if let Some(index) = self.hud.entry() {
                     let entry = &self.world.lore.entries[index];
                     let View { aspect, time, .. } = self.view;
-                    self.fly_to(places::close_view(&self.world, entry, aspect, time));
+                    let to = places::close_view(&self.world, entry, aspect, time);
+                    let shadesmar = is_in_shadesmar(entry);
+                    self.fly_to(to, shadesmar);
                 }
             }
             HudAction::TeleportDestination(idx) => {
@@ -512,6 +557,7 @@ impl Explorer {
                     self.view =
                         destination_view(&self.world, kind, self.view.aspect, self.view.time);
                     self.velocity = DVec3::ZERO;
+                    self.realm = Realm::default();
                     self.active_dest = Some(idx);
                     self.hud.selected_dest = idx;
                     println!(
@@ -521,7 +567,7 @@ impl Explorer {
                 }
             }
             HudAction::TeleportWorldXY(xy) => {
-                let gz = sample_ground(&self.world, xy);
+                let gz = self.realm.ground(&self.world, xy);
                 let cur_alt = self.altitude_above_terrain();
                 // Keep a comfortable scenic altitude when clicking the minimap (450 m..25 km).
                 let new_alt = cur_alt.clamp(450.0, 25_000.0);
@@ -530,7 +576,7 @@ impl Explorer {
                 self.view = look_at(eye, target, 55.0, self.view.aspect, self.view.time);
                 self.velocity = DVec3::ZERO;
                 self.active_dest = None;
-                let (nation, biome) = current_nation_biome(&self.world, xy);
+                let (nation, biome) = location(&self.world, xy, self.realm.is_there());
                 println!(
                     "Map jump -> {nation} ({biome}) at ({:.0}, {:.0})",
                     xy.x, xy.y
@@ -553,7 +599,7 @@ impl Explorer {
             HudAction::SpeedUp => self.adjust_speed_dial(1.5),
             HudAction::ToggleOrbitGround => {
                 let xy = self.view.eye.truncate();
-                let gz = sample_ground(&self.world, xy);
+                let gz = self.realm.ground(&self.world, xy);
                 let alt = self.altitude_above_terrain();
                 if alt > 40_000.0 {
                     // Drop down to scenic 240 m exploration height right here!
@@ -575,10 +621,11 @@ impl Explorer {
     pub fn print_status(&self) {
         let alt = self.altitude_above_terrain();
         let s = self.last_stats;
-        let (nation, biome) = current_nation_biome(&self.world, self.view.eye.truncate());
+        let there = self.realm.is_there();
+        let (nation, biome) = location(&self.world, self.view.eye.truncate(), there);
         println!(
             "Location: {nation} ({biome})\n\
-             Camera:   --eye {:.1},{:.1},{:.1} --yaw {:.1} --pitch {:.1} --fov {:.1} --width {} --height {} | alt={:.1} m | speed_dial={:.2}x | weather={}\n\
+             Camera:   --eye {:.1},{:.1},{:.1} --yaw {:.1} --pitch {:.1} --fov {:.1} --width {} --height {}{} | alt={:.1} m | speed_dial={:.2}x | weather={}\n\
              Stats:    lod0={} detail={} max_lod={} tris={} solids={} flora={} cached={}",
             self.view.eye.x,
             self.view.eye.y,
@@ -588,6 +635,7 @@ impl Explorer {
             self.view.fov.to_degrees(),
             self.size.0,
             self.size.1,
+            if there { " --shadesmar" } else { "" },
             alt,
             self.speed_dial,
             self.weather_mode.label(),
@@ -610,6 +658,7 @@ mod tests {
     use super::*;
     use crate::hud::LayerSwitch;
     use crate::input::parse_steps;
+    use roshar_gen::camera_ground_z as sample_ground;
 
     fn built_world() -> Option<Arc<WorldPack>> {
         let path = concat!(
@@ -668,7 +717,7 @@ mod tests {
         let camera = crate::labels::Camera::new(&view, 1280.0, 720.0);
         for at in [(640.0, 360.0), (200.0, 600.0), (1100.0, 420.0)] {
             let at = glam::Vec2::from(at);
-            let p = crate::measure::pick(&world, &camera, at).unwrap();
+            let p = crate::measure::pick(&world, Realm::default(), &camera, at).unwrap();
             assert!((p.z - sample_ground(&world, p.truncate())).abs() < 0.01);
             assert!(camera.project(p).unwrap().distance(at) < 0.5, "{at}");
         }
@@ -757,6 +806,49 @@ mod tests {
         assert_eq!(app.weather_mode, WeatherMode::Clear);
         app.run(&parse_steps("key:h").unwrap());
         assert_eq!(app.weather_mode, WeatherMode::Highstorm);
+    }
+
+    #[test]
+    fn goes_to_shadesmar_and_back() {
+        let Some(world) = built_world() else {
+            return;
+        };
+        let find = |id: &str| world.lore.find(id).unwrap();
+        let town = world.settlements.iter().find(|s| s.name == "Kholinar");
+        let xy = town.unwrap().pos;
+        let mut view = destination_view(&world, crate::destinations::DestKind::Orbital, 1.6, 0.0);
+        view.eye = xy.extend(sample_ground(&world, xy) + 80.0);
+        let mut app = Explorer::new(world.clone(), Some(view), (1280, 720));
+        let run = |app: &mut Explorer, steps: &str| app.run(&parse_steps(steps).unwrap());
+
+        // The land sinks away, and the camera with it. Storms stay behind.
+        run(&mut app, "key:x wait:0.3");
+        assert!((app.altitude_above_terrain() - 80.0).abs() < 1.0);
+        run(&mut app, "wait:4 key:h");
+        assert_eq!(app.realm, Realm::of(true));
+        assert!((app.view.eye.z - 80.0).abs() < 1.0);
+        assert_eq!(app.weather_mode, WeatherMode::Clear);
+        run(&mut app, "key:x wait:4");
+        assert_eq!(app.realm, Realm::of(false));
+        assert!((app.view.eye.z - view.eye.z).abs() < 1.0);
+
+        // What is chosen decides the world; people are in neither.
+        for (id, shadesmar) in [
+            ("places/celebrant", true),
+            ("characters/dalinar", true),
+            ("places/kholinar", false),
+            ("events/stop-in-celebrant", true),
+        ] {
+            app.apply_action(HudAction::Select(find(id)));
+            run(&mut app, "wait:9");
+            assert_eq!(app.realm, Realm::of(shadesmar), "{id}");
+        }
+        app.apply_action(HudAction::FlyToEntry);
+        run(&mut app, "wait:9");
+        assert!(app.altitude_above_terrain() < 1_000.0);
+        // The atlas knows only the physical world.
+        app.apply_action(HudAction::TeleportDestination(1));
+        assert_eq!(app.realm, Realm::of(false));
     }
 
     #[test]

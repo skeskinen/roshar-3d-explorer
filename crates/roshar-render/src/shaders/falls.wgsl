@@ -18,7 +18,7 @@ struct FallOut {
 @vertex
 fn vs_main(in: FallIn) -> FallOut {
     var out: FallOut;
-    out.clip = rel_clip(in.rel_pos);
+    out.clip = select(rel_clip(in.rel_pos), vec4<f32>(0.0), frame.realm.x > 0.0 && realm_at(in.rel_pos.xy) > 0.1);
     out.rel_pos = in.rel_pos;
     out.uv = in.uv;
     out.foam = in.foam;

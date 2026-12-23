@@ -135,10 +135,40 @@ fn horizontal_crawler(p: vec2<f32>, az0: f32, az1: f32, base_elev: f32, seed: f3
     return vec3<f32>(core, halo, glow);
 }
 
+// Black sky, a small far sun that never moves, and long thin clouds that all point at it.
+fn shade_sky(dir: vec3<f32>) -> vec3<f32> {
+    let sun = frame.sun_dir_alt.xyz;
+    let toward = dot(dir, sun);
+    var colour = shade_dome(dir);
+    colour += vec3<f32>(1.0, 0.98, 0.92) * (smoothstep(0.99990, 0.99994, toward) * 6.0
+        + pow(max(toward, 0.0), 4000.0) * 0.9 + pow(max(toward, 0.0), 260.0) * 0.12);
+    // Position around the sun: the angle, and the distance from it.
+    let side = normalize(cross(sun, vec3<f32>(0.0, 0.0, 1.0)));
+    let top = cross(side, sun);
+    let across = vec2<f32>(dot(dir, side), dot(dir, top));
+    let away = acos(clamp(toward, -1.0, 1.0));
+    let turn = across / max(length(across), 1e-4);
+    let time = frame.wind_time_storm.z;
+    // On a circle around the noise there is no seam.
+    let streak = noise2(turn * 13.0 + vec2<f32>(away * 1.1 - time * 0.004, 31.0)) * 0.45
+        + noise2(turn * 41.0 + vec2<f32>(3.0, away * 2.3 - time * 0.006)) * 0.33
+        + noise2(turn * 113.0 + vec2<f32>(away * 4.1, 17.0)) * 0.22;
+    let broken = noise2(turn * 2.6 + vec2<f32>(away * 3.1, away * 1.9 + 5.0)) * 0.7
+        + noise2(turn * 7.0 + vec2<f32>(away * 6.3, 9.0)) * 0.3;
+    let cloud = smoothstep(0.42, 0.86, streak) * smoothstep(0.34, 0.74, broken)
+        * smoothstep(0.02, 0.16, dir.z) * smoothstep(0.03, 0.25, away);
+    let lit = vec3<f32>(0.10, 0.12, 0.17) + vec3<f32>(0.26, 0.27, 0.30) * exp(-away * 1.4);
+    return mix(colour, lit, cloud * 0.75);
+}
+
 @fragment
 fn fs_main(in: SkyOut) -> @location(0) vec4<f32> {
     let near = frame.view_proj_inv * vec4<f32>(in.ndc, 1.0, 1.0);
     let dir = normalize(near.xyz / near.w);
+    let realm = frame.realm.z;
+    if realm >= 1.0 {
+        return vec4<f32>(display(shade_sky(dir)), 1.0);
+    }
     let alt = frame.sun_dir_alt.w;
     let storm = frame.wind_time_storm.w;
     let impact = smoothstep(0.80, 0.98, storm);
@@ -321,5 +351,8 @@ fn fs_main(in: SkyOut) -> @location(0) vec4<f32> {
         }
     }
 
+    if realm > 0.0 {
+        colour = mix(colour, shade_sky(dir), realm);
+    }
     return vec4<f32>(display(colour), 1.0);
 }

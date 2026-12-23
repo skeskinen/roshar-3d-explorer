@@ -17,7 +17,9 @@ struct OceanOut {
 fn vs_main(in: OceanIn) -> OceanOut {
     var out: OceanOut;
     out.rel_pos = in.rel_pos;
-    out.clip = rel_clip(in.rel_pos);
+    // Around the map, Shadesmar goes on as level obsidian.
+    out.rel_pos.z += 40.0 * realm_at(in.rel_pos.xy);
+    out.clip = rel_clip(out.rel_pos);
     out.edge_fade = in.edge_fade;
     return out;
 }
@@ -62,6 +64,11 @@ fn fs_main(in: OceanOut) -> @location(0) vec4<f32> {
     var col = mix(lit_water, refl, fresnel * mix(0.68, 0.32, orbital_fade))
         + frame.sun_light_c0.rgb * glint;
 
+    let px = max(length(dpdx(in.rel_pos.xy)), length(dpdy(in.rel_pos.xy)));
+    let realm = realm_at(in.rel_pos.xy);
+    if realm > 0.0 {
+        col = mix(col, level_obsidian(in.rel_pos, px), realm) + realm_edge(realm);
+    }
     col = hazed(col, in.rel_pos);
     // Softly blend far outer edge into sky/space horizon
     let sky_edge = sky_dome(-view);

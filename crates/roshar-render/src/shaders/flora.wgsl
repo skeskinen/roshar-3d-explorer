@@ -34,6 +34,11 @@ struct FloraShadowOut {
     @location(1) @interpolate(flat) layer: f32,
 }
 
+// Nothing that grows here shows in Shadesmar.
+fn flora_gone(inst: FloraInst) -> bool {
+    return frame.realm.x > 0.0 && realm_at(inst.pos_yaw.xy) >= 0.5;
+}
+
 fn flora_displaced(v: FloraVert, inst: FloraInst) -> vec3<f32> {
     let radius = inst.scale_seed_fade.x;
     let height = inst.scale_seed_fade.y;
@@ -98,7 +103,7 @@ fn vs_main(v: FloraVert, inst: FloraInst) -> FloraOut {
     ));
 
     var out: FloraOut;
-    out.clip = rel_clip(rel_pos);
+    out.clip = select(rel_clip(rel_pos), vec4<f32>(0.0), flora_gone(inst));
     out.rel_pos = rel_pos;
     out.normal = rn;
     out.uv = v.uv;
@@ -110,7 +115,7 @@ fn vs_main(v: FloraVert, inst: FloraInst) -> FloraOut {
 @vertex
 fn vs_shadow(v: FloraVert, inst: FloraInst) -> FloraShadowOut {
     var out: FloraShadowOut;
-    out.clip = rel_clip(flora_displaced(v, inst));
+    out.clip = select(rel_clip(flora_displaced(v, inst)), vec4<f32>(0.0), flora_gone(inst));
     out.uv = v.uv;
     out.layer = v.layer_and_sway.x;
     return out;

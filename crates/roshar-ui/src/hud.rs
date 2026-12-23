@@ -20,6 +20,7 @@ use crate::{
     measure::{self, Point, Ruler},
     painter::{Color, Painter, Rect, Style, wrap},
     places::{self, PICTURE_SIZE},
+    realm::{self, Realm},
     search::{Found, Index},
     text::Face,
 };
@@ -63,6 +64,9 @@ of Rosharan degrees over the map.
 Press R to measure: every click sets a point on the ground, Backspace takes the last one away and \
 Escape ends it.
 
+X takes you to Shadesmar and back: what is land here is a sea of glass beads there, and water is \
+solid ground. The flames are the souls of the people in this world's towns.
+
 G switches between the ground and a view from above, H brings a highstorm, F1 hides the interface \
 and P prints the camera position.
 
@@ -74,6 +78,9 @@ To read about the places, visit the [Coppermind](https://coppermind.net) and the
 [on GitHub](https://github.com/skeskinen/roshar-3d-explorer).
 
 Set in Source Sans by Adobe and EB Garamond by Georg Duffner and Octavio Pardo.";
+
+/// Narrower than this, the compass is left out.
+const LEAST_COMPASS: f32 = 180.0;
 
 /// What is laid over the map.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -147,6 +154,7 @@ pub enum HudAction {
     ToggleLayers,
     SwitchLayer(LayerSwitch),
     ToggleRuler,
+    ToggleRealm,
     UndoPoint,
     ClearPoints,
     /// Go to a town that has no entry.
@@ -161,6 +169,7 @@ pub struct HudSnapshot<'a> {
     pub speed_dial: f64,
     pub modifier_tag: &'static str,
     pub weather_label: &'static str,
+    pub realm: Realm,
     pub stats: FrameStats,
     /// `None` in still pictures, where a frame rate would mean nothing.
     pub fps: Option<f32>,
@@ -231,8 +240,9 @@ pub struct ExplorerHud {
     panels: Vec<Rect>,
     minimap_rect: Rect,
     pointer: (f32, f32),
-    /// Made from the world when first drawn.
-    labels: Option<Labels>,
+    /// Made from the world when first drawn: of the physical world, and of Shadesmar.
+    labels: [Option<Labels>; 2],
+    realm: Realm,
 }
 
 impl Default for ExplorerHud {
@@ -265,7 +275,8 @@ impl Default for ExplorerHud {
             panels: Vec::new(),
             minimap_rect: Rect::default(),
             pointer: (-1e4, -1e4),
-            labels: None,
+            labels: [None, None],
+            realm: Realm::default(),
         }
     }
 }
@@ -309,8 +320,12 @@ impl ExplorerHud {
 
     /// The entry whose name on the map is at `(px, py)`, in physical pixels.
     pub fn label_at(&self, px: f32, py: f32) -> Option<usize> {
-        let labels = self.labels.as_ref().filter(|_| self.visible)?;
+        let labels = self.names().filter(|_| self.visible)?;
         labels.at(self.local(px, py))
+    }
+
+    fn names(&self) -> Option<&Labels> {
+        self.labels[self.realm.is_there() as usize].as_ref()
     }
 
     /// Width of the picture that panels cover at the left while an entry is open, and all of it.
@@ -343,12 +358,17 @@ impl ExplorerHud {
         at: (f32, f32),
     ) -> Option<Point> {
         let p = self.local(at.0, at.1);
-        if let Some((pos, name)) = self.labels.as_ref().and_then(|l| l.town_at(p)) {
+        if let Some((pos, name)) = self.names().and_then(|l| l.town_at(p)) {
             let name = Some(name.to_string());
             return Some(Point { pos, name });
         }
         let (w, h) = self.local(self.screen.0, self.screen.1);
-        let pos = measure::pick(world, &Camera::new(view, w, h), Vec2::new(p.0, p.1))?;
+        let pos = measure::pick(
+            world,
+            self.realm,
+            &Camera::new(view, w, h),
+            Vec2::new(p.0, p.1),
+        )?;
         Some(Point { pos, name: None })
     }
 
@@ -449,6 +469,7 @@ impl ExplorerHud {
         self.hits.clear();
         self.panels.clear();
         self.minimap_rect = Rect::default();
+        self.realm = snap.realm;
         self.pointer = snap
             .cursor_px
             .map_or((-1e4, -1e4), |(x, y)| self.local(x, y));
@@ -467,7 +488,7 @@ impl ExplorerHud {
         let card_end = MARGIN + 340.0;
         let gap = self.buttons(w, snap) - card_end;
         let compass_w = (gap - 24.0).min(290.0);
-        if compass_w >= 180.0 {
+        if compass_w >= LEAST_COMPASS {
             // In the middle of the picture if there is room, else between its neighbours.
             let most = card_end + gap - 12.0 - compass_w;
             let x = ((w - compass_w) * 0.5).min(most).max(card_end + 12.0);
@@ -505,22 +526,38 @@ impl ExplorerHud {
         }
 
         // The names go around the panels, so they come last, but are drawn first.
-        let labels = self.labels.get_or_insert_with(|| Labels::new(world));
+        let there = self.realm.is_there();
+        let labels = self.labels[there as usize].get_or_insert_with(|| Labels::new(world, there));
+        // The kingdoms and the war are of the physical world.
+        let areas = self.layers.areas.filter(|_| !there);
         let panels = self.paint.verts.len();
         let shown = map_strength(snap.alt_agl);
-        if shown > 0.0 && (self.layers.areas.is_some() || self.layers.grid) {
-            if let Some(layer) = self.layers.areas
+        if shown > 0.0 && (areas.is_some() || self.layers.grid) {
+            if let Some(layer) = areas
                 && self.areas.as_ref().is_none_or(|a| a.0 != layer)
             {
                 self.areas = Some((layer, areas::picture(world, layer)));
             }
-            self.overlay = overlay(snap.view, &self.layers, shown);
+            self.overlay = overlay(
+                snap.view,
+                &Layers {
+                    areas,
+                    ..self.layers
+                },
+                shown,
+            );
             self.paint.overlay(Rect::new(0.0, 0.0, w, h));
         }
         let mut taken = self.panels.clone();
         if let Some(ruler) = &self.ruler {
             let camera = Camera::new(snap.view, w, h);
-            let covered = ruler.draw(&mut self.paint, &camera, world, pointed.as_ref(), &STRONG);
+            let covered = ruler.draw(
+                &mut self.paint,
+                &camera,
+                (world, self.realm),
+                pointed.as_ref(),
+                &STRONG,
+            );
             taken.extend(covered);
         }
         labels.draw(
@@ -533,7 +570,7 @@ impl ExplorerHud {
                 dt: snap.fps.map(|fps| 1.0 / fps.max(1.0)),
                 selected: self.trail.last().copied(),
                 pointer: self.ruler.is_none().then_some(self.pointer),
-                layer: self.layers.areas,
+                layer: areas,
                 links: self.layers.oathgates,
             },
         );
@@ -548,15 +585,15 @@ impl ExplorerHud {
 
     fn location_card(&mut self, world: &WorldPack, snap: &HudSnapshot<'_>) {
         let view = snap.view;
-        let (nation, biome) = current_nation_biome(world, view.eye.truncate());
+        let there = self.realm.is_there();
+        let (nation, mut place) = realm::location(world, view.eye.truncate(), there);
         let r = Rect::new(MARGIN, MARGIN, 340.0, 134.0);
         self.panel(r);
         let (x, inner) = (r.x + 14.0, r.w - 28.0);
         let nation = TITLE.fit(&nation, inner);
         self.paint.text(x, r.y + 27.0, &TITLE, &nation);
-        let mut place = biome.to_string();
-        if let Some((name, distance, bearing)) = nearest_settlement_info(world, view.eye.truncate())
-        {
+        let near = realm::nearest_place(world, view.eye.truncate(), there);
+        if let Some((name, distance, bearing)) = near {
             place += &if distance < 1_800.0 {
                 format!(", at {name}")
             } else {
@@ -630,6 +667,12 @@ impl ExplorerHud {
                 HudAction::CycleWeather,
                 storm,
             ),
+            (
+                "Shadesmar",
+                "X",
+                HudAction::ToggleRealm,
+                self.realm.shadesmar,
+            ),
             ("Places", "M", HudAction::ToggleAtlas, self.atlas_open),
             ("Layers", "L", HudAction::ToggleLayers, self.layers_open),
             (
@@ -642,14 +685,19 @@ impl ExplorerHud {
         let key_width = |key: &str| SMALL.width(key) + 7.0;
         let width = |label: &str| STRONG.width(label) + 20.0;
         let room = w - 2.0 * MARGIN - DRAWER_W;
+        // No storm reaches Shadesmar.
+        let calm = self.realm.shadesmar;
+        let buttons = (buttons.into_iter())
+            .filter(|b| !(calm && b.2 == HudAction::CycleWeather))
+            .collect::<Vec<_>>();
         let is_speed = |a: &HudAction| matches!(a, HudAction::SpeedUp | HudAction::SpeedDown);
         let all = |speed: bool| -> f32 {
             (buttons.iter().filter(|b| speed || !is_speed(&b.2)))
                 .map(|b| width(b.0) + key_width(b.1) + 6.0)
                 .sum()
         };
-        // In a narrow picture the speed is left to the keys, then the keys go unnamed.
-        let narrow = all(true) > room;
+        // The speed is left to the keys where the compass needs the room, then the keys go unnamed.
+        let narrow = all(true) > room - LEAST_COMPASS - 24.0;
         let keys = !narrow || all(false) <= room;
         let mut right = w - MARGIN;
         for (label, key, action, active) in buttons {
@@ -806,13 +854,19 @@ impl ExplorerHud {
             ),
             (Grid, "Rosharan degrees", "200 in a circle"),
         ];
-        let legend = self.layers.areas == Some(Layer::Control);
+        // The others are of the physical world.
+        let rows = if self.realm.is_there() {
+            &rows[3..]
+        } else {
+            &rows[..]
+        };
+        let legend = rows.len() > 1 && self.layers.areas == Some(Layer::Control);
         let height = 12.0 + 50.0 + rows.len() as f32 * 42.0 + if legend { 26.0 } else { 0.0 };
         let r = Rect::new(w - MARGIN - 290.0, MARGIN + 36.0, 290.0, height);
         self.panel(r);
         self.hits.retain(|(hit, _)| hit.intersect(r).w <= 0.0);
         let mut y = r.y + 6.0;
-        for (switch, name, note) in rows {
+        for &(switch, name, note) in rows {
             let row = Rect::new(r.x + 6.0, y, r.w - 12.0, 40.0);
             if row.contains(self.pointer) {
                 self.paint.rounded(row, RADIUS, HOVERED);
@@ -1124,15 +1178,23 @@ impl ExplorerHud {
         self.panel(r);
         let m = Rect::new(r.x + 6.0, r.y + 6.0, mw, mh);
         self.minimap_rect = m;
-        self.paint.minimap(m, [1.0, 1.0, 1.0, 0.96]);
+        let there = self.realm.is_there();
+        self.paint.minimap(m, there, [1.0, 1.0, 1.0, 0.96]);
         let place = |p: DVec2| {
             let u = (p.x / WORLD_WIDTH_M).clamp(0.0, 1.0) as f32;
             let v = 1.0 - (p.y / WORLD_HEIGHT_M).clamp(0.0, 1.0) as f32;
             (m.x + u * m.w, m.y + v * m.h)
         };
-        for s in &world.settlements {
-            let (x, y) = place(s.pos);
-            if s.has_oathgate {
+        let mut dots: Vec<(DVec2, bool)> = Vec::new();
+        if there {
+            let gate = |e: &LoreEntry| e.place().is_some_and(|p| p.kind == PlaceKind::Oathgate);
+            dots.extend(realm::marks(world).map(|(e, pos)| (pos, gate(e))));
+        } else {
+            dots.extend(world.settlements.iter().map(|s| (s.pos, s.has_oathgate)));
+        }
+        for (pos, oathgate) in dots {
+            let (x, y) = place(pos);
+            if oathgate {
                 self.paint.dot(x, y, 3.0, PANEL);
                 self.paint.dot(x, y, 2.2, GOLD);
             } else {
@@ -1153,8 +1215,8 @@ impl ExplorerHud {
         self.paint.dot(x, y, 2.8, STORMLIGHT);
 
         let footer = if let Some(at) = self.map_position(self.pointer) {
-            let (nation, _) = current_nation_biome(world, at);
-            match nearest_settlement_info(world, at) {
+            let (nation, _) = realm::location(world, at, there);
+            match realm::nearest_place(world, at, there) {
                 Some((name, distance, _)) if distance < 160_000.0 => {
                     format!("Go to {name}, {nation}")
                 }
@@ -1365,10 +1427,14 @@ pub fn nearest_settlement_info(
             .distance_squared(xy)
             .total_cmp(&b.pos.distance_squared(xy))
     })?;
-    let d = best.pos - xy;
-    let dist = d.length();
-    let bearing_hdg = heading_deg(d.y.atan2(d.x) as f32);
-    Some((best.name.clone(), dist, compass_cardinal(bearing_hdg)))
+    let (heading, distance) = heading_and_distance(best.pos - xy);
+    Some((best.name.clone(), distance, heading))
+}
+
+/// Which way to go for a step of `way`, and how far.
+pub(crate) fn heading_and_distance(way: DVec2) -> (&'static str, f64) {
+    let heading = heading_deg(way.y.atan2(way.x) as f32);
+    (compass_cardinal(heading), way.length())
 }
 
 /// Convert math yaw (0=East, +CCW) to compass heading degrees (0=North, 90=East, 180=South, 270=West).

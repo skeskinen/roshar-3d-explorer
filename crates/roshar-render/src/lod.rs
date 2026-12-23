@@ -13,7 +13,7 @@ use std::time::{Duration, Instant};
 
 use glam::{DVec3, Mat4, Vec3, Vec4};
 use rayon::prelude::*;
-use roshar_gen::{TILE_MAX_LOD, texel_m};
+use roshar_gen::{TILE_MAX_LOD, shadesmar, texel_m};
 use roshar_pack::{Ground, NodeId, REGION_COLS, REGION_COUNT, RegionLod0, WorldPack};
 
 use crate::{
@@ -167,6 +167,28 @@ impl Ranges {
     }
 }
 
+/// Which world the terrain has the shape of.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Realm {
+    #[default]
+    Physical,
+    /// On the way from one to the other, tiles can have either shape.
+    Between,
+    Shadesmar,
+}
+
+impl Realm {
+    /// Height range of a tile, from that in the physical world.
+    fn bounds(self, lo: f32, hi: f32, water: bool) -> (f32, f32) {
+        let top = if water { shadesmar::TOP_M } else { 0.0 };
+        match self {
+            Self::Physical => (lo, hi),
+            Self::Between => (lo.min(0.0), hi.max(top)),
+            Self::Shadesmar => (0.0, top),
+        }
+    }
+}
+
 /// What selection needs to know about a loaded tile.
 #[derive(Clone, Copy, Debug)]
 struct TileInfo {
@@ -253,6 +275,7 @@ struct Node {
 
 struct Walk<'a> {
     eye: DVec3,
+    realm: Realm,
     frustum: &'a Frustum,
     ranges: Ranges,
     /// Range factor outside the view; 0 ignores everything outside.
@@ -282,7 +305,9 @@ impl Walk<'_> {
     fn visit(&mut self, id: NodeId, lo: f32, hi: f32, missing: u8) -> bool {
         let info = self.tiles.get(id);
         let (lo, hi) = info.map_or((lo, hi), |(_, t)| (t.min_z, t.max_z));
-        let (dist, min, max) = node_distance(id, lo, hi, self.eye);
+        let water = info.is_none_or(|(_, t)| t.has_water);
+        let (min_z, max_z) = self.realm.bounds(lo, hi, water);
+        let (dist, min, max) = node_distance(id, min_z, max_z, self.eye);
         let seen = self
             .frustum
             .intersects_aabb((min - self.eye).as_vec3(), (max - self.eye).as_vec3());
@@ -302,14 +327,16 @@ impl Walk<'_> {
             leaf: true,
             seen,
             dist,
-            min_z: lo,
-            max_z: hi,
+            min_z,
+            max_z,
             loaded,
             loaded_below: false,
             missing,
         });
         let reach = self.ranges.split[id.lod as usize] * if seen { 1.0 } else { self.surround };
         let flat_sea = match id.lod {
+            // The sea is all hills in Shadesmar.
+            _ if self.realm != Realm::Physical => false,
             0 => self.tiers[id.region_index()] == Lod0Tier::Ocean4 && self.eye.z > 80_000.0,
             // Islands and reefs only appear from LOD 7 on.
             7.. => info.is_some_and(|(_, t)| t.open_ocean),
@@ -428,6 +455,7 @@ impl Motion {
 }
 
 pub struct LodManager {
+    pub realm: Realm,
     baker: std::sync::Arc<Baker>,
     tiers: Vec<Lod0Tier>,
     regions: Vec<(f32, f32, [[u8; 4]; 4])>,
@@ -454,6 +482,7 @@ impl LodManager {
         let baker = std::sync::Arc::new(Baker::new(world.clone()).with_regions(&maps));
         let worker = baker.clone();
         Self {
+            realm: Realm::default(),
             tiers: world.regions.iter().map(classify_region_tier).collect(),
             regions: maps.regions,
             tiles: SlotMap::new(atlas.slots),
@@ -514,6 +543,7 @@ impl LodManager {
     ) -> Walk<'a> {
         let mut w = Walk {
             eye,
+            realm: self.realm,
             frustum,
             ranges: Ranges::new(focal_px, self.tau),
             surround,
@@ -785,7 +815,10 @@ impl LodManager {
             min_z: n.min_z,
             max_z: n.max_z,
             seen: n.seen,
-            tier: (n.id.lod == 0).then(|| self.tiers[n.id.region_index()]),
+            tier: (n.id.lod == 0).then(|| match self.realm {
+                Realm::Physical => self.tiers[n.id.region_index()],
+                _ => Lod0Tier::Land32,
+            }),
         }
     }
 }
@@ -838,6 +871,7 @@ mod tests {
             let surround = 1.0 / SURROUND;
             let mut w = Walk {
                 eye,
+                realm: Realm::Physical,
                 frustum,
                 ranges,
                 surround,
@@ -973,6 +1007,7 @@ mod tests {
                     let walk = |tau| {
                         let mut w = Walk {
                             eye: view.eye,
+                            realm: Realm::Physical,
                             frustum: &frustum,
                             ranges: Ranges::new(focal, tau),
                             surround: 1.0 / (SURROUND * tau / TAU).min(SURROUND_MAX),

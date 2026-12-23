@@ -22,8 +22,9 @@ use clap::Parser;
 use image::RgbaImage;
 use roshar_render::{FrameStats, Weather, lod::TerrainConfig};
 use roshar_ui::{
-    Explorer, Step, WeatherMode, parse_steps,
+    Explorer, Realm, Step, WeatherMode, parse_steps,
     places::{PICTURE_SIZE, close_view},
+    realm::is_in_shadesmar,
 };
 
 use crate::{
@@ -111,6 +112,10 @@ struct Args {
     /// Enable full Highstorm stormwall impact weather.
     #[arg(long, conflicts_with = "highstorm")]
     highstorm_impact: bool,
+
+    /// Show Shadesmar: 1 for all of it, less for a moment on the way there.
+    #[arg(long, value_name = "SHARE", num_args = 0..=1, default_value_t = 0.0, default_missing_value = "1")]
+    shadesmar: f32,
 
     /// Render the picture of every place that the place panel shows, into this directory
     /// (`world/pictures`). Other arguments for views and sizes are ignored.
@@ -216,6 +221,7 @@ fn place_pictures(
         let Some(view) = close_view(&world, entry, w as f32 / h as f32, 12.5) else {
             continue;
         };
+        gpu.set_realm(Realm::of(is_in_shadesmar(entry)).share);
         let (pixels, _) = gpu.render(&view, Weather::default(), w * 2, h * 2)?;
         let large = RgbaImage::from_raw(w * 2, h * 2, pixels).context("picture size")?;
         let small = image::imageops::resize(&large, w, h, image::imageops::FilterType::Triangle);
@@ -369,7 +375,11 @@ fn main() -> Result<()> {
         let t_shot = Instant::now();
         let (pixels, stats) = if args.ui || args.input.is_some() {
             let size = (args.width, args.height);
-            let mut explorer = Explorer::new(Arc::clone(&world), Some(spec.view), size);
+            let realm = Realm {
+                shadesmar: args.shadesmar > 0.0,
+                share: args.shadesmar,
+            };
+            let mut explorer = Explorer::start(Arc::clone(&world), Some(spec.view), size, realm);
             let mode = WeatherMode::of(&spec.weather);
             explorer.weather_mode = mode;
             explorer.hud.scale = args.ui_scale;
@@ -389,6 +399,7 @@ fn main() -> Result<()> {
             spec.view = explorer.view;
             picture
         } else {
+            gpu.set_realm(args.shadesmar);
             gpu.render(&spec.view, spec.weather, args.width, args.height)?
         };
         save_png(&out_path, args.width, args.height, pixels)?;

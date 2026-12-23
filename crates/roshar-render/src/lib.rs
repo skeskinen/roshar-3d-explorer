@@ -31,7 +31,7 @@ use roshar_pack::{WORLD_HEIGHT_M, WORLD_WIDTH_M, WorldPack};
 use crate::{
     falls::FallRenderer,
     flora::FloraRenderer,
-    lod::{Frustum, LodManager, Mode, TerrainConfig},
+    lod::{Frustum, LodManager, Mode, Realm, TerrainConfig},
     meshes::MeshLibrary,
     objects::ObjectManager,
     sky::SkyRenderer,
@@ -146,6 +146,33 @@ impl Weather {
         }
     }
 
+    /// The light of Shadesmar: a small, cold sun that never moves, low over the south-west.
+    pub fn shadesmar() -> Self {
+        Self {
+            sun: Vec3::new(-0.42, -0.70, 0.50).normalize(),
+            sun_light: Vec3::new(1.30, 1.34, 1.50),
+            sky_light: Vec3::new(0.15, 0.18, 0.26),
+            haze: Vec3::new(0.026, 0.034, 0.062),
+            haze_per_metre: 0.000006,
+            wind: Vec2::NEG_X,
+            highstorm: 0.0,
+        }
+    }
+
+    /// Part of the way to other weather.
+    pub fn towards(&self, other: &Self, share: f32) -> Self {
+        let mix = |a: f32, b: f32| a + (b - a) * share;
+        Self {
+            sun: self.sun.lerp(other.sun, share),
+            sun_light: self.sun_light.lerp(other.sun_light, share),
+            sky_light: self.sky_light.lerp(other.sky_light, share),
+            haze: self.haze.lerp(other.haze, share),
+            haze_per_metre: mix(self.haze_per_metre, other.haze_per_metre),
+            wind: self.wind.lerp(other.wind, share),
+            highstorm: mix(self.highstorm, other.highstorm),
+        }
+    }
+
     /// Full Highstorm stormwall impact (`highstorm: 1.0`):
     /// oppressive bruised twilight overhead, fierce eastern wind, torrential slanted rain,
     /// drenched glistening stone/roofs, retracted Roshar flora, and blazing Stormlight windows.
@@ -213,6 +240,7 @@ struct FrameUniform {
     world_uv_eye: [f32; 4],
     cascade_scale: [f32; 4],
     lod_eye: [f32; 4],
+    realm: [f32; 4],
 }
 
 #[derive(Clone, Copy, PartialEq)]
@@ -226,6 +254,8 @@ struct InstanceKey {
 pub struct Renderer {
     world: Arc<WorldPack>,
     weather: Weather,
+    /// 0 in the physical world, 1 in Shadesmar.
+    realm: f32,
     _textures: TextureSet,
     meshes: MeshLibrary,
 
@@ -422,6 +452,7 @@ impl Renderer {
         Self {
             world,
             weather: Weather::default(),
+            realm: 0.0,
             _textures: textures,
             meshes,
             frame_buf,
@@ -458,6 +489,16 @@ impl Renderer {
 
     pub fn weather(&self) -> Weather {
         self.weather
+    }
+
+    /// How far the way from the physical world (0) into Shadesmar (1) has gone.
+    pub fn set_realm(&mut self, share: f32) {
+        self.realm = share.clamp(0.0, 1.0);
+        self.lod.realm = match self.realm {
+            0.0 => Realm::Physical,
+            1.0 => Realm::Shadesmar,
+            _ => Realm::Between,
+        };
     }
 
     /// Bytes of video memory used by terrain maps.
@@ -529,6 +570,10 @@ impl Renderer {
         }
 
         let alt = self.camera_altitude(&view);
+        // It grows dark first.
+        let dark = (self.realm * 2.2).min(1.0);
+        let dark = dark * dark * (3.0 - 2.0 * dark);
+        let weather = self.weather.towards(&Weather::shadesmar(), dark);
         let near = dynamic_near(alt);
         let view_proj = view.relative_view_proj(near);
         let view_proj_inv = view_proj.inverse();
@@ -565,8 +610,7 @@ impl Renderer {
         );
 
         // Build 2 camera-relative texel-snapped shadow cascade matrices
-        let sun_dir = self
-            .weather
+        let sun_dir = weather
             .sun
             .normalize_or(Vec3::new(0.5, -0.4, 0.7).normalize());
         let (shadow_mat0, texel0, depth_scale0) = build_cascade_matrix(&view, sun_dir, c0_end);
@@ -619,10 +663,10 @@ impl Renderer {
 
         // The shader thins clear air with height; a storm's murk thins with the camera's altitude.
         let alt_f = alt as f32;
-        let murk = (self.weather.highstorm * 2.0).clamp(0.0, 1.0);
-        let eff_haze = self.weather.haze_per_metre / (1.0 + murk * (alt_f / 12_000.0).powf(1.65));
+        let murk = (weather.highstorm * 2.0).clamp(0.0, 1.0);
+        let eff_haze = weather.haze_per_metre / (1.0 + murk * (alt_f / 12_000.0).powf(1.65));
 
-        let wind = self.weather.wind.normalize_or(Vec2::NEG_X);
+        let wind = weather.wind.normalize_or(Vec2::NEG_X);
         let eye_u = (view.eye.x / WORLD_WIDTH_M) as f32;
         let eye_v = (view.eye.y / WORLD_HEIGHT_M) as f32;
 
@@ -635,29 +679,19 @@ impl Renderer {
             ],
             sun_dir_alt: [sun_dir.x, sun_dir.y, sun_dir.z, alt_f],
             sun_light_c0: [
-                self.weather.sun_light.x,
-                self.weather.sun_light.y,
-                self.weather.sun_light.z,
+                weather.sun_light.x,
+                weather.sun_light.y,
+                weather.sun_light.z,
                 c0_end,
             ],
             sky_light_c1: [
-                self.weather.sky_light.x,
-                self.weather.sky_light.y,
-                self.weather.sky_light.z,
+                weather.sky_light.x,
+                weather.sky_light.y,
+                weather.sky_light.z,
                 c1_end,
             ],
-            haze_density: [
-                self.weather.haze.x,
-                self.weather.haze.y,
-                self.weather.haze.z,
-                eff_haze,
-            ],
-            wind_time_storm: [
-                wind.x,
-                wind.y,
-                view.time,
-                self.weather.highstorm.clamp(0.0, 1.0),
-            ],
+            haze_density: [weather.haze.x, weather.haze.y, weather.haze.z, eff_haze],
+            wind_time_storm: [wind.x, wind.y, view.time, weather.highstorm.clamp(0.0, 1.0)],
             eye_z_shadow: [
                 view.eye.z as f32,
                 shadow_strength,
@@ -675,6 +709,7 @@ impl Renderer {
                 .as_vec3()
                 .extend(0.0)
                 .to_array(),
+            realm: [self.realm, (alt_f * 1.2).max(150.0), dark, 0.0],
         };
         queue.write_buffer(&self.frame_buf, 0, bytemuck::bytes_of(&main_uniform));
 
@@ -758,7 +793,8 @@ impl Renderer {
     }
 
     fn camera_altitude(&self, view: &View) -> f64 {
-        let ground = roshar_gen::camera_ground_z(&self.world, view.eye.truncate());
+        let xy = view.eye.truncate();
+        let ground = roshar_gen::shadesmar::ground_between(&self.world, xy, self.realm);
         (view.eye.z - ground).max(0.5)
     }
 }
