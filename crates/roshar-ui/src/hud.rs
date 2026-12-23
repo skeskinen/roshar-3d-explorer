@@ -27,6 +27,7 @@ use crate::{
     painter::{Color, Painter, Rect, Style, wrap},
     places::{self, PICTURE_SIZE},
     realm::{self, Realm},
+    scene::scene_of_event,
     search::{Found, Index},
     text::Face,
     timeline::{self, Timeline},
@@ -199,6 +200,8 @@ pub enum HudAction {
     /// Next and previous keep to that line, or no longer.
     LockLine(u16),
     ShowAllEvents,
+    /// Back to the ordinary world.
+    EndScene,
     OpenWelcome,
     CloseWelcome,
     TurnPage(isize),
@@ -778,6 +781,7 @@ impl ExplorerHud {
         }
 
         self.location_card(world, snap);
+        let banner = self.scene_banner(w, world);
         let card_end = MARGIN + 340.0;
         let gap = self.buttons(w, snap) - card_end;
         let compass_w = (gap - 24.0).min(290.0);
@@ -846,7 +850,8 @@ impl ExplorerHud {
         if let Some((text, _)) = &self.notice {
             let text = STRONG.fit(text, w - 60.0);
             let width = STRONG.width(&text) + 28.0;
-            let r = Rect::new((w - width) * 0.5, MARGIN + 44.0, width, 32.0);
+            let y = MARGIN + if banner { 88.0 } else { 44.0 };
+            let r = Rect::new((w - width) * 0.5, y, width, 32.0);
             self.cover(r);
             self.paint
                 .text_centred(r.x + width * 0.5, r.y + 21.0, &STRONG.color(GOLD), &text);
@@ -911,6 +916,30 @@ impl ExplorerHud {
         self.paint.rounded(r, RADIUS, PANEL);
         self.paint.frame(r, RADIUS, LINE);
         self.panels.push(r);
+    }
+
+    /// Tells which scene is on. Returns whether one is.
+    fn scene_banner(&mut self, w: f32, world: &WorldPack) -> bool {
+        let entry = (world.active_scene()).and_then(|s| world.lore.find(&s.event));
+        let Some(entry) = entry.map(|i| &world.lore.entries[i]) else {
+            return false;
+        };
+        let date = entry.event().map(date_text).unwrap_or_default();
+        let (left, right) = (MARGIN + 352.0, w - MARGIN);
+        let name = STRONG.fit(&entry.name, (right - left - 260.0).max(80.0));
+        let widths = [STRONG.width(&name), SMALL.width(&date), 112.0];
+        let width = widths.iter().sum::<f32>() + 14.0 + 12.0 + 14.0 + 5.0;
+        // In the middle if the card at the left leaves room for it.
+        let x = ((w - width) * 0.5).max(left).min(right - width);
+        let r = Rect::new(x, MARGIN + 44.0, width, 36.0);
+        self.panel(r);
+        self.paint.frame(r, RADIUS, GOLD);
+        let y = r.y + 23.0;
+        self.paint.text(r.x + 14.0, y, &STRONG.color(GOLD), &name);
+        self.paint.text(r.x + 26.0 + widths[0], y, &SMALL, &date);
+        let back = Rect::new(r.x + r.w - 117.0, r.y + 5.0, 112.0, 26.0);
+        self.button(back, "Back to normal", HudAction::EndScene);
+        true
     }
 
     fn location_card(&mut self, world: &WorldPack, snap: &HudSnapshot<'_>) {
@@ -1604,7 +1633,9 @@ impl ExplorerHud {
         let mut left = x;
         let mut buttons = Vec::new();
         if places::position(entry).is_some() {
-            buttons.push(("Fly there", 88.0, HudAction::FlyToEntry));
+            let scene = scene_of_event(world, &entry.id).is_some();
+            let label = if scene { "See it" } else { "Fly there" };
+            buttons.push((label, 88.0, HudAction::FlyToEntry));
         }
         if let Some(url) = entry.coppermind_url() {
             buttons.push(("Coppermind", 102.0, HudAction::OpenUrl(url)));

@@ -164,6 +164,11 @@ impl HeadlessGpu {
         self.renderer.set_realm(share);
     }
 
+    /// See `Renderer::set_world`. Kept for all following pictures.
+    pub fn set_world(&mut self, world: &Arc<WorldPack>) {
+        self.renderer.set_world(world);
+    }
+
     /// Settle all quadtree LODs for `view`, render a full MSAA reversed-Z frame,
     /// and return RGBA8 pixels (top-to-bottom) together with `FrameStats`.
     pub fn render(
@@ -185,6 +190,7 @@ impl HeadlessGpu {
         weather: Weather,
     ) -> Result<(Vec<u8>, FrameStats)> {
         self.set_realm(explorer.realm.share);
+        self.set_world(&explorer.world);
         self.renderer.set_weather(weather);
         self.renderer.settle();
         let (width, height) = explorer.size;
@@ -464,4 +470,59 @@ pub struct BenchFrame {
     pub shadow_ms: f64,
     pub main_ms: f64,
     pub stats: FrameStats,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use roshar_ui::scene::scene_view;
+
+    #[test]
+    fn nothing_of_a_scene_is_left_in_the_picture() {
+        let path = concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../world/build/roshar.world"
+        );
+        let Ok(bytes) = std::fs::read(path) else {
+            return;
+        };
+        let world = Arc::new(roshar_pack::codec::decode_world(&bytes).unwrap());
+        roshar_gen::prepare_world(&world).unwrap();
+        // Without any graphics driver there is nothing to see.
+        let Ok(mut gpu) = HeadlessGpu::new(Arc::clone(&world), TerrainConfig::default()) else {
+            return;
+        };
+        let started = std::time::Instant::now();
+        let then = Arc::new(world.with_scene(Some(0)));
+        println!("another world takes {:?}", started.elapsed());
+        let view = scene_view(&world, &world.scenes[0], 16.0 / 9.0, 0.0);
+        let mut shoot = |world: &Arc<WorldPack>, at_once: bool| {
+            gpu.set_world(world);
+            if at_once {
+                let picture = gpu.render(&view, Weather::default(), 320, 180);
+                return picture.unwrap().0;
+            }
+            // Like the window: frame by frame, while it is made in the background.
+            for _ in 0..2_000 {
+                let (picture, stats) = gpu.render_interactive(&view, 320, 180).unwrap();
+                if stats.streaming_queued + stats.object_cells_queued == 0 {
+                    return picture;
+                }
+                std::thread::sleep(std::time::Duration::from_millis(5));
+            }
+            panic!("it never finished");
+        };
+        let before = shoot(&world, true);
+        let scene = shoot(&then, true);
+        assert!(scene != before, "the scene shows nothing");
+        assert!(
+            shoot(&world, true) == before,
+            "something of the scene is left"
+        );
+        assert!(shoot(&then, false) == scene, "streamed in, it differs");
+        assert!(
+            shoot(&world, false) == before,
+            "something is left after streaming"
+        );
+    }
 }

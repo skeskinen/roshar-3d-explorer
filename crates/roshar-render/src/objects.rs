@@ -12,7 +12,7 @@ use std::time::{Duration, Instant};
 use glam::{DVec2, DVec3, Vec3};
 use rayon::prelude::*;
 use roshar_gen::{CellId, OBJECT_TIERS, ObjectCell};
-use roshar_pack::WorldPack;
+use roshar_pack::{SceneArea, WorldPack};
 
 use crate::{View, flora::ReadyPlant, lod::Frustum, solids::ReadySolid};
 
@@ -86,6 +86,8 @@ struct Entry {
     last_used: u64,
     /// Set when the cell should already have been visible when it arrived.
     late_since: Option<Instant>,
+    /// Built for a scene that is over, or before it began. Drawn until its replacement is there.
+    stale: bool,
 }
 
 #[derive(Clone, Copy)]
@@ -109,10 +111,13 @@ fn build(world: &WorldPack, r: Request) -> Content {
 
 #[derive(Default)]
 struct Hub {
+    /// What the workers build from.
+    world: Option<Arc<WorldPack>>,
     /// Most important request last.
     wanted: Vec<Request>,
     in_flight: HashSet<CellId>,
-    done: Vec<(CellId, Content)>,
+    /// Finished cells, with the world they belong to.
+    done: Vec<(CellId, Content, Arc<WorldPack>)>,
     shutdown: bool,
 }
 
@@ -121,7 +126,9 @@ pub(crate) struct ObjectManager {
     cells: HashMap<CellId, Entry>,
     bytes: usize,
     hub: Arc<(Mutex<Hub>, Condvar)>,
-    completed: Vec<(CellId, Content)>,
+    completed: Vec<(CellId, Content, Arc<WorldPack>)>,
+    /// Areas that differ from what cells built earlier show.
+    changed: Vec<SceneArea>,
     frame: u64,
     /// Changes whenever the cached cells change.
     revision: u64,
@@ -161,23 +168,31 @@ struct Selection {
 
 impl ObjectManager {
     pub fn new(world: Arc<WorldPack>) -> Self {
-        let hub = Arc::new((Mutex::new(Hub::default()), Condvar::new()));
+        let hub = Arc::new((
+            Mutex::new(Hub {
+                world: Some(world.clone()),
+                ..Hub::default()
+            }),
+            Condvar::new(),
+        ));
         for i in 0..WORKERS {
-            let (world, hub) = (world.clone(), hub.clone());
+            let hub = hub.clone();
             std::thread::Builder::new()
                 .name(format!("roshar-objects-{i}"))
                 .spawn(move || {
                     let (lock, cv) = &*hub;
                     loop {
-                        let request = {
+                        let (request, world) = {
                             let Ok(mut h) = lock.lock() else { return };
                             loop {
                                 if h.shutdown {
                                     return;
                                 }
                                 if let Some(r) = h.wanted.pop() {
-                                    if h.in_flight.insert(r.id) {
-                                        break r;
+                                    if h.in_flight.insert(r.id)
+                                        && let Some(world) = &h.world
+                                    {
+                                        break (r, world.clone());
                                     }
                                 } else {
                                     match cv.wait(h) {
@@ -190,7 +205,7 @@ impl ObjectManager {
                         let content = build(&world, request);
                         let Ok(mut h) = lock.lock() else { return };
                         h.in_flight.remove(&request.id);
-                        h.done.push((request.id, content));
+                        h.done.push((request.id, content, world));
                     }
                 })
                 .expect("spawn object worker");
@@ -201,6 +216,7 @@ impl ObjectManager {
             bytes: 0,
             hub,
             completed: Vec::new(),
+            changed: Vec::new(),
             frame: 0,
             revision: 0,
             queued: 0,
@@ -208,6 +224,24 @@ impl ObjectManager {
             velocity: DVec3::ZERO,
             draw: Vec::new(),
             growing: false,
+        }
+    }
+
+    /// Continue with another version of the world that differs in these areas only.
+    /// Cells there are built again, but stay in the picture until then.
+    pub fn set_world(&mut self, world: Arc<WorldPack>, changed: &[SceneArea]) {
+        self.world = world.clone();
+        if let Ok(mut h) = self.hub.0.lock() {
+            h.world = Some(world);
+            h.wanted.clear();
+        }
+        for area in changed {
+            if !self.changed.contains(area) {
+                self.changed.push(*area);
+            }
+        }
+        for (id, e) in &mut self.cells {
+            e.stale |= touched(&self.changed, *id);
         }
     }
 
@@ -227,7 +261,7 @@ impl ObjectManager {
         self.queued
     }
 
-    fn insert(&mut self, id: CellId, content: Content, late_since: Option<Instant>) {
+    fn insert(&mut self, id: CellId, content: Content, late_since: Option<Instant>, stale: bool) {
         if let Content::Ready(c) = &content {
             self.bytes += c.bytes();
         }
@@ -235,6 +269,7 @@ impl ObjectManager {
             content,
             last_used: self.frame,
             late_since,
+            stale,
         };
         if let Some(Entry {
             content: Content::Ready(c),
@@ -273,10 +308,15 @@ impl ObjectManager {
         if let Some(mut h) = acquire(&self.hub.0, blocking) {
             std::mem::swap(&mut done, &mut h.done);
         }
-        for (id, content) in done.drain(..) {
+        for (id, content, world) in done.drain(..) {
             // The previous frame's list tells whether the cell was already missed on screen.
-            let late = !blocking && self.queued > 0;
-            self.insert(id, content, late.then_some(now));
+            let late = !blocking && self.queued > 0 && !self.cells.contains_key(&id);
+            // Whatever a worker began before the last change of the world is out of date as well.
+            let stale = !Arc::ptr_eq(&world, &self.world) && touched(&self.changed, id);
+            if stale && self.cells.contains_key(&id) {
+                continue;
+            }
+            self.insert(id, content, late.then_some(now), stale);
         }
 
         self.completed = done;
@@ -295,7 +335,7 @@ impl ObjectManager {
                     .map(|(_, r)| (r.id, build(world, *r)))
                     .collect();
                 for (id, content) in built {
-                    self.insert(id, content, None);
+                    self.insert(id, content, None, false);
                 }
                 selection = self.select(view, frustum, detail_scale, shadow_radius, now);
             }
@@ -391,13 +431,22 @@ impl ObjectManager {
                     let (z0, z1, pad) = match entry.as_deref() {
                         Some(Entry {
                             content: Content::Ready(c),
+                            stale,
                             ..
                         }) => {
-                            if c.min_z > c.max_z {
+                            // Something may stand in the empty cell now, about on the ground.
+                            if c.min_z > c.max_z && *stale {
+                                let m = self
+                                    .world
+                                    .sample_macro_height(origin + DVec2::splat(t.cell_m * 0.5))
+                                    as f64;
+                                (m - UNKNOWN_Z_PAD_M, m + UNKNOWN_Z_PAD_M, 20.0)
+                            } else if c.min_z > c.max_z {
                                 entry.unwrap().last_used = self.frame;
                                 continue;
+                            } else {
+                                (c.min_z as f64, c.max_z as f64, c.reach as f64)
                             }
-                            (c.min_z as f64, c.max_z as f64, c.reach as f64)
                         }
                         Some(Entry {
                             content: Content::OutOfReach(a, b),
@@ -429,7 +478,14 @@ impl ObjectManager {
                             e.last_used = self.frame;
                             match &e.content {
                                 Content::Ready(cell) => {
-                                    if visible {
+                                    if e.stale {
+                                        out.missing_visible += visible as usize;
+                                        out.missing.push((
+                                            priority(visible, in_range, dist, range),
+                                            Request { id, z_reach: None },
+                                        ));
+                                    }
+                                    if visible && cell.min_z <= cell.max_z {
                                         let growth = e.late_since.map_or(1.0, |t| {
                                             now.duration_since(t).as_secs_f32()
                                                 / GROW_IN.as_secs_f32()
@@ -509,6 +565,12 @@ impl ObjectManager {
         }
         self.revision += 1;
     }
+}
+
+/// Whether one of the areas reaches into the cell.
+fn touched(areas: &[SceneArea], id: CellId) -> bool {
+    let (min, size) = (id.origin_m(), id.size_m());
+    (areas.iter()).any(|s| s.touches(min, min + DVec2::splat(size)))
 }
 
 /// `0..1` on screen, `1..2` in range but not on screen, `2..` only expected soon. Nearest first.
@@ -640,6 +702,45 @@ mod tests {
                 "{} cells, {bytes} bytes",
                 m.cells.len()
             );
+        }
+    }
+
+    #[test]
+    fn a_scene_streams_in_and_leaves_no_trace() {
+        let Some(world) = real_world() else { return };
+        roshar_gen::prepare_world(&world).unwrap();
+        let Some(scene) = world.scenes.first() else {
+            return;
+        };
+        let area = scene.area();
+        let z = roshar_gen::sample_height(&world, area.center) as f64;
+        let v = view(area.center.extend(z + 60.0));
+        let then = Arc::new(world.with_scene(Some(0)));
+        let all = |world: &Arc<WorldPack>| {
+            let mut m = ObjectManager::new(world.clone());
+            update(&mut m, &v, true);
+            drawn(&m)
+        };
+        let (ordinary, changed) = (all(&world), all(&then));
+        assert_ne!(ordinary, changed);
+        for blocking in [true, false] {
+            let mut m = ObjectManager::new(world.clone());
+            update(&mut m, &v, true);
+            for (world, expected) in [(&then, &changed), (&world, &ordinary)] {
+                m.set_world(world.clone(), &[area]);
+                let start = Instant::now();
+                loop {
+                    update(&mut m, &v, blocking);
+                    // Something is always there to draw.
+                    assert_eq!(drawn(&m).len(), ordinary.len());
+                    if m.queued() == 0 {
+                        break;
+                    }
+                    assert!(start.elapsed() < Duration::from_secs(30), "never finished");
+                    std::thread::sleep(Duration::from_millis(5));
+                }
+                assert_eq!(&drawn(&m), expected);
+            }
         }
     }
 }

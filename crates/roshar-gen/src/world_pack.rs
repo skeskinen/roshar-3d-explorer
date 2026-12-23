@@ -8,7 +8,7 @@ use roshar_lore::{WorldSource, macro_ground, nation_at};
 use roshar_pack::{
     Biome, Flatten, FlattenHeight, Ground, LOD0_COVER_SIDE, LOD0_QUADS, LOD0_VERTS, NationMeta,
     NodeId, REGION_COLS, REGION_COUNT, REGION_ROWS, REGION_SIZE_M, RegionLod0, RiverSpline,
-    RoadSpline, Settlement, TerrainPack, WORLD_HEIGHT_M, WORLD_WIDTH_M, WorldPack,
+    RoadSpline, Settlement, SpotOverride, TerrainPack, WORLD_HEIGHT_M, WORLD_WIDTH_M, WorldPack,
 };
 
 use crate::base_terrain::{BASE_SPACING_M, Coast, Surface, encode, solve};
@@ -141,19 +141,21 @@ pub fn build_world_pack_at(source: &WorldSource, spacing_m: f64) -> WorldPack {
     };
 
     // 3. Authored levels and landmarks stand on the finished ground.
-    let levels: Vec<Vec<f32>> = (world.spots.iter())
-        .map(|sp| {
-            let level = |f: &Flatten| match f.height {
-                FlattenHeight::Absolute(z) => z,
-                FlattenHeight::Ground(dz) => {
-                    let p = sp.center + f.center.as_dvec2();
-                    crate::geology::geo_sample(&world, p).height + dz
-                }
-            };
-            sp.flatten.iter().map(level).collect()
-        })
-        .collect();
-    for (sp, levels) in world.spots.iter_mut().zip(levels) {
+    let level = |sp: &SpotOverride| -> Vec<f32> {
+        let level = |f: &Flatten| match f.height {
+            FlattenHeight::Absolute(z) => z,
+            FlattenHeight::Ground(dz) => {
+                let p = sp.center + f.center.as_dvec2();
+                crate::geology::geo_sample(&world, p).height + dz
+            }
+        };
+        sp.flatten.iter().map(level).collect()
+    };
+    let levels: Vec<_> = world.spots.iter().map(level).collect();
+    let in_scenes: Vec<_> = world.scenes.iter().map(|s| level(&s.place)).collect();
+    let spots = world.spots.iter_mut().zip(levels);
+    let scenes = (world.scenes.iter_mut().map(|s| &mut s.place)).zip(in_scenes);
+    for (sp, levels) in spots.chain(scenes) {
         for (f, z) in sp.flatten.iter_mut().zip(levels) {
             f.level_m = z;
         }
@@ -181,6 +183,8 @@ fn pack_without_ground(source: &WorldSource, regions: Vec<RegionLod0>) -> WorldP
         landmarks: source.landmarks.clone(),
         cities: source.cities.clone(),
         lore: source.lore.clone(),
+        scenes: source.scenes.clone(),
+        scene: None,
         terrain: TerrainPack::default(),
         derived: Default::default(),
     }

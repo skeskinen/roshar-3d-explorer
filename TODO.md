@@ -128,17 +128,20 @@ up to and including *Rhythm of War*.
 
 Arriving at a place through an event shows the place as it was then.
 
-- [ ] **4.1 Scene system.** One file per event, `world/scenes/<event-id>.toml`, that changes only the area
+- [x] **4.1 Scene system.** One file per event, `world/scenes/<event-id>.toml`, that changes only the area
   around it: hide or replace buildings and landmarks, add its own, and set weather, light, smoke, fire
   and groups of figures, plus a camera to arrive at. Load and unload it without a stall, show which
   scene is active, and offer "Back to normal". Leaving the area or picking another event ends it. The
-  ordinary world must stay exactly the same when no scene is active; test that. *Needs 3.1.*
+  ordinary world must stay exactly the same when no scene is active; test that. *Needs 3.1.* Areas to hide
+  (`[[hide]]`), ground (`[[paint]]`), `[[flatten]]`, `[[solids]]`, `[light]` and `[camera]` work; "See it"
+  in the panel of an event and `--scene ID` show it. Smoke and fire come with 4.2, groups of figures with 6.2.
 - [ ] **4.2 Effects.** Smoke, fire, dust, embers, glowing Stormlight and Voidlight, the red lightning of the
   Everstorm, all within the renderer's limits (no compute shaders or storage buffers). *Needs 4.1.*
 - [ ] **4.3 Battle of Kholinar** (`battle-of-kholinar`), the first full scene and the model for the rest:
   the besieging camps outside, the breached wall and gates, burning districts, barricades, the changed
   palace, a dark sky. Use figures once section 6 has them, and leave room for them until then.
-  *Needs 4.2.*
+  *Needs 4.2.* `world/scenes/battle-of-kholinar.toml` has a first camp and the light, but the sky shader
+  still draws a blue sky: `[light]` needs clouds or a colour of the sky.
 - [ ] **4.4 More scenes**, one pull request each. *Needs 4.3.*
   - [ ] `battle-of-narak-and-the-everstorm`: two storms meeting over the central plateau
   - [ ] `the-battle-of-thaylen-field`: the broken wall, the fleet, the red mist, the thunderclast

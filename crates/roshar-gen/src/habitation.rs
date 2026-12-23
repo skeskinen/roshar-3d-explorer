@@ -347,8 +347,7 @@ impl<'a> ZoneHabContext<'a> {
     ) -> Self {
         // 1. Overlapping SpotOverrides.
         let spots: Vec<&SpotOverride> = world
-            .spots
-            .iter()
+            .all_spots()
             .filter(|sp| {
                 let r = spot_reach_m(sp);
                 sp.center.x + r >= min_xy.x
@@ -1386,6 +1385,21 @@ pub fn apply_habitation_mod(xy: DVec2, geo: &GeoSample, ctx: &ZoneHabContext<'_>
         }
     }
 
+    if let Some(scene) = ctx.world.active_scene()
+        && !scene.paint.is_empty()
+        && !geo.is_water
+    {
+        let p = (xy - scene.center()).as_vec2();
+        let fray = grad_noise2(0x5CE4_E001, xy * (1.0 / 23.0)) * 9.0
+            + grad_noise2(0x5CE4_E002, xy * (1.0 / 7.0)) * 4.0;
+        for paint in &scene.paint {
+            // It frays inwards only, so that nothing changes beyond the scene.
+            if paint.area.distance(p) + 6.0 + fray.max(-6.0) <= 0.0 {
+                ground = paint.ground;
+            }
+        }
+    }
+
     // 5. The only levelled ground: authored entries, in order.
     let height = flattened_height(xy, geo.height, ctx.spots.iter().copied(), |sp| {
         cleared = true;
@@ -1433,6 +1447,42 @@ pub(crate) fn flattened_height<'a>(
 /// still have to be evaluated.
 const BUILDING_REACH_M: f64 = 24.0;
 
+/// The solids of one spot that stand in `node`.
+pub(crate) fn emit_spot(
+    sp: &SpotOverride,
+    node: EmitArea,
+    final_height: &mut impl FnMut(DVec2) -> f32,
+    out: &mut Vec<Solid>,
+) {
+    let origin = node.origin_m();
+    let max_xy = origin + DVec2::splat(node.size_m());
+    let in_node = |p: DVec2| p.x >= origin.x && p.x < max_xy.x && p.y >= origin.y && p.y < max_xy.y;
+    for s in &sp.solids {
+        if s.min_lod > node.lod {
+            continue;
+        }
+        let wx = sp.center.x + s.pos.x as f64;
+        let wy = sp.center.y + s.pos.y as f64;
+        let wp = DVec2::new(wx, wy);
+        if !in_node(wp) {
+            continue;
+        }
+        let base_z = final_height(wp);
+        let mut placed = *s;
+        placed.pos = Vec3::new(
+            (wx - origin.x) as f32,
+            (wy - origin.y) as f32,
+            base_z + s.pos.z,
+        );
+        out.push(placed);
+        if sp.ground != Some(Ground::PurelakeWater) {
+            out.extend(authored_foundation(&placed, base_z, |q| {
+                final_height(wp + q.as_dvec2())
+            }));
+        }
+    }
+}
+
 /// Emit all architectural & prop `Solid`s for `node` whose centres fall inside `node`
 /// and whose `min_lod <= node.lod`.
 ///
@@ -1454,31 +1504,11 @@ pub fn emit_habitation_solids<F>(
 
     let in_node = |p: DVec2| p.x >= origin.x && p.x < max_xy.x && p.y >= origin.y && p.y < max_xy.y;
 
-    // 1. Hand-authored SpotOverride solids (highest priority, any LOD matching min_lod).
-    for sp in &ctx.spots {
-        for s in &sp.solids {
-            if s.min_lod > node.lod {
-                continue;
-            }
-            let wx = sp.center.x + s.pos.x as f64;
-            let wy = sp.center.y + s.pos.y as f64;
-            let wp = DVec2::new(wx, wy);
-            if !in_node(wp) {
-                continue;
-            }
-            let base_z = final_height(wp);
-            let mut placed = *s;
-            placed.pos = Vec3::new(
-                (wx - origin.x) as f32,
-                (wy - origin.y) as f32,
-                base_z + s.pos.z,
-            );
-            out.push(placed);
-            if sp.ground != Some(Ground::PurelakeWater) {
-                out.extend(authored_foundation(&placed, base_z, |q| {
-                    final_height(wp + q.as_dvec2())
-                }));
-            }
+    // 1. Hand-authored SpotOverride solids (highest priority, any LOD matching min_lod). Those of a
+    //    scene come later, see `objects.rs`.
+    for sp in &world.spots {
+        if ctx.spots.iter().any(|near| std::ptr::eq(*near, sp)) {
+            emit_spot(sp, node, &mut final_height, out);
         }
     }
 

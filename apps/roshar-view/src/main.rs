@@ -95,6 +95,12 @@ struct Args {
     #[arg(long, value_name = "ID", conflicts_with_all = ["bench_fly", "bench_layers", "sequence"])]
     open: Option<String>,
 
+    /// Show the place of an event as it was then, if it has a scene in `world/scenes`. The view is that
+    /// of the scene, unless it is given with --eye.
+    #[arg(long, value_name = "ID",
+          conflicts_with_all = ["open", "shadesmar", "all_presets", "bench_fly", "bench_layers", "sequence"])]
+    scene: Option<String>,
+
     /// Show the welcome of the first start; implies --ui.
     #[arg(long, conflicts_with_all = ["bench_fly", "bench_layers", "sequence"])]
     welcome: bool,
@@ -313,6 +319,11 @@ fn main() -> Result<()> {
         return place_pictures(world, dir, args.only.as_deref(), terrain);
     }
 
+    // An entry or a scene brings its own view.
+    let elsewhere = args.open.is_some() || args.scene.is_some();
+    let no_view = args.camera.view(aspect, args.time).is_none();
+    let preset = (args.preset.as_deref()).or((elsewhere && no_view).then_some("orbital_roshar"));
+
     // Build shot list BEFORE opening GPU so any CLI or preset errors fail fast without touching GPU.
     let shots: Vec<(ShotSpec, PathBuf)> = if args.all_presets {
         let out_dir = args
@@ -331,7 +342,7 @@ fn main() -> Result<()> {
                 (spec, path)
             })
             .collect()
-    } else if let Some(preset_name) = args.preset.as_deref() {
+    } else if let Some(preset_name) = preset {
         let mut spec = build_preset(&world, preset_name, aspect, args.time)?;
         if args.highstorm_impact {
             spec.weather = Weather::highstorm_impact();
@@ -382,45 +393,54 @@ fn main() -> Result<()> {
     let shot_count = shots.len();
     for (mut spec, out_path) in shots {
         let t_shot = Instant::now();
-        let (pixels, stats) =
-            if args.ui || args.welcome || args.input.is_some() || args.open.is_some() {
-                let size = (args.width, args.height);
-                let realm = Realm {
-                    shadesmar: args.shadesmar > 0.0,
-                    share: args.shadesmar,
-                };
-                let mut explorer =
-                    Explorer::start(Arc::clone(&world), Some(spec.view), size, realm);
-                let mode = WeatherMode::of(&spec.weather);
-                explorer.weather_mode = mode;
-                explorer.hud.scale = args.ui_scale;
-                if args.welcome {
-                    explorer.hud.open_welcome();
-                }
-                if let Some(id) = &args.open
-                    && !explorer.open(id, spec.name == "custom")
-                {
-                    bail!("there is no entry '{id}' in world/lore");
-                }
-                if let Some(Script(steps)) = &args.input {
-                    explorer.run(steps);
-                }
-                for url in &explorer.open_urls {
-                    println!("Would open {url} in the browser");
-                }
-                // A preset may have its own light; keep it unless the script changed the weather.
-                let weather = if explorer.weather_mode == mode {
-                    spec.weather
-                } else {
-                    explorer.weather_mode.to_weather()
-                };
-                let picture = gpu.render_explorer(&mut explorer, weather)?;
-                spec.view = explorer.view;
-                picture
-            } else {
-                gpu.set_realm(args.shadesmar);
-                gpu.render(&spec.view, spec.weather, args.width, args.height)?
+        let with_hud = args.ui || args.welcome || args.input.is_some() || args.open.is_some();
+        let (pixels, stats) = if with_hud || args.scene.is_some() {
+            let size = (args.width, args.height);
+            let realm = Realm {
+                shadesmar: args.shadesmar > 0.0,
+                share: args.shadesmar,
             };
+            let mut explorer = Explorer::start(Arc::clone(&world), Some(spec.view), size, realm);
+            let mode = WeatherMode::of(&spec.weather);
+            explorer.weather_mode = mode;
+            explorer.hud.scale = args.ui_scale;
+            if args.welcome {
+                explorer.hud.open_welcome();
+            }
+            let stay = spec.name == "custom";
+            if let Some(id) = &args.open
+                && !explorer.open(id, stay)
+            {
+                bail!("there is no entry '{id}' in world/lore");
+            }
+            if let Some(id) = &args.scene
+                && !explorer.open_scene(id, stay)
+            {
+                bail!("there is no scene '{id}' in world/scenes");
+            }
+            if let Some(Script(steps)) = &args.input {
+                explorer.run(steps);
+            }
+            for url in &explorer.open_urls {
+                println!("Would open {url} in the browser");
+            }
+            // A preset may have its own light; keep it unless the script changed the weather.
+            let weather = if explorer.weather_mode == mode {
+                explorer.with_scene_light(spec.weather)
+            } else {
+                explorer.weather()
+            };
+            spec.view = explorer.view;
+            if with_hud {
+                gpu.render_explorer(&mut explorer, weather)?
+            } else {
+                gpu.set_world(&explorer.world);
+                gpu.render(&spec.view, weather, args.width, args.height)?
+            }
+        } else {
+            gpu.set_realm(args.shadesmar);
+            gpu.render(&spec.view, spec.weather, args.width, args.height)?
+        };
         save_png(&out_path, args.width, args.height, pixels)?;
         let elapsed_ms = t_shot.elapsed().as_secs_f64() * 1000.0;
         print_stats(&spec, &out_path, elapsed_ms, &stats);

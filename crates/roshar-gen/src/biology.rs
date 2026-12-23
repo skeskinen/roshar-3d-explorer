@@ -1424,6 +1424,8 @@ mod tests {
             terrain: Default::default(),
             cities: Vec::new(),
             lore: Default::default(),
+            scenes: Vec::new(),
+            scene: None,
             derived: Default::default(),
         }
     }

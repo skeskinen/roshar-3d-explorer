@@ -1,0 +1,320 @@
+# The fall of Kholinar (Oathbringer ch. 82-87): the singers before the walls, under a dark sky.
+#
+# Only the beginnings of the scene: the camp before the southern gates and the light. TODO 4.3 has the
+# rest. That the camp lies in the south is our choice.
+
+# The settlement.
+center = [4108288.0, 1699840.0]
+radius_m = 2600.0
+
+[camera]
+eye = [-1010.0, -1760.0, 120.0]
+target = [-250.0, -560.0, 20.0]
+
+[light]
+sun_deg = [250.0, 14.0]
+sun_light = [1.25, 0.72, 0.42]
+sky_light = [0.15, 0.17, 0.23]
+haze = [0.30, 0.24, 0.22]
+haze_per_km = 0.09
+
+# The besiegers cleared the fields.
+[[hide]]
+what = "all"
+shape = "box"
+center = [-300.0, -1290.0]
+half = [430.0, 230.0]
+
+[[paint]]
+ground = "TroddenEarth"
+shape = "box"
+center = [-300.0, -1290.0]
+half = [430.0, 230.0]
+
+[[solids]]
+pos = [-667.4, -1451.1, 2.5]
+yaw_deg = -20
+half = [5.5, 4, 2.5]
+shape = "GableRoof"
+material = "Canvas"
+tint = [0.62, 0.36, 0.28]
+min_lod = 8
+
+[[solids]]
+pos = [-662.8, -1333.3, 2.5]
+yaw_deg = 76
+half = [5.5, 4, 2.5]
+shape = "GableRoof"
+material = "Canvas"
+tint = [0.62, 0.36, 0.28]
+min_lod = 8
+
+[[solids]]
+pos = [-666.3, -1259.2, 3.4]
+yaw_deg = 22
+half = [9, 6, 3.4]
+shape = "GableRoof"
+material = "Canvas"
+tint = [0.62, 0.36, 0.28]
+min_lod = 8
+
+[[solids]]
+pos = [-650.8, -1146.4, 2.5]
+yaw_deg = 73
+half = [5.5, 4, 2.5]
+shape = "GableRoof"
+material = "Canvas"
+tint = [0.62, 0.36, 0.28]
+min_lod = 8
+
+[[solids]]
+pos = [-566.4, -1433.5, 2.5]
+yaw_deg = 69
+half = [5.5, 4, 2.5]
+shape = "GableRoof"
+material = "Canvas"
+tint = [0.7, 0.55, 0.4]
+min_lod = 8
+
+[[solids]]
+pos = [-565.2, -1344.8, 3.4]
+yaw_deg = 79
+half = [9, 6, 3.4]
+shape = "GableRoof"
+material = "Canvas"
+tint = [0.7, 0.55, 0.4]
+min_lod = 8
+
+[[solids]]
+pos = [-583.8, -1255.8, 2.5]
+yaw_deg = 17
+half = [5.5, 4, 2.5]
+shape = "GableRoof"
+material = "Canvas"
+tint = [0.7, 0.55, 0.4]
+min_lod = 8
+
+[[solids]]
+pos = [-572.4, -1152.2, 2.5]
+yaw_deg = 77
+half = [5.5, 4, 2.5]
+shape = "GableRoof"
+material = "Canvas"
+tint = [0.62, 0.36, 0.28]
+min_lod = 8
+
+[[solids]]
+pos = [-471.2, -1452.8, 3.4]
+yaw_deg = 115
+half = [9, 6, 3.4]
+shape = "GableRoof"
+material = "Canvas"
+tint = [0.55, 0.47, 0.42]
+min_lod = 8
+
+[[solids]]
+pos = [-474.4, -1354.9, 2.5]
+yaw_deg = -4
+half = [5.5, 4, 2.5]
+shape = "GableRoof"
+material = "Canvas"
+tint = [0.62, 0.36, 0.28]
+min_lod = 8
+
+[[solids]]
+pos = [-476.2, -1251.6, 3.4]
+yaw_deg = 102
+half = [9, 6, 3.4]
+shape = "GableRoof"
+material = "Canvas"
+tint = [0.7, 0.55, 0.4]
+min_lod = 8
+
+[[solids]]
+pos = [-476.2, -1163.4, 2.5]
+yaw_deg = 100
+half = [5.5, 4, 2.5]
+shape = "GableRoof"
+material = "Canvas"
+tint = [0.62, 0.36, 0.28]
+min_lod = 8
+
+[[solids]]
+pos = [-382.6, -1436.8, 3.4]
+yaw_deg = 112
+half = [9, 6, 3.4]
+shape = "GableRoof"
+material = "Canvas"
+tint = [0.7, 0.55, 0.4]
+min_lod = 8
+
+[[solids]]
+pos = [-391.1, -1357.8, 2.5]
+yaw_deg = 102
+half = [5.5, 4, 2.5]
+shape = "GableRoof"
+material = "Canvas"
+tint = [0.7, 0.55, 0.4]
+min_lod = 8
+
+[[solids]]
+pos = [-403.5, -1255.9, 2.5]
+yaw_deg = -4
+half = [5.5, 4, 2.5]
+shape = "GableRoof"
+material = "Canvas"
+tint = [0.55, 0.47, 0.42]
+min_lod = 8
+
+[[solids]]
+pos = [-395.8, -1163.6, 2.5]
+yaw_deg = -12
+half = [5.5, 4, 2.5]
+shape = "GableRoof"
+material = "Canvas"
+tint = [0.62, 0.36, 0.28]
+min_lod = 8
+
+[[solids]]
+pos = [-214.7, -1453.7, 3.4]
+yaw_deg = 83
+half = [9, 6, 3.4]
+shape = "GableRoof"
+material = "Canvas"
+tint = [0.62, 0.36, 0.28]
+min_lod = 8
+
+[[solids]]
+pos = [-196.1, -1343.0, 2.5]
+yaw_deg = -4
+half = [5.5, 4, 2.5]
+shape = "GableRoof"
+material = "Canvas"
+tint = [0.62, 0.36, 0.28]
+min_lod = 8
+
+[[solids]]
+pos = [-220.8, -1262.3, 2.5]
+yaw_deg = 9
+half = [5.5, 4, 2.5]
+shape = "GableRoof"
+material = "Canvas"
+tint = [0.55, 0.47, 0.42]
+min_lod = 8
+
+[[solids]]
+pos = [-207.0, -1153.7, 2.5]
+yaw_deg = 25
+half = [5.5, 4, 2.5]
+shape = "GableRoof"
+material = "Canvas"
+tint = [0.7, 0.55, 0.4]
+min_lod = 8
+
+[[solids]]
+pos = [-110.6, -1445.8, 2.5]
+yaw_deg = 114
+half = [5.5, 4, 2.5]
+shape = "GableRoof"
+material = "Canvas"
+tint = [0.55, 0.47, 0.42]
+min_lod = 8
+
+[[solids]]
+pos = [-128.4, -1346.7, 2.5]
+yaw_deg = -4
+half = [5.5, 4, 2.5]
+shape = "GableRoof"
+material = "Canvas"
+tint = [0.62, 0.36, 0.28]
+min_lod = 8
+
+[[solids]]
+pos = [-115.9, -1252.0, 3.4]
+yaw_deg = 67
+half = [9, 6, 3.4]
+shape = "GableRoof"
+material = "Canvas"
+tint = [0.62, 0.36, 0.28]
+min_lod = 8
+
+[[solids]]
+pos = [-126.9, -1154.3, 2.5]
+yaw_deg = 18
+half = [5.5, 4, 2.5]
+shape = "GableRoof"
+material = "Canvas"
+tint = [0.7, 0.55, 0.4]
+min_lod = 8
+
+[[solids]]
+pos = [-34.9, -1429.1, 2.5]
+yaw_deg = 115
+half = [5.5, 4, 2.5]
+shape = "GableRoof"
+material = "Canvas"
+tint = [0.62, 0.36, 0.28]
+min_lod = 8
+
+[[solids]]
+pos = [-17.0, -1340.7, 2.5]
+yaw_deg = 102
+half = [5.5, 4, 2.5]
+shape = "GableRoof"
+material = "Canvas"
+tint = [0.55, 0.47, 0.42]
+min_lod = 8
+
+[[solids]]
+pos = [-33.2, -1252.0, 2.5]
+yaw_deg = 20
+half = [5.5, 4, 2.5]
+shape = "GableRoof"
+material = "Canvas"
+tint = [0.55, 0.47, 0.42]
+min_lod = 8
+
+[[solids]]
+pos = [-34.6, -1150.6, 2.5]
+yaw_deg = 81
+half = [5.5, 4, 2.5]
+shape = "GableRoof"
+material = "Canvas"
+tint = [0.55, 0.47, 0.42]
+min_lod = 8
+
+[[solids]]
+pos = [60.8, -1435.7, 2.5]
+yaw_deg = 82
+half = [5.5, 4, 2.5]
+shape = "GableRoof"
+material = "Canvas"
+tint = [0.7, 0.55, 0.4]
+min_lod = 8
+
+[[solids]]
+pos = [72.8, -1356.9, 2.5]
+yaw_deg = 8
+half = [5.5, 4, 2.5]
+shape = "GableRoof"
+material = "Canvas"
+tint = [0.55, 0.47, 0.42]
+min_lod = 8
+
+[[solids]]
+pos = [57.1, -1246.7, 2.5]
+yaw_deg = 8
+half = [5.5, 4, 2.5]
+shape = "GableRoof"
+material = "Canvas"
+tint = [0.7, 0.55, 0.4]
+min_lod = 8
+
+[[solids]]
+pos = [70.4, -1149.7, 2.5]
+yaw_deg = 102
+half = [5.5, 4, 2.5]
+shape = "GableRoof"
+material = "Canvas"
+tint = [0.7, 0.55, 0.4]
+min_lod = 8

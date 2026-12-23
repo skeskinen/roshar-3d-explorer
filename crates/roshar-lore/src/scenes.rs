@@ -1,0 +1,216 @@
+//! Loader of `world/scenes/<event>.toml`: places as they were during an event.
+
+use std::{fs, path::Path};
+
+use anyhow::{Context, Result, bail, ensure};
+use glam::{DVec2, Vec2, Vec3};
+use roshar_pack::{
+    Hidden, Hide, Lore, Paint, Patch, Scene, SceneLight, SceneSky, Solid, SpotOverride,
+};
+use serde::Deserialize;
+
+use crate::{
+    schema::{FlattenDef, SolidDef, parse_ground, shape},
+    sorted_toml_files,
+};
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct SceneFile {
+    /// World position of the centre; everything else is relative to it, `x` east and `y` north.
+    center: [f64; 2],
+    /// Nothing beyond this distance changes.
+    radius_m: f32,
+    camera: CameraDef,
+    #[serde(default)]
+    light: LightDef,
+    #[serde(default)]
+    hide: Vec<HideDef>,
+    #[serde(default)]
+    paint: Vec<PaintDef>,
+    #[serde(default)]
+    flatten: Vec<FlattenDef>,
+    #[serde(default)]
+    solids: Vec<SolidDef>,
+}
+
+/// Where one arrives. Heights are above the ground at that point.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct CameraDef {
+    eye: Vec3,
+    target: Vec3,
+    #[serde(default = "default_fov")]
+    fov: f32,
+}
+
+fn default_fov() -> f32 {
+    55.0
+}
+
+/// `sky` is `clear`, `highstorm` or `highstorm_impact`; the rest replaces parts of it.
+#[derive(Debug, Default, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct LightDef {
+    sky: Option<String>,
+    /// Direction to the sun: degrees clockwise from north, and above the horizon.
+    sun_deg: Option<[f32; 2]>,
+    sun_light: Option<Vec3>,
+    sky_light: Option<Vec3>,
+    haze: Option<Vec3>,
+    /// Share of the light that the haze takes in a kilometre, roughly.
+    haze_per_km: Option<f32>,
+}
+
+/// Outline of an area, as for `[[spots.flatten]]`.
+#[derive(Debug, Deserialize)]
+struct AreaDef {
+    shape: String,
+    #[serde(default)]
+    center: [f32; 2],
+    radius_m: Option<f32>,
+    half: Option<[f32; 2]>,
+    #[serde(default)]
+    yaw_deg: f32,
+    points: Option<Vec<[f32; 2]>>,
+}
+
+#[derive(Debug, Deserialize)]
+struct HideDef {
+    #[serde(flatten)]
+    area: AreaDef,
+    /// `all`, `solids` or `plants`.
+    what: String,
+}
+
+#[derive(Debug, Deserialize)]
+struct PaintDef {
+    #[serde(flatten)]
+    area: AreaDef,
+    ground: String,
+}
+
+impl AreaDef {
+    fn into_patch(self) -> Result<Patch> {
+        Ok(Patch {
+            shape: shape(
+                &self.shape,
+                self.radius_m,
+                self.half,
+                self.yaw_deg,
+                self.points,
+            )?,
+            center: Vec2::from_array(self.center),
+        })
+    }
+}
+
+impl LightDef {
+    fn into_light(self) -> Result<SceneLight> {
+        Ok(SceneLight {
+            sky: match self.sky.as_deref() {
+                None | Some("clear") => SceneSky::Clear,
+                Some("highstorm") => SceneSky::Highstorm,
+                Some("highstorm_impact") => SceneSky::HighstormImpact,
+                Some(other) => bail!("unknown sky '{other}'"),
+            },
+            sun: self.sun_deg.map(|[from_north, up]| {
+                let (s, c) = from_north.to_radians().sin_cos();
+                let (z, flat) = up.to_radians().sin_cos();
+                Vec3::new(s * flat, c * flat, z)
+            }),
+            sun_light: self.sun_light,
+            sky_light: self.sky_light,
+            haze: self.haze,
+            haze_per_metre: self.haze_per_km.map(|h| h / 1000.0),
+        })
+    }
+}
+
+impl SceneFile {
+    fn into_scene(self, event: String) -> Result<Scene> {
+        let hide = (self.hide.into_iter())
+            .map(|h| {
+                Ok(Hide {
+                    what: match h.what.as_str() {
+                        "all" => Hidden::All,
+                        "solids" => Hidden::Solids,
+                        "plants" => Hidden::Plants,
+                        other => bail!("cannot hide '{other}'"),
+                    },
+                    area: h.area.into_patch()?,
+                })
+            })
+            .collect::<Result<Vec<_>>>()?;
+        let paint = (self.paint.into_iter())
+            .map(|p| {
+                Ok(Paint {
+                    ground: parse_ground(&p.ground)?,
+                    area: p.area.into_patch()?,
+                })
+            })
+            .collect::<Result<Vec<_>>>()?;
+        let flatten = (self.flatten.into_iter())
+            .map(FlattenDef::into_flatten)
+            .collect::<Result<Vec<_>>>()?;
+        let solids = (self.solids.into_iter())
+            .map(SolidDef::into_solid)
+            .collect::<Result<Vec<_>>>()?;
+
+        let reach = |s: &Solid| s.pos.truncate().length() + s.half.length();
+        let reaches = (hide.iter().map(|h| h.area.reach_m()))
+            .chain(paint.iter().map(|p| p.area.reach_m()))
+            .chain(flatten.iter().map(|f| f.center.length() + f.reach_m()))
+            .chain(solids.iter().map(reach));
+        let far = reaches.fold(0.0, f32::max);
+        ensure!(
+            far <= self.radius_m,
+            "something reaches {far:.0} m from the centre, but radius_m is {}",
+            self.radius_m
+        );
+        Ok(Scene {
+            place: SpotOverride {
+                name: event.clone(),
+                center: DVec2::from_array(self.center),
+                radius_m: self.radius_m,
+                flatten,
+                ground: None,
+                clear_flora: false,
+                solids,
+                streams: Vec::new(),
+            },
+            event,
+            hide,
+            paint,
+            light: self.light.into_light()?,
+            eye: self.camera.eye,
+            target: self.camera.target,
+            fov: self.camera.fov,
+        })
+    }
+}
+
+pub fn load_scenes(dir: &Path, lore: &Lore) -> Result<Vec<Scene>> {
+    let mut scenes = Vec::new();
+    if !dir.exists() {
+        return Ok(scenes);
+    }
+    for path in sorted_toml_files(dir)? {
+        let name = path.file_stem().unwrap_or_default().to_string_lossy();
+        let load = || {
+            let event = format!("events/{name}");
+            let found = lore.find(&event).and_then(|i| lore.entries[i].event());
+            let Some(at) = found.and_then(|e| e.pos) else {
+                bail!("there is no event '{event}' with a position");
+            };
+            let text = fs::read_to_string(&path)?;
+            let scene = toml::from_str::<SceneFile>(&text)?.into_scene(event)?;
+            let away = scene.center().distance(at);
+            // The positions of events are read from a map of the whole continent.
+            ensure!(away < 200_000.0, "it is {away:.0} m from its event");
+            Ok(scene)
+        };
+        scenes.push(load().with_context(|| format!("failed to load {}", path.display()))?);
+    }
+    Ok(scenes)
+}

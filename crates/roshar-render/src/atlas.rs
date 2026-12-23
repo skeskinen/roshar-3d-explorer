@@ -301,6 +301,9 @@ impl<T> SlotMap<T> {
         let &i = self.by_id.get(&id)?;
         self.slots[i].as_ref().map(|s| (i, &s.2))
     }
+    pub fn for_each(&mut self, mut f: impl FnMut(NodeId, &mut T)) {
+        (self.slots.iter_mut().flatten()).for_each(|(id, _, v)| f(*id, v));
+    }
     pub fn touch(&mut self, id: NodeId, frame: u64) {
         if let Some(&i) = self.by_id.get(&id)
             && let Some(s) = &mut self.slots[i]

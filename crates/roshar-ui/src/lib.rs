@@ -13,6 +13,7 @@ pub mod measure;
 pub mod painter;
 pub mod places;
 pub mod realm;
+pub mod scene;
 pub mod search;
 pub mod text;
 pub mod timeline;

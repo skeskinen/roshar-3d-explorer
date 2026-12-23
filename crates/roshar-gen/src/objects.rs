@@ -7,7 +7,9 @@
 //! approaching it never swaps, moves or re-rolls it.
 
 use glam::DVec2;
-use roshar_pack::{FloraInstance, NodeId, Shape, Solid, WORLD_HEIGHT_M, WORLD_WIDTH_M, WorldPack};
+use roshar_pack::{
+    FloraInstance, NodeId, Scene, Shape, Solid, WORLD_HEIGHT_M, WORLD_WIDTH_M, WorldPack,
+};
 
 use crate::{
     biology::{self, FLORA_BLOCK_M},
@@ -144,6 +146,8 @@ struct Placer<'a> {
     anchors: Vec<geology::WarpAnchor>,
     /// Sites and spots of the padded area.
     wide: ZoneHabContext<'a>,
+    /// The active scene, if it reaches into the area.
+    scene: Option<&'a Scene>,
 }
 
 impl<'a> Placer<'a> {
@@ -160,27 +164,32 @@ impl<'a> Placer<'a> {
             },
             anchors: geology::filter_warp_anchors(world, origin - query_pad, max + query_pad),
             wide,
+            scene: (world.active_scene()).filter(|s| s.area().touches(origin, max)),
+        }
+    }
+
+    /// Take away what is gone in the scene.
+    fn hide(&self, solids: &mut Vec<Solid>) {
+        if let Some(scene) = self.scene {
+            let at = |s: &Solid| self.area.origin + s.pos.truncate().as_dvec2();
+            solids.retain(|s| !scene.hides(at(s), false));
         }
     }
 
     /// Architecture with `min_lod <= lod`.
     fn solids(&self, lod: u8) -> Vec<Solid> {
         let mut out = Vec::new();
-        habitation::emit_habitation_solids(
-            self.world,
-            EmitArea { lod, ..self.area },
-            &self.wide,
-            |xy| {
-                let geo = geology::geo_sample_fast(self.world, xy, &self.anchors);
-                habitation::flattened_height(
-                    xy,
-                    geo.height,
-                    self.wide.spots.iter().copied(),
-                    |_| {},
-                )
-            },
-            &mut out,
-        );
+        let area = EmitArea { lod, ..self.area };
+        let mut height = |xy| {
+            let geo = geology::geo_sample_fast(self.world, xy, &self.anchors);
+            let spots = self.wide.spots.iter().copied();
+            habitation::flattened_height(xy, geo.height, spots, |_| {})
+        };
+        habitation::emit_habitation_solids(self.world, area, &self.wide, &mut height, &mut out);
+        self.hide(&mut out);
+        if let Some(scene) = self.scene {
+            habitation::emit_spot(&scene.place, area, &mut height, &mut out);
+        }
         out
     }
 
@@ -199,6 +208,7 @@ impl<'a> Placer<'a> {
             },
             &mut out,
         );
+        self.hide(&mut out);
         out
     }
 
@@ -234,6 +244,9 @@ impl<'a> Placer<'a> {
                     f.pos += offset.as_vec2();
                 }
             }
+        }
+        if let Some(scene) = self.scene {
+            out.retain(|f| !scene.hides(self.area.origin + f.pos.as_dvec2(), true));
         }
         out
     }
@@ -320,7 +333,7 @@ fn has_canonical_site(world: &WorldPack, origin: DVec2, size: f64) -> bool {
         .settlements
         .iter()
         .any(|s| near(s.pos, s.kind.radius_m() as f64 * 1.7 + 200.0))
-        || world.spots.iter().any(|s| {
+        || world.all_spots().any(|s| {
             near(s.center, s.radius_m as f64 + 60.0)
                 || s.solids
                     .iter()
@@ -626,5 +639,48 @@ mod tests {
         }
         assert_eq!(found, total);
         assert!(total > 0);
+    }
+
+    #[test]
+    fn a_scene_changes_its_area_and_nothing_else() {
+        let Some(world) = real_world() else { return };
+        crate::prepare_world(&world).unwrap();
+        for (i, scene) in world.scenes.iter().enumerate() {
+            let then = world.with_scene(Some(i));
+            let again = then.with_scene(None);
+            let (area, mut gone, mut new) = (scene.area(), 0, 0);
+            for tier in 0..OBJECT_TIERS.len() as u8 {
+                let size = OBJECT_TIERS[tier as usize].cell_m;
+                // Some cells across the area and beyond its edge.
+                let reach = area.radius_m + 1.5 * size;
+                let steps = ((2.0 * reach / size).ceil() as i32).min(14);
+                for k in 0..=steps * steps {
+                    let (u, v) = ((k % (steps + 1)) as f64, (k / (steps + 1)) as f64);
+                    let at = DVec2::new(u, v) / steps as f64 * 2.0 - 1.0;
+                    let id = CellId::at(tier, area.center + at * reach);
+                    let now = generate_object_cell(&world, id);
+                    let was = generate_object_cell(&then, id);
+                    let min = id.origin_m();
+                    if !area.touches(min, min + DVec2::splat(size)) {
+                        assert_eq!(now.solids, was.solids, "{id:?}");
+                        assert_eq!(now.plants, was.plants, "{id:?}");
+                    }
+                    gone += (now.solids.iter())
+                        .filter(|s| !was.solids.contains(s))
+                        .count();
+                    new += (was.solids.iter())
+                        .filter(|s| !now.solids.contains(s))
+                        .count();
+                    let back = generate_object_cell(&again, id);
+                    assert_eq!(
+                        (now.solids, now.plants),
+                        (back.solids, back.plants),
+                        "{id:?}"
+                    );
+                }
+            }
+            println!("{}: {gone} solids gone, {new} new", scene.event);
+            assert!(new > 0, "{} adds nothing", scene.event);
+        }
     }
 }

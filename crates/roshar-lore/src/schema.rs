@@ -178,22 +178,38 @@ impl Default for FlattenHeightDef {
     }
 }
 
+pub fn shape(
+    name: &str,
+    radius_m: Option<f32>,
+    half: Option<[f32; 2]>,
+    yaw_deg: f32,
+    points: Option<Vec<[f32; 2]>>,
+) -> Result<FlattenShape> {
+    Ok(match (name, radius_m, half, points) {
+        ("circle", Some(radius_m), None, None) => FlattenShape::Circle { radius_m },
+        ("box", None, Some(half), None) => FlattenShape::Box {
+            half: Vec2::from_array(half),
+            yaw: yaw_deg.to_radians(),
+        },
+        ("polygon", None, None, Some(p)) if p.len() >= 3 => {
+            FlattenShape::Polygon(p.into_iter().map(Vec2::from_array).collect())
+        }
+        _ => bail!(
+            "expected shape = \"circle\" with radius_m, \"box\" with half, \
+             or \"polygon\" with at least 3 points"
+        ),
+    })
+}
+
 impl FlattenDef {
     pub fn into_flatten(self) -> Result<Flatten> {
-        let shape = match (self.shape.as_str(), self.radius_m, self.half, self.points) {
-            ("circle", Some(radius_m), None, None) => FlattenShape::Circle { radius_m },
-            ("box", None, Some(half), None) => FlattenShape::Box {
-                half: Vec2::from_array(half),
-                yaw: self.yaw_deg.to_radians(),
-            },
-            ("polygon", None, None, Some(p)) if p.len() >= 3 => {
-                FlattenShape::Polygon(p.into_iter().map(Vec2::from_array).collect())
-            }
-            _ => bail!(
-                "expected shape = \"circle\" with radius_m, \"box\" with half, \
-                 or \"polygon\" with at least 3 points"
-            ),
-        };
+        let shape = shape(
+            &self.shape,
+            self.radius_m,
+            self.half,
+            self.yaw_deg,
+            self.points,
+        )?;
         let height = match (self.height, self.offset_m) {
             (FlattenHeightDef::Named(s), o) if s == "ground" => {
                 FlattenHeight::Ground(o.unwrap_or(0.0))

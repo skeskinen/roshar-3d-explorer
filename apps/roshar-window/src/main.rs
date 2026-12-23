@@ -68,6 +68,10 @@ struct Cli {
     #[arg(long, value_name = "ID")]
     open: Option<String>,
 
+    /// Like --open, for an event with a scene in `world/scenes`: the place as it was then.
+    #[arg(long, value_name = "ID", conflicts_with_all = ["open", "shadesmar"])]
+    scene: Option<String>,
+
     /// Show the welcome again.
     #[arg(long)]
     welcome: bool,
@@ -195,6 +199,11 @@ impl App {
         {
             bail!("there is no entry '{id}' in world/lore");
         }
+        if let Some(id) = &cli.scene
+            && !explorer.open_scene(id, view.is_some())
+        {
+            bail!("there is no scene '{id}' in world/scenes");
+        }
         if cli.welcome || !settings.welcomed {
             explorer.hud.open_welcome();
         }
@@ -254,7 +263,8 @@ impl App {
         let world = &self.explorer.world;
         let mut renderer =
             Renderer::with_terrain(&device, &queue, format, world.clone(), self.terrain);
-        renderer.set_weather(self.explorer.weather_mode.to_weather());
+        renderer.set_world(&self.explorer.world);
+        renderer.set_weather(self.explorer.weather());
         let hud = HudRenderer::new(&device, &queue, format, world);
 
         self.explorer.resize(w, h);
@@ -345,7 +355,8 @@ impl App {
                 label: Some("roshar frame encoder"),
             });
 
-        gpu.renderer.set_weather(explorer.weather_mode.to_weather());
+        gpu.renderer.set_world(&explorer.world);
+        gpu.renderer.set_weather(explorer.weather());
         gpu.renderer.set_realm(explorer.realm.share);
         explorer.last_stats = gpu.renderer.prepare(
             &gpu.device,

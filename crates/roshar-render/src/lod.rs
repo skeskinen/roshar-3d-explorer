@@ -9,12 +9,13 @@
 //! the parent before that distance, so a switch changes nothing on screen. A node whose texture has
 //! not arrived is drawn as the matching part of its nearest loaded ancestor.
 
+use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-use glam::{DVec3, Mat4, Vec3, Vec4};
+use glam::{DVec2, DVec3, Mat4, Vec3, Vec4};
 use rayon::prelude::*;
 use roshar_gen::{TILE_MAX_LOD, shadesmar, texel_m};
-use roshar_pack::{Ground, NodeId, REGION_COLS, REGION_COUNT, RegionLod0, WorldPack};
+use roshar_pack::{Ground, NodeId, REGION_COLS, REGION_COUNT, RegionLod0, SceneArea, WorldPack};
 
 use crate::{
     View,
@@ -199,6 +200,8 @@ struct TileInfo {
     open_ocean: bool,
     cliffs: bool,
     arrived: Option<Instant>,
+    /// Baked for a scene that is over, or before it began. Drawn until its replacement is there.
+    stale: bool,
 }
 
 /// Where a drawn rectangle takes its data from.
@@ -267,6 +270,8 @@ struct Node {
     min_z: f32,
     max_z: f32,
     loaded: Option<usize>,
+    /// Loaded, but to be baked again.
+    stale: bool,
     /// Some descendant in the wanted tree is loaded.
     loaded_below: bool,
     /// Consecutive missing nodes from here upwards.
@@ -330,6 +335,7 @@ impl Walk<'_> {
             min_z,
             max_z,
             loaded,
+            stale: info.is_some_and(|(_, t)| t.stale),
             loaded_below: false,
             missing,
         });
@@ -369,7 +375,9 @@ fn missing_parents(nodes: &[Node]) -> Vec<NodeId> {
     nodes
         .iter()
         .enumerate()
-        .filter(|(i, n)| n.missing == 1 && nodes[*i..n.end].iter().any(|child| child.seen))
+        .filter(|(i, n)| {
+            (n.missing == 1 || n.stale) && nodes[*i..n.end].iter().any(|child| child.seen)
+        })
         .map(|(_, n)| n.id)
         .collect()
 }
@@ -454,16 +462,31 @@ impl Motion {
     }
 }
 
+/// A tile and the version of the world it was baked from.
+type Baked = (BakedTile, u64);
+
+/// Whether one of the areas reaches into the tile or the ground just around it, which its edges and
+/// normals are taken from.
+pub(crate) fn touched(areas: &[SceneArea], id: NodeId) -> bool {
+    let (min, size) = (id.origin_m(), id.size_m());
+    let pad = DVec2::splat(size / 16.0);
+    (areas.iter()).any(|s| s.touches(min - pad, min + DVec2::splat(size) + pad))
+}
+
 pub struct LodManager {
     pub realm: Realm,
-    baker: std::sync::Arc<Baker>,
+    baker: Arc<Baker>,
+    /// The same one, where the workers look for it.
+    shared: Arc<Mutex<Arc<Baker>>>,
+    /// Areas that differ from what tiles baked earlier show.
+    changed: Vec<SceneArea>,
     tiers: Vec<Lod0Tier>,
     regions: Vec<(f32, f32, [[u8; 4]; 4])>,
     pub atlas: TileAtlas,
     staging: wgpu::util::StagingBelt,
     tiles: SlotMap<TileInfo>,
-    pool: BakePool<BakedTile>,
-    uploaded: Vec<BakedTile>,
+    pool: BakePool<Baked>,
+    uploaded: Vec<Baked>,
     frame: u64,
     tau: f64,
     motion: Motion,
@@ -474,13 +497,14 @@ impl LodManager {
     pub fn new(
         device: &wgpu::Device,
         queue: &wgpu::Queue,
-        world: std::sync::Arc<WorldPack>,
+        world: Arc<WorldPack>,
         config: TerrainConfig,
     ) -> Self {
         let maps = bake_world(&world);
         let atlas = TileAtlas::new(device, queue, config.slots, &maps);
-        let baker = std::sync::Arc::new(Baker::new(world.clone()).with_regions(&maps));
-        let worker = baker.clone();
+        let baker = Arc::new(Baker::new(world.clone()).with_regions(&maps));
+        let shared = Arc::new(Mutex::new(baker.clone()));
+        let worker = shared.clone();
         Self {
             realm: Realm::default(),
             tiers: world.regions.iter().map(classify_region_tier).collect(),
@@ -489,17 +513,38 @@ impl LodManager {
             atlas,
             staging: wgpu::util::StagingBelt::new(device.clone(), 512 * 1024),
             uploaded: Vec::with_capacity(UPLOADS_PER_FRAME),
-            pool: BakePool::new(config.workers, move |id, cancel, spare| {
-                worker.bake_reusing(id, spare, &|| {
+            pool: BakePool::new(config.workers, move |id, cancel, spare: Option<Baked>| {
+                let spare = spare.map(|s| s.0);
+                let baker = worker.lock().ok()?.clone();
+                let tile = baker.bake_reusing(id, spare, &|| {
                     cancel.load(std::sync::atomic::Ordering::Relaxed)
-                })
+                })?;
+                Some((tile, baker.version))
             }),
             baker,
+            shared,
+            changed: Vec::new(),
             frame: 0,
             tau: TAU,
             motion: Motion::default(),
             stats: LodStats::default(),
         }
+    }
+
+    /// Continue with another version of the world that differs in these areas only.
+    /// Tiles there are baked again, but stay in the picture until then.
+    pub fn set_world(&mut self, world: Arc<WorldPack>, changed: &[SceneArea]) {
+        self.baker = Arc::new(self.baker.for_world(world));
+        if let Ok(mut shared) = self.shared.lock() {
+            *shared = self.baker.clone();
+        }
+        for area in changed {
+            if !self.changed.contains(area) {
+                self.changed.push(*area);
+            }
+        }
+        let changed = &self.changed;
+        self.tiles.for_each(|id, t| t.stale |= touched(changed, id));
     }
 
     pub fn stats(&self) -> LodStats {
@@ -517,6 +562,7 @@ impl LodManager {
         encoder: &mut wgpu::CommandEncoder,
         tile: &BakedTile,
         arrived: Option<Instant>,
+        stale: bool,
     ) -> bool {
         let info = TileInfo {
             min_z: tile.min_z,
@@ -526,6 +572,7 @@ impl LodManager {
             open_ocean: tile.open_ocean,
             cliffs: tile.cliffs,
             arrived,
+            stale,
         };
         let slot = self.tiles.insert(tile.id, self.frame, info);
         if let Some(slot) = slot {
@@ -591,8 +638,18 @@ impl LodManager {
                 let t = Instant::now();
                 let mut batch = std::mem::take(&mut self.uploaded);
                 if self.pool.try_exchange(&mut batch, UPLOADS_PER_FRAME) {
-                    for tile in &batch {
-                        stats.uploads += self.store(encoder, tile, Some(now)) as usize;
+                    for (tile, version) in &batch {
+                        // Whatever a worker began before the last change of the world is out of
+                        // date as well.
+                        let stale =
+                            *version != self.baker.version && touched(&self.changed, tile.id);
+                        let known = self.tiles.get(tile.id).is_some();
+                        if stale && known {
+                            continue;
+                        }
+                        // A replacement needs no fading in.
+                        let arrived = (!known).then_some(now);
+                        stats.uploads += self.store(encoder, tile, arrived, stale) as usize;
                     }
                 }
                 self.uploaded = batch;
@@ -619,7 +676,7 @@ impl LodManager {
         for n in walk
             .nodes
             .iter()
-            .filter(|n| n.loaded.is_none() && n.id.lod > 0)
+            .filter(|n| (n.loaded.is_none() || n.stale) && n.id.lod > 0)
         {
             stats.queued += n.seen as usize;
             if n.missing <= MAX_JUMP {
@@ -721,7 +778,7 @@ impl LodManager {
                     .collect();
                 let mut encoder = device.create_command_encoder(&Default::default());
                 for tile in &baked {
-                    self.store(&mut encoder, tile, None);
+                    self.store(&mut encoder, tile, None, false);
                 }
                 self.staging.finish();
                 queue.submit([encoder.finish()]);
@@ -836,7 +893,6 @@ fn classify_region_tier(reg: &RegionLod0) -> Lod0Tier {
 mod tests {
     use super::*;
     use crate::bake::on_triangles;
-    use glam::DVec2;
     use std::collections::HashMap;
 
     /// Selection state without a GPU: everything a view wants is baked and marked as loaded.
@@ -910,6 +966,7 @@ mod tests {
                         open_ocean: t.open_ocean,
                         cliffs: t.cliffs,
                         arrived: None,
+                        stale: false,
                     };
                     self.tiles.insert(t.id, 1, info).unwrap();
                     self.baked.insert(t.id, t);
@@ -974,6 +1031,7 @@ mod tests {
             min_z: 0.0,
             max_z: 10.0,
             loaded: None,
+            stale: false,
             loaded_below: false,
             leaf: lod == 2,
         };

@@ -14,11 +14,13 @@
 
 pub mod codec;
 mod lore;
+mod scene;
 
 use glam::{DVec2, DVec3, Quat, Vec2, Vec3, Vec4};
 use serde::{Deserialize, Serialize};
 
 pub use lore::*;
+pub use scene::*;
 
 /// Regions east-to-west across Roshar.
 pub const REGION_COLS: u32 = 20;
@@ -673,18 +675,33 @@ pub struct Flatten {
     pub level_m: f32,
 }
 
-impl Flatten {
-    /// Weight `0..1` of the level at `p`, relative to the spot centre.
-    pub fn weight(&self, p: Vec2) -> f32 {
-        let p = p - self.center;
-        let outside = match &self.shape {
-            FlattenShape::Circle { radius_m } => p.length() - radius_m,
-            FlattenShape::Box { half, yaw } => {
+impl FlattenShape {
+    /// Signed distance of `p`, relative to the shape's centre; negative inside.
+    pub fn distance(&self, p: Vec2) -> f32 {
+        match self {
+            Self::Circle { radius_m } => p.length() - radius_m,
+            Self::Box { half, yaw } => {
                 let q = Vec2::from_angle(-yaw).rotate(p).abs() - *half;
                 q.max(Vec2::ZERO).length() + q.max_element().min(0.0)
             }
-            FlattenShape::Polygon(pts) => polygon_distance(pts, p),
-        };
+            Self::Polygon(pts) => polygon_distance(pts, p),
+        }
+    }
+
+    /// Radius of a circle around the centre that covers it.
+    pub fn reach_m(&self) -> f32 {
+        match self {
+            Self::Circle { radius_m } => *radius_m,
+            Self::Box { half, .. } => half.length(),
+            Self::Polygon(pts) => pts.iter().map(|p| p.length()).fold(0.0, f32::max),
+        }
+    }
+}
+
+impl Flatten {
+    /// Weight `0..1` of the level at `p`, relative to the spot centre.
+    pub fn weight(&self, p: Vec2) -> f32 {
+        let outside = self.shape.distance(p - self.center);
         if outside <= 0.0 {
             return 1.0;
         }
@@ -694,12 +711,7 @@ impl Flatten {
 
     /// Radius around `center` beyond which `weight` is zero.
     pub fn reach_m(&self) -> f32 {
-        self.feather_m
-            + match &self.shape {
-                FlattenShape::Circle { radius_m } => *radius_m,
-                FlattenShape::Box { half, .. } => half.length(),
-                FlattenShape::Polygon(pts) => pts.iter().map(|p| p.length()).fold(0.0, f32::max),
-            }
+        self.feather_m + self.shape.reach_m()
     }
 }
 
@@ -782,10 +794,32 @@ pub struct WorldPack {
     pub cities: Vec<CityPlan>,
     pub lore: Lore,
     pub terrain: TerrainPack,
+    pub scenes: Vec<Scene>,
+    /// Index of the scene that this world shows, if any.
+    pub scene: Option<usize>,
     pub derived: Derived,
 }
 
 impl WorldPack {
+    /// The same world while one of its scenes takes place, or without any.
+    pub fn with_scene(&self, scene: Option<usize>) -> Self {
+        Self {
+            scene: scene.filter(|&i| i < self.scenes.len()),
+            ..self.clone()
+        }
+    }
+
+    pub fn active_scene(&self) -> Option<&Scene> {
+        self.scenes.get(self.scene?)
+    }
+
+    /// Everything authored, that of the active scene last.
+    pub fn all_spots(&self) -> impl Iterator<Item = &SpotOverride> {
+        self.spots
+            .iter()
+            .chain(self.active_scene().map(|s| &s.place))
+    }
+
     /// One clamped lookup for the region and its local coordinates.
     /// The clamped inputs are non-negative, so truncation gives the floor.
     #[inline]

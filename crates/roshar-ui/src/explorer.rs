@@ -16,6 +16,7 @@ use crate::{
     input::{Key, Step},
     places,
     realm::{Realm, is_in_shadesmar, location},
+    scene::{Stage, scene_of_event, scene_view},
 };
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -85,6 +86,7 @@ pub struct Explorer {
     last_speed_mps: f64,
     last_modifier_tag: &'static str,
     active_dest: Option<usize>,
+    stage: Stage,
     keys: HashSet<Key>,
     dragging: bool,
     /// Where the timeline was taken hold of, and where the pointer is since.
@@ -132,6 +134,7 @@ impl Explorer {
             last_speed_mps: 0.0,
             last_modifier_tag: "",
             active_dest,
+            stage: Stage::default(),
             keys: HashSet::new(),
             dragging: false,
             held: None,
@@ -440,8 +443,35 @@ impl Explorer {
         self.speed_dial = (self.speed_dial * factor).clamp(0.125, 64.0);
     }
 
+    /// The weather, with the light of a scene near one.
+    pub fn weather(&self) -> Weather {
+        self.with_scene_light(self.weather_mode.to_weather())
+    }
+
+    pub fn with_scene_light(&self, weather: Weather) -> Weather {
+        self.stage.light(weather)
+    }
+
+    /// Show the world as it was in this scene.
+    fn start_scene(&mut self, scene: usize) {
+        self.world = Arc::new(self.world.with_scene(Some(scene)));
+        if let Some(scene) = self.world.active_scene() {
+            self.stage.start(scene);
+        }
+    }
+
+    /// Back to the ordinary world.
+    fn end_scene(&mut self) {
+        if self.world.scene.is_some() {
+            self.world = Arc::new(self.world.with_scene(None));
+        }
+    }
+
     /// Set out for the other world, or for this one again.
     fn enter(&mut self, shadesmar: bool) {
+        if shadesmar {
+            self.end_scene();
+        }
         self.realm.shadesmar = shadesmar;
     }
 
@@ -541,6 +571,11 @@ impl Explorer {
             }
         }
         self.view.eye.z = self.view.eye.z.min(5_500_000.0);
+        let flying = self.flight.is_some();
+        if (self.stage).advance(&self.world, self.view.eye, flying, dt) {
+            self.end_scene();
+            self.hud.notify("Back to normal");
+        }
         (self.view.eye.z - ground).max(EYE_HEIGHT)
     }
 
@@ -581,6 +616,11 @@ impl Explorer {
         }
         match action {
             HudAction::Select(index) => {
+                let entry = &self.world.lore.entries[index];
+                let scene = self.world.active_scene();
+                if entry.event().is_some() && scene.is_some_and(|s| s.event != entry.id) {
+                    self.end_scene();
+                }
                 self.hud.open_entry(&self.world, index);
                 self.show_open_entry();
             }
@@ -627,6 +667,10 @@ impl Explorer {
             HudAction::CloseWelcome => self.hud.close_welcome(),
             HudAction::TurnPage(by) => self.hud.turn_page(by),
             HudAction::HideUnread(read) => self.hud.hide_unread(&self.world, read),
+            HudAction::EndScene => {
+                self.end_scene();
+                self.hud.notify("Back to normal");
+            }
             HudAction::ShowText => self.hud.show_text(),
             HudAction::CopyLink => self.copy(false),
             HudAction::CopyView => self.copy(true),
@@ -650,8 +694,15 @@ impl Explorer {
             }
             HudAction::FlyToEntry => {
                 if let Some(index) = self.hud.entry() {
-                    let entry = &self.world.lore.entries[index];
                     let View { aspect, time, .. } = self.view;
+                    let id = &self.world.lore.entries[index].id;
+                    if let Some(scene) = scene_of_event(&self.world, id) {
+                        self.start_scene(scene);
+                        let to = scene_view(&self.world, &self.world.scenes[scene], aspect, time);
+                        self.fly_to(Some(to), false);
+                        return;
+                    }
+                    let entry = &self.world.lore.entries[index];
                     let to = places::close_view(&self.world, entry, aspect, time);
                     let shadesmar = is_in_shadesmar(entry);
                     self.fly_to(to, shadesmar);
@@ -697,6 +748,7 @@ impl Explorer {
             HudAction::ToggleHelp => self.hud.help_open = !self.hud.help_open,
             HudAction::OpenUrl(url) => self.open_urls.push(url),
             HudAction::CycleWeather => {
+                self.stage.drop_light();
                 self.weather_mode = self.weather_mode.next();
                 println!("Weather: {}", self.weather_mode.label());
             }
@@ -748,6 +800,29 @@ impl Explorer {
         true
     }
 
+    /// Open an event together with its scene, as `--scene` does. With `stay` the view remains what
+    /// it is. Returns false if there is no such scene.
+    pub fn open_scene(&mut self, id: &str, stay: bool) -> bool {
+        let event = self.world.lore.find_short(id);
+        let event = event.map(|i| self.world.lore.entries[i].id.clone());
+        let Some((event, scene)) =
+            event.and_then(|e| scene_of_event(&self.world, &e).map(|s| (e, s)))
+        else {
+            return false;
+        };
+        self.open(&event, true);
+        self.start_scene(scene);
+        if !stay {
+            let View { aspect, time, .. } = self.view;
+            self.view = scene_view(&self.world, &self.world.scenes[scene], aspect, time);
+            self.realm = Realm::default();
+            self.active_dest = None;
+        }
+        // At once, without the time that the light takes.
+        (self.stage).advance(&self.world, self.view.eye, true, f64::INFINITY);
+        true
+    }
+
     /// The command that opens the entry, or shows what is seen now, with the open entry.
     fn command(&self, view: bool) -> String {
         let mut text = "cargo run --release -p roshar-window --".to_string();
@@ -767,7 +842,11 @@ impl Explorer {
             }
         }
         if let Some(entry) = self.hud.entry() {
-            text += &format!(" --open {}", self.world.lore.entries[entry].id);
+            let id = &self.world.lore.entries[entry].id;
+            let on = self.world.active_scene().is_some_and(|s| s.event == *id);
+            text += &format!(" --{} {id}", if on { "scene" } else { "open" });
+        } else if view && let Some(scene) = self.world.active_scene() {
+            text += &format!(" --scene {}", scene.event);
         }
         text
     }
@@ -1306,5 +1385,66 @@ mod tests {
         // A town without an entry.
         run(&mut app, "key:/ type:relu_na key:enter wait:8");
         assert!(app.hud.entry().is_none() && app.altitude_above_terrain() < 1_000.0);
+    }
+
+    #[test]
+    fn scenes_begin_and_end() {
+        let Some(world) = built_world() else {
+            return;
+        };
+        let id = "events/battle-of-kholinar";
+        let event = world.lore.find(id).unwrap();
+        let start = || {
+            let mut app = Explorer::new(world.clone(), None, (1280, 720));
+            app.apply_action(HudAction::Select(event));
+            app.run(&parse_steps("wait:9").unwrap());
+            assert!(app.world.active_scene().is_none(), "only on arrival");
+            app.apply_action(HudAction::FlyToEntry);
+            app.run(&parse_steps("wait:9").unwrap());
+            assert_eq!(app.world.active_scene().map(|s| s.event.as_str()), Some(id));
+            app
+        };
+        let ordinary =
+            |app: &Explorer| app.world.active_scene().is_none() && app.world.spots == world.spots;
+        let clear = Weather::default().sun_light;
+
+        // As `--scene` shows it, and with its light.
+        let app = start();
+        let mut opened = Explorer::new(world.clone(), None, (1280, 720));
+        assert!(!opened.open_scene("boots", false));
+        assert!(opened.open_scene("battle-of-kholinar", false));
+        assert!(app.view.eye.distance(opened.view.eye) < 0.1);
+        assert_eq!(app.weather().sun_light, opened.weather().sun_light);
+        assert_ne!(app.weather().sun_light, clear);
+        opened.apply_action(HudAction::CopyLink);
+        assert!(
+            opened
+                .copied
+                .take()
+                .unwrap()
+                .ends_with(&format!("-- --scene {id}"))
+        );
+
+        // The button, another event, the other world and leaving all end it.
+        let other = world.lore.find("events/boots").unwrap();
+        for action in [
+            HudAction::EndScene,
+            HudAction::Select(other),
+            HudAction::ToggleRealm,
+            HudAction::ToggleOrbitGround,
+            HudAction::TeleportDestination(0),
+        ] {
+            let mut app = start();
+            app.apply_action(action.clone());
+            app.run(&parse_steps("wait:9").unwrap());
+            assert!(ordinary(&app), "{action:?}");
+            assert_eq!(app.weather().sun_light, clear, "{action:?}");
+        }
+        // Reading about someone who was there does not.
+        let mut app = start();
+        app.run(&parse_steps("hold:w:2").unwrap());
+        assert!(app.world.active_scene().is_some());
+        app.apply_action(HudAction::CycleWeather);
+        assert_eq!(app.weather().sun_light, Weather::highstorm().sun_light);
     }
 }

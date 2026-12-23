@@ -26,7 +26,7 @@ use std::sync::Arc;
 
 use bytemuck::{Pod, Zeroable};
 use glam::{DVec3, Mat4, Vec2, Vec3, Vec4};
-use roshar_pack::{WORLD_HEIGHT_M, WORLD_WIDTH_M, WorldPack};
+use roshar_pack::{SceneLight, SceneSky, WORLD_HEIGHT_M, WORLD_WIDTH_M, WorldPack};
 
 use crate::{
     falls::FallRenderer,
@@ -170,6 +170,23 @@ impl Weather {
             haze_per_metre: mix(self.haze_per_metre, other.haze_per_metre),
             wind: self.wind.lerp(other.wind, share),
             highstorm: mix(self.highstorm, other.highstorm),
+        }
+    }
+
+    /// The weather of a scene.
+    pub fn of_scene(light: &SceneLight) -> Self {
+        let sky = match light.sky {
+            SceneSky::Clear => Self::default(),
+            SceneSky::Highstorm => Self::highstorm(),
+            SceneSky::HighstormImpact => Self::highstorm_impact(),
+        };
+        Self {
+            sun: light.sun.unwrap_or(sky.sun).normalize_or(sky.sun),
+            sun_light: light.sun_light.unwrap_or(sky.sun_light),
+            sky_light: light.sky_light.unwrap_or(sky.sky_light),
+            haze: light.haze.unwrap_or(sky.haze),
+            haze_per_metre: light.haze_per_metre.unwrap_or(sky.haze_per_metre),
+            ..sky
         }
     }
 
@@ -485,6 +502,23 @@ impl Renderer {
 
     pub fn set_weather(&mut self, weather: Weather) {
         self.weather = weather;
+    }
+
+    /// Show another version of the world made by `WorldPack::with_scene`. Only what is in the area of
+    /// the old and the new scene is made again, in the background.
+    pub fn set_world(&mut self, world: &Arc<WorldPack>) {
+        if Arc::ptr_eq(world, &self.world) {
+            return;
+        }
+        let changed: Vec<_> = [&self.world, world]
+            .into_iter()
+            .filter_map(|w| w.active_scene().map(|s| s.area()))
+            .collect();
+        self.world = world.clone();
+        if !changed.is_empty() {
+            self.lod.set_world(world.clone(), &changed);
+            self.objects.set_world(world.clone(), &changed);
+        }
     }
 
     pub fn weather(&self) -> Weather {

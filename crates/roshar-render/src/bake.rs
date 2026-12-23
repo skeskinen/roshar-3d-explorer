@@ -482,6 +482,8 @@ fn surface_heights(s: &Surface) -> Vec<f32> {
 /// Bakes tiles from any thread, remembering the heights of recent ones: their children need them.
 pub struct Baker {
     pub(crate) world: std::sync::Arc<WorldPack>,
+    /// Counts the changes of the world.
+    pub version: u64,
     /// LOD 0 already lives in a continuous height map. About 1 MB.
     regions: Vec<f32>,
     recent: std::sync::Mutex<Recent>,
@@ -500,6 +502,7 @@ impl Baker {
     pub fn new(world: std::sync::Arc<WorldPack>) -> Self {
         Self {
             world,
+            version: 0,
             regions: Vec::new(),
             recent: Default::default(),
         }
@@ -508,6 +511,16 @@ impl Baker {
     pub fn with_regions(mut self, maps: &WorldMaps) -> Self {
         self.regions = maps.heights.iter().map(|z| z[0]).collect();
         self
+    }
+
+    /// A baker of the same ground with other things on it.
+    pub fn for_world(&self, world: std::sync::Arc<WorldPack>) -> Self {
+        Self {
+            world,
+            version: self.version + 1,
+            regions: self.regions.clone(),
+            recent: Default::default(),
+        }
     }
 
     pub fn bake(&self, id: NodeId, cancelled: &dyn Fn() -> bool) -> Option<BakedTile> {
@@ -1209,6 +1222,37 @@ mod tests {
                 t.elapsed().as_secs_f64() * 1e3 / n as f64,
                 bytes / 1024
             );
+        }
+    }
+
+    #[test]
+    fn a_scene_changes_only_tiles_that_are_baked_again() {
+        let Some(world) = real_world() else { return };
+        roshar_gen::prepare_world(&world).unwrap();
+        for (i, scene) in world.scenes.iter().enumerate() {
+            let then = world.with_scene(Some(i));
+            let area = scene.area();
+            let mut different = 0;
+            for lod in [6, 9, 11] {
+                for k in 0..36 {
+                    let angle = k as f64 * std::f64::consts::TAU / 36.0;
+                    let size = NodeId::new(lod, 0, 0).size_m();
+                    // Around the edge of the area, inside and outside.
+                    let from = area.radius_m + size * ((k % 3) as f64 - 0.9);
+                    let id = node_at(area.center + glam::DVec2::from_angle(angle) * from, lod);
+                    let (a, b) = (bake(&world, id), bake(&then, id));
+                    let same = a.albedo == b.albedo
+                        && a.normal == b.normal
+                        && a.ground == b.ground
+                        && a.aux == b.aux
+                        && a.heights == b.heights;
+                    different += !same as usize;
+                    assert!(same || crate::lod::touched(&[area], id), "{id:?}");
+                }
+                let middle = node_at(area.center, lod);
+                different += (bake(&world, middle).ground != bake(&then, middle).ground) as usize;
+            }
+            println!("{}: {different} tiles differ", scene.event);
         }
     }
 }

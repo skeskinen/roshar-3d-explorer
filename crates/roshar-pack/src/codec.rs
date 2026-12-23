@@ -7,11 +7,12 @@
 use glam::{DVec2, DVec3, Quat, Vec2, Vec3, Vec4};
 
 use crate::{
-    Area, Biome, CityPlan, Event, Flatten, FlattenHeight, FlattenShape, Ground, LOD0_COVER_SIDE,
-    LOD0_VERTS, Layer, Lore, LoreEntry, LoreKind, LoreTag, MacroLandmark, Material, NODE_QUADS,
-    NODE_VERTS, NationMeta, NodeId, Place, PlaceKind, REGION_COUNT, RegionLod0, RiverMouth,
-    RiverSpline, RoadSpline, RosharDate, Settlement, SettlementKind, Shape, Solid, SpotOverride,
-    Stream, TerrainPack, Windblade, WorldPack, ZonePack,
+    Area, Biome, CityPlan, Event, Flatten, FlattenHeight, FlattenShape, Ground, Hidden, Hide,
+    LOD0_COVER_SIDE, LOD0_VERTS, Layer, Lore, LoreEntry, LoreKind, LoreTag, MacroLandmark,
+    Material, NODE_QUADS, NODE_VERTS, NationMeta, NodeId, Paint, Patch, Place, PlaceKind,
+    REGION_COUNT, RegionLod0, RiverMouth, RiverSpline, RoadSpline, RosharDate, Scene, SceneLight,
+    SceneSky, Settlement, SettlementKind, Shape, Solid, SpotOverride, Stream, TerrainPack,
+    Windblade, WorldPack, ZonePack,
 };
 
 pub const WORLD_MAGIC: [u8; 4] = *b"RSHW";
@@ -22,7 +23,8 @@ pub const ZONE_MAGIC: [u8; 4] = *b"RSHZ";
 /// 6: lore.
 /// 7: lore in world positions, with lines for the names.
 /// 8: areas of the map layers.
-pub const PACK_VERSION: u32 = 8;
+/// 9: scenes.
+pub const PACK_VERSION: u32 = 9;
 /// Zone packs dropped their object lists in version 3; world packs are unaffected.
 pub const ZONE_VERSION: u32 = 3;
 
@@ -116,8 +118,65 @@ impl Writer {
         self.f32(v.x);
         self.f32(v.y);
     }
-    fn write_flatten(&mut self, f: &Flatten) {
-        match &f.shape {
+    fn write_spot(&mut self, sp: &SpotOverride) {
+        self.text(&sp.name);
+        self.dvec2(sp.center);
+        self.f32(sp.radius_m);
+        self.u32(sp.flatten.len() as u32);
+        for f in &sp.flatten {
+            self.write_flatten(f);
+        }
+        match sp.ground {
+            Some(g) => {
+                self.u8(1);
+                self.u8(g as u8);
+            }
+            None => self.u8(0),
+        }
+        self.u8(u8::from(sp.clear_flora));
+        self.u32(sp.solids.len() as u32);
+        for s in &sp.solids {
+            self.write_solid(s);
+        }
+        self.u32(sp.streams.len() as u32);
+        for s in &sp.streams {
+            self.u32(s.points.len() as u32);
+            for v in s.points.iter().flat_map(|p| p.to_array()) {
+                self.f32(v);
+            }
+        }
+    }
+    fn write_patch(&mut self, p: &Patch) {
+        self.write_shape(&p.shape);
+        self.vec2(p.center);
+    }
+    fn write_scene(&mut self, s: &Scene) {
+        self.text(&s.event);
+        self.write_spot(&s.place);
+        self.u32(s.hide.len() as u32);
+        for h in &s.hide {
+            self.write_patch(&h.area);
+            self.u8(h.what as u8);
+        }
+        self.u32(s.paint.len() as u32);
+        for p in &s.paint {
+            self.write_patch(&p.area);
+            self.u8(p.ground as u8);
+        }
+        let l = &s.light;
+        self.u8(l.sky as u8);
+        for v in [l.sun, l.sun_light, l.sky_light, l.haze] {
+            self.u8(v.is_some() as u8);
+            self.vec3(v.unwrap_or_default());
+        }
+        self.u8(l.haze_per_metre.is_some() as u8);
+        self.f32(l.haze_per_metre.unwrap_or_default());
+        self.vec3(s.eye);
+        self.vec3(s.target);
+        self.f32(s.fov);
+    }
+    fn write_shape(&mut self, shape: &FlattenShape) {
+        match shape {
             FlattenShape::Circle { radius_m } => {
                 self.u8(0);
                 self.f32(*radius_m);
@@ -133,6 +192,9 @@ impl Writer {
                 pts.iter().for_each(|p| self.vec2(*p));
             }
         }
+    }
+    fn write_flatten(&mut self, f: &Flatten) {
+        self.write_shape(&f.shape);
         self.vec2(f.center);
         self.f32(f.feather_m);
         let (tag, v) = match f.height {
@@ -305,8 +367,103 @@ impl<'a> Reader<'a> {
     fn vec2(&mut self) -> Result<Vec2, DecodeError> {
         Ok(Vec2::new(self.f32()?, self.f32()?))
     }
-    fn read_flatten(&mut self) -> Result<Flatten, DecodeError> {
-        let shape = match self.u8()? {
+    fn read_spot(&mut self) -> Result<SpotOverride, DecodeError> {
+        let name = self.text()?;
+        let center = self.dvec2()?;
+        let radius_m = self.f32()?;
+        let nf = self.u32()? as usize;
+        let mut flatten = Vec::new();
+        for _ in 0..nf {
+            flatten.push(self.read_flatten()?);
+        }
+        let ground = if self.u8()? != 0 {
+            Some(Ground::from_u8(self.u8()?).ok_or_else(|| DecodeError("bad spot ground".into()))?)
+        } else {
+            None
+        };
+        let clear_flora = self.u8()? != 0;
+        let ns = self.u32()? as usize;
+        let mut solids = Vec::with_capacity(ns);
+        for _ in 0..ns {
+            solids.push(self.read_solid()?);
+        }
+        let mut streams = Vec::new();
+        for _ in 0..self.u32()? {
+            let mut points = Vec::new();
+            for _ in 0..self.u32()? {
+                points.push(Vec4::new(
+                    self.f32()?,
+                    self.f32()?,
+                    self.f32()?,
+                    self.f32()?,
+                ));
+            }
+            streams.push(Stream { points });
+        }
+        Ok(SpotOverride {
+            name,
+            center,
+            radius_m,
+            flatten,
+            ground,
+            clear_flora,
+            solids,
+            streams,
+        })
+    }
+    fn read_patch(&mut self) -> Result<Patch, DecodeError> {
+        Ok(Patch {
+            shape: self.read_shape()?,
+            center: self.vec2()?,
+        })
+    }
+    fn read_scene(&mut self) -> Result<Scene, DecodeError> {
+        let bad = |what: &str| DecodeError(format!("bad {what} in a scene"));
+        let event = self.text()?;
+        let place = self.read_spot()?;
+        let mut hide = Vec::new();
+        for _ in 0..self.u32()? {
+            hide.push(Hide {
+                area: self.read_patch()?,
+                what: Hidden::from_u8(self.u8()?).ok_or_else(|| bad("kind"))?,
+            });
+        }
+        let mut paint = Vec::new();
+        for _ in 0..self.u32()? {
+            paint.push(Paint {
+                area: self.read_patch()?,
+                ground: Ground::from_u8(self.u8()?).ok_or_else(|| bad("ground"))?,
+            });
+        }
+        let sky = SceneSky::from_u8(self.u8()?).ok_or_else(|| bad("sky"))?;
+        let mut colours = [None; 4];
+        for c in &mut colours {
+            let known = self.u8()? != 0;
+            *c = known.then_some(self.vec3()?);
+        }
+        let known = self.u8()? != 0;
+        let haze_per_metre = known.then_some(self.f32()?);
+        let [sun, sun_light, sky_light, haze] = colours;
+        Ok(Scene {
+            event,
+            place,
+            hide,
+            paint,
+            light: SceneLight {
+                sky,
+                sun,
+                sun_light,
+                sky_light,
+                haze,
+                haze_per_metre,
+            },
+            eye: self.vec3()?,
+            target: self.vec3()?,
+            fov: self.f32()?,
+        })
+    }
+    fn read_shape(&mut self) -> Result<FlattenShape, DecodeError> {
+        Ok(match self.u8()? {
             0 => FlattenShape::Circle {
                 radius_m: self.f32()?,
             },
@@ -319,7 +476,10 @@ impl<'a> Reader<'a> {
                 FlattenShape::Polygon((0..n).map(|_| self.vec2()).collect::<Result<_, _>>()?)
             }
             _ => return Err(DecodeError("bad flatten shape".into())),
-        };
+        })
+    }
+    fn read_flatten(&mut self) -> Result<Flatten, DecodeError> {
+        let shape = self.read_shape()?;
         let center = self.vec2()?;
         let feather_m = self.f32()?;
         let height = match self.u8()? {
@@ -547,34 +707,9 @@ pub fn encode_world(world: &WorldPack) -> Vec<u8> {
 
     // Spot overrides
     w.u32(world.spots.len() as u32);
-    for sp in &world.spots {
-        w.text(&sp.name);
-        w.dvec2(sp.center);
-        w.f32(sp.radius_m);
-        w.u32(sp.flatten.len() as u32);
-        for f in &sp.flatten {
-            w.write_flatten(f);
-        }
-        match sp.ground {
-            Some(g) => {
-                w.u8(1);
-                w.u8(g as u8);
-            }
-            None => w.u8(0),
-        }
-        w.u8(u8::from(sp.clear_flora));
-        w.u32(sp.solids.len() as u32);
-        for s in &sp.solids {
-            w.write_solid(s);
-        }
-        w.u32(sp.streams.len() as u32);
-        for s in &sp.streams {
-            w.u32(s.points.len() as u32);
-            for v in s.points.iter().flat_map(|p| p.to_array()) {
-                w.f32(v);
-            }
-        }
-    }
+    world.spots.iter().for_each(|sp| w.write_spot(sp));
+    w.u32(world.scenes.len() as u32);
+    world.scenes.iter().for_each(|scene| w.write_scene(scene));
 
     // Macro landmarks
     w.u32(world.landmarks.len() as u32);
@@ -800,43 +935,11 @@ pub fn decode_world(bytes: &[u8]) -> Result<WorldPack, DecodeError> {
     let n_spots = r.u32()? as usize;
     let mut spots = Vec::with_capacity(n_spots);
     for _ in 0..n_spots {
-        let name = r.text()?;
-        let center = r.dvec2()?;
-        let radius_m = r.f32()?;
-        let nf = r.u32()? as usize;
-        let mut flatten = Vec::new();
-        for _ in 0..nf {
-            flatten.push(r.read_flatten()?);
-        }
-        let ground = if r.u8()? != 0 {
-            Some(Ground::from_u8(r.u8()?).ok_or_else(|| DecodeError("bad spot ground".into()))?)
-        } else {
-            None
-        };
-        let clear_flora = r.u8()? != 0;
-        let ns = r.u32()? as usize;
-        let mut solids = Vec::with_capacity(ns);
-        for _ in 0..ns {
-            solids.push(r.read_solid()?);
-        }
-        let mut streams = Vec::new();
-        for _ in 0..r.u32()? {
-            let mut points = Vec::new();
-            for _ in 0..r.u32()? {
-                points.push(Vec4::new(r.f32()?, r.f32()?, r.f32()?, r.f32()?));
-            }
-            streams.push(Stream { points });
-        }
-        spots.push(SpotOverride {
-            name,
-            center,
-            radius_m,
-            flatten,
-            ground,
-            clear_flora,
-            solids,
-            streams,
-        });
+        spots.push(r.read_spot()?);
+    }
+    let mut scenes = Vec::new();
+    for _ in 0..r.u32()? {
+        scenes.push(r.read_scene()?);
     }
 
     let n_landmarks = r.u32()? as usize;
@@ -921,6 +1024,8 @@ pub fn decode_world(bytes: &[u8]) -> Result<WorldPack, DecodeError> {
         landmarks,
         cities,
         lore,
+        scenes,
+        scene: None,
     })
 }
 

@@ -3,7 +3,8 @@
 
 pub mod lore;
 pub mod regions;
-pub mod schema;
+pub mod scenes;
+mod schema;
 pub mod terrain;
 
 use std::fs;
@@ -11,7 +12,8 @@ use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result};
 use roshar_pack::{
-    Biome, CityPlan, Ground, Lore, MacroLandmark, NationMeta, RoadSpline, Settlement, SpotOverride,
+    Biome, CityPlan, Ground, Lore, MacroLandmark, NationMeta, RoadSpline, Scene, Settlement,
+    SpotOverride,
 };
 
 pub use regions::nation_at;
@@ -28,6 +30,7 @@ pub struct WorldSource {
     pub landmarks: Vec<MacroLandmark>,
     pub cities: Vec<CityPlan>,
     pub lore: Lore,
+    pub scenes: Vec<Scene>,
     pub terrain: terrain::TerrainControls,
 }
 
@@ -100,10 +103,12 @@ pub fn load_world_source(world_dir: &Path) -> Result<WorldSource> {
     }
 
     let lore = lore::load_lore(&world_dir.join("lore"), &settlements)?;
+    let scenes = scenes::load_scenes(&world_dir.join("scenes"), &lore)?;
 
     Ok(WorldSource {
         cities,
         lore,
+        scenes,
         seed: world_file.seed,
         nations,
         settlements,

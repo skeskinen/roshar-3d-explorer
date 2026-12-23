@@ -81,7 +81,7 @@ pub fn sample_height(world: &WorldPack, world_xy: DVec2) -> f32 {
     // Rivers already live in the indexed base terrain. Roads, buildings and
     // generated settlements change the cover only, so no tile context is needed.
     let geo = geology::geo_sample(world, world_xy);
-    habitation::flattened_height(world_xy, geo.height, world.spots.iter(), |_| {})
+    habitation::flattened_height(world_xy, geo.height, world.all_spots(), |_| {})
 }
 
 /// Fine ground (or water) directly below a camera. The regional height grid
@@ -408,6 +408,7 @@ mod tests {
 
         WorldSource {
             cities: Vec::new(),
+            scenes: Vec::new(),
             lore: Default::default(),
             seed: 42_1337,
             nations,

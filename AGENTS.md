@@ -15,7 +15,7 @@ Whole-continent 3D simulation and procedural world engine for Roshar (from *The 
   - `apps/roshar-view` — Headless offscreen `wgpu` screenshot and LOD-budget auditing CLI (`--all-presets` or arbitrary `--eye`/`--yaw`/`--pitch`, `--highstorm`).
   - `apps/roshar-window` — Interactive `winit` + `wgpu` orbital-to-ground explorer.
 - **Data Directories**:
-  - `world/` — Declarative TOML definitions: `world.toml` (settlements, roads), `terrain/` (controls of the base terrain solver), `regions/*.toml` (22 canonical nations with population density, storm exposure, biome & architectural tints), `spots/*.toml` (authored hero sites and landmarks), `cities/*.toml` (street plans traced from the book maps; `roshar_gen::city` builds them), `lore/*.toml` (texts, dates and relations of places, events, people and groups, and the outlines of the map layers; `roshar_lore::lore` checks every reference).
+  - `world/` — Declarative TOML definitions: `world.toml` (settlements, roads), `terrain/` (controls of the base terrain solver), `regions/*.toml` (22 canonical nations with population density, storm exposure, biome & architectural tints), `spots/*.toml` (authored hero sites and landmarks), `cities/*.toml` (street plans traced from the book maps; `roshar_gen::city` builds them), `scenes/<event>.toml` (a place as it was during an event: what to hide, paint and add, its light and the view; `roshar_lore::scenes` has the format, `WorldPack::with_scene` switches it on), `lore/*.toml` (texts, dates and relations of places, events, people and groups, and the outlines of the map layers; `roshar_lore::lore` checks every reference).
   - `world/pictures/` — Pictures of the places for the place panel, our own renders. Made by `roshar-view --pictures world/pictures`, with `--only <id>` for some of them.
   - `world/build/` (git-ignored) — Compiled `roshar.world` pack and survey PNGs produced by `roshar-build`.
   - `references/` (git-ignored) — Map references downloaded by `tools/fetch-references/fetch.py`.
@@ -81,6 +81,9 @@ cargo run --release -p roshar-view -- --preset orbital_roshar --input "key:m cli
 
 # With a place, event, person or group open, by its id in world/lore; --welcome shows the first start
 cargo run --release -p roshar-view -- --preset orbital_roshar --open events/boots --out ./tmp/boots.png
+
+# An event with a scene in world/scenes, as it was then; add --ui for the interface
+cargo run --release -p roshar-view -- --scene battle-of-kholinar --out ./tmp/scene.png
 
 # Run all workspace unit tests
 cargo test --workspace
