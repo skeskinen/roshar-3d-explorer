@@ -994,6 +994,12 @@ mod tests {
         run(&mut app, "key:end key:right wait:3");
         assert_eq!(app.hud.entry(), events.last().copied());
 
+        // The buttons work under an open panel too.
+        run(&mut app, "click:43,629 wait:2");
+        assert_eq!(app.hud.entry(), events.first().copied());
+        run(&mut app, "click:749,629 wait:3");
+        assert_eq!(app.hud.entry(), events.last().copied());
+
         // A click on the mark under the needle opens it; it is in the middle of the bar.
         run(&mut app, "key:escape click:476,668");
         assert_eq!(app.hud.entry(), events.last().copied());

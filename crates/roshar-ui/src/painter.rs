@@ -49,7 +49,11 @@ impl Rect {
         let (x, y) = (self.x.max(other.x), self.y.max(other.y));
         let w = (self.x + self.w).min(other.x + other.w) - x;
         let h = (self.y + self.h).min(other.y + other.h) - y;
-        Self::new(x, y, w.max(0.0), h.max(0.0))
+        // Side by side is not meeting, so neither side may tell of an overlap.
+        if w <= 0.0 || h <= 0.0 {
+            return Self::new(x, y, 0.0, 0.0);
+        }
+        Self::new(x, y, w, h)
     }
 }
 
