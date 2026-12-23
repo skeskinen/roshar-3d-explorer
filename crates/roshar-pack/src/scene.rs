@@ -80,13 +80,19 @@ pub enum SceneSky {
     Clear = 0,
     Highstorm = 1,
     HighstormImpact = 2,
+    Everstorm = 3,
 }
 
 impl SceneSky {
     pub fn from_u8(v: u8) -> Option<Self> {
-        [Self::Clear, Self::Highstorm, Self::HighstormImpact]
-            .get(v as usize)
-            .copied()
+        [
+            Self::Clear,
+            Self::Highstorm,
+            Self::HighstormImpact,
+            Self::Everstorm,
+        ]
+        .get(v as usize)
+        .copied()
     }
 }
 

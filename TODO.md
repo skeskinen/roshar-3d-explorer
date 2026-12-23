@@ -134,9 +134,11 @@ Arriving at a place through an event shows the place as it was then.
   scene is active, and offer "Back to normal". Leaving the area or picking another event ends it. The
   ordinary world must stay exactly the same when no scene is active; test that. *Needs 3.1.* Areas to hide
   (`[[hide]]`), ground (`[[paint]]`), `[[flatten]]`, `[[solids]]`, `[light]` and `[camera]` work; "See it"
-  in the panel of an event and `--scene ID` show it. Smoke and fire come with 4.2, groups of figures with 6.2.
-- [ ] **4.2 Effects.** Smoke, fire, dust, embers, glowing Stormlight and Voidlight, the red lightning of the
+  in the panel of an event and `--scene ID` show it. Groups of figures come with 6.2.
+- [x] **4.2 Effects.** Smoke, fire, dust, embers, glowing Stormlight and Voidlight, the red lightning of the
   Everstorm, all within the renderer's limits (no compute shaders or storage buffers). *Needs 4.1.*
+  `[[effects]]` in a spot or a scene, see `EffectDef` in `roshar-lore`; `blaze` is fire, smoke and embers.
+  Flames and Light also light what is around them. `sky = "everstorm"`, `--everstorm` or H for the storm.
 - [ ] **4.3 Battle of Kholinar** (`battle-of-kholinar`), the first full scene and the model for the rest:
   the besieging camps outside, the breached wall and gates, burning districts, barricades, the changed
   palace, a dark sky. Use figures once section 6 has them, and leave room for them until then.

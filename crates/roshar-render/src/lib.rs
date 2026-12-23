@@ -10,6 +10,7 @@
 
 mod atlas;
 mod bake;
+mod effects;
 mod falls;
 pub mod flora;
 pub mod lod;
@@ -29,6 +30,7 @@ use glam::{DVec3, Mat4, Vec2, Vec3, Vec4};
 use roshar_pack::{SceneLight, SceneSky, WORLD_HEIGHT_M, WORLD_WIDTH_M, WorldPack};
 
 use crate::{
+    effects::EffectRenderer,
     falls::FallRenderer,
     flora::FloraRenderer,
     lod::{Frustum, LodManager, Mode, Realm, TerrainConfig},
@@ -115,6 +117,8 @@ pub struct Weather {
     pub wind: Vec2,
     /// `0.0` clear Roshar sky, `1.0` approaching Highstorm wall from the east.
     pub highstorm: f32,
+    /// The storm is the Everstorm: it comes from the west, with red lightning.
+    pub everstorm: bool,
 }
 
 impl Default for Weather {
@@ -127,6 +131,7 @@ impl Default for Weather {
             haze_per_metre: 0.0000075,
             wind: Vec2::new(-1.0, 0.12).normalize(),
             highstorm: 0.0,
+            everstorm: false,
         }
     }
 }
@@ -143,6 +148,21 @@ impl Weather {
             haze_per_metre: 0.00013,
             wind: Vec2::new(-1.0, 0.06).normalize(),
             highstorm: 0.78,
+            everstorm: false,
+        }
+    }
+
+    /// The Everstorm: the other way round, out of the west, with red lightning in black clouds.
+    pub fn everstorm() -> Self {
+        Self {
+            sun: Vec3::new(0.50, -0.34, 0.40).normalize(),
+            sun_light: Vec3::new(0.66, 0.54, 0.51),
+            sky_light: Vec3::new(0.155, 0.135, 0.145),
+            haze: Vec3::new(0.105, 0.080, 0.086),
+            haze_per_metre: 0.00011,
+            wind: Vec2::new(1.0, 0.06).normalize(),
+            highstorm: 0.78,
+            everstorm: true,
         }
     }
 
@@ -156,6 +176,7 @@ impl Weather {
             haze_per_metre: 0.000006,
             wind: Vec2::NEG_X,
             highstorm: 0.0,
+            everstorm: false,
         }
     }
 
@@ -170,6 +191,13 @@ impl Weather {
             haze_per_metre: mix(self.haze_per_metre, other.haze_per_metre),
             wind: self.wind.lerp(other.wind, share),
             highstorm: mix(self.highstorm, other.highstorm),
+            // Of the one that has a storm, or the nearer one.
+            everstorm: match (self.highstorm > 0.0, other.highstorm > 0.0) {
+                (true, false) => self.everstorm,
+                (false, true) => other.everstorm,
+                _ if share < 0.5 => self.everstorm,
+                _ => other.everstorm,
+            },
         }
     }
 
@@ -179,6 +207,7 @@ impl Weather {
             SceneSky::Clear => Self::default(),
             SceneSky::Highstorm => Self::highstorm(),
             SceneSky::HighstormImpact => Self::highstorm_impact(),
+            SceneSky::Everstorm => Self::everstorm(),
         };
         Self {
             sun: light.sun.unwrap_or(sky.sun).normalize_or(sky.sun),
@@ -202,6 +231,7 @@ impl Weather {
             haze_per_metre: 0.00025,
             wind: Vec2::new(-1.0, 0.04).normalize(),
             highstorm: 1.0,
+            everstorm: false,
         }
     }
 }
@@ -217,6 +247,8 @@ pub struct FrameStats {
     pub shadow_cascades: usize,
     pub solid_instances: usize,
     pub flora_instances: usize,
+    /// Of smoke, fire and the like.
+    pub particles: usize,
     /// Terrain tiles in video memory, and how many fit.
     pub cached_zones: usize,
     pub terrain_slots: usize,
@@ -258,6 +290,9 @@ struct FrameUniform {
     cascade_scale: [f32; 4],
     lod_eye: [f32; 4],
     realm: [f32; 4],
+    extra: [f32; 4],
+    light_at: [[f32; 4]; effects::LIGHTS],
+    light_rgb: [[f32; 4]; effects::LIGHTS],
 }
 
 #[derive(Clone, Copy, PartialEq)]
@@ -291,6 +326,7 @@ pub struct Renderer {
     sky: SkyRenderer,
     water: WaterRenderer,
     falls: FallRenderer,
+    effects: EffectRenderer,
     terrain: TerrainRenderer,
     solids: SolidRenderer,
     flora: FloraRenderer,
@@ -455,6 +491,7 @@ impl Renderer {
         let sky = SkyRenderer::new(device, format, &frame_bgl);
         let water = WaterRenderer::new(device, format, &frame_bgl);
         let falls = FallRenderer::new(device, format, &frame_bgl, &world);
+        let effects = EffectRenderer::new(device, format, &frame_bgl, &world);
         let terrain = TerrainRenderer::new(
             device,
             format,
@@ -485,6 +522,7 @@ impl Renderer {
             sky,
             water,
             falls,
+            effects,
             terrain,
             solids,
             flora,
@@ -518,6 +556,7 @@ impl Renderer {
         if !changed.is_empty() {
             self.lod.set_world(world.clone(), &changed);
             self.objects.set_world(world.clone(), &changed);
+            self.effects.set_world(world);
         }
     }
 
@@ -694,6 +733,10 @@ impl Renderer {
         let (solid_instances, flora_instances) = self.instance_counts;
         self.water.prepare(queue, &view);
         self.falls.prepare(queue, &view, &frustum);
+        let lights = self
+            .effects
+            .prepare(queue, &view, &frustum, focal_px as f32);
+        let light = |i: usize| lights.get(i).copied().unwrap_or_default();
 
         // The shader thins clear air with height; a storm's murk thins with the camera's altitude.
         let alt_f = alt as f32;
@@ -744,6 +787,14 @@ impl Renderer {
                 .extend(0.0)
                 .to_array(),
             realm: [self.realm, (alt_f * 1.2).max(150.0), dark, 0.0],
+            extra: [
+                lights.len() as f32,
+                f32::from(u8::from(weather.everstorm)),
+                1.0 / focal_px as f32,
+                0.0,
+            ],
+            light_at: std::array::from_fn(|i| light(i).0),
+            light_rgb: std::array::from_fn(|i| light(i).1),
         };
         queue.write_buffer(&self.frame_buf, 0, bytemuck::bytes_of(&main_uniform));
 
@@ -776,6 +827,7 @@ impl Renderer {
             shadow_cascades: if shadows_active { cascades.len() } else { 0 },
             solid_instances,
             flora_instances,
+            particles: self.effects.count(),
             cached_zones: self.lod.loaded(),
             terrain_slots: self.lod.atlas.slots,
             tiles_wanted: lod.wanted,
@@ -799,8 +851,8 @@ impl Renderer {
         self.draw_layers(pass, Self::ALL_LAYERS);
     }
 
-    /// Bit per layer in `draw_layers`: terrain, solids, flora, water, sky.
-    pub const ALL_LAYERS: u8 = 0b1_1111;
+    /// Bit per layer in `draw_layers`: terrain, solids, flora, water, sky, effects.
+    pub const ALL_LAYERS: u8 = 0b11_1111;
 
     /// `draw` restricted to a layer mask, so profiling can attribute GPU cost.
     pub fn draw_layers<'a>(&'a self, pass: &mut wgpu::RenderPass<'a>, mask: u8) {
@@ -823,6 +875,9 @@ impl Renderer {
         // Translucent, so after everything it may stand in front of.
         if mask & 8 != 0 {
             self.falls.draw(pass, &self.frame_bg);
+        }
+        if mask & 32 != 0 {
+            self.effects.draw(pass, &self.frame_bg);
         }
     }
 

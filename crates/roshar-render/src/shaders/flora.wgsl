@@ -168,5 +168,6 @@ fn fs_main(in: FloraOut, @builtin(front_facing) front: bool) -> @location(0) vec
         }
     }
 
+    colour += albedo * fire_light(in.rel_pos, n) * shade;
     return vec4<f32>(display(hazed(colour, in.rel_pos)), 1.0);
 }

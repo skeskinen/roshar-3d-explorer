@@ -318,3 +318,95 @@ shape = "GableRoof"
 material = "Canvas"
 tint = [0.7, 0.55, 0.4]
 min_lod = 8
+
+# Campfires.
+[[effects]]
+kind = "blaze"
+pos = [-401.0, -1148.5, 0.0]
+radius_m = 0.7
+height_m = 1.5
+
+[[effects]]
+kind = "blaze"
+pos = [-32.9, -1338.6, 0.0]
+radius_m = 0.7
+height_m = 1.5
+
+[[effects]]
+kind = "blaze"
+pos = [-550.6, -1338.3, 0.0]
+radius_m = 0.7
+height_m = 1.5
+
+[[effects]]
+kind = "blaze"
+pos = [-215.9, -1277.5, 0.0]
+radius_m = 0.7
+height_m = 1.5
+
+[[effects]]
+kind = "blaze"
+pos = [-648.0, -1130.7, 0.0]
+radius_m = 0.7
+height_m = 1.5
+
+[[effects]]
+kind = "blaze"
+pos = [-129.6, -1138.5, 0.0]
+radius_m = 0.7
+height_m = 1.5
+
+[[effects]]
+kind = "blaze"
+pos = [-468.8, -1177.6, 0.0]
+radius_m = 0.7
+height_m = 1.5
+
+[[effects]]
+kind = "blaze"
+pos = [-211.1, -1438.1, 0.0]
+radius_m = 0.7
+height_m = 1.5
+
+[[effects]]
+kind = "blaze"
+pos = [-655.2, -1347.4, 0.0]
+radius_m = 0.7
+height_m = 1.5
+
+[[effects]]
+kind = "blaze"
+pos = [-374.4, -1423.0, 0.0]
+radius_m = 0.7
+height_m = 1.5
+
+[[effects]]
+kind = "blaze"
+pos = [-136.0, -1360.8, 0.0]
+radius_m = 0.7
+height_m = 1.5
+
+[[effects]]
+kind = "blaze"
+pos = [54.1, -1231.0, 0.0]
+radius_m = 0.7
+height_m = 1.5
+
+[[effects]]
+kind = "blaze"
+pos = [-191.0, -1153.0, 0.0]
+radius_m = 0.7
+height_m = 1.5
+
+[[effects]]
+kind = "blaze"
+pos = [-474.5, -1235.7, 0.0]
+radius_m = 0.7
+height_m = 1.5
+
+# Many feet on dry ground.
+[[effects]]
+kind = "dust"
+pos = [-300.0, -1290.0, 0.0]
+radius_m = 200.0
+height_m = 9.0

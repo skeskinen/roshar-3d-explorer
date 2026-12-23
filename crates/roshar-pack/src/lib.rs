@@ -609,6 +609,49 @@ pub struct SpotOverride {
     pub solids: Vec<Solid>,
     /// Hand-placed running water.
     pub streams: Vec<Stream>,
+    pub effects: Vec<Effect>,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Hash, Serialize, Deserialize)]
+#[repr(u8)]
+pub enum EffectKind {
+    Smoke = 0,
+    Fire = 1,
+    Embers = 2,
+    Dust = 3,
+    Stormlight = 4,
+    Voidlight = 5,
+}
+
+impl EffectKind {
+    pub fn from_u8(v: u8) -> Option<Self> {
+        [
+            Self::Smoke,
+            Self::Fire,
+            Self::Embers,
+            Self::Dust,
+            Self::Stormlight,
+            Self::Voidlight,
+        ]
+        .get(v as usize)
+        .copied()
+    }
+}
+
+/// Something that moves by itself: smoke, flames, a glow. Has no body and casts no shadow.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Effect {
+    pub kind: EffectKind,
+    /// Relative to the centre of the spot, `z` above the ground at that point.
+    pub pos: Vec3,
+    /// Size of the source.
+    pub radius_m: f32,
+    /// How high it goes.
+    pub height_m: f32,
+    /// Density or brightness, normally 1.
+    pub strength: f32,
+    /// Colour of smoke and dust.
+    pub tint: [f32; 3],
 }
 
 /// A ribbon of running water: level stretches flow, steep ones fall.

@@ -4,9 +4,9 @@
 use anyhow::{Context, Result, bail};
 use glam::{DVec2, DVec3, Quat, Vec2, Vec3, Vec4};
 use roshar_pack::{
-    Biome, CityPlan, Flatten, FlattenHeight, FlattenShape, Ground, MacroLandmark, Material,
-    NationMeta, RoadSpline, Settlement, SettlementKind, Shape, Solid, SpotOverride, Stream,
-    Windblade,
+    Biome, CityPlan, Effect, EffectKind, Flatten, FlattenHeight, FlattenShape, Ground,
+    MacroLandmark, Material, NationMeta, RoadSpline, Settlement, SettlementKind, Shape, Solid,
+    SpotOverride, Stream, Windblade,
 };
 use serde::Deserialize;
 
@@ -77,6 +77,8 @@ pub struct SpotDef {
     pub solids: Vec<SolidDef>,
     #[serde(default)]
     pub streams: Vec<StreamDef>,
+    #[serde(default)]
+    pub effects: Vec<EffectDef>,
 }
 
 /// `world/cities/*.toml`: see `CityPlan`.
@@ -140,6 +142,78 @@ impl CityFile {
 pub struct StreamDef {
     /// `x, y` from the spot centre, `z` above the ground under the first point, width; source first.
     pub points: Vec<[f32; 4]>,
+}
+
+/// `[[spots.effects]]`: something without a body that moves by itself.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct EffectDef {
+    /// `smoke`, `fire`, `embers`, `dust`, `stormlight` or `voidlight`, or `blaze` for a fire with its
+    /// smoke and embers.
+    pub kind: String,
+    /// `z` above the ground.
+    pub pos: Vec3,
+    /// Of the source.
+    pub radius_m: f32,
+    /// How high it goes. For a blaze that of the flames; its smoke goes 14 times as high.
+    pub height_m: f32,
+    #[serde(default = "one")]
+    pub strength: f32,
+    /// Colour of smoke and dust.
+    pub tint: Option<[f32; 3]>,
+}
+
+fn one() -> f32 {
+    1.0
+}
+
+impl EffectDef {
+    /// Adds itself, or its parts, to `out`.
+    pub fn build(self, out: &mut Vec<Effect>) -> Result<()> {
+        use EffectKind::*;
+        if !(self.radius_m > 0.0 && self.height_m > 0.0 && self.strength > 0.0) {
+            bail!("an effect needs a radius, height and strength above zero");
+        }
+        let (h, r) = (self.height_m, self.radius_m);
+        // Kind, radius, height, strength.
+        let parts = match self.kind.as_str() {
+            "smoke" => vec![(Smoke, r, h, 1.0)],
+            "fire" => vec![(Fire, r, h, 1.0)],
+            "embers" => vec![(Embers, r, h, 1.0)],
+            "dust" => vec![(Dust, r, h, 1.0)],
+            "stormlight" => vec![(Stormlight, r, h, 1.0)],
+            "voidlight" => vec![(Voidlight, r, h, 1.0)],
+            "blaze" => vec![
+                (Smoke, r, h * 14.0, 1.0),
+                (Fire, r, h, 1.0),
+                (Embers, r, h * 3.0, 1.0),
+            ],
+            other => bail!("unknown effect '{other}'"),
+        };
+        out.extend(parts.into_iter().map(|(kind, radius_m, height_m, share)| {
+            let tint = match kind {
+                Dust => [0.42, 0.34, 0.25],
+                _ => [0.085, 0.080, 0.078],
+            };
+            Effect {
+                kind,
+                pos: self.pos,
+                radius_m,
+                height_m,
+                strength: self.strength * share,
+                tint: self.tint.unwrap_or(tint),
+            }
+        }));
+        Ok(())
+    }
+}
+
+pub fn build_effects(defs: Vec<EffectDef>) -> Result<Vec<Effect>> {
+    let mut out = Vec::new();
+    for def in defs {
+        def.build(&mut out)?;
+    }
+    Ok(out)
 }
 
 /// `[[spots.flatten]]`: an area levelled for hand-placed geometry.
@@ -359,7 +433,10 @@ impl SpotDef {
                 Ok(Stream { points })
             })
             .collect::<Result<Vec<_>>>()?;
+        let effects = build_effects(self.effects)
+            .with_context(|| format!("invalid effect in spot '{}'", self.name))?;
         Ok(SpotOverride {
+            effects,
             name: self.name,
             center: DVec2::new(self.center[0], self.center[1]),
             radius_m: self.radius_m,

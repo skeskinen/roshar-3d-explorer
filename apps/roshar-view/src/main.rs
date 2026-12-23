@@ -128,6 +128,10 @@ struct Args {
     #[arg(long, conflicts_with = "highstorm")]
     highstorm_impact: bool,
 
+    /// The Everstorm, out of the west.
+    #[arg(long, conflicts_with_all = ["highstorm", "highstorm_impact"])]
+    everstorm: bool,
+
     /// Show Shadesmar: 1 for all of it, less for a moment on the way there.
     #[arg(long, value_name = "SHARE", num_args = 0..=1, default_value_t = 0.0, default_missing_value = "1")]
     shadesmar: f32,
@@ -191,7 +195,7 @@ fn print_stats(spec: &ShotSpec, out_path: &Path, elapsed_ms: f64, stats: &FrameS
         "[{}] {} -> {} ({elapsed_ms:.1} ms)\n  \
          eye=({:.1}, {:.1}, {:.1}) yaw={:.1}° pitch={:.1}° fov={:.1}°\n  \
          FrameStats {{ lod0_regions_drawn: {}, detail_nodes_drawn: {}, max_lod_active: {}, \
-         terrain_triangles: {}, solid_instances: {}, flora_instances: {}, cached_zones: {}/{}, \
+         terrain_triangles: {}, solid_instances: {}, flora_instances: {}, particles: {}, cached_zones: {}/{}, \
          tiles: {}/{} exact, texel_px: {:.2} }}",
         spec.name,
         spec.description,
@@ -208,6 +212,7 @@ fn print_stats(spec: &ShotSpec, out_path: &Path, elapsed_ms: f64, stats: &FrameS
         stats.terrain_triangles,
         stats.solid_instances,
         stats.flora_instances,
+        stats.particles,
         stats.cached_zones,
         stats.terrain_slots,
         stats.tiles_exact,
@@ -324,6 +329,14 @@ fn main() -> Result<()> {
     let no_view = args.camera.view(aspect, args.time).is_none();
     let preset = (args.preset.as_deref()).or((elsewhere && no_view).then_some("orbital_roshar"));
 
+    let storm = if args.highstorm_impact {
+        Some(Weather::highstorm_impact())
+    } else if args.highstorm {
+        Some(Weather::highstorm())
+    } else {
+        args.everstorm.then(Weather::everstorm)
+    };
+
     // Build shot list BEFORE opening GPU so any CLI or preset errors fail fast without touching GPU.
     let shots: Vec<(ShotSpec, PathBuf)> = if args.all_presets {
         let out_dir = args
@@ -333,22 +346,14 @@ fn main() -> Result<()> {
         all_presets(&world, aspect, args.time)
             .into_iter()
             .map(|mut spec| {
-                if args.highstorm_impact {
-                    spec.weather = Weather::highstorm_impact();
-                } else if args.highstorm {
-                    spec.weather = Weather::highstorm();
-                }
+                spec.weather = storm.unwrap_or(spec.weather);
                 let path = out_dir.join(spec.filename);
                 (spec, path)
             })
             .collect()
     } else if let Some(preset_name) = preset {
         let mut spec = build_preset(&world, preset_name, aspect, args.time)?;
-        if args.highstorm_impact {
-            spec.weather = Weather::highstorm_impact();
-        } else if args.highstorm {
-            spec.weather = Weather::highstorm();
-        }
+        spec.weather = storm.unwrap_or(spec.weather);
         let path = args
             .out
             .clone()
@@ -356,13 +361,7 @@ fn main() -> Result<()> {
             .unwrap_or_else(|| PathBuf::from(spec.filename));
         vec![(spec, path)]
     } else if let Some(view) = args.camera.view(aspect, args.time) {
-        let weather = if args.highstorm_impact {
-            Weather::highstorm_impact()
-        } else if args.highstorm {
-            Weather::highstorm()
-        } else {
-            Weather::default()
-        };
+        let weather = storm.unwrap_or_default();
         let path = args
             .out
             .clone()

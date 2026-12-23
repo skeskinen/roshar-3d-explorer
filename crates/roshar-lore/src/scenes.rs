@@ -10,7 +10,7 @@ use roshar_pack::{
 use serde::Deserialize;
 
 use crate::{
-    schema::{FlattenDef, SolidDef, parse_ground, shape},
+    schema::{EffectDef, FlattenDef, SolidDef, build_effects, parse_ground, shape},
     sorted_toml_files,
 };
 
@@ -32,6 +32,8 @@ struct SceneFile {
     flatten: Vec<FlattenDef>,
     #[serde(default)]
     solids: Vec<SolidDef>,
+    #[serde(default)]
+    effects: Vec<EffectDef>,
 }
 
 /// Where one arrives. Heights are above the ground at that point.
@@ -48,7 +50,7 @@ fn default_fov() -> f32 {
     55.0
 }
 
-/// `sky` is `clear`, `highstorm` or `highstorm_impact`; the rest replaces parts of it.
+/// `sky` is `clear`, `highstorm`, `highstorm_impact` or `everstorm`; the rest replaces parts of it.
 #[derive(Debug, Default, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct LightDef {
@@ -112,6 +114,7 @@ impl LightDef {
                 None | Some("clear") => SceneSky::Clear,
                 Some("highstorm") => SceneSky::Highstorm,
                 Some("highstorm_impact") => SceneSky::HighstormImpact,
+                Some("everstorm") => SceneSky::Everstorm,
                 Some(other) => bail!("unknown sky '{other}'"),
             },
             sun: self.sun_deg.map(|[from_north, up]| {
@@ -157,11 +160,14 @@ impl SceneFile {
             .map(SolidDef::into_solid)
             .collect::<Result<Vec<_>>>()?;
 
+        let effects = build_effects(self.effects)?;
+
         let reach = |s: &Solid| s.pos.truncate().length() + s.half.length();
         let reaches = (hide.iter().map(|h| h.area.reach_m()))
             .chain(paint.iter().map(|p| p.area.reach_m()))
             .chain(flatten.iter().map(|f| f.center.length() + f.reach_m()))
-            .chain(solids.iter().map(reach));
+            .chain(solids.iter().map(reach))
+            .chain((effects.iter()).map(|e| e.pos.truncate().length() + e.radius_m));
         let far = reaches.fold(0.0, f32::max);
         ensure!(
             far <= self.radius_m,
@@ -178,6 +184,7 @@ impl SceneFile {
                 clear_flora: false,
                 solids,
                 streams: Vec::new(),
+                effects,
             },
             event,
             hide,

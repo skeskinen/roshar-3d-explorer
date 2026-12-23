@@ -431,7 +431,7 @@ fn fs_main(in: TerrainOut) -> @location(0) vec4<f32> {
         sun = sunlit(rel, normal, sun);
         let sky = clamp((1.0 - canopy * 0.45) * (0.55 + 0.45 * ao) * mix(1.0, crevice, cliff * 0.65)
             * (1.0 - canopy * nightwatcher * 0.22), 0.16, 1.0);
-        colour = lit_colour(albedo, normal, sun, sky);
+        colour = lit_colour(albedo, normal, sun, sky) + albedo * fire_light(rel, normal);
 
         // Sheen of wet stone, snow and paving
         let spec = 1.0 - far_blend * 0.82;
@@ -452,7 +452,7 @@ fn fs_main(in: TerrainOut) -> @location(0) vec4<f32> {
         if sheen > 0.002 {
             let r = reflect(-view_dir, normal);
             colour += sky_dome(vec3<f32>(r.xy, max(r.z, 0.03))) * (sheen * mix(0.18, 0.58, gloss) * damp * sky)
-                + vec3<f32>(0.14, 0.20, 0.40) * (smoothstep(-0.15, 0.85, r.x) * sheen * gloss * storm * 0.34);
+                + storm_flash(vec3<f32>(0.14, 0.20, 0.40)) * (smoothstep(-0.15, 0.85, from_storm(r).x) * sheen * gloss * storm * 0.34);
         }
     } else {
         sun = sunlit(rel, vec3<f32>(0.0, 0.0, 1.0), sun);
@@ -591,7 +591,7 @@ fn water_colour(
         base = mix(base, vec3<f32>(0.62, 0.70, 0.76), surf * smoothstep(0.44, 0.74, foam) * 0.60);
     }
 
-    var lit = lit_colour(base, n, sun, 1.0);
+    var lit = lit_colour(base, n, sun, 1.0) + base * fire_light(rel, n);
     lit += vec3<f32>(0.004, 0.036, 0.026) * (geothermal * (0.60 + 0.40 * sun));
     let still = mix(mix(0.68, 0.32, orbital), 0.70, inland) + 0.12 * purelake - 0.14 * geothermal;
     let glint = pow(max(dot(mirror, frame.sun_dir_alt.xyz), 0.0), mix(240.0, 140.0, orbital))

@@ -395,6 +395,7 @@ mod tests {
             ground: Some(Ground::Foundation),
             clear_flora: true,
             streams: Vec::new(),
+            effects: Vec::new(),
             solids: vec![Solid {
                 pos: Vec3::new(0.0, 0.0, 12.0),
                 rot: glam::Quat::IDENTITY,

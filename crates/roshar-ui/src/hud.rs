@@ -84,8 +84,8 @@ events of a book or person, or shows them on a line of their own.
 X takes you to Shadesmar and back: what is land here is a sea of glass beads there, and water is \
 solid ground. The flames are the souls of the people in this world's towns.
 
-G switches between the ground and a view from above, H brings a highstorm, and F1 hides \
-the interface.
+G switches between the ground and a view from above, H brings a highstorm and \
+then the Everstorm, and F1 hides the interface.
 
 Copy link in a panel copies a command that opens the same place or event again. P does the same for \
 where you are and what you look at.
@@ -2039,6 +2039,8 @@ fn short_weather(lbl: &str) -> &'static str {
         "Highstorm"
     } else if lbl.contains("HIGHSTORM") {
         "Storm near"
+    } else if lbl.contains("EVERSTORM") {
+        "Everstorm"
     } else {
         "Clear"
     }

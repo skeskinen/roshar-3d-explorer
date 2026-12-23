@@ -170,7 +170,7 @@ fn fs_main(in: SolidOut) -> @location(0) vec4<f32> {
     var wet = 0.0;
     if storm > 0.01 && !is_stormlight {
         // Roofs (+Z) and eastern stormward faces (+X) take the brunt of the Highstorm deluge
-        let rain_hit = clamp(n.z * 0.78 + max(n.x, 0.0) * 0.55 + 0.30, 0.25, 1.0);
+        let rain_hit = clamp(n.z * 0.78 + max(from_storm(n).x, 0.0) * 0.55 + 0.30, 0.25, 1.0);
         let porous = select(0.90, 0.50, mat == 5u || mat == 6u);
         wet = storm * rain_hit * porous;
         albedo *= mix(vec3<f32>(1.0), vec3<f32>(0.54, 0.56, 0.60), wet);
@@ -179,7 +179,7 @@ fn fs_main(in: SolidOut) -> @location(0) vec4<f32> {
     let sun = sunlit(in.rel_pos, n, 1.0);
     // Subtle vertical ambient occlusion toward building undersides
     let occ = 0.72 + 0.28 * clamp(n.z * 0.5 + 0.5, 0.0, 1.0);
-    var colour = lit_colour(albedo, n, sun, occ);
+    var colour = lit_colour(albedo, n, sun, occ) + albedo * fire_light(in.rel_pos, n);
 
     // Metallic bronze sheen on Oathgate rings & domes (Material::Bronze = 6)
     if mat == 6u {
@@ -206,8 +206,8 @@ fn fs_main(in: SolidOut) -> @location(0) vec4<f32> {
         let roof_shine = mix(0.55, 1.0, smoothstep(0.15, 0.72, n.z));
         let streak = 0.80 + 0.35 * noise2(vec2<f32>(in.uv.x * 2.2, in.uv.y * 0.7 + time * 1.8));
         // Subtle eastern lightning/stormwall specular reflection on wet stone & slate roofs
-        let east_flash = smoothstep(-0.1, 0.85, refl_dir.x) * storm * 0.30;
-        colour += (refl * 0.95 + vec3<f32>(0.24, 0.34, 0.62) * east_flash)
+        let east_flash = smoothstep(-0.1, 0.85, from_storm(refl_dir).x) * storm * 0.30;
+        colour += (refl * 0.95 + storm_flash(vec3<f32>(0.24, 0.34, 0.62)) * east_flash)
             * (fresnel * wet * roof_shine * streak * 0.78)
             + frame.sun_light_c0.rgb * (spec * wet * roof_shine * 0.60);
     }

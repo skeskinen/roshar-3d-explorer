@@ -30,6 +30,12 @@ struct Frame {
     // x: how far the way into Shadesmar has gone (0..1); y: distance scale of the front (metres);
     // z: how much of its light and sky is there
     realm: vec4<f32>,
+    // x: number of lights below; y: 1 in the Everstorm, which comes from the west; z: size of a
+    // pixel at a distance of a metre
+    extra: vec4<f32>,
+    // Fires and glows. xyz: relative to the camera; w: size
+    light_at: array<vec4<f32>, 12>,
+    light_rgb: array<vec4<f32>, 12>,
 }
 
 @group(0) @binding(0) var<uniform> frame: Frame;
@@ -126,6 +132,40 @@ fn fbm2(p: vec2<f32>) -> f32 {
     return sum;
 }
 
+// Light of fires, Stormlight and Voidlight on a surface.
+fn fire_light(rel: vec3<f32>, normal: vec3<f32>) -> vec3<f32> {
+    var sum = vec3<f32>(0.0);
+    let count = i32(frame.extra.x);
+    for (var i = 0; i < count; i++) {
+        let light = frame.light_at[i];
+        let way = light.xyz - rel;
+        let d2 = dot(way, way);
+        let s2 = light.w * light.w;
+        // It ends at 30 times its size.
+        let end = 1.0 - d2 / (s2 * 900.0);
+        if end > 0.0 {
+            let face = max(dot(normal, way) / sqrt(d2 + s2 * 0.1) * 0.7 + 0.3, 0.0);
+            sum += frame.light_rgb[i].rgb * (face * end * end * s2 / (d2 + s2));
+        }
+    }
+    return sum;
+}
+
+// Highstorms come from the east and the Everstorm from the west: a direction as if it were the former.
+fn from_storm(dir: vec3<f32>) -> vec3<f32> {
+    return vec3<f32>(select(dir.x, -dir.x, frame.extra.y > 0.5), dir.yz);
+}
+
+// The colour of a Highstorm's clouds in the current storm: the Everstorm's are blacker, with some red.
+fn storm_grey(colour: vec3<f32>) -> vec3<f32> {
+    return select(colour, vec3<f32>(colour.b * 0.50, colour.r * 0.64, colour.r * 0.74), frame.extra.y > 0.5);
+}
+
+// The same for its lightning.
+fn storm_flash(colour: vec3<f32>) -> vec3<f32> {
+    return select(colour, colour.b * vec3<f32>(1.0, 0.09, 0.05) + colour.r * vec3<f32>(0.0, 0.16, 0.10), frame.extra.y > 0.5);
+}
+
 fn shadow_layer(rel: vec3<f32>, normal: vec3<f32>, layer: i32) -> f32 {
     let texel_m = select(frame.cascade_scale.y, frame.cascade_scale.x, layer == 0);
     let depth_scale = select(frame.cascade_scale.w, frame.cascade_scale.z, layer == 0);
@@ -184,7 +224,7 @@ fn lit_colour(albedo: vec3<f32>, normal: vec3<f32>, sun: f32, occlusion: f32) ->
     let up = normal.z * 0.5 + 0.5;
     let storm = frame.wind_time_storm.w;
     // Warm cremstone ground bounce on clear days; cool slate bounce in a Highstorm
-    let bounce_tint = mix(vec3<f32>(0.26, 0.22, 0.16), vec3<f32>(0.12, 0.14, 0.20), storm);
+    let bounce_tint = mix(vec3<f32>(0.26, 0.22, 0.16), storm_grey(vec3<f32>(0.12, 0.14, 0.20)), storm);
     let bounce = bounce_tint * length(frame.sky_light_c1.rgb);
     let ambient = mix(bounce, frame.sky_light_c1.rgb, up)
         * (1.0 + 0.22 * dot(normal.xy, frame.sun_dir_alt.xy) * (1.0 - storm));
@@ -219,6 +259,7 @@ fn sky_dome(direction: vec3<f32>) -> vec3<f32> {
 }
 
 fn physical_dome(direction: vec3<f32>) -> vec3<f32> {
+    let storm_side = from_storm(direction).x;
     let alt = frame.sun_dir_alt.w;
     let storm = frame.wind_time_storm.w;
     let impact = smoothstep(0.80, 0.98, storm);
@@ -229,16 +270,16 @@ fn physical_dome(direction: vec3<f32>) -> vec3<f32> {
 
     let clear_zenith = vec3<f32>(0.065, 0.205, 0.60);
     let storm_zenith = mix(vec3<f32>(0.026, 0.036, 0.078), vec3<f32>(0.012, 0.017, 0.034), impact);
-    let ground_zenith = mix(clear_zenith, storm_zenith, storm);
+    let ground_zenith = mix(clear_zenith, storm_grey(storm_zenith), storm);
 
     let clear_horizon = frame.haze_density.rgb * vec3<f32>(0.92, 0.98, 1.04);
-    let east_w = smoothstep(-0.25, 0.65, direction.x);
+    let east_w = smoothstep(-0.25, 0.65, storm_side);
     let storm_horizon = mix(
         vec3<f32>(0.13, 0.16, 0.23),
         vec3<f32>(0.055, 0.070, 0.115),
         max(east_w * 0.72, impact * 0.85),
     );
-    let ground_horizon = mix(clear_horizon, storm_horizon, storm);
+    let ground_horizon = mix(clear_horizon, storm_grey(storm_horizon), storm);
 
     // Space backdrop: deep velvety orbital blue-black with luminous blue limb
     let space_zenith = vec3<f32>(0.002, 0.005, 0.015);
@@ -256,8 +297,8 @@ fn physical_dome(direction: vec3<f32>) -> vec3<f32> {
 
     // Subtle cool electric sky-flash bounce along the eastern stormwall horizon for wet reflections
     if storm > 0.01 && space < 0.5 {
-        let east_band = smoothstep(0.15, 0.90, direction.x) * (1.0 - smoothstep(0.02, 0.45, elev)) * (1.0 - space * 2.0);
-        col += vec3<f32>(0.06, 0.09, 0.17) * east_band * storm;
+        let east_band = smoothstep(0.15, 0.90, storm_side) * (1.0 - smoothstep(0.02, 0.45, elev)) * (1.0 - space * 2.0);
+        col += storm_flash(vec3<f32>(0.06, 0.09, 0.17)) * east_band * storm;
     }
     return col;
 }
@@ -300,7 +341,7 @@ fn haze_at(rel: vec3<f32>) -> vec4<f32> {
 
     if storm > 0.01 && space < 0.35 {
         let ground_w = 1.0 - space / 0.35;
-        let east_look = smoothstep(-0.15, 0.85, dir.x);
+        let east_look = smoothstep(-0.15, 0.85, from_storm(dir).x);
         let impact = smoothstep(0.78, 1.0, storm);
 
         // Looking east (+X) stares into the solid advancing curtain of torrential rain
@@ -314,7 +355,7 @@ fn haze_at(rel: vec3<f32>) -> vec4<f32> {
             vec3<f32>(0.038, 0.050, 0.082),
             impact,
         ) * (0.84 + 0.32 * mist_wisp);
-        horizon = mix(horizon, rain_wall_col, clamp(storm * (0.48 + 0.46 * east_look) * ground_w, 0.0, 0.94));
+        horizon = mix(horizon, storm_grey(rain_wall_col), clamp(storm * (0.48 + 0.46 * east_look) * ground_w, 0.0, 0.94));
     }
 
     let raw_amount = 1.0 - exp(-dist * eff_density);

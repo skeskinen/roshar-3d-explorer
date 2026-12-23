@@ -220,12 +220,13 @@ fn fs_main(in: SkyOut) -> @location(0) vec4<f32> {
             vec3<f32>(0.006, 0.008, 0.016) + vec3<f32>(0.018, 0.022, 0.040) * (1.0 - thick),
             impact,
         );
-        let cloud_col = mix(clear_cloud, storm_cloud, storm);
+        let cloud_col = mix(clear_cloud, storm_grey(storm_cloud), storm);
         colour = mix(colour, cloud_col, cover * mix(0.88, 0.99, storm));
     }
 
     // Canonical Stormlight Archive Highstorm: towering boiling charcoal-black eastern (+X) stormwall!
     if storm > 0.01 && cloud_alt_fade > 0.01 {
+        let dir = from_storm(dir);
         // Seam-free coordinates across the eastern hemisphere (zero discontinuity at dir.y == 0)
         let east_u = dir.y / (max(dir.x, 0.0) + 0.72);
         let az = atan2(dir.y, max(dir.x, 0.001));
@@ -289,6 +290,8 @@ fn fs_main(in: SkyOut) -> @location(0) vec4<f32> {
         let curtain_w = under_shelf * east_factor * (0.64 + 0.24 * rain_shafts);
         wall_col = mix(wall_col, curtain_col, clamp(curtain_w, 0.0, 0.86));
 
+        wall_col = storm_grey(wall_col);
+
         // Asymmetric internal cloud-cavity sheet lightning + razor-thin branching forks!
         if dir.x > 0.02 {
             let p_sky = vec2<f32>(az, dir.z);
@@ -308,9 +311,11 @@ fn fs_main(in: SkyOut) -> @location(0) vec4<f32> {
             let sheet3 = exp(-dot(s3_d, s3_d)) * p3 * 0.58;
             let sheet_sum = (sheet1 + sheet2 + sheet3) * east_factor * mix(0.95, 1.35, impact);
 
-            wall_col += vec3<f32>(0.34, 0.48, 1.18) * (sheet_sum * cavity * 0.95);
-            wall_col += vec3<f32>(0.82, 0.94, 1.55)
-                * (pow(clamp(sheet_sum, 0.0, 2.0), 2.0) * smoothstep(0.48, 0.86, billow_hi) * 0.48);
+            // Red light fills the clouds less.
+            let sheet_glow = select(1.0, 0.42, frame.extra.y > 0.5);
+            wall_col += storm_flash(vec3<f32>(0.34, 0.48, 1.18)) * (sheet_glow * sheet_sum * cavity * 0.95);
+            wall_col += storm_flash(vec3<f32>(0.82, 0.94, 1.55))
+                * (sheet_glow * pow(clamp(sheet_sum, 0.0, 2.0), 2.0) * smoothstep(0.48, 0.86, billow_hi) * 0.48);
 
             // Asymmetric, varied-scale razor-thin branching lightning forks (1 hero + 1 distant + 1 anvil crawler)
             let b_hero = branching_bolt(p_sky, 0.20, 0.36, -0.01, 1.05, 29.3 + floor(time * 0.45));
@@ -321,9 +326,9 @@ fn fs_main(in: SkyOut) -> @location(0) vec4<f32> {
             let total = (b_hero * 1.15 + b_far * 0.52 + c_shelf * 0.58) * bolt_gain;
 
             // Local cloud illumination + tight sapphire halo + razor-thin white-hot core
-            wall_col += vec3<f32>(0.24, 0.36, 0.90) * total.z * (0.45 + 0.55 * billow) * east_factor;
-            wall_col += vec3<f32>(0.45, 0.68, 1.60) * total.y * east_factor;
-            wall_col += vec3<f32>(2.40, 2.65, 3.60) * total.x * east_factor;
+            wall_col += storm_flash(vec3<f32>(0.24, 0.36, 0.90)) * total.z * (0.45 + 0.55 * billow) * east_factor;
+            wall_col += storm_flash(vec3<f32>(0.45, 0.68, 1.60)) * total.y * east_factor;
+            wall_col += storm_flash(vec3<f32>(2.40, 2.65, 3.60)) * total.x * east_factor;
         }
 
         colour = mix(colour, wall_col, wall_mask * 0.98);

@@ -7,12 +7,12 @@
 use glam::{DVec2, DVec3, Quat, Vec2, Vec3, Vec4};
 
 use crate::{
-    Area, Biome, CityPlan, Event, Flatten, FlattenHeight, FlattenShape, Ground, Hidden, Hide,
-    LOD0_COVER_SIDE, LOD0_VERTS, Layer, Lore, LoreEntry, LoreKind, LoreTag, MacroLandmark,
-    Material, NODE_QUADS, NODE_VERTS, NationMeta, NodeId, Paint, Patch, Place, PlaceKind,
-    REGION_COUNT, RegionLod0, RiverMouth, RiverSpline, RoadSpline, RosharDate, Scene, SceneLight,
-    SceneSky, Settlement, SettlementKind, Shape, Solid, SpotOverride, Stream, TerrainPack,
-    Windblade, WorldPack, ZonePack,
+    Area, Biome, CityPlan, Effect, EffectKind, Event, Flatten, FlattenHeight, FlattenShape, Ground,
+    Hidden, Hide, LOD0_COVER_SIDE, LOD0_VERTS, Layer, Lore, LoreEntry, LoreKind, LoreTag,
+    MacroLandmark, Material, NODE_QUADS, NODE_VERTS, NationMeta, NodeId, Paint, Patch, Place,
+    PlaceKind, REGION_COUNT, RegionLod0, RiverMouth, RiverSpline, RoadSpline, RosharDate, Scene,
+    SceneLight, SceneSky, Settlement, SettlementKind, Shape, Solid, SpotOverride, Stream,
+    TerrainPack, Windblade, WorldPack, ZonePack,
 };
 
 pub const WORLD_MAGIC: [u8; 4] = *b"RSHW";
@@ -24,7 +24,8 @@ pub const ZONE_MAGIC: [u8; 4] = *b"RSHZ";
 /// 7: lore in world positions, with lines for the names.
 /// 8: areas of the map layers.
 /// 9: scenes.
-pub const PACK_VERSION: u32 = 9;
+/// 10: effects of spots.
+pub const PACK_VERSION: u32 = 10;
 /// Zone packs dropped their object lists in version 3; world packs are unaffected.
 pub const ZONE_VERSION: u32 = 3;
 
@@ -144,6 +145,15 @@ impl Writer {
             for v in s.points.iter().flat_map(|p| p.to_array()) {
                 self.f32(v);
             }
+        }
+        self.u32(sp.effects.len() as u32);
+        for e in &sp.effects {
+            self.u8(e.kind as u8);
+            self.vec3(e.pos);
+            for v in [e.radius_m, e.height_m, e.strength] {
+                self.f32(v);
+            }
+            self.vec3(e.tint.into());
         }
     }
     fn write_patch(&mut self, p: &Patch) {
@@ -400,6 +410,18 @@ impl<'a> Reader<'a> {
             }
             streams.push(Stream { points });
         }
+        let mut effects = Vec::new();
+        for _ in 0..self.u32()? {
+            effects.push(Effect {
+                kind: EffectKind::from_u8(self.u8()?)
+                    .ok_or_else(|| DecodeError("bad effect".into()))?,
+                pos: self.vec3()?,
+                radius_m: self.f32()?,
+                height_m: self.f32()?,
+                strength: self.f32()?,
+                tint: self.vec3()?.to_array(),
+            });
+        }
         Ok(SpotOverride {
             name,
             center,
@@ -409,6 +431,7 @@ impl<'a> Reader<'a> {
             clear_flora,
             solids,
             streams,
+            effects,
         })
     }
     fn read_patch(&mut self) -> Result<Patch, DecodeError> {
