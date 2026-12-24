@@ -1,6 +1,7 @@
 # Forward staging camps of the Alethi armies: a few small, temporary posts on plateaus 17-27 km
 # stormward of the warcamps, where bridge crews and scouts wait between plateau runs. Placed by hand
 # on plateau tops that are level for 135 m around; everything else out here is empty rock.
+# Written by a script: a bunker against storms, a pavilion, rows of tents in its lee, stores, bridges and a fire.
 
 [[spots]]
 name = "Kholin Staging Camp"
@@ -9,110 +10,1291 @@ radius_m = 58.0
 ground = "TroddenEarth"
 clear_flora = true
 
-# Stone storm bunker
 [[spots.solids]]
-pos = [-6.0, -4.0, 3.2]
-half = [11.0, 7.0, 3.6]
-shape = "StormWedge"
+pos = [22.00, 2.00, 1.50]
+half = [6.00, 13.00, 2.10]
+shape = "Box"
+material = "FieldStone"
+tint = [0.80, 0.76, 0.70]
+min_lod = 7
+
+[[spots.solids]]
+pos = [22.00, 2.00, 5.30]
+half = [6.80, 13.60, 1.90]
+shape = "LeeRoof"
 material = "CremStone"
 tint = [0.76, 0.72, 0.66]
-min_lod = 8
+min_lod = 7
 
-# Stormward windbreak
 [[spots.solids]]
-pos = [40.0, 0.0, 1.6]
-half = [2.4, 20.0, 1.9]
-shape = "StormWedge"
-material = "DarkAshlar"
-tint = [0.72, 0.70, 0.66]
-min_lod = 8
-
-# Officers' pavilion
-[[spots.solids]]
-pos = [14.0, -14.0, 2.9]
-half = [7.0, 5.0, 3.2]
-shape = "GableHouse"
-material = "Canvas"
-tint = [0.13, 0.19, 0.36]
-min_lod = 8
-
-# Tent
-[[spots.solids]]
-pos = [-8.8, 32.8, 2.1]
-yaw_deg = 105.0
-half = [4.6, 3.2, 2.4]
-shape = "GableHouse"
-material = "Canvas"
-tint = [0.13, 0.19, 0.36]
-min_lod = 9
-
-# Tent
-[[spots.solids]]
-pos = [-27.0, 20.7, 2.1]
-yaw_deg = 142.5
-half = [4.6, 3.2, 2.4]
-shape = "GableHouse"
-material = "Canvas"
-tint = [0.68, 0.62, 0.52]
-min_lod = 9
-
-# Tent
-[[spots.solids]]
-pos = [-34.0, 0.0, 2.1]
-half = [4.6, 3.2, 2.4]
-shape = "GableHouse"
-material = "Canvas"
-tint = [0.13, 0.19, 0.36]
-min_lod = 9
-
-# Tent
-[[spots.solids]]
-pos = [-27.0, -20.7, 2.1]
-yaw_deg = 37.5
-half = [4.6, 3.2, 2.4]
-shape = "GableHouse"
-material = "Canvas"
-tint = [0.68, 0.62, 0.52]
-min_lod = 9
-
-# Tent
-[[spots.solids]]
-pos = [-8.8, -32.8, 2.1]
-yaw_deg = 75.0
-half = [4.6, 3.2, 2.4]
-shape = "GableHouse"
-material = "Canvas"
-tint = [0.13, 0.19, 0.36]
-min_lod = 9
-
-# Assault bridge on the ground
-[[spots.solids]]
-pos = [12.0, 34.0, 0.6]
-yaw_deg = 4.0
-half = [13.0, 2.2, 0.7]
+pos = [15.95, -7.00, 1.20]
+half = [0.12, 0.90, 1.20]
 shape = "Box"
 material = "Timber"
-tint = [0.78, 0.71, 0.60]
+tint = [0.42, 0.34, 0.26]
 min_lod = 9
 
-# Assault bridge on the ground
 [[spots.solids]]
-pos = [19.0, 34.0, 0.6]
-yaw_deg = 9.0
-half = [13.0, 2.2, 0.7]
+pos = [15.95, 2.00, 1.20]
+half = [0.12, 0.90, 1.20]
 shape = "Box"
 material = "Timber"
-tint = [0.78, 0.71, 0.60]
+tint = [0.42, 0.34, 0.26]
 min_lod = 9
 
-# Watch post
 [[spots.solids]]
-pos = [-20.0, -36.0, 4.5]
-half = [1.8, 1.5, 5.0]
+pos = [15.95, 11.00, 1.20]
+half = [0.12, 0.90, 1.20]
+shape = "Box"
+material = "Timber"
+tint = [0.42, 0.34, 0.26]
+min_lod = 9
+
+[[spots.solids]]
+pos = [40.20, -22.00, 0.80]
+yaw_deg = 3.7
+half = [2.20, 3.10, 1.75]
+shape = "Rock"
+material = "CremStone"
+tint = [0.78, 0.74, 0.68]
+min_lod = 8
+
+[[spots.solids]]
+pos = [38.59, -16.50, 0.80]
+yaw_deg = 8.9
+half = [2.20, 3.10, 1.87]
+shape = "Rock"
+material = "CremStone"
+tint = [0.78, 0.74, 0.68]
+min_lod = 8
+
+[[spots.solids]]
+pos = [36.11, -11.00, 0.80]
+yaw_deg = 7.2
+half = [2.20, 3.10, 1.85]
+shape = "Rock"
+material = "CremStone"
+tint = [0.78, 0.74, 0.68]
+min_lod = 8
+
+[[spots.solids]]
+pos = [36.40, -5.50, 0.80]
+yaw_deg = -14.1
+half = [2.20, 3.10, 1.58]
+shape = "Rock"
+material = "CremStone"
+tint = [0.78, 0.74, 0.68]
+min_lod = 8
+
+[[spots.solids]]
+pos = [39.03, 0.00, 0.80]
+yaw_deg = 13.3
+half = [2.20, 3.10, 1.69]
+shape = "Rock"
+material = "CremStone"
+tint = [0.78, 0.74, 0.68]
+min_lod = 8
+
+[[spots.solids]]
+pos = [40.15, 5.50, 0.80]
+yaw_deg = 12.0
+half = [2.20, 3.10, 1.37]
+shape = "Rock"
+material = "CremStone"
+tint = [0.78, 0.74, 0.68]
+min_lod = 8
+
+[[spots.solids]]
+pos = [38.12, 11.00, 0.80]
+yaw_deg = -0.9
+half = [2.20, 3.10, 1.45]
+shape = "Rock"
+material = "CremStone"
+tint = [0.78, 0.74, 0.68]
+min_lod = 8
+
+[[spots.solids]]
+pos = [35.92, 16.50, 0.80]
+yaw_deg = 1.3
+half = [2.20, 3.10, 1.64]
+shape = "Rock"
+material = "CremStone"
+tint = [0.78, 0.74, 0.68]
+min_lod = 8
+
+[[spots.solids]]
+pos = [36.77, 22.00, 0.80]
+yaw_deg = -14.6
+half = [2.20, 3.10, 1.43]
+shape = "Rock"
+material = "CremStone"
+tint = [0.78, 0.74, 0.68]
+min_lod = 8
+
+[[spots.solids]]
+pos = [-2.00, 16.00, 1.30]
+half = [7.00, 4.60, 1.30]
+shape = "Box"
+material = "Canvas"
+tint = [0.20, 0.32, 0.66]
+min_lod = 8
+
+[[spots.solids]]
+pos = [-2.00, 16.00, 4.20]
+half = [7.70, 5.30, 1.70]
+shape = "HipRoof"
+material = "Canvas"
+tint = [0.22, 0.36, 0.74]
+min_lod = 7
+
+[[spots.solids]]
+pos = [-9.50, 16.00, 2.40]
+half = [0.09, 0.07, 3.20]
 shape = "Cylinder"
 material = "Timber"
-tint = [0.78, 0.71, 0.60]
+tint = [0.70, 0.58, 0.44]
+min_lod = 9
+
+[[spots.solids]]
+pos = [-9.50, 16.90, 4.70]
+half = [0.05, 0.90, 0.75]
+shape = "Box"
+material = "Canvas"
+tint = [0.20, 0.32, 0.66]
 min_lod = 8
+
+[[spots.solids]]
+pos = [5.50, 16.00, 2.40]
+half = [0.09, 0.07, 3.20]
+shape = "Cylinder"
+material = "Timber"
+tint = [0.70, 0.58, 0.44]
+min_lod = 9
+
+[[spots.solids]]
+pos = [5.50, 16.90, 4.70]
+half = [0.05, 0.90, 0.75]
+shape = "Box"
+material = "Canvas"
+tint = [0.20, 0.32, 0.66]
+min_lod = 8
+
+[[spots.solids]]
+pos = [-2.00, 9.90, 2.50]
+half = [3.20, 1.70, 0.05]
+shape = "Box"
+material = "Canvas"
+tint = [0.23, 0.37, 0.76]
+min_lod = 9
+
+[[spots.solids]]
+pos = [-5.00, 8.40, 1.20]
+half = [0.07, 0.07, 1.30]
+shape = "Cylinder"
+material = "Timber"
+tint = [0.70, 0.58, 0.44]
+min_lod = 10
+
+[[spots.solids]]
+pos = [1.00, 8.40, 1.20]
+half = [0.07, 0.07, 1.30]
+shape = "Cylinder"
+material = "Timber"
+tint = [0.70, 0.58, 0.44]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-40.48, -33.58, 1.35]
+yaw_deg = -4.3
+half = [3.09, 1.95, 1.50]
+shape = "GableRoof"
+material = "Canvas"
+tint = [0.70, 0.67, 0.58]
+min_lod = 8
+
+[[spots.solids]]
+pos = [-40.40, -24.92, 1.35]
+yaw_deg = 4.5
+half = [2.83, 2.28, 1.50]
+shape = "GableRoof"
+material = "Canvas"
+tint = [0.20, 0.31, 0.64]
+min_lod = 8
+
+[[spots.solids]]
+pos = [-39.38, -16.93, 1.35]
+yaw_deg = 5.6
+half = [3.31, 2.02, 1.50]
+shape = "GableRoof"
+material = "Canvas"
+tint = [0.19, 0.30, 0.62]
+min_lod = 8
+
+[[spots.solids]]
+pos = [-40.61, -9.08, 1.35]
+yaw_deg = 1.2
+half = [2.60, 2.17, 1.50]
+shape = "GableRoof"
+material = "Canvas"
+tint = [0.19, 0.30, 0.62]
+min_lod = 8
+
+[[spots.solids]]
+pos = [-31.53, -34.44, 1.35]
+yaw_deg = -0.3
+half = [2.74, 2.00, 1.50]
+shape = "GableRoof"
+material = "Canvas"
+tint = [0.84, 0.80, 0.69]
+min_lod = 8
+
+[[spots.solids]]
+pos = [-32.47, -25.20, 1.35]
+yaw_deg = -1.6
+half = [3.06, 1.90, 1.50]
+shape = "GableRoof"
+material = "Canvas"
+tint = [0.71, 0.68, 0.59]
+min_lod = 8
+
+[[spots.solids]]
+pos = [-32.33, -17.56, 1.35]
+yaw_deg = 3.8
+half = [2.97, 2.10, 1.50]
+shape = "GableRoof"
+material = "Canvas"
+tint = [0.89, 0.85, 0.75]
+min_lod = 8
+
+[[spots.solids]]
+pos = [-31.45, -8.38, 1.35]
+yaw_deg = 4.3
+half = [2.63, 2.28, 1.50]
+shape = "GableRoof"
+material = "Canvas"
+tint = [0.81, 0.77, 0.70]
+min_lod = 8
+
+[[spots.solids]]
+pos = [-23.82, -33.41, 1.35]
+yaw_deg = 0.5
+half = [2.85, 2.03, 1.50]
+shape = "GableRoof"
+material = "Canvas"
+tint = [0.78, 0.75, 0.66]
+min_lod = 8
+
+[[spots.solids]]
+pos = [-24.07, -17.83, 1.35]
+yaw_deg = 5.8
+half = [3.03, 2.06, 1.50]
+shape = "GableRoof"
+material = "Canvas"
+tint = [0.74, 0.70, 0.61]
+min_lod = 8
+
+[[spots.solids]]
+pos = [-23.39, -9.30, 1.35]
+yaw_deg = 5.7
+half = [3.11, 2.22, 1.50]
+shape = "GableRoof"
+material = "Canvas"
+tint = [0.75, 0.71, 0.62]
+min_lod = 8
+
+[[spots.solids]]
+pos = [-14.77, -33.82, 1.35]
+yaw_deg = 3.5
+half = [2.69, 2.07, 1.50]
+shape = "GableRoof"
+material = "Canvas"
+tint = [0.82, 0.78, 0.71]
+min_lod = 8
+
+[[spots.solids]]
+pos = [-14.81, -25.43, 1.35]
+yaw_deg = -4.0
+half = [3.02, 2.28, 1.50]
+shape = "GableRoof"
+material = "Canvas"
+tint = [0.80, 0.76, 0.66]
+min_lod = 8
+
+[[spots.solids]]
+pos = [-15.53, -17.69, 1.35]
+yaw_deg = -1.5
+half = [3.39, 2.28, 1.50]
+shape = "GableRoof"
+material = "Canvas"
+tint = [0.79, 0.75, 0.66]
+min_lod = 8
+
+[[spots.solids]]
+pos = [-15.41, -8.78, 1.35]
+yaw_deg = 0.6
+half = [3.00, 1.93, 1.50]
+shape = "GableRoof"
+material = "Canvas"
+tint = [0.88, 0.84, 0.74]
+min_lod = 8
+
+[[spots.solids]]
+pos = [-6.84, -34.19, 1.35]
+yaw_deg = 2.5
+half = [2.82, 2.09, 1.50]
+shape = "GableRoof"
+material = "Canvas"
+tint = [0.88, 0.84, 0.73]
+min_lod = 8
+
+[[spots.solids]]
+pos = [-6.99, -25.49, 1.35]
+yaw_deg = -5.9
+half = [3.04, 2.00, 1.50]
+shape = "GableRoof"
+material = "Canvas"
+tint = [0.80, 0.76, 0.66]
+min_lod = 8
+
+[[spots.solids]]
+pos = [-6.96, -17.40, 1.35]
+yaw_deg = -2.7
+half = [2.88, 2.28, 1.50]
+shape = "GableRoof"
+material = "Canvas"
+tint = [0.86, 0.82, 0.74]
+min_lod = 8
+
+[[spots.solids]]
+pos = [-6.69, -8.87, 1.35]
+yaw_deg = -1.6
+half = [2.87, 1.96, 1.50]
+shape = "GableRoof"
+material = "Canvas"
+tint = [0.21, 0.34, 0.70]
+min_lod = 8
+
+[[spots.solids]]
+pos = [6.00, -24.00, 0.50]
+yaw_deg = 8.5
+half = [0.63, 0.54, 0.50]
+shape = "Box"
+material = "Timber"
+tint = [0.71, 0.60, 0.46]
+min_lod = 10
+
+[[spots.solids]]
+pos = [8.10, -24.00, 0.47]
+yaw_deg = -2.0
+half = [0.58, 0.49, 0.47]
+shape = "Box"
+material = "Timber"
+tint = [0.79, 0.67, 0.51]
+min_lod = 10
+
+[[spots.solids]]
+pos = [10.20, -24.00, 0.74]
+yaw_deg = 10.5
+half = [0.92, 0.79, 0.74]
+shape = "Box"
+material = "Timber"
+tint = [0.71, 0.61, 0.46]
+min_lod = 10
+
+[[spots.solids]]
+pos = [12.30, -24.00, 0.62]
+yaw_deg = -5.5
+half = [0.77, 0.66, 0.62]
+shape = "Box"
+material = "Timber"
+tint = [0.88, 0.75, 0.57]
+min_lod = 10
+
+[[spots.solids]]
+pos = [14.40, -24.00, 0.50]
+yaw_deg = 3.0
+half = [0.63, 0.53, 0.50]
+shape = "Box"
+material = "Timber"
+tint = [0.68, 0.58, 0.44]
+min_lod = 10
+
+[[spots.solids]]
+pos = [6.00, -26.20, 0.60]
+half = [0.50, 0.50, 0.65]
+shape = "Cylinder"
+material = "Timber"
+tint = [0.70, 0.56, 0.40]
+min_lod = 10
+
+[[spots.solids]]
+pos = [8.10, -26.20, 0.67]
+yaw_deg = 11.5
+half = [0.84, 0.71, 0.67]
+shape = "Box"
+material = "Timber"
+tint = [0.68, 0.58, 0.44]
+min_lod = 10
+
+[[spots.solids]]
+pos = [10.20, -26.20, 0.60]
+half = [0.50, 0.50, 0.65]
+shape = "Cylinder"
+material = "Timber"
+tint = [0.70, 0.56, 0.40]
+min_lod = 10
+
+[[spots.solids]]
+pos = [12.30, -26.20, 0.75]
+yaw_deg = 1.2
+half = [0.94, 0.80, 0.75]
+shape = "Box"
+material = "Timber"
+tint = [0.74, 0.63, 0.48]
+min_lod = 10
+
+[[spots.solids]]
+pos = [14.40, -26.20, 0.55]
+yaw_deg = -10.3
+half = [0.69, 0.59, 0.55]
+shape = "Box"
+material = "Timber"
+tint = [0.69, 0.59, 0.45]
+min_lod = 10
+
+[[spots.solids]]
+pos = [6.00, -28.40, 0.67]
+yaw_deg = -3.6
+half = [0.84, 0.71, 0.67]
+shape = "Box"
+material = "Timber"
+tint = [0.87, 0.74, 0.56]
+min_lod = 10
+
+[[spots.solids]]
+pos = [8.10, -28.40, 0.71]
+yaw_deg = 4.5
+half = [0.89, 0.76, 0.71]
+shape = "Box"
+material = "Timber"
+tint = [0.77, 0.66, 0.50]
+min_lod = 10
+
+[[spots.solids]]
+pos = [10.20, -28.40, 0.75]
+yaw_deg = -4.8
+half = [0.94, 0.80, 0.75]
+shape = "Box"
+material = "Timber"
+tint = [0.71, 0.60, 0.46]
+min_lod = 10
+
+[[spots.solids]]
+pos = [12.30, -28.40, 0.60]
+yaw_deg = -5.0
+half = [0.76, 0.64, 0.60]
+shape = "Box"
+material = "Timber"
+tint = [0.72, 0.62, 0.47]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-32.00, 32.85, 0.25]
+yaw_deg = -4.0
+half = [8.60, 0.14, 0.20]
+shape = "Box"
+material = "Timber"
+tint = [0.56, 0.46, 0.36]
+min_lod = 9
+
+[[spots.solids]]
+pos = [-32.00, 35.15, 0.25]
+yaw_deg = -4.0
+half = [8.60, 0.14, 0.20]
+shape = "Box"
+material = "Timber"
+tint = [0.56, 0.46, 0.36]
+min_lod = 9
+
+[[spots.solids]]
+pos = [-40.26, 34.58, 0.50]
+yaw_deg = -4.0
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.71, 0.59, 0.46]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-39.34, 34.51, 0.50]
+yaw_deg = -4.0
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.76, 0.64, 0.50]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-38.42, 34.45, 0.50]
+yaw_deg = -4.0
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.79, 0.66, 0.52]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-37.51, 34.39, 0.50]
+yaw_deg = -4.0
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.79, 0.66, 0.51]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-36.59, 34.32, 0.50]
+yaw_deg = -4.0
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.77, 0.65, 0.50]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-35.67, 34.26, 0.50]
+yaw_deg = -4.0
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.71, 0.60, 0.46]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-34.75, 34.19, 0.50]
+yaw_deg = -4.0
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.76, 0.63, 0.49]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-33.84, 34.13, 0.50]
+yaw_deg = -4.0
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.78, 0.65, 0.50]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-32.92, 34.06, 0.50]
+yaw_deg = -4.0
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.72, 0.60, 0.47]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-32.00, 34.00, 0.50]
+yaw_deg = -4.0
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.71, 0.59, 0.46]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-31.08, 33.94, 0.50]
+yaw_deg = -4.0
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.70, 0.58, 0.45]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-30.16, 33.87, 0.50]
+yaw_deg = -4.0
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.84, 0.71, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-29.25, 33.81, 0.50]
+yaw_deg = -4.0
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.81, 0.68, 0.53]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-28.33, 33.74, 0.50]
+yaw_deg = -4.0
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.76, 0.63, 0.49]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-27.41, 33.68, 0.50]
+yaw_deg = -4.0
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.75, 0.62, 0.48]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-26.49, 33.61, 0.50]
+yaw_deg = -4.0
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.86, 0.72, 0.56]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-25.58, 33.55, 0.50]
+yaw_deg = -4.0
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.79, 0.66, 0.51]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-24.66, 33.49, 0.50]
+yaw_deg = -4.0
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.75, 0.62, 0.48]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-23.74, 33.42, 0.50]
+yaw_deg = -4.0
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.86, 0.72, 0.56]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-31.50, 32.85, 0.80]
+half = [8.60, 0.14, 0.20]
+shape = "Box"
+material = "Timber"
+tint = [0.56, 0.46, 0.36]
+min_lod = 9
+
+[[spots.solids]]
+pos = [-31.50, 35.15, 0.80]
+half = [8.60, 0.14, 0.20]
+shape = "Box"
+material = "Timber"
+tint = [0.56, 0.46, 0.36]
+min_lod = 9
+
+[[spots.solids]]
+pos = [-39.78, 34.00, 1.05]
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.79, 0.66, 0.52]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-38.86, 34.00, 1.05]
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.77, 0.64, 0.50]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-37.94, 34.00, 1.05]
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.88, 0.73, 0.57]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-37.02, 34.00, 1.05]
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.78, 0.65, 0.51]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-36.10, 34.00, 1.05]
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.78, 0.65, 0.50]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-35.18, 34.00, 1.05]
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.82, 0.69, 0.53]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-34.26, 34.00, 1.05]
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.76, 0.63, 0.49]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-33.34, 34.00, 1.05]
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.85, 0.71, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-32.42, 34.00, 1.05]
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.71, 0.60, 0.46]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-31.50, 34.00, 1.05]
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.80, 0.67, 0.52]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-30.58, 34.00, 1.05]
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.83, 0.69, 0.54]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-29.66, 34.00, 1.05]
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.74, 0.62, 0.48]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-28.74, 34.00, 1.05]
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.73, 0.61, 0.47]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-27.82, 34.00, 1.05]
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.68, 0.57, 0.44]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-26.90, 34.00, 1.05]
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.87, 0.73, 0.56]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-25.98, 34.00, 1.05]
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.74, 0.62, 0.48]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-25.06, 34.00, 1.05]
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.87, 0.73, 0.56]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-24.14, 34.00, 1.05]
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.71, 0.59, 0.46]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-23.22, 34.00, 1.05]
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.68, 0.57, 0.45]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-31.00, 32.85, 1.35]
+yaw_deg = 4.0
+half = [8.60, 0.14, 0.20]
+shape = "Box"
+material = "Timber"
+tint = [0.56, 0.46, 0.36]
+min_lod = 9
+
+[[spots.solids]]
+pos = [-31.00, 35.15, 1.35]
+yaw_deg = 4.0
+half = [8.60, 0.14, 0.20]
+shape = "Box"
+material = "Timber"
+tint = [0.56, 0.46, 0.36]
+min_lod = 9
+
+[[spots.solids]]
+pos = [-39.26, 33.42, 1.60]
+yaw_deg = 4.0
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.81, 0.68, 0.53]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-38.34, 33.49, 1.60]
+yaw_deg = 4.0
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.87, 0.73, 0.57]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-37.42, 33.55, 1.60]
+yaw_deg = 4.0
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.73, 0.61, 0.47]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-36.51, 33.61, 1.60]
+yaw_deg = 4.0
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.69, 0.58, 0.45]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-35.59, 33.68, 1.60]
+yaw_deg = 4.0
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.71, 0.59, 0.46]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-34.67, 33.74, 1.60]
+yaw_deg = 4.0
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.76, 0.64, 0.49]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-33.75, 33.81, 1.60]
+yaw_deg = 4.0
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.78, 0.65, 0.50]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-32.84, 33.87, 1.60]
+yaw_deg = 4.0
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.79, 0.66, 0.51]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-31.92, 33.94, 1.60]
+yaw_deg = 4.0
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.73, 0.61, 0.47]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-31.00, 34.00, 1.60]
+yaw_deg = 4.0
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.77, 0.65, 0.50]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-30.08, 34.06, 1.60]
+yaw_deg = 4.0
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.69, 0.58, 0.45]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-29.16, 34.13, 1.60]
+yaw_deg = 4.0
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.78, 0.65, 0.51]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-28.25, 34.19, 1.60]
+yaw_deg = 4.0
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.85, 0.71, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-27.33, 34.26, 1.60]
+yaw_deg = 4.0
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.82, 0.69, 0.54]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-26.41, 34.32, 1.60]
+yaw_deg = 4.0
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.74, 0.62, 0.48]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-25.49, 34.39, 1.60]
+yaw_deg = 4.0
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.78, 0.65, 0.51]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-24.58, 34.45, 1.60]
+yaw_deg = 4.0
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.88, 0.74, 0.57]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-23.66, 34.51, 1.60]
+yaw_deg = 4.0
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.78, 0.66, 0.51]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-22.74, 34.58, 1.60]
+yaw_deg = 4.0
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.85, 0.71, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-2.95, -6.00, 0.10]
+half = [0.32, 0.24, 0.22]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.60, 0.58, 0.56]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-3.26, -5.26, 0.10]
+yaw_deg = 45.0
+half = [0.32, 0.24, 0.22]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.60, 0.58, 0.56]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-4.00, -4.95, 0.10]
+yaw_deg = 90.0
+half = [0.32, 0.24, 0.22]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.60, 0.58, 0.56]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-4.74, -5.26, 0.10]
+yaw_deg = 135.0
+half = [0.32, 0.24, 0.22]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.60, 0.58, 0.56]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-5.05, -6.00, 0.10]
+yaw_deg = 180.0
+half = [0.32, 0.24, 0.22]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.60, 0.58, 0.56]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-4.74, -6.74, 0.10]
+yaw_deg = 225.0
+half = [0.32, 0.24, 0.22]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.60, 0.58, 0.56]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-4.00, -7.05, 0.10]
+yaw_deg = 270.0
+half = [0.32, 0.24, 0.22]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.60, 0.58, 0.56]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-3.26, -6.74, 0.10]
+yaw_deg = 315.0
+half = [0.32, 0.24, 0.22]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.60, 0.58, 0.56]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-0.90, -6.00, 0.25]
+yaw_deg = 90.0
+half = [1.40, 0.26, 0.25]
+shape = "Box"
+material = "Timber"
+tint = [0.62, 0.50, 0.40]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-5.57, -3.32, 0.25]
+yaw_deg = 210.3
+half = [1.40, 0.26, 0.25]
+shape = "Box"
+material = "Timber"
+tint = [0.62, 0.50, 0.40]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-5.52, -8.70, 0.25]
+yaw_deg = 330.6
+half = [1.40, 0.26, 0.25]
+shape = "Box"
+material = "Timber"
+tint = [0.62, 0.50, 0.40]
+min_lod = 10
+
+[[spots.effects]]
+kind = "fire"
+pos = [-4, -6, 0.2]
+radius_m = 0.7
+height_m = 1.5
+
+[[spots.effects]]
+kind = "smoke"
+pos = [-4, -6, 1.2]
+radius_m = 0.9
+height_m = 14.0
+
+[[spots.solids]]
+pos = [-20.95, 6.00, 0.10]
+half = [0.32, 0.24, 0.22]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.60, 0.58, 0.56]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-21.26, 6.74, 0.10]
+yaw_deg = 45.0
+half = [0.32, 0.24, 0.22]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.60, 0.58, 0.56]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-22.00, 7.05, 0.10]
+yaw_deg = 90.0
+half = [0.32, 0.24, 0.22]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.60, 0.58, 0.56]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-22.74, 6.74, 0.10]
+yaw_deg = 135.0
+half = [0.32, 0.24, 0.22]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.60, 0.58, 0.56]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-23.05, 6.00, 0.10]
+yaw_deg = 180.0
+half = [0.32, 0.24, 0.22]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.60, 0.58, 0.56]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-22.74, 5.26, 0.10]
+yaw_deg = 225.0
+half = [0.32, 0.24, 0.22]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.60, 0.58, 0.56]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-22.00, 4.95, 0.10]
+yaw_deg = 270.0
+half = [0.32, 0.24, 0.22]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.60, 0.58, 0.56]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-21.26, 5.26, 0.10]
+yaw_deg = 315.0
+half = [0.32, 0.24, 0.22]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.60, 0.58, 0.56]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-18.90, 6.00, 0.25]
+yaw_deg = 90.0
+half = [1.40, 0.26, 0.25]
+shape = "Box"
+material = "Timber"
+tint = [0.62, 0.50, 0.40]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-23.57, 8.68, 0.25]
+yaw_deg = 210.3
+half = [1.40, 0.26, 0.25]
+shape = "Box"
+material = "Timber"
+tint = [0.62, 0.50, 0.40]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-23.52, 3.30, 0.25]
+yaw_deg = 330.6
+half = [1.40, 0.26, 0.25]
+shape = "Box"
+material = "Timber"
+tint = [0.62, 0.50, 0.40]
+min_lod = 10
+
+[[spots.effects]]
+kind = "fire"
+pos = [-22, 6, 0.2]
+radius_m = 0.7
+height_m = 1.5
+
+[[spots.effects]]
+kind = "smoke"
+pos = [-22, 6, 1.2]
+radius_m = 0.9
+height_m = 14.0
+
+[[spots.solids]]
+pos = [8.00, 22.00, 1.10]
+half = [0.05, 0.05, 1.35]
+shape = "Cylinder"
+material = "Timber"
+tint = [0.72, 0.60, 0.46]
+min_lod = 10
+
+[[spots.solids]]
+pos = [9.10, 22.00, 1.10]
+half = [0.05, 0.05, 1.35]
+shape = "Cylinder"
+material = "Timber"
+tint = [0.72, 0.60, 0.46]
+min_lod = 10
+
+[[spots.solids]]
+pos = [10.20, 22.00, 1.10]
+half = [0.05, 0.05, 1.35]
+shape = "Cylinder"
+material = "Timber"
+tint = [0.72, 0.60, 0.46]
+min_lod = 10
+
+[[spots.solids]]
+pos = [11.30, 22.00, 1.10]
+half = [0.05, 0.05, 1.35]
+shape = "Cylinder"
+material = "Timber"
+tint = [0.72, 0.60, 0.46]
+min_lod = 10
 
 [[spots]]
 name = "Sadeas Staging Camp"
@@ -121,111 +1303,1269 @@ radius_m = 58.0
 ground = "TroddenEarth"
 clear_flora = true
 
-# Stone storm bunker
 [[spots.solids]]
-pos = [-6.0, 4.0, 3.2]
-half = [11.0, 7.0, 3.6]
-shape = "StormWedge"
+pos = [22.00, 2.00, 1.50]
+half = [6.00, 13.00, 2.10]
+shape = "Box"
+material = "FieldStone"
+tint = [0.80, 0.76, 0.70]
+min_lod = 7
+
+[[spots.solids]]
+pos = [22.00, 2.00, 5.30]
+half = [6.80, 13.60, 1.90]
+shape = "LeeRoof"
 material = "CremStone"
 tint = [0.76, 0.72, 0.66]
-min_lod = 8
+min_lod = 7
 
-# Stormward windbreak
 [[spots.solids]]
-pos = [40.0, 0.0, 1.6]
-half = [2.4, 20.0, 1.9]
-shape = "StormWedge"
-material = "DarkAshlar"
-tint = [0.72, 0.70, 0.66]
-min_lod = 8
-
-# Officers' pavilion
-[[spots.solids]]
-pos = [14.0, -7.0, 2.9]
-half = [7.0, 5.0, 3.2]
-shape = "GableHouse"
-material = "Canvas"
-tint = [0.15, 0.26, 0.15]
-min_lod = 8
-
-# Tent
-[[spots.solids]]
-pos = [-13.8, 31.1, 2.1]
-yaw_deg = 114.0
-half = [4.6, 3.2, 2.4]
-shape = "GableHouse"
-material = "Canvas"
-tint = [0.15, 0.26, 0.15]
-min_lod = 9
-
-# Tent
-[[spots.solids]]
-pos = [-29.9, 16.2, 2.1]
-yaw_deg = 151.5
-half = [4.6, 3.2, 2.4]
-shape = "GableHouse"
-material = "Canvas"
-tint = [0.68, 0.62, 0.52]
-min_lod = 9
-
-# Tent
-[[spots.solids]]
-pos = [-33.6, -5.3, 2.1]
-yaw_deg = 9.0
-half = [4.6, 3.2, 2.4]
-shape = "GableHouse"
-material = "Canvas"
-tint = [0.15, 0.26, 0.15]
-min_lod = 9
-
-# Tent
-[[spots.solids]]
-pos = [-23.4, -24.7, 2.1]
-yaw_deg = 46.5
-half = [4.6, 3.2, 2.4]
-shape = "GableHouse"
-material = "Canvas"
-tint = [0.68, 0.62, 0.52]
-min_lod = 9
-
-# Tent
-[[spots.solids]]
-pos = [-3.6, -33.8, 2.1]
-yaw_deg = 84.0
-half = [4.6, 3.2, 2.4]
-shape = "GableHouse"
-material = "Canvas"
-tint = [0.15, 0.26, 0.15]
-min_lod = 9
-
-# Assault bridge on the ground
-[[spots.solids]]
-pos = [12.0, 34.0, 0.6]
-yaw_deg = 7.0
-half = [13.0, 2.2, 0.7]
+pos = [15.95, -7.00, 1.20]
+half = [0.12, 0.90, 1.20]
 shape = "Box"
 material = "Timber"
-tint = [0.78, 0.71, 0.60]
+tint = [0.42, 0.34, 0.26]
 min_lod = 9
 
-# Assault bridge on the ground
 [[spots.solids]]
-pos = [19.0, 34.0, 0.6]
-yaw_deg = 12.0
-half = [13.0, 2.2, 0.7]
+pos = [15.95, 2.00, 1.20]
+half = [0.12, 0.90, 1.20]
 shape = "Box"
 material = "Timber"
-tint = [0.78, 0.71, 0.60]
+tint = [0.42, 0.34, 0.26]
 min_lod = 9
 
-# Watch post
 [[spots.solids]]
-pos = [-20.0, -30.0, 4.5]
-half = [1.8, 1.5, 5.0]
+pos = [15.95, 11.00, 1.20]
+half = [0.12, 0.90, 1.20]
+shape = "Box"
+material = "Timber"
+tint = [0.42, 0.34, 0.26]
+min_lod = 9
+
+[[spots.solids]]
+pos = [40.20, -22.00, 0.80]
+yaw_deg = 8.8
+half = [2.20, 3.10, 1.79]
+shape = "Rock"
+material = "CremStone"
+tint = [0.78, 0.74, 0.68]
+min_lod = 8
+
+[[spots.solids]]
+pos = [38.59, -16.50, 0.80]
+yaw_deg = -0.4
+half = [2.20, 3.10, 1.46]
+shape = "Rock"
+material = "CremStone"
+tint = [0.78, 0.74, 0.68]
+min_lod = 8
+
+[[spots.solids]]
+pos = [36.11, -11.00, 0.80]
+yaw_deg = -15.0
+half = [2.20, 3.10, 1.70]
+shape = "Rock"
+material = "CremStone"
+tint = [0.78, 0.74, 0.68]
+min_lod = 8
+
+[[spots.solids]]
+pos = [36.40, -5.50, 0.80]
+yaw_deg = -0.9
+half = [2.20, 3.10, 1.76]
+shape = "Rock"
+material = "CremStone"
+tint = [0.78, 0.74, 0.68]
+min_lod = 8
+
+[[spots.solids]]
+pos = [39.03, 0.00, 0.80]
+yaw_deg = -3.8
+half = [2.20, 3.10, 1.76]
+shape = "Rock"
+material = "CremStone"
+tint = [0.78, 0.74, 0.68]
+min_lod = 8
+
+[[spots.solids]]
+pos = [40.15, 5.50, 0.80]
+yaw_deg = -6.8
+half = [2.20, 3.10, 1.78]
+shape = "Rock"
+material = "CremStone"
+tint = [0.78, 0.74, 0.68]
+min_lod = 8
+
+[[spots.solids]]
+pos = [38.12, 11.00, 0.80]
+yaw_deg = 6.9
+half = [2.20, 3.10, 1.55]
+shape = "Rock"
+material = "CremStone"
+tint = [0.78, 0.74, 0.68]
+min_lod = 8
+
+[[spots.solids]]
+pos = [35.92, 16.50, 0.80]
+yaw_deg = 1.1
+half = [2.20, 3.10, 1.71]
+shape = "Rock"
+material = "CremStone"
+tint = [0.78, 0.74, 0.68]
+min_lod = 8
+
+[[spots.solids]]
+pos = [36.77, 22.00, 0.80]
+yaw_deg = -9.2
+half = [2.20, 3.10, 1.63]
+shape = "Rock"
+material = "CremStone"
+tint = [0.78, 0.74, 0.68]
+min_lod = 8
+
+[[spots.solids]]
+pos = [-2.00, 16.00, 1.30]
+half = [7.00, 4.60, 1.30]
+shape = "Box"
+material = "Canvas"
+tint = [0.24, 0.46, 0.26]
+min_lod = 8
+
+[[spots.solids]]
+pos = [-2.00, 16.00, 4.20]
+half = [7.70, 5.30, 1.70]
+shape = "HipRoof"
+material = "Canvas"
+tint = [0.27, 0.52, 0.29]
+min_lod = 7
+
+[[spots.solids]]
+pos = [-9.50, 16.00, 2.40]
+half = [0.09, 0.07, 3.20]
 shape = "Cylinder"
 material = "Timber"
-tint = [0.78, 0.71, 0.60]
+tint = [0.70, 0.58, 0.44]
+min_lod = 9
+
+[[spots.solids]]
+pos = [-9.50, 16.90, 4.70]
+half = [0.05, 0.90, 0.75]
+shape = "Box"
+material = "Canvas"
+tint = [0.24, 0.46, 0.26]
 min_lod = 8
+
+[[spots.solids]]
+pos = [5.50, 16.00, 2.40]
+half = [0.09, 0.07, 3.20]
+shape = "Cylinder"
+material = "Timber"
+tint = [0.70, 0.58, 0.44]
+min_lod = 9
+
+[[spots.solids]]
+pos = [5.50, 16.90, 4.70]
+half = [0.05, 0.90, 0.75]
+shape = "Box"
+material = "Canvas"
+tint = [0.24, 0.46, 0.26]
+min_lod = 8
+
+[[spots.solids]]
+pos = [-2.00, 9.90, 2.50]
+half = [3.20, 1.70, 0.05]
+shape = "Box"
+material = "Canvas"
+tint = [0.28, 0.53, 0.30]
+min_lod = 9
+
+[[spots.solids]]
+pos = [-5.00, 8.40, 1.20]
+half = [0.07, 0.07, 1.30]
+shape = "Cylinder"
+material = "Timber"
+tint = [0.70, 0.58, 0.44]
+min_lod = 10
+
+[[spots.solids]]
+pos = [1.00, 8.40, 1.20]
+half = [0.07, 0.07, 1.30]
+shape = "Cylinder"
+material = "Timber"
+tint = [0.70, 0.58, 0.44]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-39.74, -33.52, 1.35]
+yaw_deg = -2.0
+half = [2.67, 2.22, 1.50]
+shape = "GableRoof"
+material = "Canvas"
+tint = [0.92, 0.88, 0.80]
+min_lod = 8
+
+[[spots.solids]]
+pos = [-40.42, -25.41, 1.35]
+yaw_deg = -2.5
+half = [3.36, 2.14, 1.50]
+shape = "GableRoof"
+material = "Canvas"
+tint = [0.22, 0.42, 0.24]
+min_lod = 8
+
+[[spots.solids]]
+pos = [-39.98, -17.00, 1.35]
+yaw_deg = 2.4
+half = [3.24, 2.29, 1.50]
+shape = "GableRoof"
+material = "Canvas"
+tint = [0.76, 0.73, 0.64]
+min_lod = 8
+
+[[spots.solids]]
+pos = [-40.20, -9.33, 1.35]
+yaw_deg = 0.0
+half = [3.14, 1.98, 1.50]
+shape = "GableRoof"
+material = "Canvas"
+tint = [0.79, 0.75, 0.65]
+min_lod = 8
+
+[[spots.solids]]
+pos = [-31.82, -34.51, 1.35]
+yaw_deg = -3.5
+half = [3.29, 2.18, 1.50]
+shape = "GableRoof"
+material = "Canvas"
+tint = [0.71, 0.67, 0.58]
+min_lod = 8
+
+[[spots.solids]]
+pos = [-32.03, -25.03, 1.35]
+yaw_deg = 1.4
+half = [2.84, 2.05, 1.50]
+shape = "GableRoof"
+material = "Canvas"
+tint = [0.23, 0.44, 0.25]
+min_lod = 8
+
+[[spots.solids]]
+pos = [-32.24, -17.07, 1.35]
+yaw_deg = 6.0
+half = [2.68, 2.08, 1.50]
+shape = "GableRoof"
+material = "Canvas"
+tint = [0.88, 0.84, 0.74]
+min_lod = 8
+
+[[spots.solids]]
+pos = [-23.67, -33.54, 1.35]
+yaw_deg = 3.6
+half = [3.01, 2.09, 1.50]
+shape = "GableRoof"
+material = "Canvas"
+tint = [0.81, 0.77, 0.66]
+min_lod = 8
+
+[[spots.solids]]
+pos = [-23.25, -25.93, 1.35]
+yaw_deg = -0.1
+half = [3.23, 1.97, 1.50]
+shape = "GableRoof"
+material = "Canvas"
+tint = [0.21, 0.41, 0.23]
+min_lod = 8
+
+[[spots.solids]]
+pos = [-24.04, -17.20, 1.35]
+yaw_deg = -2.0
+half = [3.01, 2.29, 1.50]
+shape = "GableRoof"
+material = "Canvas"
+tint = [0.84, 0.80, 0.69]
+min_lod = 8
+
+[[spots.solids]]
+pos = [-23.64, -8.83, 1.35]
+yaw_deg = -4.3
+half = [2.90, 2.02, 1.50]
+shape = "GableRoof"
+material = "Canvas"
+tint = [0.92, 0.88, 0.80]
+min_lod = 8
+
+[[spots.solids]]
+pos = [-15.57, -33.86, 1.35]
+yaw_deg = -2.2
+half = [2.92, 2.10, 1.50]
+shape = "GableRoof"
+material = "Canvas"
+tint = [0.92, 0.88, 0.80]
+min_lod = 8
+
+[[spots.solids]]
+pos = [-15.23, -24.95, 1.35]
+yaw_deg = -3.8
+half = [3.09, 2.13, 1.50]
+shape = "GableRoof"
+material = "Canvas"
+tint = [0.86, 0.82, 0.72]
+min_lod = 8
+
+[[spots.solids]]
+pos = [-14.91, -17.81, 1.35]
+yaw_deg = -3.7
+half = [3.36, 2.15, 1.50]
+shape = "GableRoof"
+material = "Canvas"
+tint = [0.76, 0.73, 0.63]
+min_lod = 8
+
+[[spots.solids]]
+pos = [-15.99, -9.18, 1.35]
+yaw_deg = -1.5
+half = [3.37, 2.17, 1.50]
+shape = "GableRoof"
+material = "Canvas"
+tint = [0.74, 0.70, 0.61]
+min_lod = 8
+
+[[spots.solids]]
+pos = [-6.96, -33.70, 1.35]
+yaw_deg = -5.5
+half = [2.98, 2.19, 1.50]
+shape = "GableRoof"
+material = "Canvas"
+tint = [0.21, 0.41, 0.23]
+min_lod = 8
+
+[[spots.solids]]
+pos = [-7.67, -17.02, 1.35]
+yaw_deg = -2.8
+half = [3.27, 2.16, 1.50]
+shape = "GableRoof"
+material = "Canvas"
+tint = [0.83, 0.80, 0.70]
+min_lod = 8
+
+[[spots.solids]]
+pos = [6.00, -24.00, 0.64]
+yaw_deg = -7.5
+half = [0.80, 0.68, 0.64]
+shape = "Box"
+material = "Timber"
+tint = [0.86, 0.73, 0.56]
+min_lod = 10
+
+[[spots.solids]]
+pos = [8.10, -24.00, 0.59]
+yaw_deg = 1.4
+half = [0.74, 0.63, 0.59]
+shape = "Box"
+material = "Timber"
+tint = [0.75, 0.64, 0.49]
+min_lod = 10
+
+[[spots.solids]]
+pos = [10.20, -24.00, 0.63]
+yaw_deg = -5.0
+half = [0.78, 0.66, 0.63]
+shape = "Box"
+material = "Timber"
+tint = [0.73, 0.62, 0.47]
+min_lod = 10
+
+[[spots.solids]]
+pos = [12.30, -24.00, 0.60]
+half = [0.50, 0.50, 0.65]
+shape = "Cylinder"
+material = "Timber"
+tint = [0.70, 0.56, 0.40]
+min_lod = 10
+
+[[spots.solids]]
+pos = [14.40, -24.00, 0.60]
+half = [0.50, 0.50, 0.65]
+shape = "Cylinder"
+material = "Timber"
+tint = [0.70, 0.56, 0.40]
+min_lod = 10
+
+[[spots.solids]]
+pos = [6.00, -26.20, 0.53]
+yaw_deg = -1.3
+half = [0.66, 0.56, 0.53]
+shape = "Box"
+material = "Timber"
+tint = [0.73, 0.62, 0.47]
+min_lod = 10
+
+[[spots.solids]]
+pos = [8.10, -26.20, 0.60]
+half = [0.50, 0.50, 0.65]
+shape = "Cylinder"
+material = "Timber"
+tint = [0.70, 0.56, 0.40]
+min_lod = 10
+
+[[spots.solids]]
+pos = [10.20, -26.20, 0.60]
+half = [0.50, 0.50, 0.65]
+shape = "Cylinder"
+material = "Timber"
+tint = [0.70, 0.56, 0.40]
+min_lod = 10
+
+[[spots.solids]]
+pos = [12.30, -26.20, 0.68]
+yaw_deg = -3.9
+half = [0.85, 0.72, 0.68]
+shape = "Box"
+material = "Timber"
+tint = [0.65, 0.55, 0.42]
+min_lod = 10
+
+[[spots.solids]]
+pos = [14.40, -26.20, 0.74]
+yaw_deg = 6.0
+half = [0.93, 0.79, 0.74]
+shape = "Box"
+material = "Timber"
+tint = [0.69, 0.59, 0.45]
+min_lod = 10
+
+[[spots.solids]]
+pos = [6.00, -28.40, 0.58]
+yaw_deg = -8.2
+half = [0.72, 0.61, 0.58]
+shape = "Box"
+material = "Timber"
+tint = [0.80, 0.68, 0.52]
+min_lod = 10
+
+[[spots.solids]]
+pos = [8.10, -28.40, 0.60]
+half = [0.50, 0.50, 0.65]
+shape = "Cylinder"
+material = "Timber"
+tint = [0.70, 0.56, 0.40]
+min_lod = 10
+
+[[spots.solids]]
+pos = [10.20, -28.40, 0.68]
+yaw_deg = -8.9
+half = [0.85, 0.72, 0.68]
+shape = "Box"
+material = "Timber"
+tint = [0.72, 0.62, 0.47]
+min_lod = 10
+
+[[spots.solids]]
+pos = [12.30, -28.40, 0.60]
+half = [0.50, 0.50, 0.65]
+shape = "Cylinder"
+material = "Timber"
+tint = [0.70, 0.56, 0.40]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-32.00, 32.85, 0.25]
+yaw_deg = -4.0
+half = [8.60, 0.14, 0.20]
+shape = "Box"
+material = "Timber"
+tint = [0.56, 0.46, 0.36]
+min_lod = 9
+
+[[spots.solids]]
+pos = [-32.00, 35.15, 0.25]
+yaw_deg = -4.0
+half = [8.60, 0.14, 0.20]
+shape = "Box"
+material = "Timber"
+tint = [0.56, 0.46, 0.36]
+min_lod = 9
+
+[[spots.solids]]
+pos = [-40.26, 34.58, 0.50]
+yaw_deg = -4.0
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.82, 0.69, 0.53]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-39.34, 34.51, 0.50]
+yaw_deg = -4.0
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.72, 0.60, 0.47]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-38.42, 34.45, 0.50]
+yaw_deg = -4.0
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.83, 0.69, 0.54]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-37.51, 34.39, 0.50]
+yaw_deg = -4.0
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.78, 0.65, 0.51]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-36.59, 34.32, 0.50]
+yaw_deg = -4.0
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.85, 0.71, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-35.67, 34.26, 0.50]
+yaw_deg = -4.0
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.84, 0.70, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-34.75, 34.19, 0.50]
+yaw_deg = -4.0
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.87, 0.73, 0.56]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-33.84, 34.13, 0.50]
+yaw_deg = -4.0
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.82, 0.69, 0.53]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-32.92, 34.06, 0.50]
+yaw_deg = -4.0
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.82, 0.69, 0.53]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-32.00, 34.00, 0.50]
+yaw_deg = -4.0
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.71, 0.59, 0.46]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-31.08, 33.94, 0.50]
+yaw_deg = -4.0
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.82, 0.69, 0.53]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-30.16, 33.87, 0.50]
+yaw_deg = -4.0
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.83, 0.70, 0.54]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-29.25, 33.81, 0.50]
+yaw_deg = -4.0
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.88, 0.74, 0.57]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-28.33, 33.74, 0.50]
+yaw_deg = -4.0
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.79, 0.66, 0.51]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-27.41, 33.68, 0.50]
+yaw_deg = -4.0
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.68, 0.57, 0.44]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-26.49, 33.61, 0.50]
+yaw_deg = -4.0
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.84, 0.70, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-25.58, 33.55, 0.50]
+yaw_deg = -4.0
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.76, 0.63, 0.49]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-24.66, 33.49, 0.50]
+yaw_deg = -4.0
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.83, 0.70, 0.54]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-23.74, 33.42, 0.50]
+yaw_deg = -4.0
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.85, 0.71, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-31.50, 32.85, 0.80]
+half = [8.60, 0.14, 0.20]
+shape = "Box"
+material = "Timber"
+tint = [0.56, 0.46, 0.36]
+min_lod = 9
+
+[[spots.solids]]
+pos = [-31.50, 35.15, 0.80]
+half = [8.60, 0.14, 0.20]
+shape = "Box"
+material = "Timber"
+tint = [0.56, 0.46, 0.36]
+min_lod = 9
+
+[[spots.solids]]
+pos = [-39.78, 34.00, 1.05]
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.79, 0.66, 0.51]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-38.86, 34.00, 1.05]
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.68, 0.57, 0.44]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-37.94, 34.00, 1.05]
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.85, 0.71, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-37.02, 34.00, 1.05]
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.79, 0.66, 0.51]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-36.10, 34.00, 1.05]
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.85, 0.71, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-35.18, 34.00, 1.05]
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.71, 0.59, 0.46]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-34.26, 34.00, 1.05]
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.73, 0.61, 0.47]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-33.34, 34.00, 1.05]
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.79, 0.66, 0.51]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-32.42, 34.00, 1.05]
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.83, 0.69, 0.54]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-31.50, 34.00, 1.05]
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.73, 0.62, 0.48]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-30.58, 34.00, 1.05]
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.72, 0.60, 0.47]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-29.66, 34.00, 1.05]
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.71, 0.59, 0.46]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-28.74, 34.00, 1.05]
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.82, 0.69, 0.53]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-27.82, 34.00, 1.05]
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.71, 0.59, 0.46]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-26.90, 34.00, 1.05]
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.69, 0.58, 0.45]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-25.98, 34.00, 1.05]
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.68, 0.57, 0.44]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-25.06, 34.00, 1.05]
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.77, 0.65, 0.50]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-24.14, 34.00, 1.05]
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.69, 0.58, 0.45]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-23.22, 34.00, 1.05]
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.81, 0.68, 0.53]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-31.00, 32.85, 1.35]
+yaw_deg = 4.0
+half = [8.60, 0.14, 0.20]
+shape = "Box"
+material = "Timber"
+tint = [0.56, 0.46, 0.36]
+min_lod = 9
+
+[[spots.solids]]
+pos = [-31.00, 35.15, 1.35]
+yaw_deg = 4.0
+half = [8.60, 0.14, 0.20]
+shape = "Box"
+material = "Timber"
+tint = [0.56, 0.46, 0.36]
+min_lod = 9
+
+[[spots.solids]]
+pos = [-39.26, 33.42, 1.60]
+yaw_deg = 4.0
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.79, 0.66, 0.51]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-38.34, 33.49, 1.60]
+yaw_deg = 4.0
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.81, 0.68, 0.53]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-37.42, 33.55, 1.60]
+yaw_deg = 4.0
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.80, 0.67, 0.52]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-36.51, 33.61, 1.60]
+yaw_deg = 4.0
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.69, 0.58, 0.45]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-35.59, 33.68, 1.60]
+yaw_deg = 4.0
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.72, 0.61, 0.47]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-34.67, 33.74, 1.60]
+yaw_deg = 4.0
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.76, 0.64, 0.49]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-33.75, 33.81, 1.60]
+yaw_deg = 4.0
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.83, 0.70, 0.54]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-32.84, 33.87, 1.60]
+yaw_deg = 4.0
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.82, 0.68, 0.53]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-31.92, 33.94, 1.60]
+yaw_deg = 4.0
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.87, 0.73, 0.57]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-31.00, 34.00, 1.60]
+yaw_deg = 4.0
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.70, 0.59, 0.45]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-30.08, 34.06, 1.60]
+yaw_deg = 4.0
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.70, 0.58, 0.45]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-29.16, 34.13, 1.60]
+yaw_deg = 4.0
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.79, 0.67, 0.52]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-28.25, 34.19, 1.60]
+yaw_deg = 4.0
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.69, 0.58, 0.45]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-27.33, 34.26, 1.60]
+yaw_deg = 4.0
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.86, 0.72, 0.56]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-26.41, 34.32, 1.60]
+yaw_deg = 4.0
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.77, 0.64, 0.50]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-25.49, 34.39, 1.60]
+yaw_deg = 4.0
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.87, 0.73, 0.57]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-24.58, 34.45, 1.60]
+yaw_deg = 4.0
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.82, 0.69, 0.53]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-23.66, 34.51, 1.60]
+yaw_deg = 4.0
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.72, 0.60, 0.47]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-22.74, 34.58, 1.60]
+yaw_deg = 4.0
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.82, 0.68, 0.53]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-2.95, -6.00, 0.10]
+half = [0.32, 0.24, 0.22]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.60, 0.58, 0.56]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-3.26, -5.26, 0.10]
+yaw_deg = 45.0
+half = [0.32, 0.24, 0.22]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.60, 0.58, 0.56]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-4.00, -4.95, 0.10]
+yaw_deg = 90.0
+half = [0.32, 0.24, 0.22]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.60, 0.58, 0.56]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-4.74, -5.26, 0.10]
+yaw_deg = 135.0
+half = [0.32, 0.24, 0.22]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.60, 0.58, 0.56]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-5.05, -6.00, 0.10]
+yaw_deg = 180.0
+half = [0.32, 0.24, 0.22]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.60, 0.58, 0.56]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-4.74, -6.74, 0.10]
+yaw_deg = 225.0
+half = [0.32, 0.24, 0.22]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.60, 0.58, 0.56]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-4.00, -7.05, 0.10]
+yaw_deg = 270.0
+half = [0.32, 0.24, 0.22]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.60, 0.58, 0.56]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-3.26, -6.74, 0.10]
+yaw_deg = 315.0
+half = [0.32, 0.24, 0.22]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.60, 0.58, 0.56]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-0.90, -6.00, 0.25]
+yaw_deg = 90.0
+half = [1.40, 0.26, 0.25]
+shape = "Box"
+material = "Timber"
+tint = [0.62, 0.50, 0.40]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-5.57, -3.32, 0.25]
+yaw_deg = 210.3
+half = [1.40, 0.26, 0.25]
+shape = "Box"
+material = "Timber"
+tint = [0.62, 0.50, 0.40]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-5.52, -8.70, 0.25]
+yaw_deg = 330.6
+half = [1.40, 0.26, 0.25]
+shape = "Box"
+material = "Timber"
+tint = [0.62, 0.50, 0.40]
+min_lod = 10
+
+[[spots.effects]]
+kind = "fire"
+pos = [-4, -6, 0.2]
+radius_m = 0.7
+height_m = 1.5
+
+[[spots.effects]]
+kind = "smoke"
+pos = [-4, -6, 1.2]
+radius_m = 0.9
+height_m = 14.0
+
+[[spots.solids]]
+pos = [-20.95, 6.00, 0.10]
+half = [0.32, 0.24, 0.22]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.60, 0.58, 0.56]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-21.26, 6.74, 0.10]
+yaw_deg = 45.0
+half = [0.32, 0.24, 0.22]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.60, 0.58, 0.56]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-22.00, 7.05, 0.10]
+yaw_deg = 90.0
+half = [0.32, 0.24, 0.22]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.60, 0.58, 0.56]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-22.74, 6.74, 0.10]
+yaw_deg = 135.0
+half = [0.32, 0.24, 0.22]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.60, 0.58, 0.56]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-23.05, 6.00, 0.10]
+yaw_deg = 180.0
+half = [0.32, 0.24, 0.22]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.60, 0.58, 0.56]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-22.74, 5.26, 0.10]
+yaw_deg = 225.0
+half = [0.32, 0.24, 0.22]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.60, 0.58, 0.56]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-22.00, 4.95, 0.10]
+yaw_deg = 270.0
+half = [0.32, 0.24, 0.22]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.60, 0.58, 0.56]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-21.26, 5.26, 0.10]
+yaw_deg = 315.0
+half = [0.32, 0.24, 0.22]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.60, 0.58, 0.56]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-18.90, 6.00, 0.25]
+yaw_deg = 90.0
+half = [1.40, 0.26, 0.25]
+shape = "Box"
+material = "Timber"
+tint = [0.62, 0.50, 0.40]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-23.57, 8.68, 0.25]
+yaw_deg = 210.3
+half = [1.40, 0.26, 0.25]
+shape = "Box"
+material = "Timber"
+tint = [0.62, 0.50, 0.40]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-23.52, 3.30, 0.25]
+yaw_deg = 330.6
+half = [1.40, 0.26, 0.25]
+shape = "Box"
+material = "Timber"
+tint = [0.62, 0.50, 0.40]
+min_lod = 10
+
+[[spots.effects]]
+kind = "fire"
+pos = [-22, 6, 0.2]
+radius_m = 0.7
+height_m = 1.5
+
+[[spots.effects]]
+kind = "smoke"
+pos = [-22, 6, 1.2]
+radius_m = 0.9
+height_m = 14.0
+
+[[spots.solids]]
+pos = [8.00, 22.00, 1.10]
+half = [0.05, 0.05, 1.35]
+shape = "Cylinder"
+material = "Timber"
+tint = [0.72, 0.60, 0.46]
+min_lod = 10
+
+[[spots.solids]]
+pos = [9.10, 22.00, 1.10]
+half = [0.05, 0.05, 1.35]
+shape = "Cylinder"
+material = "Timber"
+tint = [0.72, 0.60, 0.46]
+min_lod = 10
+
+[[spots.solids]]
+pos = [10.20, 22.00, 1.10]
+half = [0.05, 0.05, 1.35]
+shape = "Cylinder"
+material = "Timber"
+tint = [0.72, 0.60, 0.46]
+min_lod = 10
+
+[[spots.solids]]
+pos = [11.30, 22.00, 1.10]
+half = [0.05, 0.05, 1.35]
+shape = "Cylinder"
+material = "Timber"
+tint = [0.72, 0.60, 0.46]
+min_lod = 10
 
 [[spots]]
 name = "Aladar Staging Camp"
@@ -234,91 +2574,1288 @@ radius_m = 58.0
 ground = "TroddenEarth"
 clear_flora = true
 
-# Stone storm bunker
 [[spots.solids]]
-pos = [-6.0, -4.0, 3.2]
-half = [11.0, 7.0, 3.6]
-shape = "StormWedge"
+pos = [22.00, 2.00, 1.50]
+half = [6.00, 13.00, 2.10]
+shape = "Box"
+material = "FieldStone"
+tint = [0.80, 0.76, 0.70]
+min_lod = 7
+
+[[spots.solids]]
+pos = [22.00, 2.00, 5.30]
+half = [6.80, 13.60, 1.90]
+shape = "LeeRoof"
 material = "CremStone"
 tint = [0.76, 0.72, 0.66]
-min_lod = 8
+min_lod = 7
 
-# Stormward windbreak
 [[spots.solids]]
-pos = [40.0, 0.0, 1.6]
-half = [2.4, 20.0, 1.9]
-shape = "StormWedge"
-material = "DarkAshlar"
-tint = [0.72, 0.70, 0.66]
-min_lod = 8
-
-# Officers' pavilion
-[[spots.solids]]
-pos = [14.0, 0.0, 2.9]
-half = [7.0, 5.0, 3.2]
-shape = "GableHouse"
-material = "Canvas"
-tint = [0.50, 0.37, 0.20]
-min_lod = 8
-
-# Tent
-[[spots.solids]]
-pos = [-18.5, 28.5, 2.1]
-yaw_deg = 123.0
-half = [4.6, 3.2, 2.4]
-shape = "GableHouse"
-material = "Canvas"
-tint = [0.50, 0.37, 0.20]
-min_lod = 9
-
-# Tent
-[[spots.solids]]
-pos = [-33.7, 4.1, 2.1]
-yaw_deg = 173.0
-half = [4.6, 3.2, 2.4]
-shape = "GableHouse"
-material = "Canvas"
-tint = [0.68, 0.62, 0.52]
-min_lod = 9
-
-# Tent
-[[spots.solids]]
-pos = [-24.9, -23.2, 2.1]
-yaw_deg = 43.0
-half = [4.6, 3.2, 2.4]
-shape = "GableHouse"
-material = "Canvas"
-tint = [0.50, 0.37, 0.20]
-min_lod = 9
-
-# Tent
-[[spots.solids]]
-pos = [1.8, -34.0, 2.1]
-yaw_deg = 93.0
-half = [4.6, 3.2, 2.4]
-shape = "GableHouse"
-material = "Canvas"
-tint = [0.68, 0.62, 0.52]
-min_lod = 9
-
-# Assault bridge on the ground
-[[spots.solids]]
-pos = [12.0, 34.0, 0.6]
-yaw_deg = 10.0
-half = [13.0, 2.2, 0.7]
+pos = [15.95, -7.00, 1.20]
+half = [0.12, 0.90, 1.20]
 shape = "Box"
 material = "Timber"
-tint = [0.78, 0.71, 0.60]
+tint = [0.42, 0.34, 0.26]
 min_lod = 9
 
-# Watch post
 [[spots.solids]]
-pos = [-20.0, -24.0, 4.5]
-half = [1.8, 1.5, 5.0]
+pos = [15.95, 2.00, 1.20]
+half = [0.12, 0.90, 1.20]
+shape = "Box"
+material = "Timber"
+tint = [0.42, 0.34, 0.26]
+min_lod = 9
+
+[[spots.solids]]
+pos = [15.95, 11.00, 1.20]
+half = [0.12, 0.90, 1.20]
+shape = "Box"
+material = "Timber"
+tint = [0.42, 0.34, 0.26]
+min_lod = 9
+
+[[spots.solids]]
+pos = [40.20, -22.00, 0.80]
+yaw_deg = -5.3
+half = [2.20, 3.10, 1.39]
+shape = "Rock"
+material = "CremStone"
+tint = [0.78, 0.74, 0.68]
+min_lod = 8
+
+[[spots.solids]]
+pos = [38.59, -16.50, 0.80]
+yaw_deg = 4.5
+half = [2.20, 3.10, 1.34]
+shape = "Rock"
+material = "CremStone"
+tint = [0.78, 0.74, 0.68]
+min_lod = 8
+
+[[spots.solids]]
+pos = [36.11, -11.00, 0.80]
+yaw_deg = 1.1
+half = [2.20, 3.10, 1.52]
+shape = "Rock"
+material = "CremStone"
+tint = [0.78, 0.74, 0.68]
+min_lod = 8
+
+[[spots.solids]]
+pos = [36.40, -5.50, 0.80]
+yaw_deg = -13.3
+half = [2.20, 3.10, 1.60]
+shape = "Rock"
+material = "CremStone"
+tint = [0.78, 0.74, 0.68]
+min_lod = 8
+
+[[spots.solids]]
+pos = [39.03, 0.00, 0.80]
+yaw_deg = -13.9
+half = [2.20, 3.10, 1.56]
+shape = "Rock"
+material = "CremStone"
+tint = [0.78, 0.74, 0.68]
+min_lod = 8
+
+[[spots.solids]]
+pos = [40.15, 5.50, 0.80]
+yaw_deg = -12.9
+half = [2.20, 3.10, 1.35]
+shape = "Rock"
+material = "CremStone"
+tint = [0.78, 0.74, 0.68]
+min_lod = 8
+
+[[spots.solids]]
+pos = [38.12, 11.00, 0.80]
+yaw_deg = -2.3
+half = [2.20, 3.10, 1.80]
+shape = "Rock"
+material = "CremStone"
+tint = [0.78, 0.74, 0.68]
+min_lod = 8
+
+[[spots.solids]]
+pos = [35.92, 16.50, 0.80]
+yaw_deg = -11.3
+half = [2.20, 3.10, 1.43]
+shape = "Rock"
+material = "CremStone"
+tint = [0.78, 0.74, 0.68]
+min_lod = 8
+
+[[spots.solids]]
+pos = [36.77, 22.00, 0.80]
+yaw_deg = 3.8
+half = [2.20, 3.10, 1.87]
+shape = "Rock"
+material = "CremStone"
+tint = [0.78, 0.74, 0.68]
+min_lod = 8
+
+[[spots.solids]]
+pos = [-2.00, 16.00, 1.30]
+half = [7.00, 4.60, 1.30]
+shape = "Box"
+material = "Canvas"
+tint = [0.80, 0.78, 0.70]
+min_lod = 8
+
+[[spots.solids]]
+pos = [-2.00, 16.00, 4.20]
+half = [7.70, 5.30, 1.70]
+shape = "HipRoof"
+material = "Canvas"
+tint = [0.90, 0.87, 0.78]
+min_lod = 7
+
+[[spots.solids]]
+pos = [-9.50, 16.00, 2.40]
+half = [0.09, 0.07, 3.20]
 shape = "Cylinder"
 material = "Timber"
-tint = [0.78, 0.71, 0.60]
+tint = [0.70, 0.58, 0.44]
+min_lod = 9
+
+[[spots.solids]]
+pos = [-9.50, 16.90, 4.70]
+half = [0.05, 0.90, 0.75]
+shape = "Box"
+material = "Canvas"
+tint = [0.80, 0.78, 0.70]
 min_lod = 8
+
+[[spots.solids]]
+pos = [5.50, 16.00, 2.40]
+half = [0.09, 0.07, 3.20]
+shape = "Cylinder"
+material = "Timber"
+tint = [0.70, 0.58, 0.44]
+min_lod = 9
+
+[[spots.solids]]
+pos = [5.50, 16.90, 4.70]
+half = [0.05, 0.90, 0.75]
+shape = "Box"
+material = "Canvas"
+tint = [0.80, 0.78, 0.70]
+min_lod = 8
+
+[[spots.solids]]
+pos = [-2.00, 9.90, 2.50]
+half = [3.20, 1.70, 0.05]
+shape = "Box"
+material = "Canvas"
+tint = [0.92, 0.90, 0.80]
+min_lod = 9
+
+[[spots.solids]]
+pos = [-5.00, 8.40, 1.20]
+half = [0.07, 0.07, 1.30]
+shape = "Cylinder"
+material = "Timber"
+tint = [0.70, 0.58, 0.44]
+min_lod = 10
+
+[[spots.solids]]
+pos = [1.00, 8.40, 1.20]
+half = [0.07, 0.07, 1.30]
+shape = "Cylinder"
+material = "Timber"
+tint = [0.70, 0.58, 0.44]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-40.63, -33.50, 1.35]
+yaw_deg = -2.5
+half = [2.72, 1.95, 1.50]
+shape = "GableRoof"
+material = "Canvas"
+tint = [0.80, 0.77, 0.67]
+min_lod = 8
+
+[[spots.solids]]
+pos = [-39.89, -25.41, 1.35]
+yaw_deg = -1.5
+half = [3.04, 1.93, 1.50]
+shape = "GableRoof"
+material = "Canvas"
+tint = [0.71, 0.69, 0.62]
+min_lod = 8
+
+[[spots.solids]]
+pos = [-39.61, -17.25, 1.35]
+yaw_deg = 5.1
+half = [2.89, 2.00, 1.50]
+shape = "GableRoof"
+material = "Canvas"
+tint = [0.73, 0.69, 0.60]
+min_lod = 8
+
+[[spots.solids]]
+pos = [-40.28, -8.81, 1.35]
+yaw_deg = -1.9
+half = [2.96, 2.14, 1.50]
+shape = "GableRoof"
+material = "Canvas"
+tint = [0.71, 0.70, 0.63]
+min_lod = 8
+
+[[spots.solids]]
+pos = [-32.02, -33.39, 1.35]
+yaw_deg = -0.9
+half = [3.37, 1.93, 1.50]
+shape = "GableRoof"
+material = "Canvas"
+tint = [0.78, 0.76, 0.69]
+min_lod = 8
+
+[[spots.solids]]
+pos = [-31.53, -25.47, 1.35]
+yaw_deg = 1.0
+half = [2.96, 2.24, 1.50]
+shape = "GableRoof"
+material = "Canvas"
+tint = [0.84, 0.80, 0.69]
+min_lod = 8
+
+[[spots.solids]]
+pos = [-31.48, -17.47, 1.35]
+yaw_deg = 0.9
+half = [3.14, 2.08, 1.50]
+shape = "GableRoof"
+material = "Canvas"
+tint = [0.87, 0.83, 0.73]
+min_lod = 8
+
+[[spots.solids]]
+pos = [-32.00, -8.64, 1.35]
+yaw_deg = -0.1
+half = [2.77, 2.01, 1.50]
+shape = "GableRoof"
+material = "Canvas"
+tint = [0.81, 0.77, 0.67]
+min_lod = 8
+
+[[spots.solids]]
+pos = [-24.19, -34.07, 1.35]
+yaw_deg = 0.6
+half = [3.31, 2.23, 1.50]
+shape = "GableRoof"
+material = "Canvas"
+tint = [0.83, 0.79, 0.68]
+min_lod = 8
+
+[[spots.solids]]
+pos = [-23.34, -25.77, 1.35]
+yaw_deg = -3.2
+half = [2.67, 1.96, 1.50]
+shape = "GableRoof"
+material = "Canvas"
+tint = [0.80, 0.76, 0.66]
+min_lod = 8
+
+[[spots.solids]]
+pos = [-23.91, -9.30, 1.35]
+yaw_deg = 0.4
+half = [3.09, 2.03, 1.50]
+shape = "GableRoof"
+material = "Canvas"
+tint = [0.72, 0.70, 0.63]
+min_lod = 8
+
+[[spots.solids]]
+pos = [-15.15, -34.62, 1.35]
+yaw_deg = 4.8
+half = [3.22, 2.25, 1.50]
+shape = "GableRoof"
+material = "Canvas"
+tint = [0.92, 0.88, 0.80]
+min_lod = 8
+
+[[spots.solids]]
+pos = [-15.43, -25.74, 1.35]
+yaw_deg = -3.7
+half = [3.39, 2.08, 1.50]
+shape = "GableRoof"
+material = "Canvas"
+tint = [0.77, 0.74, 0.65]
+min_lod = 8
+
+[[spots.solids]]
+pos = [-15.31, -17.15, 1.35]
+yaw_deg = 5.4
+half = [3.09, 1.93, 1.50]
+shape = "GableRoof"
+material = "Canvas"
+tint = [0.73, 0.72, 0.64]
+min_lod = 8
+
+[[spots.solids]]
+pos = [-15.26, -8.84, 1.35]
+yaw_deg = -4.6
+half = [2.99, 2.29, 1.50]
+shape = "GableRoof"
+material = "Canvas"
+tint = [0.77, 0.73, 0.64]
+min_lod = 8
+
+[[spots.solids]]
+pos = [-6.85, -33.66, 1.35]
+yaw_deg = -0.3
+half = [3.15, 2.11, 1.50]
+shape = "GableRoof"
+material = "Canvas"
+tint = [0.73, 0.72, 0.64]
+min_lod = 8
+
+[[spots.solids]]
+pos = [-7.14, -26.26, 1.35]
+yaw_deg = 0.3
+half = [3.38, 2.25, 1.50]
+shape = "GableRoof"
+material = "Canvas"
+tint = [0.90, 0.86, 0.78]
+min_lod = 8
+
+[[spots.solids]]
+pos = [-7.40, -17.59, 1.35]
+yaw_deg = 0.5
+half = [3.00, 2.15, 1.50]
+shape = "GableRoof"
+material = "Canvas"
+tint = [0.85, 0.81, 0.71]
+min_lod = 8
+
+[[spots.solids]]
+pos = [-6.77, -8.35, 1.35]
+yaw_deg = 2.9
+half = [2.78, 2.11, 1.50]
+shape = "GableRoof"
+material = "Canvas"
+tint = [0.81, 0.77, 0.68]
+min_lod = 8
+
+[[spots.solids]]
+pos = [6.00, -24.00, 0.60]
+half = [0.50, 0.50, 0.65]
+shape = "Cylinder"
+material = "Timber"
+tint = [0.70, 0.56, 0.40]
+min_lod = 10
+
+[[spots.solids]]
+pos = [8.10, -24.00, 0.60]
+half = [0.50, 0.50, 0.65]
+shape = "Cylinder"
+material = "Timber"
+tint = [0.70, 0.56, 0.40]
+min_lod = 10
+
+[[spots.solids]]
+pos = [10.20, -24.00, 0.66]
+yaw_deg = -1.3
+half = [0.83, 0.70, 0.66]
+shape = "Box"
+material = "Timber"
+tint = [0.86, 0.74, 0.56]
+min_lod = 10
+
+[[spots.solids]]
+pos = [12.30, -24.00, 0.76]
+yaw_deg = -3.2
+half = [0.95, 0.80, 0.76]
+shape = "Box"
+material = "Timber"
+tint = [0.69, 0.59, 0.45]
+min_lod = 10
+
+[[spots.solids]]
+pos = [14.40, -24.00, 0.60]
+half = [0.50, 0.50, 0.65]
+shape = "Cylinder"
+material = "Timber"
+tint = [0.70, 0.56, 0.40]
+min_lod = 10
+
+[[spots.solids]]
+pos = [6.00, -26.20, 0.51]
+yaw_deg = 9.6
+half = [0.63, 0.54, 0.51]
+shape = "Box"
+material = "Timber"
+tint = [0.84, 0.72, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [8.10, -26.20, 0.59]
+yaw_deg = 7.2
+half = [0.74, 0.63, 0.59]
+shape = "Box"
+material = "Timber"
+tint = [0.66, 0.56, 0.43]
+min_lod = 10
+
+[[spots.solids]]
+pos = [10.20, -26.20, 0.65]
+yaw_deg = 6.8
+half = [0.81, 0.69, 0.65]
+shape = "Box"
+material = "Timber"
+tint = [0.82, 0.70, 0.53]
+min_lod = 10
+
+[[spots.solids]]
+pos = [12.30, -26.20, 0.60]
+half = [0.50, 0.50, 0.65]
+shape = "Cylinder"
+material = "Timber"
+tint = [0.70, 0.56, 0.40]
+min_lod = 10
+
+[[spots.solids]]
+pos = [14.40, -26.20, 0.60]
+half = [0.50, 0.50, 0.65]
+shape = "Cylinder"
+material = "Timber"
+tint = [0.70, 0.56, 0.40]
+min_lod = 10
+
+[[spots.solids]]
+pos = [6.00, -28.40, 0.70]
+yaw_deg = -2.5
+half = [0.87, 0.74, 0.70]
+shape = "Box"
+material = "Timber"
+tint = [0.74, 0.63, 0.48]
+min_lod = 10
+
+[[spots.solids]]
+pos = [8.10, -28.40, 0.74]
+yaw_deg = -7.9
+half = [0.93, 0.79, 0.74]
+shape = "Box"
+material = "Timber"
+tint = [0.67, 0.57, 0.44]
+min_lod = 10
+
+[[spots.solids]]
+pos = [10.20, -28.40, 0.49]
+yaw_deg = 7.4
+half = [0.61, 0.52, 0.49]
+shape = "Box"
+material = "Timber"
+tint = [0.68, 0.57, 0.44]
+min_lod = 10
+
+[[spots.solids]]
+pos = [12.30, -28.40, 0.70]
+yaw_deg = 3.8
+half = [0.88, 0.75, 0.70]
+shape = "Box"
+material = "Timber"
+tint = [0.72, 0.62, 0.47]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-32.00, 32.85, 0.25]
+yaw_deg = -4.0
+half = [8.60, 0.14, 0.20]
+shape = "Box"
+material = "Timber"
+tint = [0.56, 0.46, 0.36]
+min_lod = 9
+
+[[spots.solids]]
+pos = [-32.00, 35.15, 0.25]
+yaw_deg = -4.0
+half = [8.60, 0.14, 0.20]
+shape = "Box"
+material = "Timber"
+tint = [0.56, 0.46, 0.36]
+min_lod = 9
+
+[[spots.solids]]
+pos = [-40.26, 34.58, 0.50]
+yaw_deg = -4.0
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.79, 0.66, 0.51]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-39.34, 34.51, 0.50]
+yaw_deg = -4.0
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.71, 0.59, 0.46]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-38.42, 34.45, 0.50]
+yaw_deg = -4.0
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.68, 0.57, 0.44]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-37.51, 34.39, 0.50]
+yaw_deg = -4.0
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.87, 0.73, 0.57]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-36.59, 34.32, 0.50]
+yaw_deg = -4.0
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.81, 0.68, 0.53]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-35.67, 34.26, 0.50]
+yaw_deg = -4.0
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.79, 0.66, 0.51]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-34.75, 34.19, 0.50]
+yaw_deg = -4.0
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.87, 0.73, 0.56]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-33.84, 34.13, 0.50]
+yaw_deg = -4.0
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.77, 0.64, 0.50]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-32.92, 34.06, 0.50]
+yaw_deg = -4.0
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.85, 0.72, 0.56]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-32.00, 34.00, 0.50]
+yaw_deg = -4.0
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.85, 0.71, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-31.08, 33.94, 0.50]
+yaw_deg = -4.0
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.72, 0.60, 0.47]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-30.16, 33.87, 0.50]
+yaw_deg = -4.0
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.73, 0.61, 0.47]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-29.25, 33.81, 0.50]
+yaw_deg = -4.0
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.74, 0.62, 0.48]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-28.33, 33.74, 0.50]
+yaw_deg = -4.0
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.73, 0.61, 0.47]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-27.41, 33.68, 0.50]
+yaw_deg = -4.0
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.80, 0.67, 0.52]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-26.49, 33.61, 0.50]
+yaw_deg = -4.0
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.73, 0.61, 0.48]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-25.58, 33.55, 0.50]
+yaw_deg = -4.0
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.76, 0.64, 0.50]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-24.66, 33.49, 0.50]
+yaw_deg = -4.0
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.71, 0.59, 0.46]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-23.74, 33.42, 0.50]
+yaw_deg = -4.0
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.86, 0.72, 0.56]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-31.50, 32.85, 0.80]
+half = [8.60, 0.14, 0.20]
+shape = "Box"
+material = "Timber"
+tint = [0.56, 0.46, 0.36]
+min_lod = 9
+
+[[spots.solids]]
+pos = [-31.50, 35.15, 0.80]
+half = [8.60, 0.14, 0.20]
+shape = "Box"
+material = "Timber"
+tint = [0.56, 0.46, 0.36]
+min_lod = 9
+
+[[spots.solids]]
+pos = [-39.78, 34.00, 1.05]
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.75, 0.63, 0.49]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-38.86, 34.00, 1.05]
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.77, 0.65, 0.50]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-37.94, 34.00, 1.05]
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.80, 0.67, 0.52]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-37.02, 34.00, 1.05]
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.86, 0.72, 0.56]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-36.10, 34.00, 1.05]
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.76, 0.64, 0.50]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-35.18, 34.00, 1.05]
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.86, 0.72, 0.56]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-34.26, 34.00, 1.05]
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.78, 0.65, 0.51]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-33.34, 34.00, 1.05]
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.79, 0.66, 0.51]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-32.42, 34.00, 1.05]
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.78, 0.66, 0.51]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-31.50, 34.00, 1.05]
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.68, 0.57, 0.44]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-30.58, 34.00, 1.05]
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.77, 0.64, 0.50]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-29.66, 34.00, 1.05]
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.72, 0.60, 0.47]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-28.74, 34.00, 1.05]
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.68, 0.57, 0.44]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-27.82, 34.00, 1.05]
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.84, 0.70, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-26.90, 34.00, 1.05]
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.71, 0.60, 0.46]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-25.98, 34.00, 1.05]
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.77, 0.65, 0.50]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-25.06, 34.00, 1.05]
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.83, 0.69, 0.54]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-24.14, 34.00, 1.05]
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.79, 0.66, 0.51]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-23.22, 34.00, 1.05]
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.75, 0.62, 0.48]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-31.00, 32.85, 1.35]
+yaw_deg = 4.0
+half = [8.60, 0.14, 0.20]
+shape = "Box"
+material = "Timber"
+tint = [0.56, 0.46, 0.36]
+min_lod = 9
+
+[[spots.solids]]
+pos = [-31.00, 35.15, 1.35]
+yaw_deg = 4.0
+half = [8.60, 0.14, 0.20]
+shape = "Box"
+material = "Timber"
+tint = [0.56, 0.46, 0.36]
+min_lod = 9
+
+[[spots.solids]]
+pos = [-39.26, 33.42, 1.60]
+yaw_deg = 4.0
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.78, 0.66, 0.51]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-38.34, 33.49, 1.60]
+yaw_deg = 4.0
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.79, 0.66, 0.51]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-37.42, 33.55, 1.60]
+yaw_deg = 4.0
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.84, 0.70, 0.54]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-36.51, 33.61, 1.60]
+yaw_deg = 4.0
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.70, 0.59, 0.46]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-35.59, 33.68, 1.60]
+yaw_deg = 4.0
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.79, 0.66, 0.51]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-34.67, 33.74, 1.60]
+yaw_deg = 4.0
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.73, 0.61, 0.47]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-33.75, 33.81, 1.60]
+yaw_deg = 4.0
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.74, 0.62, 0.48]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-32.84, 33.87, 1.60]
+yaw_deg = 4.0
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.83, 0.70, 0.54]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-31.92, 33.94, 1.60]
+yaw_deg = 4.0
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.78, 0.65, 0.51]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-31.00, 34.00, 1.60]
+yaw_deg = 4.0
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.79, 0.66, 0.52]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-30.08, 34.06, 1.60]
+yaw_deg = 4.0
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.83, 0.70, 0.54]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-29.16, 34.13, 1.60]
+yaw_deg = 4.0
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.86, 0.72, 0.56]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-28.25, 34.19, 1.60]
+yaw_deg = 4.0
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.77, 0.64, 0.50]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-27.33, 34.26, 1.60]
+yaw_deg = 4.0
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.80, 0.67, 0.52]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-26.41, 34.32, 1.60]
+yaw_deg = 4.0
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.78, 0.65, 0.51]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-25.49, 34.39, 1.60]
+yaw_deg = 4.0
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.78, 0.66, 0.51]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-24.58, 34.45, 1.60]
+yaw_deg = 4.0
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.82, 0.69, 0.53]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-23.66, 34.51, 1.60]
+yaw_deg = 4.0
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.77, 0.65, 0.50]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-22.74, 34.58, 1.60]
+yaw_deg = 4.0
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.79, 0.66, 0.51]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-2.95, -6.00, 0.10]
+half = [0.32, 0.24, 0.22]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.60, 0.58, 0.56]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-3.26, -5.26, 0.10]
+yaw_deg = 45.0
+half = [0.32, 0.24, 0.22]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.60, 0.58, 0.56]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-4.00, -4.95, 0.10]
+yaw_deg = 90.0
+half = [0.32, 0.24, 0.22]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.60, 0.58, 0.56]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-4.74, -5.26, 0.10]
+yaw_deg = 135.0
+half = [0.32, 0.24, 0.22]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.60, 0.58, 0.56]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-5.05, -6.00, 0.10]
+yaw_deg = 180.0
+half = [0.32, 0.24, 0.22]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.60, 0.58, 0.56]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-4.74, -6.74, 0.10]
+yaw_deg = 225.0
+half = [0.32, 0.24, 0.22]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.60, 0.58, 0.56]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-4.00, -7.05, 0.10]
+yaw_deg = 270.0
+half = [0.32, 0.24, 0.22]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.60, 0.58, 0.56]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-3.26, -6.74, 0.10]
+yaw_deg = 315.0
+half = [0.32, 0.24, 0.22]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.60, 0.58, 0.56]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-0.90, -6.00, 0.25]
+yaw_deg = 90.0
+half = [1.40, 0.26, 0.25]
+shape = "Box"
+material = "Timber"
+tint = [0.62, 0.50, 0.40]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-5.57, -3.32, 0.25]
+yaw_deg = 210.3
+half = [1.40, 0.26, 0.25]
+shape = "Box"
+material = "Timber"
+tint = [0.62, 0.50, 0.40]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-5.52, -8.70, 0.25]
+yaw_deg = 330.6
+half = [1.40, 0.26, 0.25]
+shape = "Box"
+material = "Timber"
+tint = [0.62, 0.50, 0.40]
+min_lod = 10
+
+[[spots.effects]]
+kind = "fire"
+pos = [-4, -6, 0.2]
+radius_m = 0.7
+height_m = 1.5
+
+[[spots.effects]]
+kind = "smoke"
+pos = [-4, -6, 1.2]
+radius_m = 0.9
+height_m = 14.0
+
+[[spots.solids]]
+pos = [-20.95, 6.00, 0.10]
+half = [0.32, 0.24, 0.22]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.60, 0.58, 0.56]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-21.26, 6.74, 0.10]
+yaw_deg = 45.0
+half = [0.32, 0.24, 0.22]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.60, 0.58, 0.56]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-22.00, 7.05, 0.10]
+yaw_deg = 90.0
+half = [0.32, 0.24, 0.22]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.60, 0.58, 0.56]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-22.74, 6.74, 0.10]
+yaw_deg = 135.0
+half = [0.32, 0.24, 0.22]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.60, 0.58, 0.56]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-23.05, 6.00, 0.10]
+yaw_deg = 180.0
+half = [0.32, 0.24, 0.22]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.60, 0.58, 0.56]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-22.74, 5.26, 0.10]
+yaw_deg = 225.0
+half = [0.32, 0.24, 0.22]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.60, 0.58, 0.56]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-22.00, 4.95, 0.10]
+yaw_deg = 270.0
+half = [0.32, 0.24, 0.22]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.60, 0.58, 0.56]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-21.26, 5.26, 0.10]
+yaw_deg = 315.0
+half = [0.32, 0.24, 0.22]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.60, 0.58, 0.56]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-18.90, 6.00, 0.25]
+yaw_deg = 90.0
+half = [1.40, 0.26, 0.25]
+shape = "Box"
+material = "Timber"
+tint = [0.62, 0.50, 0.40]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-23.57, 8.68, 0.25]
+yaw_deg = 210.3
+half = [1.40, 0.26, 0.25]
+shape = "Box"
+material = "Timber"
+tint = [0.62, 0.50, 0.40]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-23.52, 3.30, 0.25]
+yaw_deg = 330.6
+half = [1.40, 0.26, 0.25]
+shape = "Box"
+material = "Timber"
+tint = [0.62, 0.50, 0.40]
+min_lod = 10
+
+[[spots.effects]]
+kind = "fire"
+pos = [-22, 6, 0.2]
+radius_m = 0.7
+height_m = 1.5
+
+[[spots.effects]]
+kind = "smoke"
+pos = [-22, 6, 1.2]
+radius_m = 0.9
+height_m = 14.0
+
+[[spots.solids]]
+pos = [8.00, 22.00, 1.10]
+half = [0.05, 0.05, 1.35]
+shape = "Cylinder"
+material = "Timber"
+tint = [0.72, 0.60, 0.46]
+min_lod = 10
+
+[[spots.solids]]
+pos = [9.10, 22.00, 1.10]
+half = [0.05, 0.05, 1.35]
+shape = "Cylinder"
+material = "Timber"
+tint = [0.72, 0.60, 0.46]
+min_lod = 10
+
+[[spots.solids]]
+pos = [10.20, 22.00, 1.10]
+half = [0.05, 0.05, 1.35]
+shape = "Cylinder"
+material = "Timber"
+tint = [0.72, 0.60, 0.46]
+min_lod = 10
+
+[[spots.solids]]
+pos = [11.30, 22.00, 1.10]
+half = [0.05, 0.05, 1.35]
+shape = "Cylinder"
+material = "Timber"
+tint = [0.72, 0.60, 0.46]
+min_lod = 10
 
 [[spots]]
 name = "Ruthar Staging Camp"
@@ -327,98 +3864,1283 @@ radius_m = 58.0
 ground = "TroddenEarth"
 clear_flora = true
 
-# Stone storm bunker
 [[spots.solids]]
-pos = [-6.0, 4.0, 3.2]
-half = [11.0, 7.0, 3.6]
-shape = "StormWedge"
+pos = [22.00, 2.00, 1.50]
+half = [6.00, 13.00, 2.10]
+shape = "Box"
+material = "FieldStone"
+tint = [0.80, 0.76, 0.70]
+min_lod = 7
+
+[[spots.solids]]
+pos = [22.00, 2.00, 5.30]
+half = [6.80, 13.60, 1.90]
+shape = "LeeRoof"
 material = "CremStone"
 tint = [0.76, 0.72, 0.66]
-min_lod = 8
+min_lod = 7
 
-# Stormward windbreak
 [[spots.solids]]
-pos = [40.0, 0.0, 1.6]
-half = [2.4, 20.0, 1.9]
-shape = "StormWedge"
-material = "DarkAshlar"
-tint = [0.72, 0.70, 0.66]
-min_lod = 8
-
-# Officers' pavilion
-[[spots.solids]]
-pos = [14.0, -14.0, 2.9]
-half = [7.0, 5.0, 3.2]
-shape = "GableHouse"
-material = "Canvas"
-tint = [0.38, 0.22, 0.16]
-min_lod = 8
-
-# Tent
-[[spots.solids]]
-pos = [-22.8, 25.3, 2.1]
-yaw_deg = 132.0
-half = [4.6, 3.2, 2.4]
-shape = "GableHouse"
-material = "Canvas"
-tint = [0.38, 0.22, 0.16]
-min_lod = 9
-
-# Tent
-[[spots.solids]]
-pos = [-34.0, -1.2, 2.1]
-yaw_deg = 2.0
-half = [4.6, 3.2, 2.4]
-shape = "GableHouse"
-material = "Canvas"
-tint = [0.68, 0.62, 0.52]
-min_lod = 9
-
-# Tent
-[[spots.solids]]
-pos = [-20.9, -26.8, 2.1]
-yaw_deg = 52.0
-half = [4.6, 3.2, 2.4]
-shape = "GableHouse"
-material = "Canvas"
-tint = [0.38, 0.22, 0.16]
-min_lod = 9
-
-# Tent
-[[spots.solids]]
-pos = [7.1, -33.3, 2.1]
-yaw_deg = 102.0
-half = [4.6, 3.2, 2.4]
-shape = "GableHouse"
-material = "Canvas"
-tint = [0.68, 0.62, 0.52]
-min_lod = 9
-
-# Assault bridge on the ground
-[[spots.solids]]
-pos = [12.0, 34.0, 0.6]
-yaw_deg = 13.0
-half = [13.0, 2.2, 0.7]
+pos = [15.95, -7.00, 1.20]
+half = [0.12, 0.90, 1.20]
 shape = "Box"
 material = "Timber"
-tint = [0.78, 0.71, 0.60]
+tint = [0.42, 0.34, 0.26]
 min_lod = 9
 
-# Assault bridge on the ground
 [[spots.solids]]
-pos = [19.0, 34.0, 0.6]
-yaw_deg = 18.0
-half = [13.0, 2.2, 0.7]
+pos = [15.95, 2.00, 1.20]
+half = [0.12, 0.90, 1.20]
 shape = "Box"
 material = "Timber"
-tint = [0.78, 0.71, 0.60]
+tint = [0.42, 0.34, 0.26]
 min_lod = 9
 
-# Watch post
 [[spots.solids]]
-pos = [-20.0, -18.0, 4.5]
-half = [1.8, 1.5, 5.0]
+pos = [15.95, 11.00, 1.20]
+half = [0.12, 0.90, 1.20]
+shape = "Box"
+material = "Timber"
+tint = [0.42, 0.34, 0.26]
+min_lod = 9
+
+[[spots.solids]]
+pos = [40.20, -22.00, 0.80]
+yaw_deg = -8.2
+half = [2.20, 3.10, 1.88]
+shape = "Rock"
+material = "CremStone"
+tint = [0.78, 0.74, 0.68]
+min_lod = 8
+
+[[spots.solids]]
+pos = [38.59, -16.50, 0.80]
+yaw_deg = -11.2
+half = [2.20, 3.10, 1.72]
+shape = "Rock"
+material = "CremStone"
+tint = [0.78, 0.74, 0.68]
+min_lod = 8
+
+[[spots.solids]]
+pos = [36.11, -11.00, 0.80]
+yaw_deg = -12.4
+half = [2.20, 3.10, 1.45]
+shape = "Rock"
+material = "CremStone"
+tint = [0.78, 0.74, 0.68]
+min_lod = 8
+
+[[spots.solids]]
+pos = [36.40, -5.50, 0.80]
+yaw_deg = 15.0
+half = [2.20, 3.10, 1.43]
+shape = "Rock"
+material = "CremStone"
+tint = [0.78, 0.74, 0.68]
+min_lod = 8
+
+[[spots.solids]]
+pos = [39.03, 0.00, 0.80]
+yaw_deg = 4.3
+half = [2.20, 3.10, 1.58]
+shape = "Rock"
+material = "CremStone"
+tint = [0.78, 0.74, 0.68]
+min_lod = 8
+
+[[spots.solids]]
+pos = [40.15, 5.50, 0.80]
+yaw_deg = -1.4
+half = [2.20, 3.10, 1.60]
+shape = "Rock"
+material = "CremStone"
+tint = [0.78, 0.74, 0.68]
+min_lod = 8
+
+[[spots.solids]]
+pos = [38.12, 11.00, 0.80]
+yaw_deg = -9.2
+half = [2.20, 3.10, 1.80]
+shape = "Rock"
+material = "CremStone"
+tint = [0.78, 0.74, 0.68]
+min_lod = 8
+
+[[spots.solids]]
+pos = [35.92, 16.50, 0.80]
+yaw_deg = -12.3
+half = [2.20, 3.10, 1.44]
+shape = "Rock"
+material = "CremStone"
+tint = [0.78, 0.74, 0.68]
+min_lod = 8
+
+[[spots.solids]]
+pos = [36.77, 22.00, 0.80]
+yaw_deg = -14.4
+half = [2.20, 3.10, 1.46]
+shape = "Rock"
+material = "CremStone"
+tint = [0.78, 0.74, 0.68]
+min_lod = 8
+
+[[spots.solids]]
+pos = [-2.00, 16.00, 1.30]
+half = [7.00, 4.60, 1.30]
+shape = "Box"
+material = "Canvas"
+tint = [0.62, 0.24, 0.20]
+min_lod = 8
+
+[[spots.solids]]
+pos = [-2.00, 16.00, 4.20]
+half = [7.70, 5.30, 1.70]
+shape = "HipRoof"
+material = "Canvas"
+tint = [0.69, 0.27, 0.22]
+min_lod = 7
+
+[[spots.solids]]
+pos = [-9.50, 16.00, 2.40]
+half = [0.09, 0.07, 3.20]
 shape = "Cylinder"
 material = "Timber"
-tint = [0.78, 0.71, 0.60]
+tint = [0.70, 0.58, 0.44]
+min_lod = 9
+
+[[spots.solids]]
+pos = [-9.50, 16.90, 4.70]
+half = [0.05, 0.90, 0.75]
+shape = "Box"
+material = "Canvas"
+tint = [0.62, 0.24, 0.20]
 min_lod = 8
+
+[[spots.solids]]
+pos = [5.50, 16.00, 2.40]
+half = [0.09, 0.07, 3.20]
+shape = "Cylinder"
+material = "Timber"
+tint = [0.70, 0.58, 0.44]
+min_lod = 9
+
+[[spots.solids]]
+pos = [5.50, 16.90, 4.70]
+half = [0.05, 0.90, 0.75]
+shape = "Box"
+material = "Canvas"
+tint = [0.62, 0.24, 0.20]
+min_lod = 8
+
+[[spots.solids]]
+pos = [-2.00, 9.90, 2.50]
+half = [3.20, 1.70, 0.05]
+shape = "Box"
+material = "Canvas"
+tint = [0.71, 0.28, 0.23]
+min_lod = 9
+
+[[spots.solids]]
+pos = [-5.00, 8.40, 1.20]
+half = [0.07, 0.07, 1.30]
+shape = "Cylinder"
+material = "Timber"
+tint = [0.70, 0.58, 0.44]
+min_lod = 10
+
+[[spots.solids]]
+pos = [1.00, 8.40, 1.20]
+half = [0.07, 0.07, 1.30]
+shape = "Cylinder"
+material = "Timber"
+tint = [0.70, 0.58, 0.44]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-39.68, -33.77, 1.35]
+yaw_deg = -4.8
+half = [3.25, 2.05, 1.50]
+shape = "GableRoof"
+material = "Canvas"
+tint = [0.82, 0.78, 0.68]
+min_lod = 8
+
+[[spots.solids]]
+pos = [-40.37, -26.18, 1.35]
+yaw_deg = 4.8
+half = [3.01, 1.98, 1.50]
+shape = "GableRoof"
+material = "Canvas"
+tint = [0.64, 0.25, 0.21]
+min_lod = 8
+
+[[spots.solids]]
+pos = [-40.02, -17.63, 1.35]
+yaw_deg = 5.4
+half = [3.06, 2.19, 1.50]
+shape = "GableRoof"
+material = "Canvas"
+tint = [0.89, 0.85, 0.75]
+min_lod = 8
+
+[[spots.solids]]
+pos = [-40.51, -8.43, 1.35]
+yaw_deg = -4.8
+half = [3.15, 2.18, 1.50]
+shape = "GableRoof"
+material = "Canvas"
+tint = [0.84, 0.80, 0.69]
+min_lod = 8
+
+[[spots.solids]]
+pos = [-32.07, -34.20, 1.35]
+yaw_deg = -2.6
+half = [3.13, 2.22, 1.50]
+shape = "GableRoof"
+material = "Canvas"
+tint = [0.89, 0.85, 0.74]
+min_lod = 8
+
+[[spots.solids]]
+pos = [-32.16, -26.28, 1.35]
+yaw_deg = -1.9
+half = [2.81, 2.07, 1.50]
+shape = "GableRoof"
+material = "Canvas"
+tint = [0.76, 0.72, 0.63]
+min_lod = 8
+
+[[spots.solids]]
+pos = [-31.58, -17.74, 1.35]
+yaw_deg = 5.2
+half = [3.28, 1.91, 1.50]
+shape = "GableRoof"
+material = "Canvas"
+tint = [0.91, 0.87, 0.76]
+min_lod = 8
+
+[[spots.solids]]
+pos = [-31.39, -8.97, 1.35]
+yaw_deg = 4.0
+half = [3.06, 2.26, 1.50]
+shape = "GableRoof"
+material = "Canvas"
+tint = [0.56, 0.22, 0.18]
+min_lod = 8
+
+[[spots.solids]]
+pos = [-23.48, -34.30, 1.35]
+yaw_deg = -4.9
+half = [2.67, 1.94, 1.50]
+shape = "GableRoof"
+material = "Canvas"
+tint = [0.84, 0.80, 0.70]
+min_lod = 8
+
+[[spots.solids]]
+pos = [-23.62, -26.09, 1.35]
+yaw_deg = 1.3
+half = [2.75, 2.27, 1.50]
+shape = "GableRoof"
+material = "Canvas"
+tint = [0.85, 0.81, 0.73]
+min_lod = 8
+
+[[spots.solids]]
+pos = [-23.88, -17.44, 1.35]
+yaw_deg = -1.6
+half = [3.12, 2.10, 1.50]
+shape = "GableRoof"
+material = "Canvas"
+tint = [0.55, 0.21, 0.18]
+min_lod = 8
+
+[[spots.solids]]
+pos = [-24.06, -9.03, 1.35]
+yaw_deg = -0.8
+half = [2.70, 1.98, 1.50]
+shape = "GableRoof"
+material = "Canvas"
+tint = [0.83, 0.79, 0.72]
+min_lod = 8
+
+[[spots.solids]]
+pos = [-15.93, -33.89, 1.35]
+yaw_deg = -0.6
+half = [2.70, 2.08, 1.50]
+shape = "GableRoof"
+material = "Canvas"
+tint = [0.81, 0.77, 0.67]
+min_lod = 8
+
+[[spots.solids]]
+pos = [-14.96, -25.66, 1.35]
+yaw_deg = -5.4
+half = [2.64, 1.94, 1.50]
+shape = "GableRoof"
+material = "Canvas"
+tint = [0.73, 0.70, 0.61]
+min_lod = 8
+
+[[spots.solids]]
+pos = [-15.59, -8.89, 1.35]
+yaw_deg = -4.9
+half = [3.37, 2.20, 1.50]
+shape = "GableRoof"
+material = "Canvas"
+tint = [0.87, 0.83, 0.76]
+min_lod = 8
+
+[[spots.solids]]
+pos = [-7.58, -33.96, 1.35]
+yaw_deg = 2.9
+half = [3.12, 1.90, 1.50]
+shape = "GableRoof"
+material = "Canvas"
+tint = [0.61, 0.24, 0.20]
+min_lod = 8
+
+[[spots.solids]]
+pos = [-7.59, -25.89, 1.35]
+yaw_deg = 0.6
+half = [3.38, 2.05, 1.50]
+shape = "GableRoof"
+material = "Canvas"
+tint = [0.84, 0.80, 0.69]
+min_lod = 8
+
+[[spots.solids]]
+pos = [-6.74, -17.40, 1.35]
+yaw_deg = 4.7
+half = [3.12, 1.94, 1.50]
+shape = "GableRoof"
+material = "Canvas"
+tint = [0.87, 0.83, 0.75]
+min_lod = 8
+
+[[spots.solids]]
+pos = [-7.61, -8.94, 1.35]
+yaw_deg = -1.4
+half = [3.34, 2.11, 1.50]
+shape = "GableRoof"
+material = "Canvas"
+tint = [0.80, 0.76, 0.66]
+min_lod = 8
+
+[[spots.solids]]
+pos = [6.00, -24.00, 0.55]
+yaw_deg = 2.0
+half = [0.69, 0.59, 0.55]
+shape = "Box"
+material = "Timber"
+tint = [0.80, 0.68, 0.52]
+min_lod = 10
+
+[[spots.solids]]
+pos = [8.10, -24.00, 0.50]
+yaw_deg = 0.2
+half = [0.63, 0.53, 0.50]
+shape = "Box"
+material = "Timber"
+tint = [0.66, 0.56, 0.43]
+min_lod = 10
+
+[[spots.solids]]
+pos = [10.20, -24.00, 0.49]
+yaw_deg = 8.8
+half = [0.62, 0.52, 0.49]
+shape = "Box"
+material = "Timber"
+tint = [0.88, 0.75, 0.57]
+min_lod = 10
+
+[[spots.solids]]
+pos = [12.30, -24.00, 0.69]
+yaw_deg = 7.8
+half = [0.86, 0.73, 0.69]
+shape = "Box"
+material = "Timber"
+tint = [0.88, 0.75, 0.57]
+min_lod = 10
+
+[[spots.solids]]
+pos = [14.40, -24.00, 0.53]
+yaw_deg = -5.6
+half = [0.66, 0.56, 0.53]
+shape = "Box"
+material = "Timber"
+tint = [0.88, 0.75, 0.57]
+min_lod = 10
+
+[[spots.solids]]
+pos = [6.00, -26.20, 0.60]
+half = [0.50, 0.50, 0.65]
+shape = "Cylinder"
+material = "Timber"
+tint = [0.70, 0.56, 0.40]
+min_lod = 10
+
+[[spots.solids]]
+pos = [8.10, -26.20, 0.60]
+half = [0.50, 0.50, 0.65]
+shape = "Cylinder"
+material = "Timber"
+tint = [0.70, 0.56, 0.40]
+min_lod = 10
+
+[[spots.solids]]
+pos = [10.20, -26.20, 0.60]
+yaw_deg = -6.4
+half = [0.75, 0.64, 0.60]
+shape = "Box"
+material = "Timber"
+tint = [0.83, 0.71, 0.54]
+min_lod = 10
+
+[[spots.solids]]
+pos = [12.30, -26.20, 0.60]
+half = [0.50, 0.50, 0.65]
+shape = "Cylinder"
+material = "Timber"
+tint = [0.70, 0.56, 0.40]
+min_lod = 10
+
+[[spots.solids]]
+pos = [14.40, -26.20, 0.60]
+half = [0.50, 0.50, 0.65]
+shape = "Cylinder"
+material = "Timber"
+tint = [0.70, 0.56, 0.40]
+min_lod = 10
+
+[[spots.solids]]
+pos = [6.00, -28.40, 0.60]
+half = [0.50, 0.50, 0.65]
+shape = "Cylinder"
+material = "Timber"
+tint = [0.70, 0.56, 0.40]
+min_lod = 10
+
+[[spots.solids]]
+pos = [8.10, -28.40, 0.49]
+yaw_deg = -1.7
+half = [0.62, 0.53, 0.49]
+shape = "Box"
+material = "Timber"
+tint = [0.65, 0.55, 0.42]
+min_lod = 10
+
+[[spots.solids]]
+pos = [10.20, -28.40, 0.60]
+half = [0.50, 0.50, 0.65]
+shape = "Cylinder"
+material = "Timber"
+tint = [0.70, 0.56, 0.40]
+min_lod = 10
+
+[[spots.solids]]
+pos = [12.30, -28.40, 0.60]
+half = [0.50, 0.50, 0.65]
+shape = "Cylinder"
+material = "Timber"
+tint = [0.70, 0.56, 0.40]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-32.00, 32.85, 0.25]
+yaw_deg = -4.0
+half = [8.60, 0.14, 0.20]
+shape = "Box"
+material = "Timber"
+tint = [0.56, 0.46, 0.36]
+min_lod = 9
+
+[[spots.solids]]
+pos = [-32.00, 35.15, 0.25]
+yaw_deg = -4.0
+half = [8.60, 0.14, 0.20]
+shape = "Box"
+material = "Timber"
+tint = [0.56, 0.46, 0.36]
+min_lod = 9
+
+[[spots.solids]]
+pos = [-40.26, 34.58, 0.50]
+yaw_deg = -4.0
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.70, 0.59, 0.45]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-39.34, 34.51, 0.50]
+yaw_deg = -4.0
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.77, 0.65, 0.50]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-38.42, 34.45, 0.50]
+yaw_deg = -4.0
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.81, 0.68, 0.53]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-37.51, 34.39, 0.50]
+yaw_deg = -4.0
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.74, 0.62, 0.48]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-36.59, 34.32, 0.50]
+yaw_deg = -4.0
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.79, 0.66, 0.52]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-35.67, 34.26, 0.50]
+yaw_deg = -4.0
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.71, 0.59, 0.46]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-34.75, 34.19, 0.50]
+yaw_deg = -4.0
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.75, 0.63, 0.49]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-33.84, 34.13, 0.50]
+yaw_deg = -4.0
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.88, 0.73, 0.57]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-32.92, 34.06, 0.50]
+yaw_deg = -4.0
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.69, 0.58, 0.45]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-32.00, 34.00, 0.50]
+yaw_deg = -4.0
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.84, 0.70, 0.54]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-31.08, 33.94, 0.50]
+yaw_deg = -4.0
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.85, 0.71, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-30.16, 33.87, 0.50]
+yaw_deg = -4.0
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.70, 0.58, 0.45]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-29.25, 33.81, 0.50]
+yaw_deg = -4.0
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.71, 0.59, 0.46]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-28.33, 33.74, 0.50]
+yaw_deg = -4.0
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.84, 0.70, 0.55]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-27.41, 33.68, 0.50]
+yaw_deg = -4.0
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.88, 0.74, 0.57]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-26.49, 33.61, 0.50]
+yaw_deg = -4.0
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.69, 0.58, 0.45]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-25.58, 33.55, 0.50]
+yaw_deg = -4.0
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.73, 0.61, 0.47]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-24.66, 33.49, 0.50]
+yaw_deg = -4.0
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.69, 0.58, 0.45]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-23.74, 33.42, 0.50]
+yaw_deg = -4.0
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.84, 0.70, 0.54]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-31.50, 32.85, 0.80]
+half = [8.60, 0.14, 0.20]
+shape = "Box"
+material = "Timber"
+tint = [0.56, 0.46, 0.36]
+min_lod = 9
+
+[[spots.solids]]
+pos = [-31.50, 35.15, 0.80]
+half = [8.60, 0.14, 0.20]
+shape = "Box"
+material = "Timber"
+tint = [0.56, 0.46, 0.36]
+min_lod = 9
+
+[[spots.solids]]
+pos = [-39.78, 34.00, 1.05]
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.72, 0.61, 0.47]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-38.86, 34.00, 1.05]
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.83, 0.69, 0.54]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-37.94, 34.00, 1.05]
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.87, 0.73, 0.57]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-37.02, 34.00, 1.05]
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.69, 0.58, 0.45]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-36.10, 34.00, 1.05]
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.86, 0.72, 0.56]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-35.18, 34.00, 1.05]
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.86, 0.72, 0.56]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-34.26, 34.00, 1.05]
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.80, 0.67, 0.52]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-33.34, 34.00, 1.05]
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.77, 0.64, 0.50]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-32.42, 34.00, 1.05]
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.71, 0.60, 0.46]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-31.50, 34.00, 1.05]
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.86, 0.72, 0.56]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-30.58, 34.00, 1.05]
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.71, 0.59, 0.46]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-29.66, 34.00, 1.05]
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.83, 0.69, 0.54]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-28.74, 34.00, 1.05]
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.69, 0.58, 0.45]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-27.82, 34.00, 1.05]
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.79, 0.66, 0.51]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-26.90, 34.00, 1.05]
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.70, 0.58, 0.45]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-25.98, 34.00, 1.05]
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.87, 0.72, 0.56]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-25.06, 34.00, 1.05]
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.75, 0.63, 0.49]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-24.14, 34.00, 1.05]
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.72, 0.60, 0.47]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-23.22, 34.00, 1.05]
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.87, 0.73, 0.56]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-31.00, 32.85, 1.35]
+yaw_deg = 4.0
+half = [8.60, 0.14, 0.20]
+shape = "Box"
+material = "Timber"
+tint = [0.56, 0.46, 0.36]
+min_lod = 9
+
+[[spots.solids]]
+pos = [-31.00, 35.15, 1.35]
+yaw_deg = 4.0
+half = [8.60, 0.14, 0.20]
+shape = "Box"
+material = "Timber"
+tint = [0.56, 0.46, 0.36]
+min_lod = 9
+
+[[spots.solids]]
+pos = [-39.26, 33.42, 1.60]
+yaw_deg = 4.0
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.69, 0.58, 0.45]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-38.34, 33.49, 1.60]
+yaw_deg = 4.0
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.84, 0.70, 0.54]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-37.42, 33.55, 1.60]
+yaw_deg = 4.0
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.72, 0.60, 0.47]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-36.51, 33.61, 1.60]
+yaw_deg = 4.0
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.71, 0.60, 0.46]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-35.59, 33.68, 1.60]
+yaw_deg = 4.0
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.81, 0.68, 0.53]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-34.67, 33.74, 1.60]
+yaw_deg = 4.0
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.74, 0.62, 0.48]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-33.75, 33.81, 1.60]
+yaw_deg = 4.0
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.73, 0.61, 0.47]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-32.84, 33.87, 1.60]
+yaw_deg = 4.0
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.78, 0.65, 0.51]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-31.92, 33.94, 1.60]
+yaw_deg = 4.0
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.70, 0.59, 0.46]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-31.00, 34.00, 1.60]
+yaw_deg = 4.0
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.82, 0.69, 0.54]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-30.08, 34.06, 1.60]
+yaw_deg = 4.0
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.70, 0.58, 0.45]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-29.16, 34.13, 1.60]
+yaw_deg = 4.0
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.71, 0.59, 0.46]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-28.25, 34.19, 1.60]
+yaw_deg = 4.0
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.83, 0.70, 0.54]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-27.33, 34.26, 1.60]
+yaw_deg = 4.0
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.73, 0.61, 0.47]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-26.41, 34.32, 1.60]
+yaw_deg = 4.0
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.72, 0.61, 0.47]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-25.49, 34.39, 1.60]
+yaw_deg = 4.0
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.71, 0.60, 0.46]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-24.58, 34.45, 1.60]
+yaw_deg = 4.0
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.71, 0.59, 0.46]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-23.66, 34.51, 1.60]
+yaw_deg = 4.0
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.77, 0.64, 0.50]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-22.74, 34.58, 1.60]
+yaw_deg = 4.0
+half = [0.42, 1.45, 0.05]
+shape = "Box"
+material = "Timber"
+tint = [0.82, 0.69, 0.53]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-2.95, -6.00, 0.10]
+half = [0.32, 0.24, 0.22]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.60, 0.58, 0.56]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-3.26, -5.26, 0.10]
+yaw_deg = 45.0
+half = [0.32, 0.24, 0.22]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.60, 0.58, 0.56]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-4.00, -4.95, 0.10]
+yaw_deg = 90.0
+half = [0.32, 0.24, 0.22]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.60, 0.58, 0.56]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-4.74, -5.26, 0.10]
+yaw_deg = 135.0
+half = [0.32, 0.24, 0.22]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.60, 0.58, 0.56]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-5.05, -6.00, 0.10]
+yaw_deg = 180.0
+half = [0.32, 0.24, 0.22]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.60, 0.58, 0.56]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-4.74, -6.74, 0.10]
+yaw_deg = 225.0
+half = [0.32, 0.24, 0.22]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.60, 0.58, 0.56]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-4.00, -7.05, 0.10]
+yaw_deg = 270.0
+half = [0.32, 0.24, 0.22]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.60, 0.58, 0.56]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-3.26, -6.74, 0.10]
+yaw_deg = 315.0
+half = [0.32, 0.24, 0.22]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.60, 0.58, 0.56]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-0.90, -6.00, 0.25]
+yaw_deg = 90.0
+half = [1.40, 0.26, 0.25]
+shape = "Box"
+material = "Timber"
+tint = [0.62, 0.50, 0.40]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-5.57, -3.32, 0.25]
+yaw_deg = 210.3
+half = [1.40, 0.26, 0.25]
+shape = "Box"
+material = "Timber"
+tint = [0.62, 0.50, 0.40]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-5.52, -8.70, 0.25]
+yaw_deg = 330.6
+half = [1.40, 0.26, 0.25]
+shape = "Box"
+material = "Timber"
+tint = [0.62, 0.50, 0.40]
+min_lod = 10
+
+[[spots.effects]]
+kind = "fire"
+pos = [-4, -6, 0.2]
+radius_m = 0.7
+height_m = 1.5
+
+[[spots.effects]]
+kind = "smoke"
+pos = [-4, -6, 1.2]
+radius_m = 0.9
+height_m = 14.0
+
+[[spots.solids]]
+pos = [-20.95, 6.00, 0.10]
+half = [0.32, 0.24, 0.22]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.60, 0.58, 0.56]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-21.26, 6.74, 0.10]
+yaw_deg = 45.0
+half = [0.32, 0.24, 0.22]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.60, 0.58, 0.56]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-22.00, 7.05, 0.10]
+yaw_deg = 90.0
+half = [0.32, 0.24, 0.22]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.60, 0.58, 0.56]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-22.74, 6.74, 0.10]
+yaw_deg = 135.0
+half = [0.32, 0.24, 0.22]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.60, 0.58, 0.56]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-23.05, 6.00, 0.10]
+yaw_deg = 180.0
+half = [0.32, 0.24, 0.22]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.60, 0.58, 0.56]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-22.74, 5.26, 0.10]
+yaw_deg = 225.0
+half = [0.32, 0.24, 0.22]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.60, 0.58, 0.56]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-22.00, 4.95, 0.10]
+yaw_deg = 270.0
+half = [0.32, 0.24, 0.22]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.60, 0.58, 0.56]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-21.26, 5.26, 0.10]
+yaw_deg = 315.0
+half = [0.32, 0.24, 0.22]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.60, 0.58, 0.56]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-18.90, 6.00, 0.25]
+yaw_deg = 90.0
+half = [1.40, 0.26, 0.25]
+shape = "Box"
+material = "Timber"
+tint = [0.62, 0.50, 0.40]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-23.57, 8.68, 0.25]
+yaw_deg = 210.3
+half = [1.40, 0.26, 0.25]
+shape = "Box"
+material = "Timber"
+tint = [0.62, 0.50, 0.40]
+min_lod = 10
+
+[[spots.solids]]
+pos = [-23.52, 3.30, 0.25]
+yaw_deg = 330.6
+half = [1.40, 0.26, 0.25]
+shape = "Box"
+material = "Timber"
+tint = [0.62, 0.50, 0.40]
+min_lod = 10
+
+[[spots.effects]]
+kind = "fire"
+pos = [-22, 6, 0.2]
+radius_m = 0.7
+height_m = 1.5
+
+[[spots.effects]]
+kind = "smoke"
+pos = [-22, 6, 1.2]
+radius_m = 0.9
+height_m = 14.0
+
+[[spots.solids]]
+pos = [8.00, 22.00, 1.10]
+half = [0.05, 0.05, 1.35]
+shape = "Cylinder"
+material = "Timber"
+tint = [0.72, 0.60, 0.46]
+min_lod = 10
+
+[[spots.solids]]
+pos = [9.10, 22.00, 1.10]
+half = [0.05, 0.05, 1.35]
+shape = "Cylinder"
+material = "Timber"
+tint = [0.72, 0.60, 0.46]
+min_lod = 10
+
+[[spots.solids]]
+pos = [10.20, 22.00, 1.10]
+half = [0.05, 0.05, 1.35]
+shape = "Cylinder"
+material = "Timber"
+tint = [0.72, 0.60, 0.46]
+min_lod = 10
+
+[[spots.solids]]
+pos = [11.30, 22.00, 1.10]
+half = [0.05, 0.05, 1.35]
+shape = "Cylinder"
+material = "Timber"
+tint = [0.72, 0.60, 0.46]
+min_lod = 10

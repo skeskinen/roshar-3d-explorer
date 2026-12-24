@@ -226,6 +226,8 @@ Arriving at a place through an event shows the place as it was then.
     `city::akinah`), spikes in the sea, and a storm that stands around it (new effect `storm`)
   - [x] Narak: four plateaus with chasms between instead of a pit (`roshar_gen::narak_ground`), ruins under crem, the
     old tower, barracks, a wall and bridges (`city::narak`)
+  - [x] The monastery in Shinovar on a hill of rock (`monastery_ground`, `city::shin`), the village on Relu-na
+    (`city::relu`), houses like rockbuds in all villages of the Purelake (`purelake.rs`), tents in the staging camps
 - [x] **5.3 Kholinar**: the four gates that had no road lead to the villages around the city, one of them over the
   river, and each windblade is one smooth solid (`city::blade`, shapes `Blade0` to `Blade3`).
 - [x] **5.4 The warcamps**: ten camps in craters whose rims are part of the terrain (`crater_rim` in `geology.rs`),

@@ -18,6 +18,7 @@ use crate::crypts_ground;
 use crate::kasitor_ground;
 use crate::kharbranth_ground;
 use crate::land::{Land, land, prior};
+use crate::monastery_ground;
 use crate::narak_ground;
 use crate::noise::{
     fbm2, grad_noise2, grad_noise2_grid, hash2, ridged_fbm2, smoothstep, splitmix64, u64_to_f32,
@@ -1511,6 +1512,23 @@ fn eval_hero_geomorphology(
             force_dry: false,
             lait_shelter_boost: 0.0,
             smooths: filled,
+        };
+    }
+
+    // 6c. THE MONASTERY OF SHINOVAR, on a hill of bare rock.
+    let (rise, bare) =
+        monastery_ground::rise((xy - monastery_ground::CENTER).as_vec2(), cell_size_m);
+    if rise > 0.01 {
+        return HeroGeoMod {
+            active: true,
+            height: base_h + rise,
+            ground: bare.then_some(Ground::HighlandRock),
+            wetness: 0.0,
+            shore_sdf_m: -16.0,
+            is_water: false,
+            force_dry: false,
+            lait_shelter_boost: 0.0,
+            smooths: 0.0,
         };
     }
 

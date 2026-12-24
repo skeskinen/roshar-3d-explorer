@@ -488,8 +488,8 @@ fn preset_purelake(world: &WorldPack, aspect: f32, time: f32) -> ShotSpec {
         .or_else(|| find_biome_center(world, Biome::Purelake))
         .unwrap_or(DVec2::new(2_281_472.0, 1_691_648.0));
     let tz = ground_z(world, village);
-    let eye_xy = village + DVec2::new(-108.0, -92.0);
-    let ez = (ground_z(world, eye_xy) + 14.0).max(tz + 19.0);
+    let eye_xy = village + DVec2::new(-50.0, -72.0);
+    let ez = (ground_z(world, eye_xy) + 11.0).max(tz + 13.0);
     let target = DVec3::new(village.x + 18.0, village.y + 8.0, tz + 3.5);
     ShotSpec {
         name: "purelake",
@@ -1396,15 +1396,15 @@ fn preset_akinah_rosette(world: &WorldPack, aspect: f32, time: f32) -> ShotSpec 
 
 fn preset_reshi_taina(world: &WorldPack, aspect: f32, time: f32) -> ShotSpec {
     // Framing Relu-na's living carapace-ridged Tai-na greatshell island rising from warm
-    // turquoise Reshi shallows, with jungle and ledge tents.
+    // turquoise Reshi shallows, with jungle, a stair and the village on top.
     let center = find_spot(world, "taina")
         .or_else(|| find_spot(world, "relu"))
         .map(|s| s.center)
         .or_else(|| find_landmark(world, "relu").map(|l| DVec2::new(l.pos.x, l.pos.y)))
         .unwrap_or(DVec2::new(2_666_496.0, 2_281_472.0));
     let cz = ground_z(world, center);
-    let eye_xy = center + DVec2::new(-310.0, -295.0);
-    let eye = safe_eye(world, eye_xy, 95.0, 45.0);
+    let eye_xy = center + DVec2::new(70.0, -345.0);
+    let eye = safe_eye(world, eye_xy, 118.0, 45.0);
     let target = DVec3::new(
         center.x + 12.0,
         center.y + 12.0,

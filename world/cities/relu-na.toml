@@ -1,0 +1,22 @@
+# Relu-na, an island of the Reshi Isles that is alive and walks very slowly. From Words of Radiance: steep all around,
+# with a village and its king on top. The village is ours, `roshar_gen::city::relu`; the island is in
+# `roshar_gen::geology`.
+
+settlement = "Relu-na"
+
+# No wall; only the edge of the plan, clockwise.
+wall = [[149, 48], [148, 11], [125, -28], [83, -63], [29, -88], [-30, -100], [-85, -97], [-126, -78], [-149, -48], [-148, -11], [-125, 28], [-83, 63], [-29, 88], [30, 100], [85, 97], [126, 78]]
+gates = [[29, -88]]
+
+[style]
+houses = [[0.86, 0.74, 0.48]]
+roofs = [[0.86, 0.76, 0.44]]
+roof_kinds = [0.0, 1.0, 0.0, 0.0]
+storeys = [1.0, 0.0, 0.0, 0.0]
+pitch = 1.0
+cloth = [[0.92, 0.30, 0.26], [0.98, 0.72, 0.22], [0.16, 0.62, 0.66]]
+wall_height_m = 0.0
+wall_tint = [0.8, 0.7, 0.5]
+wall_rock = false
+banner = [0.92, 0.30, 0.26]
+farms = false

@@ -366,7 +366,7 @@ pub fn destination_view(world: &WorldPack, kind: DestKind, aspect: f32, time: f3
             let p = find_site(world, "fu abra")
                 .or_else(|| find_site(world, "purelake"))
                 .unwrap_or(DVec2::new(2_281_472.0, 1_691_648.0));
-            let eye = DVec3::new(p.x - 105.0, p.y - 95.0, 24.0);
+            let eye = DVec3::new(p.x - 52.0, p.y - 74.0, 15.0);
             look_at(
                 eye,
                 DVec3::new(p.x + 10.0, p.y + 8.0, 3.0),
@@ -398,7 +398,7 @@ pub fn destination_view(world: &WorldPack, kind: DestKind, aspect: f32, time: f3
                 .or_else(|| find_site(world, "tai-na"))
                 .unwrap_or(DVec2::new(2_666_496.0, 2_281_472.0));
             let gz = sample_ground(world, p);
-            let eye = DVec3::new(p.x + 210.0, p.y - 520.0, 145.0);
+            let eye = DVec3::new(p.x + 70.0, p.y - 345.0, 120.0);
             look_at(
                 eye,
                 DVec3::new(p.x, p.y, gz * 0.45 + 14.0),

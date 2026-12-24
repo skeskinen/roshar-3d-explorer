@@ -1,0 +1,22 @@
+# One of the ten monasteries of Shinovar. From Rhythm of War and Wind and Truth: stone is holy there, nobody walks on it
+# or builds with it, but for these places, where soldiers and Stone Shamans live. The hill, the walls and the houses
+# are ours: `roshar_gen::monastery_ground` and `roshar_gen::city::shin`.
+
+settlement = "Shinovar Stone Monastery"
+
+# Clockwise from the north.
+wall = [[0.0, 88.5], [26.0, 80.1], [46.8, 64.5], [65.6, 47.7], [80.8, 26.2], [85.6, 0.0], [80.8, -26.3], [69.5, -50.5], [50.1, -69.0], [25.1, -77.2], [0.0, -79.5], [-25.9, -79.7], [-51.9, -71.5], [-70.3, -51.1], [-79.0, -25.7], [-82.4, -0.0], [-78.9, 25.6], [-66.4, 48.3], [-48.6, 67.0], [-26.8, 82.5]]
+gates = [[0, 86], [26.5, -79.7]]
+
+[style]
+houses = [[0.94, 0.90, 0.80]]
+roofs = [[0.52, 0.55, 0.60]]
+roof_kinds = [0.0, 0.0, 1.0, 0.0]
+storeys = [1.0, 0.0, 0.0, 0.0]
+pitch = 1.0
+cloth = []
+wall_height_m = 6.5
+wall_tint = [0.78, 0.77, 0.74]
+wall_rock = false
+banner = [0.62, 0.62, 0.60]
+farms = false

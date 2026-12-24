@@ -59,6 +59,9 @@ const RALL_ELORIM: &str = "Rall Elorim";
 const YEDDAW: &str = "Yeddaw";
 /// Lies on the petals of `akinah_ground`.
 const AKINAH: &str = "Akinah";
+const RELU_NA: &str = "Relu-na";
+/// Stands on the hill of `monastery_ground`.
+const SHIN_MONASTERY: &str = "Shinovar Stone Monastery";
 /// Stands on the plateaus of `narak_ground`.
 const NARAK: &str = "Narak (Stormseat)";
 const PALE: [f32; 3] = [0.94, 0.92, 0.88];
@@ -99,7 +102,9 @@ mod kharbranth;
 mod narak;
 mod parts;
 mod rall;
+mod relu;
 mod rift;
+mod shin;
 mod town;
 mod vedenar;
 mod yeddaw;
@@ -141,9 +146,14 @@ impl City {
         let lanes = plan.settlement == SHALLOW_CRYPTS;
         let slots = plan.settlement == YEDDAW;
         let narak = plan.settlement == NARAK;
+        let island = (plan.settlement == RELU_NA).then(relu::ground);
         let walls = distances(&plan.wall, min, size, GLACIS_M);
         for (i, d) in walls.into_iter().enumerate() {
             let p = min + (Vec2::new((i % cols) as f32, (i / cols) as f32) + 0.5) * CELL_M;
+            if let Some(ground) = &island {
+                city.raster[i] = ground(p);
+                continue;
+            }
             if narak {
                 city.raster[i] = narak_ground::ground(p);
                 continue;
@@ -431,6 +441,12 @@ impl<'a> Builder<'a> {
         }
         if self.city.plan.settlement == AKINAH {
             self.akinah();
+        }
+        if self.city.plan.settlement == SHIN_MONASTERY {
+            self.shin_monastery();
+        }
+        if self.city.plan.settlement == RELU_NA {
+            self.relu_na();
         }
         if self.city.plan.settlement == NARAK {
             self.narak();
@@ -1975,14 +1991,19 @@ impl<'a> Builder<'a> {
             }
         }
         for lot in lots {
-            let r = lot.half.length() + 2.0;
-            let n = (r / YARD_CELL_M).ceil() as i32;
-            for i in -n..=n {
-                for j in -n..=n {
-                    let q = lot.c + Vec2::new(i as f32, j as f32) * YARD_CELL_M;
-                    if q.distance(lot.c) < r + YARD_CELL_M * 0.5 {
-                        self.out.yards.insert(yard_cell(q));
-                    }
+            self.yard_around(&lot);
+        }
+    }
+
+    /// Nothing wild grows close to a house outside the walls.
+    fn yard_around(&mut self, lot: &Lot) {
+        let r = lot.half.length() + 2.0;
+        let n = (r / YARD_CELL_M).ceil() as i32;
+        for i in -n..=n {
+            for j in -n..=n {
+                let q = lot.c + Vec2::new(i as f32, j as f32) * YARD_CELL_M;
+                if q.distance(lot.c) < r + YARD_CELL_M * 0.5 {
+                    self.out.yards.insert(yard_cell(q));
                 }
             }
         }

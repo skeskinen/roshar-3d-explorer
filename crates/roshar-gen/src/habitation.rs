@@ -29,7 +29,7 @@ use crate::{
     geology::{GeoSample, geo_sample, sample_macro_smooth},
     land::land,
     noise::{fbm2, grad_noise2, hash2, point_segment_dist_sq, smoothstep, splitmix64, u64_to_f32},
-    rall_ground,
+    purelake, rall_ground,
 };
 
 /// Architectural tradition inferred from Roshar biome / nation.
@@ -742,20 +742,22 @@ fn eval_proc_hut(
     })
 }
 
-/// World-space positions and appearance seeds, independent of the requesting object cell.
-fn stilt_plots(site: &SiteInfo) -> impl Iterator<Item = (DVec2, u64, u64)> {
-    let count = if site.is_canonical { 14 } else { 9 };
+/// Places of the houses with two seeds each, independent of the requesting object cell. The first is the inn. They go
+/// round in a spiral, so that they are about equally far apart.
+pub(crate) fn stilt_plots(site: &SiteInfo) -> impl Iterator<Item = (DVec2, u64, u64)> {
+    let count = if site.is_canonical { 24 } else { 9 };
+    let reach = site.radius_m as f64 * 0.42;
     (0..count).map(move |i| {
         let h = splitmix64((site.seed as u64) ^ (i as u64).wrapping_mul(0x517C_C1B7_2722_0A95));
         let h2 = splitmix64(h);
-        let ang = (i as f64 / count as f64) * TAU as f64 + (u64_to_f32(h) as f64 - 0.5) * 0.32;
-        let dist = if i == 0 {
-            0.0
-        } else {
-            20.0 + (site.radius_m as f64 * 0.58 - 20.0) * (0.20 + 0.80 * u64_to_f32(h2) as f64)
-        };
-        let wp = site.pos + DVec2::new(ang.cos() * dist, ang.sin() * dist);
-        (wp, h, h2)
+        let a = i as f64 * 2.399 + (site.seed % 628) as f64 * 0.01;
+        let near = 24.0;
+        let share = (i as f64 / (count - 1) as f64).sqrt();
+        let dist = near * near + (reach * reach - near * near) * share * share;
+        let r = if i == 0 { 0.0 } else { dist.sqrt() };
+        let off = DVec2::new(u64_to_f32(h) as f64 - 0.5, u64_to_f32(h2) as f64 - 0.5) * 3.0;
+        let off = if i == 0 { DVec2::ZERO } else { off };
+        (site.pos + DVec2::from_angle(a) * r + off, h, h2)
     })
 }
 
@@ -1109,7 +1111,11 @@ pub fn apply_habitation_mod(xy: DVec2, geo: &GeoSample, ctx: &ZoneHabContext<'_>
             if !geo.is_water && !geo.ground.is_water() {
                 ground = match at {
                     // Nobody treads on stone there.
-                    CityGround::Street if site.biome == Biome::Shinovar => Ground::Road,
+                    CityGround::Street
+                        if matches!(site.biome, Biome::Shinovar | Biome::ReshiArchipelago) =>
+                    {
+                        Ground::Road
+                    }
                     CityGround::Street => Ground::Cobble,
                     CityGround::Yard => Ground::TroddenEarth,
                     CityGround::Glacis if ground != Ground::Cobble => Ground::TroddenEarth,
@@ -1690,17 +1696,10 @@ pub fn emit_habitation_solids<F>(
                 emit_shepherd_hut(site, style, node, origin, max_xy, &mut final_height, out);
             }
             SettlementKind::PurelakeStiltVillage => {
-                // Fu Abra has a complete authored village, including the
-                // platforms. Do not scatter another set of huts through it.
-                if !has_hero_spot_core {
-                    emit_purelake_stilt_village(site, node, origin, max_xy, out);
-                }
+                purelake::emit(site, node, out);
             }
-            SettlementKind::Monastery => {
-                if !has_hero_spot_core {
-                    emit_monastery(site, style, node, origin, max_xy, &mut final_height, out);
-                }
-            }
+            // The one there is has a plan.
+            SettlementKind::Monastery => {}
             SettlementKind::Urithiru => {
                 // Urithiru's colossal tower is provided by MacroLandmark/SpotOverride;
                 // emit surrounding outer defense plinths if no spot covers them.
@@ -1739,7 +1738,7 @@ pub fn emit_habitation_solids<F>(
         for cy in start.y..=end.y {
             for cx in start.x..=end.x {
                 if let Some(site) = eval_proc_stilt_village(world, cx, cy, &world.settlements) {
-                    emit_purelake_stilt_village(&site, node, origin, max_xy, out);
+                    purelake::emit(&site, node, out);
                 }
             }
         }
@@ -3398,408 +3397,6 @@ fn emit_shepherd_hut<F>(
     }
 }
 
-/// Canonical Purelake village (Fu Abra / Fu Ralis, *TWoK* Interlude I-1):
-/// low rockbud-domed stone buildings (`Shape::Dome` in `CremStone`/`FieldStone`) perched on
-/// submerged flat stone blocks right at water level, short wading jetties,
-/// moored timber sleeping rafts, slender fishing weir poles, and eastern paired stone
-/// storm-crevice walls for sheltering rafts during Highstorms.
-fn emit_purelake_stilt_village(
-    site: &SiteInfo,
-    node: EmitArea,
-    origin: DVec2,
-    max_xy: DVec2,
-    out: &mut Vec<Solid>,
-) {
-    if node.lod < 8 {
-        return;
-    }
-
-    let mut prev_pos: Option<DVec2> = None;
-    for (i, (wp, h, h2)) in stilt_plots(site).enumerate() {
-        let h3 = splitmix64(h2);
-        // Short, low narrow timber wading jetties (barely above the knee-deep water, NOT elevated highways!).
-        if let Some(pp) = prev_pos {
-            let mid = (wp + pp) * 0.5;
-            let delta = wp - pp;
-            let len = delta.length();
-            if len > 6.0 && len < 32.0 && (i % 2 == 0) {
-                let yaw = delta.y.atan2(delta.x) as f32;
-                push_if_in_node(
-                    mid,
-                    PURELAKE_WATER_Z + 0.32,
-                    Quat::from_rotation_z(yaw),
-                    Vec3::new((len * 0.44) as f32, 0.92, 0.14),
-                    Shape::Box,
-                    Material::Timber,
-                    [0.80, 0.72, 0.60],
-                    9,
-                    node.lod,
-                    origin,
-                    max_xy,
-                    out,
-                );
-            }
-        }
-        prev_pos = Some(wp);
-
-        if wp.x < origin.x - 14.0
-            || wp.x > max_xy.x + 14.0
-            || wp.y < origin.y - 14.0
-            || wp.y > max_xy.y + 14.0
-        {
-            continue;
-        }
-
-        let is_inn = i == 0;
-        let rx = if is_inn {
-            7.4
-        } else {
-            4.5 + 1.9 * u64_to_f32(h)
-        };
-        let ry = if is_inn {
-            6.8
-        } else {
-            4.2 + 1.6 * u64_to_f32(h2)
-        };
-        let dome_h = if is_inn {
-            4.4
-        } else {
-            2.7 + 1.3 * u64_to_f32(h3)
-        };
-        let yaw = u64_to_f32(h2) * PI;
-        let block_top = if is_inn {
-            PURELAKE_WATER_Z + 0.58
-        } else {
-            PURELAKE_WATER_Z + 0.34
-        };
-        let block_mat = if (h & 1) == 0 {
-            Material::CremStone
-        } else {
-            Material::FieldStone
-        };
-
-        // 1. Submerged flat stone foundation block barely emerging from the warm water!
-        push_if_in_node(
-            wp,
-            block_top - 0.55,
-            Quat::from_rotation_z(yaw),
-            Vec3::new(rx + 0.85, ry + 0.85, 0.55),
-            Shape::Box,
-            block_mat,
-            [0.78, 0.77, 0.73],
-            8,
-            node.lod,
-            origin,
-            max_xy,
-            out,
-        );
-
-        // 2. Low rockbud-domed stone building sitting right at water level!
-        let dome_mat = if (h & 2) == 0 {
-            Material::CremStone
-        } else {
-            Material::FieldStone
-        };
-        let dome_tint = if is_inn {
-            [0.88, 0.86, 0.80]
-        } else {
-            [
-                0.82 + 0.06 * u64_to_f32(h3),
-                0.80 + 0.05 * u64_to_f32(h),
-                0.75,
-            ]
-        };
-        // Seat the bottom of the mesh on the block and retain the low roofline.
-        let half_h = dome_h * 0.725;
-        push_if_in_node(
-            wp,
-            block_top + half_h,
-            Quat::from_rotation_z(yaw),
-            Vec3::new(rx, ry, half_h),
-            Shape::Dome,
-            dome_mat,
-            dome_tint,
-            8,
-            node.lod,
-            origin,
-            max_xy,
-            out,
-        );
-
-        // Warm Nu Ralik lantern finial atop central inn dome.
-        if is_inn {
-            push_if_in_node(
-                wp,
-                block_top + dome_h * 1.38,
-                Quat::IDENTITY,
-                Vec3::new(0.85, 0.80, 0.95),
-                Shape::Cylinder,
-                Material::StormlightGlass,
-                [0.95, 0.88, 0.65],
-                8,
-                node.lod,
-                origin,
-                max_xy,
-                out,
-            );
-        }
-
-        // 3. Low timber doorway frame & moored wooden sleeping raft beside the dome!
-        if node.lod >= 9 {
-            let (sy, cy) = yaw.sin_cos();
-            let door_p = wp
-                + DVec2::new(
-                    -(rx as f64 + 0.35) * cy as f64,
-                    -(rx as f64 + 0.35) * sy as f64,
-                );
-            push_if_in_node(
-                door_p,
-                block_top + 0.95,
-                Quat::from_rotation_z(yaw),
-                Vec3::new(0.55, 1.35, 1.05),
-                Shape::Box,
-                Material::Timber,
-                [0.74, 0.64, 0.52],
-                9,
-                node.lod,
-                origin,
-                max_xy,
-                out,
-            );
-
-            // Moored wooden sleeping raft floating right on the turquoise surface!
-            if (i % 2 == 1) || is_inn {
-                let raft_ang = yaw + 1.15;
-                let raft_p = wp
-                    + DVec2::new(
-                        raft_ang.cos() as f64 * (rx as f64 + 4.4),
-                        raft_ang.sin() as f64 * (ry as f64 + 4.4),
-                    );
-                push_if_in_node(
-                    raft_p,
-                    PURELAKE_WATER_Z + 0.10,
-                    Quat::from_rotation_z(raft_ang + 0.3),
-                    Vec3::new(2.25, 1.15, 0.14),
-                    Shape::Box,
-                    Material::Timber,
-                    [0.78, 0.68, 0.54],
-                    9,
-                    node.lod,
-                    origin,
-                    max_xy,
-                    out,
-                );
-                // Slender mooring pole beside the raft.
-                push_if_in_node(
-                    raft_p + DVec2::new(2.5, 0.4),
-                    PURELAKE_WATER_Z + 0.95,
-                    Quat::IDENTITY,
-                    Vec3::new(0.14, 0.11, 1.45),
-                    Shape::Cylinder,
-                    Material::Timber,
-                    [0.68, 0.58, 0.46],
-                    9,
-                    node.lod,
-                    origin,
-                    max_xy,
-                    out,
-                );
-            }
-        }
-    }
-
-    // 4. Slender wooden fishing / weir poles arcing through the surrounding shallows!
-    if node.lod >= 9 {
-        let weir_poles = if site.is_canonical { 14 } else { 10 };
-        let weir_r = site.radius_m as f64 * 0.46;
-        for k in 0..weir_poles {
-            let hp = splitmix64(site.seed as u64 ^ (k as u64).wrapping_mul(0xF154_901E));
-            // Two graceful fishing-weir arcs on the NW and SW flanks of the village.
-            let arc_base = if k < weir_poles / 2 { 2.35 } else { -2.45 };
-            let local_i = (k % (weir_poles / 2)) as f64;
-            let ang = arc_base + local_i * 0.14;
-            let dist = weir_r + (local_i * 4.5) + (u64_to_f32(hp) as f64 - 0.5) * 3.0;
-            let pole_p = site.pos + DVec2::new(ang.cos() * dist, ang.sin() * dist);
-            let pole_h = 1.9 + 0.9 * u64_to_f32(splitmix64(hp));
-            push_if_in_node(
-                pole_p,
-                PURELAKE_WATER_Z + pole_h * 0.72,
-                Quat::IDENTITY,
-                Vec3::new(0.15, 0.11, pole_h),
-                Shape::Cylinder,
-                Material::Timber,
-                [0.70, 0.62, 0.50],
-                9,
-                node.lod,
-                origin,
-                max_xy,
-                out,
-            );
-        }
-    }
-
-    // 5. Eastern paired stone storm-crevice walls (+X windward edge, 5.5 m sheltered crevice
-    //    between twin N-S stone ridges where Purelake fishermen shove rafts during Highstorms!).
-    let crevice_center = site.pos + DVec2::new(site.radius_m as f64 * 0.58, 0.0);
-    if crevice_center.x + 28.0 >= origin.x
-        && crevice_center.x - 28.0 <= max_xy.x
-        && crevice_center.y + 32.0 >= origin.y
-        && crevice_center.y - 32.0 <= max_xy.y
-    {
-        for &dx_wall in &[-3.6_f64, 3.6_f64] {
-            for &dy_seg in &[-9.0_f64, 0.0_f64, 9.0_f64] {
-                let rp = crevice_center + DVec2::new(dx_wall, dy_seg);
-                push_if_in_node(
-                    rp,
-                    PURELAKE_WATER_Z + 1.55,
-                    Quat::IDENTITY,
-                    Vec3::new(1.85, 5.2, 2.25),
-                    Shape::Rock,
-                    Material::FieldStone,
-                    [0.72, 0.73, 0.70],
-                    8,
-                    node.lod,
-                    origin,
-                    max_xy,
-                    out,
-                );
-            }
-        }
-    }
-}
-
-#[allow(clippy::too_many_arguments)]
-fn emit_monastery<F>(
-    site: &SiteInfo,
-    style: ArchStyle,
-    node: EmitArea,
-    origin: DVec2,
-    max_xy: DVec2,
-    final_height: &mut F,
-    out: &mut Vec<Solid>,
-) where
-    F: FnMut(DVec2) -> f32,
-{
-    if node.lod < 7 {
-        return;
-    }
-    let Some(at) = seat(final_height, site.pos, (34.0, 26.0), 0.0, 0.3) else {
-        return;
-    };
-    let z = at.z;
-    emit_foundation(
-        site.pos,
-        at,
-        (34.0, 26.0),
-        0.0,
-        ArchStyle::Iriali,
-        7,
-        node.lod,
-        origin,
-        max_xy,
-        out,
-    );
-    // Raised bare stone terrace plinth.
-    push_if_in_node(
-        site.pos,
-        z + 1.8,
-        Quat::IDENTITY,
-        Vec3::new(34.0, 26.0, 2.2),
-        Shape::Box,
-        Material::PaleLimestone,
-        [0.95, 0.94, 0.90],
-        7,
-        node.lod,
-        origin,
-        max_xy,
-        out,
-    );
-    if style == ArchStyle::Shin {
-        // Canonical Shinovar soldier/shaman monastery: stark towering stone-block keep
-        // on bare rock with narrow slit windows, flanked by wooden soldier barracks!
-        push_if_in_node(
-            site.pos,
-            z + 13.5,
-            Quat::IDENTITY,
-            Vec3::new(16.0, 14.0, 12.0),
-            Shape::Box,
-            Material::DarkAshlar,
-            [0.78, 0.78, 0.80],
-            7,
-            node.lod,
-            origin,
-            max_xy,
-            out,
-        );
-        push_if_in_node(
-            site.pos,
-            z + 27.0,
-            Quat::IDENTITY,
-            Vec3::new(17.0, 15.0, 2.2),
-            Shape::SteppedTier,
-            Material::PaleLimestone,
-            [0.86, 0.85, 0.82],
-            7,
-            node.lod,
-            origin,
-            max_xy,
-            out,
-        );
-    } else {
-        // Non-Shin monastery sanctuary hall.
-        push_if_in_node(
-            site.pos,
-            z + 10.0,
-            Quat::IDENTITY,
-            Vec3::new(22.0, 14.0, 7.2),
-            Shape::StormWedge,
-            Material::PaleLimestone,
-            site.arch_tint,
-            7,
-            node.lod,
-            origin,
-            max_xy,
-            out,
-        );
-    }
-    // Outer wooden soldier barracks / cloister wings.
-    if node.lod >= 9 {
-        for side in [-1.0, 1.0] {
-            let wp = site.pos + DVec2::new(0.0, side * 36.0);
-            let Some(at) = seat(final_height, wp, (26.0, 6.5), 0.0, 0.3) else {
-                continue;
-            };
-            let wz = at.z;
-            emit_foundation(
-                wp,
-                at,
-                (26.0, 6.5),
-                0.0,
-                ArchStyle::Vorin,
-                9,
-                node.lod,
-                origin,
-                max_xy,
-                out,
-            );
-            push_if_in_node(
-                wp,
-                wz + 4.2,
-                Quat::IDENTITY,
-                Vec3::new(26.0, 6.5, 4.6),
-                Shape::GableHouse,
-                Material::Timber,
-                [0.84, 0.76, 0.64],
-                9,
-                node.lod,
-                origin,
-                max_xy,
-                out,
-            );
-        }
-    }
-}
-
 /// Emit a stone/timber arched bridge spanning cleanly from bank `p_a` (`z_a`) to `p_b` (`z_b`)
 /// across a river or creek, with stone abutments, intermediate piers on wide spans, and parapets.
 #[allow(clippy::too_many_arguments)]
@@ -4952,7 +4549,7 @@ mod tests {
     }
 
     #[test]
-    fn purelake_villages_have_one_exposed_foundation_per_house() {
+    fn purelake_houses_stand_on_stone_above_the_water() {
         let Some(world) = crate::tests::real_world() else {
             return;
         };
@@ -4978,30 +4575,30 @@ mod tests {
                 &mut solids,
             );
 
-            let dwelling =
-                |s: &Solid| s.shape == Shape::Dome && s.material != Material::StormlightGlass;
-            let huts: Vec<_> = solids.iter().filter(|s| dwelling(s)).collect();
-            let authored = world.spots.iter().find(|s| s.center == site.pos);
-            let expected =
-                authored.map_or(14, |sp| sp.solids.iter().filter(|s| dwelling(s)).count());
-            assert_eq!(huts.len(), expected, "overlapping villages at {name}");
-            for hut in huts {
-                let ground = crate::sample_height(world, origin + hut.pos.truncate().as_dvec2());
-                assert_eq!(ground, PURELAKE_WATER_Z);
-                let mut blocks = solids.iter().filter(|s| {
-                    s.shape == Shape::Box
-                        && s.pos.truncate() == hut.pos.truncate()
-                        && s.half.x >= hut.half.x
-                        && s.half.y >= hut.half.y
-                });
-                let block = blocks.next().expect("stone platform");
-                assert!(blocks.next().is_none(), "duplicate platform at {name}");
-                let top = block.pos.z + block.half.z;
-                assert!(top > ground && block.pos.z - block.half.z <= ground);
-                assert!(
-                    hut.pos.z - hut.half.z <= top + 0.02,
-                    "unseated dome at {name}"
-                );
+            let round = |s: &&Solid| s.shape == Shape::Cylinder;
+            let roofs: Vec<_> = (solids.iter())
+                .filter(|s| s.shape == Shape::Cupola)
+                .collect();
+            let at = |s: &Solid| origin + s.pos.truncate().as_dvec2();
+            // Each in its place, some with smaller ones beside them.
+            for (p, _, _) in stilt_plots(&canonical_to_site(world, site)) {
+                assert!(roofs.iter().any(|s| at(s).distance(p) < 0.1), "{name}: {p}");
+            }
+            for roof in roofs {
+                assert_eq!(crate::sample_height(world, at(roof)), PURELAKE_WATER_Z);
+                let here = || {
+                    (solids.iter().filter(round))
+                        .filter(|s| s.pos.truncate().distance(roof.pos.truncate()) < 0.01)
+                };
+                let feet = here().filter(|s| s.material == Material::FieldStone);
+                assert_eq!(feet.clone().count(), 1, "platforms at {name}");
+                for foot in feet {
+                    let (lo, hi) = (foot.pos.z - foot.half.z, foot.pos.z + foot.half.z);
+                    assert!(lo < PURELAKE_WATER_Z && hi > PURELAKE_WATER_Z);
+                }
+                let wall = here().filter(|s| s.material == Material::OchrePlaster);
+                let top = wall.map(|s| s.pos.z + s.half.z).fold(f32::MIN, f32::max);
+                assert!((roof.pos.z - roof.half.z - top).abs() < 0.2, "loose roof");
             }
         }
     }
@@ -5125,7 +4722,7 @@ mod tests {
             "Shinovar shepherd hut must NEVER emit dry-stone Box chull pen walls"
         );
 
-        // 3. Purelake village emits low rockbud Dome dwellings, moored Timber rafts, weir poles, and eastern storm-crevice walls!
+        // 3. A village in the Purelake.
         let pure_site = SiteInfo {
             pos: center,
             kind: SettlementKind::PurelakeStiltVillage,
@@ -5140,38 +4737,26 @@ mod tests {
             lanes: [None, None],
         };
         let mut pure_solids = Vec::new();
-        emit_purelake_stilt_village(
-            &pure_site,
-            EmitArea {
-                origin,
-                size: max_xy.x - origin.x,
-                lod: 10,
-            },
+        let area = EmitArea {
             origin,
-            max_xy,
-            &mut pure_solids,
-        );
+            size: max_xy.x - origin.x,
+            lod: 11,
+        };
+        purelake::emit(&pure_site, area, &mut pure_solids);
+        let some = |shape: Shape, material: Material| {
+            (pure_solids.iter()).any(|s| s.shape == shape && s.material == material)
+        };
         assert!(
-            pure_solids.iter().any(|s| s.shape == Shape::Dome
-                && matches!(s.material, Material::CremStone | Material::FieldStone)),
-            "expected low rockbud-domed stone dwellings in Purelake"
+            some(Shape::Cupola, Material::CremStone),
+            "houses like rockbuds"
         );
         assert!(
             !pure_solids.iter().any(|s| s.shape == Shape::GableHouse),
             "Purelake must NOT emit tall pitched GableHouse stilt huts"
         );
-        assert!(
-            pure_solids
-                .iter()
-                .any(|s| s.shape == Shape::Cylinder && s.material == Material::Timber),
-            "expected slender timber fishing weir poles in Purelake"
-        );
-        assert!(
-            pure_solids
-                .iter()
-                .any(|s| s.shape == Shape::Rock && s.material == Material::FieldStone),
-            "expected eastern paired stone storm-crevice walls in Purelake"
-        );
+        assert!(some(Shape::Cylinder, Material::Timber), "poles");
+        assert!(some(Shape::Box, Material::Lattice), "fishing weirs");
+        assert!(some(Shape::Rock, Material::CremStone), "clefts for storms");
 
         // 4. Iriali, Reshi, Kharbranth, Thaylen never emit Vorin StormWedges!
         for style in [
