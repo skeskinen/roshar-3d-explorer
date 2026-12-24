@@ -298,8 +298,9 @@ sold): realistic and weathered, not cartoonish. Six pictures come with the fetch
   between the loaded houses, pass one another, stand at market stalls, stay in during highstorms and mostly at night.
   Nobody lives in Rathalas after the fire or on Akinah. Scenes
   have `[[people]]`: groups that stand about, stand in ranks or fight with spears. Soldiers of no name are in five
-  scenes, among them a new one of the last battle before Vedenar. Left: upper floors, bridges and stairs, since people
-  walk on the terrain only; the attackers in the Battle of Kholinar, once there are figures for them (6.5).*
+  scenes, among them a new one of the last battle before Vedenar. People also use stairs, quays and bridges:
+  `roshar_render::footways` finds what can be reached from the ground step by step, one height for each square metre,
+  so nobody passes under a bridge that others cross. Left: upper floors; the attackers in the Battle of Kholinar, once there are figures for them (6.5).*
 
 ## 7. Later
 

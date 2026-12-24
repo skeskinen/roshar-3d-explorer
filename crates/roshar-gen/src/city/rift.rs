@@ -175,7 +175,6 @@ impl Builder<'_> {
 
     /// Stone steps against the face behind ledge `k`.
     fn flight(&mut self, side: f32, k: usize, x0: f32) {
-        const TREADS: usize = 26;
         let off = |x: f32| {
             if k == 0 {
                 floor_half(x) - 1.2
@@ -187,13 +186,14 @@ impl Builder<'_> {
         let above = |p: Vec2| p + Vec2::new(0.0, side * (FACE_M + 2.2));
         let (low, high) = (self.z(a), self.z(above(b)));
         let d = b - a;
-        for i in 0..TREADS {
-            let t = (i as f32 + 0.5) / TREADS as f32;
+        let treads = ((high - low) / STEP_M).ceil().max(1.0) as usize;
+        for i in 0..treads {
+            let t = (i as f32 + 0.5) / treads as f32;
             let c = a + d * t;
-            let top = low + (high - low) * (i + 1) as f32 / TREADS as f32;
+            let top = low + (high - low) * (i + 1) as f32 / treads as f32;
             let tread = Lot {
                 c,
-                half: Vec2::new(d.length() / TREADS as f32 * 0.52, 1.3),
+                half: Vec2::new(d.length() / treads as f32 * 0.52, 1.3),
                 yaw: d.y.atan2(d.x),
             };
             let foot = low.min(self.z(c)) - 0.6;

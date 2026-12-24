@@ -168,6 +168,8 @@ mod output {
                 out.display()
             );
             fs::write(&conf, text).unwrap();
+            // What an earlier run may have left.
+            let _ = fs::remove_file(&out);
             // SAFETY: no other test of this program reads the environment.
             unsafe { std::env::set_var("ALSA_CONFIG_PATH", &conf) };
             let (say, heard) = channel();
@@ -183,7 +185,14 @@ mod output {
                 share: 1.0,
             })
             .unwrap();
-            thread::sleep(Duration::from_secs(6));
+            // Making the sounds takes a few seconds, more on a busy machine.
+            let played = || fs::metadata(&out).map_or(0, |m| m.len());
+            for _ in 0..600 {
+                if played() > 1_000_000 || player.is_finished() {
+                    break;
+                }
+                thread::sleep(Duration::from_millis(100));
+            }
             drop(say);
             player.join().unwrap().unwrap();
             let bytes = fs::read(&out).unwrap();

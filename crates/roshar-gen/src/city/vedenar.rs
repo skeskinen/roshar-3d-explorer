@@ -213,13 +213,13 @@ impl Builder<'_> {
                     6,
                 );
             }
-            let treads = ((top - low) / 0.36).ceil() as usize;
+            let treads = ((top - low) / STEP_M).ceil() as usize;
             for way in [-1.0f32, 1.0] {
                 let d = side(i) * way;
                 for k in 0..treads {
                     let step = Lot {
-                        c: c + d * (r + 1.8 + k as f32 * 0.52),
-                        half: Vec2::new(0.28, 5.0),
+                        c: c + d * (r + 1.8 + k as f32 * 0.29),
+                        half: Vec2::new(0.16, 5.0),
                         yaw: d.to_angle(),
                     };
                     let z = top - (top - low) * (k + 1) as f32 / (treads + 1) as f32;

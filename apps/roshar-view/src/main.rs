@@ -136,6 +136,10 @@ struct Args {
     #[arg(long, value_name = "FILE", requires = "input")]
     sound: Option<PathBuf>,
 
+    /// With `--sound`, also pictures of what is seen meanwhile, 15 a second, for a film: 0001.png and so on.
+    #[arg(long, value_name = "DIR", requires = "sound")]
+    film: Option<PathBuf>,
+
     /// Size of the interface, as on a screen with this many physical pixels per pixel.
     #[arg(long, default_value_t = 1.0, value_parser = ui_scale)]
     ui_scale: f32,
@@ -207,7 +211,10 @@ fn record(
     gpu: &mut HeadlessGpu,
     steps: &[Step],
     file: &Path,
+    film: Option<&Path>,
 ) -> Result<()> {
+    /// Moments for each picture of the film.
+    const PICTURE: usize = 4;
     const RATE: u32 = 48_000;
     /// Moments between looks at people, fires and the like.
     const EVERY: usize = 6;
@@ -216,6 +223,10 @@ fn record(
     let (mut samples, mut moments) = (Vec::new(), 0usize);
     let mut nearby = Nearby::default();
     let mut last = Vec::new();
+    let mut failed = Ok(());
+    if let Some(dir) = film {
+        std::fs::create_dir_all(dir)?;
+    }
     explorer.run_with(steps, &mut |explorer, dt| {
         explorer.view.time += dt as f32;
         if moments.is_multiple_of(EVERY) {
@@ -240,12 +251,22 @@ fn record(
             println!("{:7.2} s: {heard:?}", moments as f64 * dt);
             last = heard;
         }
+        if let Some(dir) = film
+            && moments.is_multiple_of(PICTURE)
+            && failed.is_ok()
+        {
+            let path = dir.join(format!("{:04}.png", moments / PICTURE + 1));
+            let (w, h) = explorer.size;
+            failed = (gpu.render_explorer(explorer, explorer.weather()))
+                .and_then(|(pixels, _)| save_png(&path, w, h, pixels));
+        }
         moments += 1;
         let have = samples.len();
         let frames = (moments as f64 * dt * RATE as f64).round() as usize;
         samples.resize(frames * 2, 0.0);
         mixer.fill(&mut samples[have..]);
     });
+    failed?;
     std::fs::write(file, wav(RATE, &samples))?;
     println!(
         "Wrote {:.1} s of sound to {}",
@@ -551,7 +572,9 @@ fn main() -> Result<()> {
             }
             if let Some(Script(steps)) = &args.input {
                 match &args.sound {
-                    Some(file) => record(&mut explorer, &mut gpu, steps, file)?,
+                    Some(file) => {
+                        record(&mut explorer, &mut gpu, steps, file, args.film.as_deref())?
+                    }
                     None => explorer.run(steps),
                 }
             }

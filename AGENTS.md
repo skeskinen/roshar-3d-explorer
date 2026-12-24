@@ -90,6 +90,9 @@ cargo run --release -p roshar-view -- --preset kholinar --input "key:v wait:6 ho
 # What is heard meanwhile, as a file; it also prints which sounds there are and when
 cargo run --release -p roshar-view -- --preset kholinar --input "key:v wait:6 hold:w:5" --sound ./tmp/walk.wav --out ./tmp/walk.png
 
+# The same with 15 pictures a second, for a film with ffmpeg (`-framerate 15 -i ./tmp/film/%04d.png -i ./tmp/walk.wav`)
+cargo run --release -p roshar-view -- --preset kholinar --input "key:v wait:6 hold:w:5" --sound ./tmp/walk.wav --film ./tmp/film --out ./tmp/walk.png
+
 # With a place, event, person or group open, by its id in world/lore; --welcome shows the first start
 cargo run --release -p roshar-view -- --preset orbital_roshar --open events/boots --out ./tmp/boots.png
 

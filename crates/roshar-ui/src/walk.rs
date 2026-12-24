@@ -586,8 +586,8 @@ mod tests {
         use std::f32::consts::{FRAC_PI_2, FRAC_PI_4, PI};
         // Where they begin, the way up and how far that is.
         const STAIRS: [(&str, f64, f64, f32, f64); 3] = [
-            ("Vedenar", 3_303_595.13, 1_096_192.81, -FRAC_PI_2, 4.7),
-            ("Vedenar", 3_303_353.54, 1_096_332.48, PI, 4.1),
+            ("Vedenar", 3_303_595.13, 1_096_192.81, -FRAC_PI_2, 4.4),
+            ("Vedenar", 3_303_353.54, 1_096_332.48, PI, 3.7),
             ("Kharbranth", 3_083_660.0, 839_791.0, FRAC_PI_4, 3.2),
         ];
         for (name, x, y, yaw, up) in STAIRS {

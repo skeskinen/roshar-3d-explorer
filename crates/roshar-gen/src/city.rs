@@ -329,6 +329,23 @@ struct Builder<'a> {
     out: Built,
 }
 
+/// Height of a step of stairs.
+const STEP_M: f32 = 0.18;
+/// How steep stairs are at most: one step for 29 cm.
+const STAIRS_SLOPE: f32 = 0.62;
+
+/// The lowest way that keeps above ground of these heights, `apart` metres from each other, and climbs like stairs.
+fn climb(ground: &[f32], apart: f32) -> Vec<f32> {
+    let mut way = ground.to_vec();
+    for i in (0..way.len() - 1).rev() {
+        way[i] = way[i].max(way[i + 1] - STAIRS_SLOPE * apart);
+    }
+    for i in 1..way.len() {
+        way[i] = way[i].max(way[i - 1]);
+    }
+    way.iter().map(|z| z + 0.04).collect()
+}
+
 impl<'a> Builder<'a> {
     fn new(world: &'a WorldPack, city: &'a City) -> Self {
         let mut landmarks = Vec::new();
@@ -1050,56 +1067,102 @@ impl<'a> Builder<'a> {
             for i in 0..line.len() - 1 {
                 let (a, b) = (line[i], line[i + 1]);
                 let middle = (a + b) * 0.5;
-                let open =
-                    |s: &Strip| segment_distance(middle, s.from, s.to) < s.half_m + PIECE_M * 0.45;
-                if plan.stairs.iter().any(open) {
-                    continue;
-                }
+                let near = (plan.stairs.iter())
+                    .any(|s| segment_distance(middle, s.from, s.to) < s.half_m + PIECE_M);
                 let ((lo0, hi0), (lo1, hi1)) = (levels[i], levels[i + 1]);
                 let (a, b) = (a.extend(hi0 + t.parapet_m), b.extend(hi1 + t.parapet_m));
                 let depth = a.z.max(b.z) - lo0.min(lo1) + 1.5;
                 let m = Material::CremStone;
-                self.sloped(a, b, 0.9, depth, Shape::Box, m, stone, 6);
-                let coping = |p: Vec3| p + Vec3::Z * 0.25;
                 let light = stone.map(|c| c * 1.12);
-                self.sloped(coping(a), coping(b), 1.15, 0.4, Shape::Box, m, light, 9);
+                // In shorter pieces where stairs pass, which leave out no more than they must.
+                let parts = if near { 12 } else { 1 };
+                let at = |k: usize| a.lerp(b, k as f32 / parts as f32);
+                let open = |k: usize| {
+                    let middle = ((at(k) + at(k + 1)) * 0.5).truncate();
+                    let far = |s: &Strip| segment_distance(middle, s.from, s.to) - s.half_m;
+                    near && plan.stairs.iter().any(|s| far(s) < 1.2)
+                };
+                let mut k = 0;
+                while k < parts {
+                    let from = k;
+                    while k < parts && !open(k) {
+                        k += 1;
+                    }
+                    if k > from {
+                        let (a, b) = (at(from), at(k));
+                        self.sloped(a, b, 0.9, depth, Shape::Box, m, stone, 6);
+                        let coping = |p: Vec3| p + Vec3::Z * 0.25;
+                        self.sloped(coping(a), coping(b), 1.15, 0.4, Shape::Box, m, light, 9);
+                    }
+                    k += 1;
+                }
             }
         }
     }
 
     /// Flights of steps up the hill, between low walls.
     fn stairs(&mut self) {
-        const TREAD_M: f32 = 1.1;
-        let m = Material::PaleLimestone;
         for s in &self.city.plan.stairs {
-            let d = s.to - s.from;
-            let (x, yaw) = (d.normalize_or(Vec2::X), d.y.atan2(d.x));
-            let n = (d.length() / TREAD_M).ceil().max(1.0) as usize;
-            let at = |i: usize| s.from.lerp(s.to, i as f32 / n as f32);
-            let ground: Vec<f32> = (0..=n).map(|i| self.z(at(i))).collect();
-            // Averaged, so that the flight does not stumble over every bump.
-            let level = |i: usize| {
-                let near = &ground[i.saturating_sub(4)..(i + 5).min(n + 1)];
-                (near.iter().sum::<f32>() / near.len() as f32).max(ground[i]) + 0.15
-            };
-            for i in 0..n {
-                let tread = Lot {
-                    c: at(i) + x * (TREAD_M * 0.5),
-                    half: Vec2::new(TREAD_M * 0.52, s.half_m),
-                    yaw,
-                };
-                let top = level(i).max(level(i + 1));
-                self.block(tread, top - 3.5, top, Shape::Box, m, PALE, 9);
+            self.flight_of_steps(s, PALE);
+        }
+    }
+
+    /// A flight begins far enough before a steep place never to be steeper itself than one can climb.
+    fn flight_of_steps(&mut self, s: &Strip, tint: [f32; 3]) {
+        const LOOK_M: f32 = 0.5;
+        const PIECE: usize = 6;
+        const WALL_M: f32 = 0.25;
+        let m = Material::PaleLimestone;
+        let d = s.to - s.from;
+        let (x, yaw) = (d.normalize_or(Vec2::X), d.y.atan2(d.x));
+        let n = (d.length() / LOOK_M).ceil().max(1.0) as usize;
+        let look = d.length() / n as f32;
+        let at = |i: usize| s.from + x * (i as f32 * look);
+        let edge = s.half_m + WALL_M;
+        let ground: Vec<(f32, f32)> = (0..=n)
+            .map(|i| {
+                let zs =
+                    [-1.0f32, -0.5, 0.0, 0.5, 1.0].map(|y| self.z(at(i) + x.perp() * y * edge));
+                (
+                    zs.into_iter().fold(f32::MAX, f32::min),
+                    zs.into_iter().fold(f32::MIN, f32::max),
+                )
+            })
+            .collect();
+        let way = climb(&ground.iter().map(|g| g.1).collect::<Vec<_>>(), look);
+        let height = |t: f32| {
+            let i = ((t / look) as usize).min(n - 1);
+            way[i] + (way[i + 1] - way[i]) * (t / look - i as f32)
+        };
+        // Steps where the way has risen by another.
+        const CUT_M: f32 = 0.05;
+        let cuts = (d.length() / CUT_M) as usize;
+        let level = |k: usize| ((height(k as f32 * CUT_M) - way[0]) / STEP_M - 0.01).ceil() as i32;
+        let mut from = 0;
+        for k in 1..=cuts {
+            if k < cuts && level(k) == level(from) {
+                continue;
             }
-            let pieces = (d.length() / 8.0).ceil().max(1.0) as usize;
-            for k in 0..pieces {
-                let (i, j) = (k * n / pieces, (k + 1) * n / pieces);
-                for side in [-1.0f32, 1.0] {
-                    let edge = |i: usize| {
-                        (at(i) + x.perp() * side * (s.half_m + 0.3)).extend(level(i) + 1.0)
-                    };
-                    self.sloped(edge(i), edge(j), 0.3, 3.5, Shape::Box, m, PALE, 8);
-                }
+            let (a, b) = (from as f32 * CUT_M, k as f32 * CUT_M);
+            let tread = Lot {
+                c: s.from + x * (a + b) * 0.5,
+                half: Vec2::new((b - a) * 0.5 + 0.02, s.half_m),
+                yaw,
+            };
+            let top = way[0] + level(from) as f32 * STEP_M;
+            self.block(tread, top - 0.7, top, Shape::Box, m, tint, 10);
+            from = k;
+        }
+        for i in (0..n).step_by(PIECE) {
+            let j = (i + PIECE).min(n);
+            let low = (ground[i..=j].iter()).fold(f32::MAX, |a, g| a.min(g.0));
+            let depth = way[j] - low + 1.0;
+            let body = |i: usize| at(i).extend(way[i] - 0.3);
+            self.sloped(body(i), body(j), s.half_m, depth, Shape::Box, m, tint, 8);
+            for side in [-1.0f32, 1.0] {
+                let wall = |i: usize| (at(i) + x.perp() * side * edge).extend(way[i] + 0.95);
+                let (a, b) = (wall(i), wall(j));
+                self.sloped(a, b, WALL_M, depth + 1.0, Shape::Box, m, tint, 8);
             }
         }
     }
@@ -2137,5 +2200,45 @@ mod tests {
         assert_eq!(at(0.0, 912.0), CityGround::Glacis);
         assert_eq!(at(0.0, 2_000.0), CityGround::Outside);
         assert_eq!(at(-2_000.0, 0.0), CityGround::Outside);
+    }
+
+    #[test]
+    fn stairs_start_early_enough_before_a_steep_place() {
+        // A face of 6 m, twice as steep as stairs may be.
+        let ground: Vec<f32> = (0..=60)
+            .map(|i| ((i as f32 - 40.0) * 0.5 * STAIRS_SLOPE * 2.0).clamp(0.0, 6.0))
+            .collect();
+        let way = climb(&ground, 0.5);
+        assert!(way[0] < 0.1 && way[60] < 6.1);
+        for i in 0..60 {
+            assert!(way[i] >= ground[i]);
+            let rise = (way[i + 1] - way[i]) / 0.5;
+            assert!((0.0..STAIRS_SLOPE + 1e-3).contains(&rise), "{rise}");
+        }
+    }
+
+    #[test]
+    fn the_stairs_of_thaylen_city_can_be_climbed_from_the_ground() {
+        let Some(world) = crate::tests::real_world() else {
+            return;
+        };
+        let city = world.cities.iter().find(|c| c.stairs.len() > 10).unwrap();
+        let mut most = 0.0f32;
+        for s in &city.stairs {
+            let n = (s.from.distance(s.to) / 0.5) as usize;
+            let step = (s.to - s.from) / n as f32;
+            let z = |i: usize, y: f32| {
+                let p = s.from + step * i as f32 + step.perp() * 2.0 * y;
+                crate::sample_height(world, city.center + p.as_dvec2())
+            };
+            let ground: Vec<f32> = (0..=n)
+                .map(|i| z(i, -s.half_m).max(z(i, 0.0)).max(z(i, s.half_m)))
+                .collect();
+            let way = climb(&ground, step.length());
+            let up = way[0] - z(0, 0.0);
+            println!("{:?} begins {up} m above the ground", s.from);
+            most = most.max(up);
+        }
+        assert!(most < 0.3);
     }
 }

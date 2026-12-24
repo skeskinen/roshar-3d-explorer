@@ -17,6 +17,7 @@ use roshar_pack::{Doing, Material, Scene, Shape, WorldPack};
 use crate::{
     Weather,
     figures::{Figure, Folk, Ground, Kind, chance},
+    footways::Footways,
     herd::{Herd, Pen},
     objects::{ObjectManager, ReadyCell},
     traffic::Traffic,
@@ -53,6 +54,8 @@ struct Chunk {
     stands: Vec<(DVec2, f32)>,
     /// Those whose middle is in it.
     pens: Vec<Pen>,
+    /// What there is to walk on above the ground, and the height of the way in each cell.
+    raised: Option<(Footways, Vec<f32>)>,
 }
 
 /// Someone's place at first.
@@ -137,7 +140,7 @@ pub(crate) struct Block {
 
 impl Block {
     /// The roof over a stall.
-    fn is_stall(&self) -> bool {
+    pub fn is_stall(&self) -> bool {
         // Awnings in the warcamps are sloping boards.
         let roof = matches!(self.shape, Shape::GableRoof | Shape::HipRoof)
             || (self.shape == Shape::Box && self.half.z < 0.06);
@@ -168,7 +171,7 @@ impl Block {
         })
     }
 
-    fn is_house(&self) -> bool {
+    pub fn is_house(&self) -> bool {
         use Material::*;
         let flat = self.half.x.min(self.half.y);
         flat > 1.3
@@ -307,6 +310,27 @@ fn build(world: &WorldPack, key: Key, cells: &[Arc<ReadyCell>]) -> Option<Chunk>
             }
         }
     }
+
+    // Up the stairs and over the bridges.
+    let ways = Footways::new(&blocks, N);
+    let raised = ways.and_then(|ways| {
+        let earth = |p: Vec2| {
+            let q = (p * 0.5).clamp(Vec2::ZERO, Vec2::splat((H - 1) as f32 - 0.001));
+            let (i, t) = (q.floor().as_ivec2(), q.fract());
+            let at = |k: i32, l: i32| heights[((i.x + k) + H * (i.y + l)) as usize];
+            let south = at(0, 0) + (at(1, 0) - at(0, 0)) * t.x;
+            south + (at(0, 1) + (at(1, 1) - at(0, 1)) * t.x - south) * t.y
+        };
+        let up = ways.open(&blocks, &mut open, &mut z, earth);
+        for i in (0..N * N).filter(|i| up[*i as usize]) {
+            let p = Vec2::new((i % N) as f32, (i / N) as f32) + 0.5;
+            home[i as usize] = blocks
+                .iter()
+                .filter(|b| b.is_house())
+                .any(|b| b.pos.truncate().distance(p) < b.half.truncate().max_element() + HOME_M);
+        }
+        up.contains(&true).then(|| (ways, z.clone()))
+    });
 
     let mut free: Vec<u8> = open.iter().map(|o| *o as u8 * 3).collect();
     for far in 1..3u8 {
@@ -511,6 +535,7 @@ fn build(world: &WorldPack, key: Key, cells: &[Arc<ReadyCell>]) -> Option<Chunk>
         camp,
         stands,
         pens,
+        raised,
     })
 }
 
@@ -670,6 +695,17 @@ fn free_at(chunks: &Chunks, p: DVec2) -> u8 {
     chunk.free[(q.x.clamp(0, SIDE - 1) + SIDE * q.y.clamp(0, SIDE - 1)) as usize]
 }
 
+/// The height of a way above the ground, where there is one.
+fn raised_at(chunks: &Chunks, p: DVec2) -> Option<f32> {
+    let key = key_of(p);
+    let (ways, heights) = chunks.get(&key)?.as_ref()?.raised.as_ref()?;
+    let q = p - DVec2::new(key.0 as f64, key.1 as f64) * SIDE as f64 + PAD as f64;
+    let cell = q.as_ivec2();
+    let z = heights[(cell.x + (SIDE + 2 * PAD) * cell.y) as usize];
+    // Stairs rise by up to 45 cm from the middle of a cell to its corner.
+    ways.top_near(q.as_vec2(), z, 0.6)
+}
+
 /// The least room on the straight way between two places.
 fn room_between(chunks: &Chunks, a: DVec2, b: DVec2) -> u8 {
     let steps = (a.distance(b) / 0.5).ceil().max(1.0) as i32;
@@ -793,6 +829,22 @@ impl Person {
             pace,
             turn: 0,
         }
+    }
+
+    /// On the floor that is there, if any; a step up or down takes a moment.
+    fn stand(&mut self, chunks: &Chunks, ground: &impl Fn(DVec2) -> f32, dt: f32) {
+        let pos = self.figure.state.pos;
+        let floor = raised_at(chunks, pos);
+        self.figure.floor = match (self.figure.floor, floor) {
+            (None, None) => None,
+            (None, Some(z)) if dt == 0.0 => Some(z),
+            (before, _) => {
+                let earth = ground(pos);
+                let (from, to) = (before.unwrap_or(earth), floor.unwrap_or(earth).max(earth));
+                let z = from + (to - from) * (1.0 - (-9.0 * dt).exp());
+                (floor.is_some() || (z - earth).abs() > 0.02).then_some(z)
+            }
+        };
     }
 
     /// Whether it would stop for a word.
@@ -1148,6 +1200,9 @@ impl Crowd {
                 p.step(&self.chunks, &others, &ground, dt);
             }
         }
+        for p in &mut self.people {
+            p.stand(&self.chunks, &ground, dt);
+        }
         let someone = |at: DVec2| {
             let near = |p: &Person| p.figure.state.pos.distance(at) < 1.0;
             self.people.iter().any(near)
@@ -1196,6 +1251,7 @@ mod tests {
                     camp: None,
                     stands: Vec::new(),
                     pens: Vec::new(),
+                    raised: None,
                 }),
             );
         }

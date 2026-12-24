@@ -143,131 +143,163 @@ line = [[503, -424], [514, -363], [524, -303], [532, -242], [538, -182], [542, -
 [[terraces]]
 line = [[618, -372], [627, -319], [634, -266], [640, -213], [645, -159], [648, -106], [650, -53], [651, 0], [650, 53], [648, 106], [645, 159], [640, 213], [634, 266], [627, 319], [618, 372]]
 
-# The great stairs on the axis of the city, and smaller ones between the wards.
+# Two flights up each terrace from the axis of the city, and smaller ones between the wards. They go along the
+# faces of the terraces, which are too steep for steps straight up.
 [[stairs]]
-from = [-19.0, 0]
-to = [4.0, 0]
-half_m = 6
+from = [-15.5, -3.6]
+to = [0.7, -33.2]
+half_m = 2.8
 
 [[stairs]]
-from = [-25.5, -165]
-to = [-2.5, -165]
-half_m = 2.4
+from = [-15.5, 3.6]
+to = [0.7, 33.2]
+half_m = 2.8
 
 [[stairs]]
-from = [-25.5, 165]
-to = [-2.5, 165]
-half_m = 2.4
+from = [-22.0, -165.0]
+to = [-8.1, -194.6]
+half_m = 1.9
 
 [[stairs]]
-from = [-43.3, -318]
-to = [-20.3, -318]
-half_m = 2.4
+from = [-22.0, 165.0]
+to = [-8.1, 194.6]
+half_m = 1.9
 
 [[stairs]]
-from = [-43.3, 318]
-to = [-20.3, 318]
-half_m = 2.4
+from = [-39.8, -318.0]
+to = [-28.0, -347.6]
+half_m = 1.9
 
 [[stairs]]
-from = [331.0, 0]
-to = [354.0, 0]
-half_m = 6
+from = [-39.8, 318.0]
+to = [-28.0, 347.6]
+half_m = 1.9
 
 [[stairs]]
-from = [324.5, -165]
-to = [347.5, -165]
-half_m = 2.4
+from = [334.5, -3.6]
+to = [350.6, -38.5]
+half_m = 2.8
 
 [[stairs]]
-from = [324.5, 165]
-to = [347.5, 165]
-half_m = 2.4
+from = [334.5, 3.6]
+to = [350.6, 38.5]
+half_m = 2.8
 
 [[stairs]]
-from = [306.7, -318]
-to = [329.7, -318]
-half_m = 2.4
+from = [328.0, -165.0]
+to = [341.4, -199.9]
+half_m = 1.9
 
 [[stairs]]
-from = [306.7, 318]
-to = [329.7, 318]
-half_m = 2.4
+from = [328.0, 165.0]
+to = [341.4, 199.9]
+half_m = 1.9
 
 [[stairs]]
-from = [431.0, 0]
-to = [454.0, 0]
-half_m = 6
+from = [310.2, -318.0]
+to = [321.1, -352.9]
+half_m = 1.9
 
 [[stairs]]
-from = [424.5, -165]
-to = [447.5, -165]
-half_m = 2.4
+from = [310.2, 318.0]
+to = [321.1, 352.9]
+half_m = 1.9
 
 [[stairs]]
-from = [424.5, 165]
-to = [447.5, 165]
-half_m = 2.4
+from = [434.5, -3.6]
+to = [450.6, -38.5]
+half_m = 2.8
 
 [[stairs]]
-from = [406.7, -318]
-to = [429.7, -318]
-half_m = 2.4
+from = [434.5, 3.6]
+to = [450.6, 38.5]
+half_m = 2.8
 
 [[stairs]]
-from = [406.7, 318]
-to = [429.7, 318]
-half_m = 2.4
+from = [428.0, -165.0]
+to = [441.4, -199.9]
+half_m = 1.9
 
 [[stairs]]
-from = [531.0, 0]
-to = [554.0, 0]
-half_m = 6
+from = [428.0, 165.0]
+to = [441.4, 199.9]
+half_m = 1.9
 
 [[stairs]]
-from = [524.5, -165]
-to = [547.5, -165]
-half_m = 2.4
+from = [410.2, -318.0]
+to = [421.1, -352.9]
+half_m = 1.9
 
 [[stairs]]
-from = [524.5, 165]
-to = [547.5, 165]
-half_m = 2.4
+from = [410.2, 318.0]
+to = [421.1, 352.9]
+half_m = 1.9
 
 [[stairs]]
-from = [506.7, -318]
-to = [529.7, -318]
-half_m = 2.4
+from = [534.5, -3.6]
+to = [550.6, -38.5]
+half_m = 2.8
 
 [[stairs]]
-from = [506.7, 318]
-to = [529.7, 318]
-half_m = 2.4
+from = [534.5, 3.6]
+to = [550.6, 38.5]
+half_m = 2.8
 
 [[stairs]]
-from = [636.0, 0]
-to = [659.0, 0]
-half_m = 6
+from = [528.0, -165.0]
+to = [541.4, -199.9]
+half_m = 1.9
 
 [[stairs]]
-from = [629.5, -165]
-to = [652.5, -165]
-half_m = 2.4
+from = [528.0, 165.0]
+to = [541.4, 199.9]
+half_m = 1.9
 
 [[stairs]]
-from = [629.5, 165]
-to = [652.5, 165]
-half_m = 2.4
+from = [510.2, -318.0]
+to = [521.1, -352.9]
+half_m = 1.9
 
 [[stairs]]
-from = [611.7, -318]
-to = [634.7, -318]
-half_m = 2.4
+from = [510.2, 318.0]
+to = [521.1, 352.9]
+half_m = 1.9
 
 [[stairs]]
-from = [611.7, 318]
-to = [634.7, 318]
-half_m = 2.4
+from = [639.5, -3.6]
+to = [655.4, -48.9]
+half_m = 2.8
+
+[[stairs]]
+from = [639.5, 3.6]
+to = [655.4, 48.9]
+half_m = 2.8
+
+[[stairs]]
+from = [633.0, -165.0]
+to = [645.4, -210.3]
+half_m = 1.9
+
+[[stairs]]
+from = [633.0, 165.0]
+to = [645.4, 210.3]
+half_m = 1.9
+
+[[stairs]]
+from = [615.2, -318.0]
+to = [624.3, -363.3]
+half_m = 1.9
+
+[[stairs]]
+from = [615.2, 318.0]
+to = [624.3, 363.3]
+half_m = 1.9
+
+# Up to the height of the Oathgate.
+[[stairs]]
+from = [668, 342]
+to = [722, 388]
+half_m = 3.0
 
 # The field between the docks and the wall, and the paved quay.
 [[grounds]]
@@ -277,11 +309,6 @@ ground = "Cremstone"
 [[grounds]]
 outline = [[-400, -260], [-330, -260], [-330, 260], [-400, 260]]
 ground = "Cobble"
-
-[[stairs]]
-from = [640.0, 372.0]
-to = [668.0, 412.0]
-half_m = 3.0
 
 # The docks.
 [[piers]]

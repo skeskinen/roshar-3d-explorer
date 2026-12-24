@@ -118,7 +118,7 @@ impl Builder<'_> {
 
     /// Steps up from terrace `k`, between the houses.
     fn street_of_stairs(&mut self, k: usize, i: usize) {
-        const TREADS: usize = 16;
+        let treads = (RISE_M / STEP_M).round() as usize;
         let t = stair_at(k, i);
         let (from, to) = (
             FOOT_U + k as f32 * DEPTH_M + STREET_M - 0.4,
@@ -146,13 +146,13 @@ impl Builder<'_> {
             8,
         );
         let d = b - a;
-        for j in 0..TREADS {
+        for j in 0..treads {
             let tread = Lot {
-                c: a + d * (j as f32 + 0.5) / TREADS as f32,
-                half: Vec2::new(d.length() / TREADS as f32 * 0.5, STAIR_HALF_M + 0.05),
+                c: a + d * (j as f32 + 0.5) / treads as f32,
+                half: Vec2::new(d.length() / treads as f32 * 0.5, STAIR_HALF_M + 0.05),
                 yaw: d.y.atan2(d.x),
             };
-            let top = low + (high - low) * (j + 1) as f32 / TREADS as f32;
+            let top = low + (high - low) * (j + 1) as f32 / treads as f32;
             self.block(tread, top - 0.7, top, Shape::Box, m, stone, 10);
         }
     }

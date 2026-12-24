@@ -311,6 +311,8 @@ pub struct ExplorerHud {
     text_shown: bool,
     /// A word on what was just done, and for how many seconds it still shows.
     notice: Option<(String, f64)>,
+    /// Seconds since the interface was hidden.
+    hidden_for: f64,
     /// Where the marks of the timeline are, and what is typed as a date to go to.
     track: Rect,
     date: Option<String>,
@@ -360,6 +362,7 @@ impl Default for ExplorerHud {
             welcome: None,
             text_shown: false,
             notice: None,
+            hidden_for: 0.0,
             track: Rect::default(),
             date: None,
             query: None,
@@ -731,6 +734,11 @@ impl ExplorerHud {
         self.notice = (self.notice.take())
             .map(|(text, left)| (text, left - dt))
             .filter(|n| n.1 > 0.0);
+        self.hidden_for = if self.visible {
+            0.0
+        } else {
+            self.hidden_for + dt
+        };
     }
 
     pub(crate) fn back_entry(&mut self, world: &WorldPack) {
@@ -794,11 +802,14 @@ impl ExplorerHud {
         let (w, h) = self.local(self.screen.0, self.screen.1);
 
         if !self.visible {
-            let r = Rect::new(w - 128.0 - MARGIN, MARGIN, 128.0, 26.0);
-            self.paint
-                .rounded(r, RADIUS, [PANEL[0], PANEL[1], PANEL[2], 0.45]);
-            self.paint
-                .text_centred(r.x + r.w * 0.5, r.y + 17.5, &SMALL, "F1 shows controls");
+            // How to get it back, and then nothing but the world.
+            if self.hidden_for < 4.0 {
+                let r = Rect::new(w - 128.0 - MARGIN, MARGIN, 128.0, 26.0);
+                self.paint
+                    .rounded(r, RADIUS, [PANEL[0], PANEL[1], PANEL[2], 0.45]);
+                self.paint
+                    .text_centred(r.x + r.w * 0.5, r.y + 17.5, &SMALL, "F1 shows controls");
+            }
             return;
         }
 

@@ -83,6 +83,8 @@ impl WeatherMode {
 }
 
 pub const EYE_HEIGHT: f64 = 1.7;
+/// Seconds in which the weather changes.
+const FADE_S: f64 = 3.0;
 
 pub struct Explorer {
     pub world: Arc<WorldPack>,
@@ -108,6 +110,8 @@ pub struct Explorer {
     last_speed_mps: f64,
     last_modifier_tag: &'static str,
     active_dest: Option<usize>,
+    /// The weather that was there before the last change, and for how long it has been changing.
+    fades: Option<(Weather, f64)>,
     stage: Stage,
     keys: HashSet<Key>,
     dragging: bool,
@@ -162,6 +166,7 @@ impl Explorer {
             last_speed_mps: 0.0,
             last_modifier_tag: "",
             active_dest,
+            fades: None,
             stage: Stage::default(),
             keys: HashSet::new(),
             dragging: false,
@@ -616,7 +621,19 @@ impl Explorer {
 
     /// The weather, with the light of a scene near one.
     pub fn weather(&self) -> Weather {
-        self.with_scene_light(self.weather_mode.to_weather())
+        self.with_scene_light(self.sky())
+    }
+
+    /// The weather without the light of a scene.
+    fn sky(&self) -> Weather {
+        let now = self.weather_mode.to_weather();
+        match &self.fades {
+            Some((before, time)) => {
+                let t = (time / FADE_S).min(1.0) as f32;
+                before.towards(&now, t * t * (3.0 - 2.0 * t))
+            }
+            None => now,
+        }
     }
 
     pub fn with_scene_light(&self, weather: Weather) -> Weather {
@@ -697,6 +714,12 @@ impl Explorer {
         }
         self.follow_date();
         self.hud.pass_time(dt);
+        if let Some((_, time)) = &mut self.fades {
+            *time += dt;
+            if *time >= FADE_S {
+                self.fades = None;
+            }
+        }
         if self.walker.is_some() {
             self.walk(dt);
             if (self.stage).advance(&self.world, self.view.eye, false, dt) {
@@ -963,6 +986,7 @@ impl Explorer {
             HudAction::ToggleHelp => self.hud.help_open = !self.hud.help_open,
             HudAction::OpenUrl(url) => self.open_urls.push(url),
             HudAction::CycleWeather => {
+                self.fades = Some((self.weather(), 0.0));
                 self.stage.drop_light();
                 self.weather_mode = self.weather_mode.next();
                 println!("Weather: {}", self.weather_mode.label());
@@ -1313,6 +1337,16 @@ mod tests {
         assert_eq!(app.weather_mode, WeatherMode::Clear);
         app.run(&parse_steps("key:h").unwrap());
         assert_eq!(app.weather_mode, WeatherMode::Highstorm);
+        // It comes gradually, also when it changes again on the way.
+        let mut last = app.weather().highstorm;
+        assert_eq!(last, 0.0);
+        for steps in ["wait:1", "key:h", "wait:1", "wait:3"] {
+            app.run(&parse_steps(steps).unwrap());
+            let now = app.weather().highstorm;
+            assert!((last..last + 0.6).contains(&now), "{last} {now}");
+            last = now;
+        }
+        assert_eq!(last, 1.0);
     }
 
     #[test]
@@ -1747,7 +1781,10 @@ mod tests {
         let mut app = start();
         app.run(&parse_steps("hold:w:2").unwrap());
         assert!(app.world.active_scene().is_some());
+        let before = app.weather().sun_light;
         app.apply_action(HudAction::CycleWeather);
+        assert_eq!(app.weather().sun_light, before);
+        app.run(&parse_steps("wait:4").unwrap());
         assert_eq!(app.weather().sun_light, Weather::highstorm().sun_light);
     }
 }
