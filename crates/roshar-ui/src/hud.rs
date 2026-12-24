@@ -67,7 +67,8 @@ Alt to slow down. The [ and ] keys change the speed for good, Backspace resets i
 Drag to look around. The wheel moves you forward and back; the higher you are, the further it goes.
 
 V puts you on your feet where you look, and back into the air. Walk with W A S D or by clicking on the ground, \
-run with Shift, jump with Space. The wheel moves the camera closer, as far as into your own eyes.
+run with Shift, jump with Space. Space once more in the air lets you fly: up with Space, down with C, \
+and F lets you fall. The wheel moves the camera closer, as far as into your own eyes.
 
 Press F3 to search for a place, person or event; the spelling need not be right. \
 M opens the World Atlas, with the best places to start. Keys 1 to 0 go straight to the first ten. \
@@ -249,6 +250,8 @@ pub struct HudSnapshot<'a> {
     pub active_dest: Option<usize>,
     /// On foot.
     pub walks: bool,
+    /// And flies.
+    pub soars: bool,
     pub volume: Volume,
 }
 
@@ -841,8 +844,10 @@ impl ExplorerHud {
         } else {
             h - 52.0
         };
-        let hint = if snap.walks {
-            "WASD or a click to walk, Shift to run, Space to jump, wheel for the distance, V to fly"
+        let hint = if snap.soars {
+            "WASD or a click to fly, Shift for fast, Space up, C down, F to drop, V to leave"
+        } else if snap.walks {
+            "WASD or a click to walk, Shift to run, Space to jump and again to fly, V to leave"
         } else {
             "WASD to fly, V to walk, drag to look, wheel to zoom, M for places, F2 for help"
         };

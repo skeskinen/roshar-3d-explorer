@@ -88,6 +88,9 @@ cargo run --release -p roshar-view -- --preset orbital_roshar --input "key:m cli
 # On foot: v sets someone down where the view looks, w walks, shift runs, a click walks there
 cargo run --release -p roshar-view -- --preset kholinar --input "key:v wait:6 hold:w:5" --out ./tmp/walk.png
 
+# Space leaps, Space again flies; several keys at once with a plus
+cargo run --release -p roshar-view -- --preset kholinar --input "key:v wait:6 key:space wait:0.3 key:space hold:space:2 hold:shift+w:2" --out ./tmp/fly.png
+
 # What is heard meanwhile, as a file; it also prints which sounds there are and when
 cargo run --release -p roshar-view -- --preset kholinar --input "key:v wait:6 hold:w:5" --sound ./tmp/walk.wav --out ./tmp/walk.png
 

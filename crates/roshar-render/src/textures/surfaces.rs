@@ -502,7 +502,7 @@ fn surface_texel(material: Material, u: f32, v: f32) -> Rgb {
                 2 => rgb(204, 190, 170),
                 _ => rgb(156, 98, 74),
             };
-            let edge = step(0.55, 1.0, at.fract());
+            let edge = step(0.55, 1.0, at.rem_euclid(1.0));
             let rock = mix(colour(at.floor()), colour(at.floor() + 1.0), edge);
             // Fine bedding and storm-worn flutes.
             let bed = stretched_noise(u, v + warp / 60.0, [4, 110], seed ^ 0xb07) - 0.5;

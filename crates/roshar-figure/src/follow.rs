@@ -2,7 +2,6 @@
 
 use glam::{DVec2, Quat, Vec2, Vec3, Vec3Swizzles};
 
-use crate::act::Act;
 use crate::skeleton::Body;
 use crate::solve::{Hold, Level, Pose, Targets, soft_max, solve};
 use crate::state::{Foot, Print, State, steps, targets, turned};
@@ -113,7 +112,7 @@ pub struct Follower {
     paces: [Option<Vec3>; PLACES + TURNS],
     level: Option<Level>,
     stride: f64,
-    /// Whether it was in a leap, and how fast it went up.
+    /// Whether it was in the air, and how fast it went up.
     leapt: bool,
     rise: f32,
 }
@@ -136,7 +135,7 @@ impl Follower {
             *self = Self::default();
         }
         self.at = state.pos;
-        let leaps = state.act == Act::Leap;
+        let leaps = state.act.aloft();
         let feet = if leaps {
             self.soles = None;
             steps(state, body, ground)
@@ -161,7 +160,7 @@ impl Follower {
             h.wrist.x = soft_max(h.wrist.x, out, 0.03 * body.scale()).max(h.wrist.x);
         }
         self.stride = state.stride;
-        solve(state, body, &t, Some((&mut self.level, dt)))
+        state.tilted(solve(state, body, &t, Some((&mut self.level, dt))))
     }
 
     fn feet(

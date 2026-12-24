@@ -1,4 +1,4 @@
-//! Exploring on foot: a figure that walks, runs and leaps, stopped and carried by what it meets, and the camera behind it.
+//! Exploring on foot: a figure that walks, runs, leaps and flies, stopped and carried by what it meets, and the camera behind it.
 
 use std::{cell::RefCell, collections::HashMap, sync::Arc};
 
@@ -18,6 +18,15 @@ const FASTEST: f64 = 9.0;
 /// How fast a leap begins, and what ends it.
 const LEAP: f64 = 3.9;
 const GRAVITY: f64 = 9.81;
+/// As fast as anyone falls.
+const FALL: f64 = 52.0;
+/// Who comes down faster than this goes deep into their knees.
+const HARD: f64 = 7.5;
+/// Flying, in the end with Shift; how fast that changes, m/s²; and how high over the ground it goes on.
+const FLY: f64 = 11.0;
+const RUSH: f64 = 28.0;
+const FLY_PUSH: f64 = 17.0;
+const HOVER_M: f64 = 0.8;
 /// Ground that rises more than this for each metre is too steep to go up.
 const STEEPEST: f64 = 1.15;
 /// Nearer than this to the end of what is known, more is asked for.
@@ -37,6 +46,8 @@ pub struct Steer {
     /// Forward and to the right, seen from the camera; not longer than 1.
     pub way: Vec2,
     pub runs: bool,
+    /// Up or down when it flies.
+    pub up: f32,
     /// The speed that the user has set, 1 at first.
     pub dial: f64,
 }
@@ -75,6 +86,8 @@ pub struct Walker {
     z: f64,
     rise: f64,
     in_air: bool,
+    /// It does not fall, and goes where it wants.
+    flies: bool,
     /// The height the camera goes by, which follows the feet smoothly.
     level: f64,
     /// How far the camera is to be behind the head, and how far it is with what is in the way.
@@ -155,6 +168,7 @@ impl Walker {
             z,
             rise: 0.0,
             in_air: false,
+            flies: false,
             level: z,
             back: BACK_M,
             now_back: BACK_M,
@@ -183,7 +197,14 @@ impl Walker {
 
     /// The middle of the surroundings that it needs to know, when it does not know enough.
     pub fn wants_place(&self) -> Option<DVec2> {
-        let at = self.figure.state.pos;
+        // Those who fly fast need to know what is ahead.
+        let s = &self.figure.state;
+        let ahead = if self.flies {
+            (s.velocity * 0.45).clamp_length_max(12.0)
+        } else {
+            Vec2::ZERO
+        };
+        let at = s.pos + ahead.as_dvec2();
         let known = self.place.as_ref().is_some_and(|p| p.covers(at, EDGE_M));
         (!known).then(|| (at / 8.0).round() * 8.0)
     }
@@ -192,11 +213,37 @@ impl Walker {
         self.place = Some(place);
     }
 
-    /// Off the ground, if it is on it.
+    /// Off the ground, if it is on it. In the air it begins to fly.
     pub fn leap(&mut self) {
-        if !self.in_air {
+        if self.in_air {
+            self.flies = true;
+        } else if self.figure.state.sunk < 0.4 {
             (self.in_air, self.rise) = (true, LEAP);
         }
+    }
+
+    pub fn flies(&self) -> bool {
+        self.flies
+    }
+
+    /// Fly no more, and fall. Returns false over deep water, where nobody can be let down.
+    pub fn drop(&mut self, world: &WorldPack) -> bool {
+        let over_water = self.floor_under_flight(world).1;
+        self.flies &= over_water;
+        !over_water
+    }
+
+    /// What is under someone who flies: how high it is, and whether nobody can stand there.
+    fn floor_under_flight(&self, world: &WorldPack) -> (f64, bool) {
+        let xy = self.figure.state.pos;
+        let floor = self.support(world, xy, self.z + STEP_M);
+        let (ground, deep) = self.ground(world, xy);
+        let water = if self.there {
+            0.0
+        } else {
+            roshar_pack::SEA_LEVEL_M as f64
+        };
+        (floor.max(water), deep && floor < ground + 0.01)
     }
 
     /// Bring the camera nearer or further.
@@ -253,7 +300,7 @@ impl Walker {
         let (z, deep) = self.ground(world, to);
         let top = self.z + STEP_M;
         let on = self.place.as_ref().and_then(|p| p.floor(to, top));
-        if on.is_some_and(|f| f >= z) {
+        if on.is_some_and(|f| f >= z) || self.flies && z < top {
             return true;
         }
         if deep {
@@ -308,6 +355,7 @@ impl Walker {
         let ahead = Vec2::from_angle(view.yaw);
         let mut way = ahead * steer.way.x - ahead.perp() * steer.way.y;
         let mut runs = steer.runs;
+        let mut lands = false;
         if way != Vec2::ZERO {
             self.goal = None;
         }
@@ -319,18 +367,42 @@ impl Walker {
             } else {
                 *since += dt;
             }
-            way = to.as_vec2().normalize_or_zero() * (far as f32 / 0.8).min(1.0);
+            let slows = if self.flies { 9.0 } else { 0.8 };
+            way = to.as_vec2().normalize_or_zero() * (far as f32 / slows).min(1.0);
+            lands = self.flies && far < 6.0;
             runs |= far > 9.0;
-            if far < 0.25 || *since > 1.0 {
+            // Whoever flies there comes down as well.
+            if far < 0.25 && !self.flies || *since > if lands { 12.0 } else { 1.0 } {
                 self.goal = None;
             }
         }
-        let speed = (if runs { RUN } else { WALK } * steer.dial).clamp(0.5, FASTEST);
+        let speed = if self.flies {
+            (if runs { RUSH } else { FLY } * steer.dial).clamp(3.0, RUSH)
+        } else {
+            (if runs { RUN } else { WALK } * steer.dial).clamp(0.5, FASTEST)
+        };
+        // Looking well up or down it flies there.
+        let slant = view.pitch.signum() * (1.4 * (view.pitch.abs() - 0.3)).clamp(0.0, 1.4);
+        let mut climb = if steer.way.x == 0.0 {
+            0.0
+        } else {
+            steer.way.x * slant.sin()
+        } as f64
+            * speed
+            + steer.up as f64 * speed.min(12.0);
+        if self.flies {
+            way *= if steer.way.x == 0.0 { 1.0 } else { slant.cos() };
+            if lands {
+                climb = -8.0;
+            }
+        }
 
         // Turning on the spot comes before walking off, but only just.
         let facing = Vec2::from_angle(before.yaw).dot(way.normalize_or_zero());
         let wish = Wish {
-            velocity: if self.in_air {
+            velocity: if self.flies {
+                way * speed as f32
+            } else if self.in_air {
                 before
                     .velocity
                     .lerp(way * speed as f32, (1.5 * dt as f32).min(1.0))
@@ -342,7 +414,11 @@ impl Walker {
             } else {
                 way.to_angle()
             },
-            act: if self.in_air { Act::Leap } else { Act::Nothing },
+            act: match (self.in_air, self.flies) {
+                (_, true) => Act::Fly,
+                (true, _) => Act::Leap,
+                _ => Act::Nothing,
+            },
             ..Wish::default()
         };
         let mut state = before;
@@ -356,7 +432,7 @@ impl Walker {
         let asked = state.pos;
         state.pos = self.go(world, before.pos, asked);
         let went = (state.pos - before.pos) / dt.max(1e-6);
-        self.speed = went.length();
+        self.speed = went.extend(self.rise).length();
         if state.pos.distance(asked) > 1e-4 {
             // No faster on its legs than it gets on.
             let v = went.as_vec2().clamp_length_max(state.velocity.length());
@@ -365,12 +441,26 @@ impl Walker {
 
         let floor = self.support(world, state.pos, top);
         let fell = -self.rise;
-        if self.in_air {
-            self.rise -= GRAVITY * dt;
+        if self.flies {
+            self.figure.state.pos = state.pos;
+            self.soar(world, climb, dt);
+        } else if self.in_air {
+            self.rise -= GRAVITY * (1.0 - (self.rise / FALL).powi(2)) * dt;
             self.z += self.rise * dt;
-            if self.z <= floor && self.rise <= 0.0 {
-                (self.z, self.rise, self.in_air) = (floor, 0.0, false);
+        }
+        if self.in_air {
+            // Those who fly stay over the ground, unless they want to go down.
+            let down = !self.flies || climb < -0.5 && !self.floor_under_flight(world).1;
+            if self.z <= floor && self.rise <= 0.0 && down {
+                (self.z, self.rise, self.in_air, self.flies) = (floor, 0.0, false, false);
+                self.goal = None;
                 self.steps(world, state.pos, 1.0 + (fell as f32 / 4.0).min(1.5));
+                let mut most = 5.0;
+                if fell > HARD {
+                    state.sunk = (0.4 + 0.1 * (fell - HARD) as f32).min(1.0);
+                    most = 0.8;
+                }
+                state.velocity = state.velocity.clamp_length_max(most);
             }
         } else if floor < self.z - STEP_M {
             (self.in_air, self.rise) = (true, 0.0);
@@ -380,13 +470,13 @@ impl Walker {
                 self.steps(world, state.pos, 0.75 + 0.2 * self.speed.min(5.0) as f32);
             }
         }
-        state.rise = self.rise as f32;
+        (state.rise, state.below) = (self.rise as f32, (self.z - floor) as f32);
         self.figure.state = state;
         self.figure.floor = Some(self.z as f32);
 
         let (z, top) = (self.z as f32, self.z + STEP_M);
         let mut follower = std::mem::take(&mut self.follower);
-        self.pose = if self.in_air || state.act == Act::Leap {
+        self.pose = if self.in_air || state.act.aloft() {
             follower.follow(&state, &body, &|_| z, dt as f32)
         } else {
             let ground = |p: DVec2| {
@@ -402,6 +492,28 @@ impl Walker {
         self.level += (self.z - self.level) * (1.0 - (-near * dt).exp());
         self.level = self.level.clamp(self.z - 1.0, self.z + 1.0);
         self.look(world, view, dt);
+    }
+
+    /// Up or down in flight, at `climb` m/s if nothing is in the way.
+    fn soar(&mut self, world: &WorldPack, climb: f64, dt: f64) {
+        let floor = self.floor_under_flight(world).0;
+        let over = self.z - floor;
+        // Gently onto the ground.
+        let mut to = climb.max(-(1.6 + 2.2 * over.max(0.0)));
+        if climb >= -0.5 {
+            to = to.max(4.0 * (HOVER_M - over).min(1.5));
+        }
+        // Enough to brake for the ground.
+        let push = FLY_PUSH.max(self.rise * self.rise / over.max(0.3));
+        self.rise += ((to - self.rise) / 0.15).clamp(-push, push) * dt;
+        let up = self.rise * dt;
+        let head = self.figure.state.pos.extend(self.z + 1.5);
+        let room = DVec3::Z * (up + 0.1);
+        if up > 0.0 && (self.place.as_ref()).is_some_and(|p| p.free(head, head + room, 0.2) < 1.0) {
+            self.rise = 0.0;
+            return;
+        }
+        self.z = (self.z + up).max(floor);
     }
 
     /// A foot comes down, this hard.
@@ -428,8 +540,10 @@ impl Walker {
         let eyes = pos.extend(self.level + 1.60 * scale);
         let far = self.back;
         let aside = view.right().as_dvec3() * 0.38 * (far / BACK_M).min(1.0);
+        // Who flies fast lies in the air.
+        let head = 1.52 - 0.4 * self.figure.state.lean.clamp(0.0, 1.0) as f64;
         let aim =
-            pos.extend(self.level + 1.52 * scale) + aside * self.free(world, eyes, eyes + aside);
+            pos.extend(self.level + head * scale) + aside * self.free(world, eyes, eyes + aside);
         let free = self.free(world, aim, aim - fwd * far) * far;
         let to = if self.back == 0.0 { 0.0 } else { free };
         // In at once, so that no wall comes between them, and out at leisure.
@@ -514,9 +628,14 @@ mod tests {
         }
 
         fn step(&mut self, way: Vec2, runs: bool) {
+            self.steer(way, runs, 0.0);
+        }
+
+        fn steer(&mut self, way: Vec2, runs: bool, up: f32) {
             let steer = Steer {
                 way,
                 runs,
+                up,
                 dial: 1.0,
             };
             (self.walker).advance(&self.world, &steer, &mut self.view, DT);
@@ -577,6 +696,79 @@ mod tests {
                  steps up to {jump:.2} m, camera moves {worst:.2} m"
             );
             assert_eq!(inside, 0, "{name}");
+        }
+    }
+
+    /// Fast through towns and a mountain range of a tower, over the sea and back, without going into anything.
+    #[test]
+    fn flies_between_houses_and_lands() {
+        const PLACES: [(&str, f64, f64); 4] = [
+            ("Kholinar", 4_107_632.0, 1_700_768.0),
+            ("Kharbranth", 3_083_650.0, 839_800.0),
+            ("Urithiru", 2_420_736.0, 1_256_700.0),
+            ("a chasm", 4_385_240.0, 974_502.0),
+        ];
+        for (name, x, y) in PLACES {
+            let Some(mut w) = Walk::start(DVec2::new(x, y), false, 0.3) else {
+                return;
+            };
+            w.walker.leap();
+            w.step(Vec2::ZERO, false);
+            w.walker.leap();
+            let (mut inside, mut under, mut still, mut high) = (0, 0, 0, 0.0f64);
+            let mut bounced = 0.0f64;
+            for frame in 0..60 * 40 {
+                if frame % 150 == 0 {
+                    w.view.yaw += 2.4;
+                    w.view.pitch = [-0.2, -0.7, 0.1, 0.6][frame / 150 % 4];
+                }
+                let before = w.walker.rise;
+                let up = [0.0, 0.0, 1.0, 0.0, -1.0][frame / 70 % 5];
+                w.steer(Vec2::X, frame % 600 >= 300, up);
+                if !w.walker.flies {
+                    // It came down: up again.
+                    w.walker.leap();
+                    w.walker.leap();
+                } else {
+                    bounced = bounced.max((w.walker.rise - before).abs());
+                }
+                let now = w.walker.pos();
+                let place = w.walker.place.as_ref().unwrap();
+                inside += place.is_inside(now + DVec3::Z * 1.0) as u32;
+                let ground = w.walker.ground(&w.world, now.truncate()).0;
+                under += (now.z < ground - 0.05) as u32;
+                still += (w.walker.speed < 0.5) as u32;
+                high = high.max(now.z - ground);
+            }
+            println!(
+                "{name}: inside {inside}, under the ground {under}, still {still}, up to {high:.0} m high, \
+                 speed up or down changes by {bounced:.1} m/s at once"
+            );
+            assert_eq!((inside, under), (0, 0), "{name}");
+            // Where it is let fall it comes to its feet again, unless that is in the sea.
+            for _ in 0..200 {
+                w.steer(Vec2::ZERO, false, 1.0);
+            }
+            if !w.walker.drop(&w.world) {
+                continue;
+            }
+            let mut frames = 0;
+            let mut fastest = 0.0f64;
+            while (w.walker.in_air || w.walker.figure.state.sunk > 0.0) && frames < 3_000 {
+                w.step(Vec2::ZERO, false);
+                fastest = fastest.max(-w.walker.rise);
+                frames += 1;
+            }
+            println!("{name}: fell at up to {fastest:.0} m/s");
+            assert!(!w.walker.in_air && fastest > HARD);
+            let at = w.walker.pos();
+            let mut far = 0.0f64;
+            for _ in 0..4 {
+                w.view.yaw += 1.6;
+                (0..90).for_each(|_| w.step(Vec2::X, false));
+                far = far.max(w.walker.pos().distance(at));
+            }
+            assert!(far > 0.5, "{name}: stuck");
         }
     }
 

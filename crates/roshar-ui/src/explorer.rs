@@ -200,6 +200,7 @@ impl Explorer {
             cursor_px: self.cursor_px,
             active_dest: self.active_dest,
             walks: self.walker.is_some(),
+            soars: self.walker.as_ref().is_some_and(|w| w.flies()),
             volume: self.volume,
         };
         self.hud
@@ -394,6 +395,11 @@ impl Explorer {
             Key::Char('x') => self.apply_action(HudAction::ToggleRealm),
             Key::Char('h') if !self.realm.shadesmar => self.apply_action(HudAction::CycleWeather),
             Key::Space if let Some(walker) = &mut self.walker => walker.leap(),
+            Key::Char('f') if let Some(walker) = &mut self.walker => {
+                if walker.flies() && !walker.drop(&self.world) {
+                    self.hud.notify("There is deep water below");
+                }
+            }
             Key::Char('n') => self.apply_action(HudAction::NextVolume),
             Key::Char('v') => self.apply_action(HudAction::ToggleWalk),
             Key::Char('g') => self.apply_action(HudAction::ToggleOrbitGround),
@@ -455,10 +461,14 @@ impl Explorer {
                     self.key_pressed(key, false);
                     self.key_released(key);
                 }
-                Step::Hold(key, seconds) => {
-                    self.key_pressed(key, false);
+                Step::Hold(ref keys, seconds) => {
+                    for key in keys {
+                        self.key_pressed(*key, false);
+                    }
                     self.pass(seconds, DT, each);
-                    self.key_released(key);
+                    for key in keys {
+                        self.key_released(*key);
+                    }
                 }
                 Step::Wait(seconds) => self.pass(seconds, DT, each),
             }
@@ -583,13 +593,17 @@ impl Explorer {
         let steer = Steer {
             way: Vec2::new(axis('w', 's'), axis('d', 'a')).clamp_length_max(1.0),
             runs: key(Key::Shift),
+            up: f32::from(key(Key::Space)) - f32::from(key(Key::Char('c'))),
             dial: self.speed_dial.clamp(0.5, 2.0),
         };
         let Some(walker) = &mut self.walker else {
             return;
         };
         walker.advance(&self.world, &steer, &mut self.view, dt);
-        (self.last_speed_mps, self.last_modifier_tag) = (walker.speed, "on foot");
+        (self.last_speed_mps, self.last_modifier_tag) = (
+            walker.speed,
+            if walker.flies() { "flying" } else { "on foot" },
+        );
         self.active_dest = None;
     }
 
@@ -1420,7 +1434,7 @@ mod tests {
         assert!(app.altitude_above_terrain() < 1_000.0);
         // Holding a key takes over from a flight.
         app.apply_action(HudAction::Select(find("places/alethkar")));
-        app.run(&[Step::Wait(0.5), Step::Hold(Key::Char('w'), 0.1)]);
+        app.run(&[Step::Wait(0.5), Step::Hold(vec![Key::Char('w')], 0.1)]);
         let height = app.view.eye.z;
         app.run(&[Step::Wait(3.0)]);
         assert!(app.view.eye.z <= height);

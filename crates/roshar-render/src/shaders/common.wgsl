@@ -180,7 +180,8 @@ fn storm_flash(colour: vec3<f32>) -> vec3<f32> {
     return mix(colour, red, everstorm());
 }
 
-fn shadow_layer(rel: vec3<f32>, normal: vec3<f32>, layer: i32) -> f32 {
+// x: how much of the sun a layer lets through. y: 1 well inside of what it covers, 0 from its edge on.
+fn shadow_layer(rel: vec3<f32>, normal: vec3<f32>, layer: i32) -> vec2<f32> {
     let texel_m = select(frame.cascade_scale.y, frame.cascade_scale.x, layer == 0);
     let depth_scale = select(frame.cascade_scale.w, frame.cascade_scale.z, layer == 0);
     let ndl = clamp(dot(normal, frame.sun_dir_alt.xyz), 0.0, 1.0);
@@ -188,10 +189,11 @@ fn shadow_layer(rel: vec3<f32>, normal: vec3<f32>, layer: i32) -> f32 {
     let bias_m = min(texel_m * (0.45 + 1.35 * sin_t), max(texel_m * 2.5, 0.35));
     let at = rel + normal * bias_m;
     let clip = frame.shadow[layer] * vec4<f32>(at, 1.0);
-    let uv = clip.xy * vec2<f32>(0.5, -0.5) + 0.5;
-    if uv.x <= 0.005 || uv.x >= 0.995 || uv.y <= 0.005 || uv.y >= 0.995 || clip.z <= 0.0 || clip.z >= 1.0 {
-        return 1.0;
+    let out = max(abs(clip.x), abs(clip.y));
+    if out >= 0.99 || clip.z <= 0.0 || clip.z >= 1.0 {
+        return vec2<f32>(1.0, 0.0);
     }
+    let uv = clip.xy * vec2<f32>(0.5, -0.5) + 0.5;
     let depth = clip.z - 0.35 * texel_m * depth_scale;
     let t = frame.eye_z_shadow.z;
     let lo = uv - 0.5 * t;
@@ -200,7 +202,7 @@ fn shadow_layer(rel: vec3<f32>, normal: vec3<f32>, layer: i32) -> f32 {
     let b = textureSampleCompareLevel(shadow_map, shadow_sampler, vec2<f32>(hi.x, lo.y), layer, depth);
     let c = textureSampleCompareLevel(shadow_map, shadow_sampler, vec2<f32>(lo.x, hi.y), layer, depth);
     let d = textureSampleCompareLevel(shadow_map, shadow_sampler, hi, layer, depth);
-    return (a + b + c + d) * 0.25;
+    return vec2<f32>((a + b + c + d) * 0.25, 1.0 - smoothstep(0.90, 0.99, out));
 }
 
 fn sunlit(rel: vec3<f32>, normal: vec3<f32>, fallback_shade: f32) -> f32 {
@@ -214,23 +216,18 @@ fn sunlit(rel: vec3<f32>, normal: vec3<f32>, fallback_shade: f32) -> f32 {
     if dist >= c1 {
         return fallback_shade;
     }
-    var lit = 1.0;
-    let c0_fade = c0 * 0.80;
+    var near = vec2<f32>(1.0, 0.0);
     if dist < c0 {
-        lit = shadow_layer(rel, normal, 0);
-        if dist <= c0_fade {
-            return mix(fallback_shade, lit, strength);
+        near = shadow_layer(rel, normal, 0);
+        near.y *= 1.0 - smoothstep(c0 * 0.80, c0, dist);
+        if near.y >= 1.0 {
+            return mix(fallback_shade, near.x, strength);
         }
     }
     let far = shadow_layer(rel, normal, 1);
-    if dist < c0 {
-        lit = mix(lit, far, smoothstep(c0_fade, c0, dist));
-    } else {
-        lit = far;
-    }
-    let out_fade = smoothstep(c1 * 0.80, c1, dist);
-    let final_lit = mix(lit, fallback_shade, out_fade);
-    return mix(fallback_shade, final_lit, strength);
+    let share = far.y * (1.0 - smoothstep(c1 * 0.80, c1, dist));
+    let lit = mix(mix(fallback_shade, far.x, share), near.x, near.y);
+    return mix(fallback_shade, lit, strength);
 }
 
 fn lit_colour(albedo: vec3<f32>, normal: vec3<f32>, sun: f32, occlusion: f32) -> vec3<f32> {

@@ -357,6 +357,7 @@ fn levels(m: &Moment, land: Option<&Land>, speed: f32) -> Levels {
     let chasm = site.map_or(0.0, |s| s.chasm) * (1.0 - smooth(2.0, 60.0, high));
     // Rushing past the ears in flight.
     let rush = smooth(0.0, 1.0, speed / (150.0 + high * 1.5)) * smooth(15.0, 60.0, speed);
+    let rush = rush.max(0.8 * smooth(6.0, 45.0, speed) * (1.0 - smooth(150.0, 900.0, high)));
     let mountain = smooth(2_500.0, 6_000.0, view.eye.z as f32);
     let blows =
         (0.13 + 0.10 * smooth(8.0, 500.0, high) + 0.14 * mountain) * (1.0 - 0.6 * sheltered);

@@ -5,6 +5,7 @@ use std::f32::consts::TAU;
 use glam::{DVec2, DVec3, Quat, Vec2, Vec2Swizzles, Vec3};
 
 use crate::act::Act;
+use crate::aloft;
 use crate::gait::{Gait, flight, gait, sole, tipped, unbent};
 use crate::skeleton::{BALL, Body, HEEL, Joint, THIGH};
 use crate::solve::{Hold, Targets};
@@ -46,8 +47,17 @@ pub struct State {
     pub seat: f32,
     /// How fast it goes up in a leap, m/s; negative while it falls. Whoever moves it sets this.
     pub rise: f32,
+    /// How much air is under its feet, metres. Whoever moves it sets this too.
+    pub below: f32,
     /// How far its legs have left the ground for a leap, `0..1`.
     pub air: f32,
+    /// How far it flies rather than leaps, `0..1`.
+    pub soar: f32,
+    /// How far the whole body leans ahead and to its right in the air, radians.
+    pub lean: f32,
+    pub roll: f32,
+    /// What is left of a hard landing: set to at most 1 when it comes down, it goes to 0 as the figure gets up.
+    pub sunk: f32,
     /// Seconds; gives breath and glances.
     pub clock: f64,
     /// Sets the figure apart from others.
@@ -95,7 +105,12 @@ impl State {
             sat: 0.0,
             seat: 0.0,
             rise: 0.0,
+            below: 0.0,
             air: 0.0,
+            soar: 0.0,
+            lean: 0.0,
+            roll: 0.0,
+            sunk: 0.0,
             clock: seed as f64 * 1.37,
             seed,
         }
@@ -157,12 +172,19 @@ impl State {
         if self.sat > 0.0 {
             (wish.act, wish.yaw) = (Act::Sit, self.yaw);
         }
-        let leaps = wish.act == Act::Leap;
+        let leaps = wish.act.aloft();
+        if self.sunk > 0.0 && !leaps {
+            (wish.act, wish.velocity, wish.yaw) = (Act::Land, Vec2::ZERO, self.yaw);
+        }
         self.air = (self.air + if leaps { dt / 0.18 } else { -dt / 0.14 }).clamp(0.0, 1.0);
         // Nobody sprints on a steep slope.
         let steep = (self.grade.abs() - 0.1).max(0.0);
         let most = 9.5 * body.scale().sqrt() / (1.0 + 5.0 * steep);
-        let push = ((wish.velocity.clamp_length_max(most) - before) / 0.16).clamp_length_max(6.5);
+        let (most, push) = match wish.act {
+            Act::Fly => (aloft::FASTEST, aloft::PUSH),
+            _ => (most, 6.5),
+        };
+        let push = ((wish.velocity.clamp_length_max(most) - before) / 0.16).clamp_length_max(push);
         self.velocity += push * dt;
         if wish.velocity == Vec2::ZERO && self.velocity.length() < 0.02 {
             self.velocity = Vec2::ZERO;
@@ -204,7 +226,7 @@ impl State {
                 });
         self.stir += (stirs as u8 as f32 - self.stir) * ease(0.06);
         // Legs in the air wait for the ground. The one that is ahead lands first.
-        if self.act == Act::Leap && !leaps {
+        if self.act.aloft() && !leaps {
             self.stride = match self.leads() {
                 0 => self.stride.round(),
                 _ => self.stride.floor() + 0.5,
@@ -221,6 +243,7 @@ impl State {
         }
         self.look = wish.look;
         self.act = wish.act;
+        self.tilt(dt);
         self.clock += dt as f64;
     }
 
@@ -335,7 +358,7 @@ impl State {
         ((self.stride * std::f64::consts::TAU).cos() < 0.0) as usize
     }
 
-    /// The feet as they are in a leap, as far as it has begun.
+    /// The feet as they are in the air, as far as it has begun.
     pub(crate) fn lifted(&self, feet: [Foot; 2], body: &Body) -> [Foot; 2] {
         if self.air <= 0.0 {
             return feet;
@@ -345,17 +368,13 @@ impl State {
         let first = self.leads();
         std::array::from_fn(|k| {
             let (f, side) = (feet[k], [1.0f32, -1.0][k]);
-            let to = if k == first {
-                Vec3::new(0.20, side * 0.10, 0.36)
-            } else {
-                Vec3::new(-0.22, side * 0.10, 0.28)
-            };
+            let (to, pitch) = self.dangles(side, k == first);
             let hangs = self.pos.extend(f.ground) + (facing * to * s).as_dvec3();
             let less = 1.0 - up;
             Foot {
                 ankle: f.ankle.lerp(hangs, up as f64),
                 on: f.on.slerp(facing, up),
-                pitch: f.pitch * less - 0.45 * up,
+                pitch: f.pitch * less + pitch * up,
                 toes: f.toes * less,
                 weight: f.weight * less,
                 lands: f.lands.lerp(hangs, up as f64),

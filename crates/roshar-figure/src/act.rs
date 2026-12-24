@@ -31,8 +31,12 @@ pub enum Act {
     Sit,
     /// Carries a beam on its shoulders with others, both hands on a bar before it.
     Haul,
-    /// Jumps or falls, see `State::rise`.
+    /// Jumps or falls, see `State::rise` and `below`.
     Leap,
+    /// Hangs in the air or flies through it, leaning into its way.
+    Fly,
+    /// Down in its knees after a fall, see `State::sunk`.
+    Land,
 }
 
 /// Seconds for one round of the drill.
@@ -155,6 +159,7 @@ impl Act {
     pub(crate) fn stagger(self) -> f32 {
         match self {
             Act::Drill | Act::Duel(_) => 0.42,
+            Act::Land => 0.36,
             _ => 0.0,
         }
     }
@@ -286,19 +291,15 @@ impl State {
                 t.spine *= Quat::from_rotation_x(0.06);
                 t.neck *= Quat::from_rotation_x(0.08);
             }
-            Act::Leap => {
-                // Arms out for balance, legs bent and one before the other.
-                let up = smooth(0.0, 1.0, self.air);
-                for (k, side) in [1.0f32, -1.0].into_iter().enumerate() {
-                    let sway = 0.03 * (self.clock * 5.0 + k as f64).sin() as f32;
-                    let to = vec3(0.10 - 0.06 * side, side * (0.24 + sway), -0.30 + sway);
-                    let out = hold(to, vec3(-0.6, side * 0.5, -0.5), palm(side, 0.4));
-                    let h = &mut t.hands[k];
-                    h.wrist = h.wrist.lerp(out.wrist, up);
-                    h.elbow = h.elbow.lerp(out.elbow, up).normalize_or(out.elbow);
-                    h.hand = h.hand.slerp(out.hand, up);
-                }
-                t.spine *= Quat::from_rotation_y(0.10 * up);
+            Act::Leap | Act::Fly => {
+                let hold =
+                    |wrist: Vec3, elbow: Vec3, up| hold(wrist, elbow, palm(wrist.y.signum(), up));
+                self.float_on(body, hold, t);
+            }
+            Act::Land => {
+                let hold =
+                    |wrist: Vec3, elbow: Vec3, up| hold(wrist, elbow, palm(elbow.y.signum(), up));
+                self.crouch_on(body, hold, t);
             }
             Act::Post => {
                 // The butt leaves the ground to walk.

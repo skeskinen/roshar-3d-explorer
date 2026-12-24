@@ -33,13 +33,13 @@ pub enum Step {
     Key(Key),
     /// Typed text, for the search.
     Type(String),
-    /// Hold a key for some seconds, such as `w` to fly.
-    Hold(Key, f64),
+    /// Hold keys for some seconds, such as `w` to fly.
+    Hold(Vec<Key>, f64),
     Wait(f64),
 }
 
 /// Parse steps separated by spaces: `key:m move:200,300 wheel:-3 click:200,300 hold:w:1.5
-/// drag:600,300:700,320 wait:1 type:thaylen_city`, where `_` is a space.
+/// hold:shift+w:1 /// drag:600,300:700,320 wait:1 type:thaylen_city`, where `_` is a space.
 pub fn parse_steps(script: &str) -> Result<Vec<Step>, String> {
     script
         .split_whitespace()
@@ -61,7 +61,10 @@ fn parse_step(s: &str) -> Option<Step> {
         "type" => Step::Type(arg.replace('_', " ")),
         "hold" => {
             let (k, seconds) = arg.rsplit_once(':')?;
-            Step::Hold(key(k)?, duration(seconds)?)
+            Step::Hold(
+                k.split('+').map(key).collect::<Option<_>>()?,
+                duration(seconds)?,
+            )
         }
         "wait" => Step::Wait(duration(arg)?),
         _ => return None,
@@ -124,7 +127,7 @@ mod tests {
                 Step::Key(Key::Char('m')),
                 Step::Wheel(-3.0),
                 Step::Click((200.0, 300.5)),
-                Step::Hold(Key::Shift, 1.5),
+                Step::Hold(vec![Key::Shift], 1.5),
                 Step::Key(Key::Char(':')),
                 Step::Drag((1.0, 2.0), (3.0, 4.0)),
                 Step::Type("a b".into()),

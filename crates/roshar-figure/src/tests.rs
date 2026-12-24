@@ -803,3 +803,81 @@ fn leaps_and_lands() {
         assert!(most < 0.12, "{v}: {most}");
     }
 }
+
+/// A long fall and a hard landing, then up, away through the air, and down again. No limb jumps, and none goes into the
+/// ground.
+#[test]
+fn falls_and_flies_without_a_jump() {
+    let body = Body::default();
+    let mut s = State::standing(DVec2::ZERO, 0.3, 6);
+    let mut follower = Follower::default();
+    let mut z = 60.0f32;
+    let mut before: Option<[[Vec3; 5]; 2]> = None;
+    let (mut most, mut under, mut deep) = ((0.0f32, 0.0f32), 0.0f32, f32::MAX);
+    let mut leans = [0.0f32; 2];
+    // The ground stops it at once, and that may be seen.
+    let mut hit = 0;
+    for frame in 0..60 * 18 {
+        let t = frame as f32 * DT;
+        let flies = t > 7.0 && t < 14.0;
+        let act = match (flies, z > 0.0) {
+            (true, _) => Act::Fly,
+            (_, true) => Act::Leap,
+            _ => Act::Nothing,
+        };
+        // Up, on the spot, fast ahead with a turn, a dive and a stop.
+        let (fast, up, yaw) = match t {
+            ..7.0 => (0.0, 0.0, 0.3),
+            ..9.0 => (0.0, 8.0, 0.3),
+            ..11.0 => (25.0, 0.0, 1.8),
+            ..12.0 => (14.0, -6.0, 1.8),
+            _ => (0.0, 0.0, 1.8),
+        };
+        if flies {
+            s.rise += ((up - s.rise) / 0.15).clamp(-17.0, 17.0) * DT;
+        } else if z > 0.0 {
+            s.rise -= 9.81 * DT;
+        }
+        z += s.rise * DT;
+        if z <= 0.0 && s.rise < 0.0 {
+            (z, s.rise, s.sunk) = (0.0, 0.0, 1.0);
+            hit = frame;
+        }
+        s.below = z;
+        let wish = Wish {
+            velocity: Vec2::from_angle(yaw) * fast,
+            yaw,
+            act,
+            ..Wish::default()
+        };
+        let ground = |_: DVec2| z;
+        s.advance(&body, &wish, &ground, DT);
+        let p = follower.follow(&s, &body, &ground, DT);
+        use Joint::*;
+        let now = [Head, HandL, HandR, FootL, FootR].map(|j| p.joint(j).pos);
+        if let Some([a, b]) = before
+            && frame > hit + 2
+        {
+            for k in 0..5 {
+                let d = (now[k] - (b[k] * 2.0 - a[k])).length();
+                most = if d > most.0 { (d, t) } else { most };
+            }
+        }
+        before = Some([before.map_or(now, |b| b[1]), now]);
+        if z == 0.0 {
+            let low = now.iter().map(|p| p.z).fold(f32::MAX, f32::min);
+            under = under.min(low);
+            deep = deep.min(now[0].z);
+        }
+        leans[flies as usize] = leans[flies as usize].max(s.lean);
+        assert!(p.joints.iter().all(|x| x.pos.is_finite()));
+    }
+    println!(
+        "jolt {:.3} m after {:.2} s, down to {under:.3} m, head down to {deep:.2} m, leans {leans:?}",
+        most.0, most.1
+    );
+    assert!(most.0 < 0.14 && under > -0.01, "{most:?} {under}");
+    assert!(deep < 1.15 && leans[0] > 1.1 && leans[1] > 1.3);
+    // On its feet again in the end.
+    assert!(s.act == Act::Nothing && s.lean.abs() < 0.01 && before.unwrap()[1][0].z > 1.5);
+}

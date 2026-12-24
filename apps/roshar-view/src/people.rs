@@ -38,6 +38,9 @@ pub const STRIPS: &[&str] = &[
     "tarnbacks",
     "sheetwings",
     "duel",
+    "fly",
+    "fall",
+    "land",
 ];
 
 /// Moments in a strip.
@@ -362,6 +365,9 @@ pub fn strip(world: &WorldPack, name: &str, aspect: f32, time: f32) -> Result<Sh
     if name == "beast" || name == "carts" {
         return Ok(beasts(world, name == "carts", aspect, time));
     }
+    if ["fly", "fall", "land"].contains(&name) {
+        return Ok(aloft(world, name, aspect, time));
+    }
     const APART: f64 = 1.35;
     const DT: f32 = 1.0 / 60.0;
     let i = (STRIPS.iter().position(|s| *s == name))
@@ -457,4 +463,77 @@ pub fn strip(world: &WorldPack, name: &str, aspect: f32, time: f32) -> Result<Sh
         (aspect, time),
         figures,
     ))
+}
+
+/// Someone in the air, at moments of flying off, of a long fall, or of the end of one.
+fn aloft(world: &WorldPack, name: &str, aspect: f32, time: f32) -> ShotSpec {
+    const APART: f64 = 1.75;
+    const DT: f32 = 1.0 / 60.0;
+    let centre = level_ground(world, 9.0);
+    let front = DVec2::from_angle(FACING);
+    let right = front.perp();
+    let yaw = right.to_angle() as f32;
+    let ground = roshar_gen::sample_height(world, centre);
+    let mut one = Figure::new(Kind::Townsman, Folk::East, State::standing(centre, yaw, 5));
+    let flies = name == "fly";
+    // How high it is, the moments, and how high it is drawn.
+    let (mut high, step, shown) = match name {
+        "fly" => (30.0f32, 0.22, Some(0.7)),
+        "fall" => (60.0, 0.36, Some(0.9)),
+        _ => (60.0, 0.12, None),
+    };
+    let wish = |fast: f32| Wish {
+        velocity: Vec2::from_angle(yaw) * fast,
+        yaw,
+        act: if flies { Act::Fly } else { Act::Leap },
+        ..Wish::default()
+    };
+    let mut go = |one: &mut Figure, fast: f32| {
+        let s = &mut one.state;
+        if !flies && high > 0.0 {
+            s.rise -= 9.81 * DT;
+            high = (high + s.rise * DT).max(0.0);
+            if high == 0.0 {
+                s.sunk = 1.0;
+            }
+        }
+        (s.below, s.pos) = (high, centre);
+        let wish = if high > 0.0 {
+            wish(fast)
+        } else {
+            Wish {
+                yaw,
+                ..Wish::default()
+            }
+        };
+        s.advance(&one.body, &wish, &|_| 0.0, DT);
+        high
+    };
+    if flies {
+        (0..90).for_each(|_| _ = go(&mut one, 0.0));
+    }
+    let mut at = f32::MAX;
+    while name == "land" && at > 7.0 {
+        at = go(&mut one, 0.0);
+    }
+    let figures = (0..MOMENTS)
+        .map(|k| {
+            for _ in 0..(if k > 0 { step / DT } else { 0.0 }).round() as u32 {
+                at = go(&mut one, if flies { 24.0 } else { 0.0 });
+            }
+            let mut copy = one;
+            copy.state.pos = centre + right * (k as f64 - (MOMENTS - 1) as f64 * 0.5) * APART;
+            copy.floor = Some(ground + shown.unwrap_or(at.min(1.4)));
+            copy
+        })
+        .collect();
+    shot(
+        world,
+        ("strip", "strip.png", "Someone in the air"),
+        centre,
+        MOMENTS as f64 * APART * 0.5 + 0.2,
+        front,
+        (aspect, time),
+        figures,
+    )
 }

@@ -7,6 +7,7 @@
 //! Frames: `x` forward, `y` left, `z` up, in metres; the world's `x` is east and its `y` north.
 
 mod act;
+mod aloft;
 pub mod beast;
 mod follow;
 mod gait;
@@ -30,7 +31,7 @@ use glam::DVec2;
 pub fn pose(state: &State, body: &Body, ground: &impl Fn(DVec2) -> f32) -> Pose {
     let feet = state.lifted(state::steps(state, body, ground), body);
     let targets = state::targets(state, body, &feet);
-    solve::solve(state, body, &targets, None)
+    state.tilted(solve::solve(state, body, &targets, None))
 }
 
 #[cfg(test)]

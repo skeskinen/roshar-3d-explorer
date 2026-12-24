@@ -309,14 +309,17 @@ sold): realistic and weathered, not cartoonish. Six pictures come with the fetch
   pack (`roshar_gen::streets`, 68 ways in 35 towns); carts come in from the roads and go on through the gates along
   them, and people step aside. Kharbranth, Yeddaw, Eila, the Shallow Crypts and the monastery have none: too steep or
   too narrow. Shardbearers and Fused are not made, by decision (6.3-6.5).*
-- [ ] **6.8 Actions**: spear drill, fighting, carrying a bridge as a crew, sitting, talking, flying by
+- [x] **6.8 Actions**: spear drill, fighting, carrying a bridge as a crew, sitting, talking, flying by
   Lashing.
   *Done: `roshar_figure::Act` (talking, handling wares, carrying a basket or a sack, holding a spear, a spear drill
   for two hands). An action only sets targets; `Follower` makes the way between any two of them. Hands close on what
   they hold and turn along it. Towns use them, and squads drill in the warcamps. People sit on benches, beside walls
   and in rings on the ground (`State::sat` and `seat`), and crews of fifteen run with a bridge on the road between
   the warcamps (`traffic.rs`). In battles pairs fight (`Act::Duel`): one strikes high, from above or low, the other
-  parries, the shafts meet and are heard, and both step to and fro together (`--strip duel`). Left: falling, flying.*
+  parries, the shafts meet and are heard, and both step to and fro together (`--strip duel`). Whoever goes on foot
+  can fly: Space in the air, then up with Space, down with C, F to let go. Long falls spread the arms and end deep in
+  the knees (`roshar_figure::aloft`, `--strip fly fall land`). Clothes and hair do not blow in the wind yet, and nobody
+  but the user flies.*
 - [x] **6.9 Populate a place.** As a trial, people going about their day in Kholinar's market, and figures
   in the Battle of Kholinar. *Needs 6.7, 4.3.*
   *Done: `roshar_render::crowd` puts people in all towns, villages and camps within 230 m of the camera. They walk
