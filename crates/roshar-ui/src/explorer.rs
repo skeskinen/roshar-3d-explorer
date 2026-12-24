@@ -92,6 +92,8 @@ pub struct Explorer {
     pub open_urls: Vec<String>,
     /// Text for the clipboard, until the program takes it.
     pub copied: Option<String>,
+    /// The page that this runs in. What is copied is then a link to it, not a command.
+    pub page: Option<String>,
 
     velocity: DVec3,
     speed_dial: f64,
@@ -141,6 +143,7 @@ impl Explorer {
             last_stats: FrameStats::default(),
             open_urls: Vec::new(),
             copied: None,
+            page: None,
             velocity: DVec3::ZERO,
             speed_dial: 1.0,
             last_speed_mps: 0.0,
@@ -867,7 +870,7 @@ impl Explorer {
 
     /// The command that opens the entry, or shows what is seen now, with the open entry.
     fn command(&self, view: bool) -> String {
-        let mut text = "cargo run --release -p roshar-window --".to_string();
+        let mut text = String::new();
         if view {
             let v = &self.view;
             text += &format!(
@@ -890,17 +893,25 @@ impl Explorer {
         } else if view && let Some(scene) = self.world.active_scene() {
             text += &format!(" --scene {}", scene.event);
         }
-        text
+        match &self.page {
+            Some(page) => {
+                let parts = text.split(" --").skip(1);
+                let parts: Vec<String> = parts.map(|p| p.replacen(' ', "=", 1)).collect();
+                format!("{page}#{}", parts.join("&"))
+            }
+            None => format!("cargo run --release -p roshar-window --{text}"),
+        }
     }
 
     fn copy(&mut self, view: bool) {
         let command = self.command(view);
         println!("{command}");
         self.copied = Some(command);
-        self.hud.notify(if view {
-            "Copied a command that shows this view"
-        } else {
-            "Copied a command that opens this"
+        self.hud.notify(match (self.page.is_some(), view) {
+            (false, true) => "Copied a command that shows this view",
+            (false, false) => "Copied a command that opens this",
+            (true, true) => "Copied a link to this view",
+            (true, false) => "Copied a link that opens this",
         });
     }
 

@@ -1,10 +1,10 @@
-//! What the explorer remembers from one start to the next, in the user's folder for settings.
-
-use std::{env, fs, path::PathBuf};
+//! What the explorer remembers from one start to the next.
 
 use roshar_pack::WorldPack;
 use roshar_ui::Explorer;
 use serde::{Deserialize, Serialize};
+
+use crate::platform;
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
@@ -15,36 +15,16 @@ pub struct Settings {
     pub hidden: Vec<String>,
 }
 
-fn path() -> Option<PathBuf> {
-    let var = |name| env::var_os(name).filter(|v| !v.is_empty());
-    let dir = if cfg!(target_os = "windows") {
-        PathBuf::from(var("APPDATA")?)
-    } else if cfg!(target_os = "macos") {
-        PathBuf::from(var("HOME")?).join("Library/Application Support")
-    } else {
-        (var("XDG_CONFIG_HOME").map(PathBuf::from))
-            .or_else(|| Some(PathBuf::from(var("HOME")?).join(".config")))?
-    };
-    Some(dir.join("roshar-3d-explorer").join("settings.toml"))
-}
-
 impl Settings {
     /// Settings that can't be read are as good as none.
     pub fn load() -> Self {
-        let text = path().and_then(|p| fs::read_to_string(p).ok());
+        let text = platform::load_settings();
         text.and_then(|t| toml::from_str(&t).ok())
             .unwrap_or_default()
     }
 
     pub fn save(&self) {
-        let Some(path) = path() else {
-            return;
-        };
-        let text = toml::to_string(self).unwrap_or_default();
-        let dir = path.parent().map_or(Ok(()), fs::create_dir_all);
-        if let Err(err) = dir.and_then(|()| fs::write(&path, text)) {
-            eprintln!("Could not save the settings to {}: {err}", path.display());
-        }
+        platform::save_settings(&toml::to_string(self).unwrap_or_default());
     }
 
     /// The settings as they are now in the explorer.

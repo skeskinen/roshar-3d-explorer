@@ -46,6 +46,17 @@ cargo run --release -p roshar-window -- --open places/kholinar   # start there
 
 Everything needed is in this repository; textures and models are generated when the program starts.
 
+It also runs in a browser, with WebGPU or WebGL2:
+
+```bash
+rustup target add wasm32-unknown-unknown
+cargo install wasm-bindgen-cli --version 0.2.130
+python3 tools/web/build.py --serve     # http://localhost:8080
+```
+
+`world/build/web` is then a page that any web server can offer. P copies a link to the view, and the options
+of the program work in the address too: `#open=places/kholinar` or `#scene=battle-of-kholinar`.
+
 ## Contributing
 
 Contributions are welcome. Pick a place or feature, build it, and open a pull request with before and

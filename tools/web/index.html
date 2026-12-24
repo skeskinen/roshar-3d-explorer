@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Simulated Roshar</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0b0f16; }
+  canvas { display: block; width: 100vw; height: 100vh; height: 100dvh; outline: none; touch-action: none; }
+  #notice { position: fixed; inset: 0; display: grid; place-content: center; padding: 2rem;
+    color: #d8d2c4; font: 1.1rem/1.5 system-ui, sans-serif; text-align: center; pointer-events: none; }
+</style>
+</head>
+<body>
+<canvas id="roshar" tabindex="0"></canvas>
+<div id="notice">Raising the continent …</div>
+<script type="module">
+  import init from "./roshar-window.js";
+  init().catch((err) => {
+    document.getElementById("notice").textContent = "This browser can't run the explorer: " + err;
+  });
+</script>
+</body>
+</html>

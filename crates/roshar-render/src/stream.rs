@@ -9,6 +9,7 @@ use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Condvar, Mutex};
 
 use roshar_pack::NodeId;
+use web_time::Instant;
 
 /// Finished tiles waiting for upload before workers pause.
 const MAX_DONE: usize = 48;
@@ -42,6 +43,7 @@ pub struct PoolStats {
 
 pub struct BakePool<T: Send + 'static> {
     shared: Arc<Shared<T>>,
+    bake: Arc<Bake<T>>,
 }
 
 impl<T: Send + 'static> Drop for BakePool<T> {
@@ -57,7 +59,7 @@ impl<T: Send + 'static> Drop for BakePool<T> {
 }
 
 impl<T: Send + 'static> BakePool<T> {
-    /// `bake` returns `None` once the flag it is given turns true.
+    /// `bake` returns `None` once the flag it is given turns true. Without workers, `work` has to be called.
     pub fn new(
         workers: usize,
         bake: impl Fn(NodeId, &AtomicBool, Option<T>) -> Option<T> + Send + Sync + 'static,
@@ -75,15 +77,20 @@ impl<T: Send + 'static> BakePool<T> {
             cancelled: AtomicU64::new(0),
             busy_ns: AtomicU64::new(0),
         });
-        let bake = Arc::new(bake);
-        for i in 0..workers.max(1) {
+        let bake: Arc<Bake<T>> = Arc::new(bake);
+        for i in 0..workers {
             let (shared, bake) = (shared.clone(), bake.clone());
             std::thread::Builder::new()
                 .name(format!("roshar-tiles-{i}"))
-                .spawn(move || work(&shared, &*bake))
+                .spawn(move || while bake_one(&shared, &*bake, true) {})
                 .expect("spawn tile worker");
         }
-        Self { shared }
+        Self { shared, bake }
+    }
+
+    /// Bake one tile here and now, for programs without threads. False if there was nothing to do.
+    pub fn work(&self) -> bool {
+        bake_one(&self.shared, &*self.bake, false)
     }
 
     /// Replace the list of missing tiles (most urgent first) and cancel everything not on it.
@@ -130,6 +137,15 @@ impl<T: Send + 'static> BakePool<T> {
         true
     }
 
+    /// Take the most urgent tile to be baked elsewhere. It has to be handed in with `give`.
+    pub fn take(&self) -> Option<NodeId> {
+        take(&self.shared, false).map(|(id, ..)| id)
+    }
+
+    pub fn give(&self, id: NodeId, tile: Option<T>) {
+        give(&self.shared, id, tile);
+    }
+
     pub fn stats(&self) -> PoolStats {
         PoolStats {
             baked: self.shared.baked.load(Ordering::Relaxed),
@@ -139,62 +155,73 @@ impl<T: Send + 'static> BakePool<T> {
     }
 }
 
-fn work<T: Send>(
-    shared: &Shared<T>,
-    bake: &(impl Fn(NodeId, &AtomicBool, Option<T>) -> Option<T> + ?Sized),
-) {
+type Bake<T> = dyn Fn(NodeId, &AtomicBool, Option<T>) -> Option<T> + Send + Sync;
+
+/// A tile to bake, the flag that cancels it, and a finished payload to reuse.
+type Taken<T> = (NodeId, Arc<AtomicBool>, Option<T>);
+
+/// The most urgent tile. `None` when there is none and it should not `wait`, or at the end.
+fn take<T>(shared: &Shared<T>, wait: bool) -> Option<Taken<T>> {
+    let mut s = shared.state.lock().ok()?;
     loop {
-        let (id, cancel, spare) = {
-            let Ok(mut s) = shared.state.lock() else {
-                return;
-            };
-            loop {
-                if s.shutdown {
-                    return;
-                }
-                if s.done.len() < MAX_DONE
-                    && let Some(id) = s.queue.pop()
-                {
-                    // Another worker is still abandoning it, or finished it after all. In the first
-                    // case it comes back with the next list.
-                    if s.in_flight.contains_key(&id) || s.done.iter().any(|d| d.0 == id) {
-                        continue;
-                    }
-                    let cancel = Arc::new(AtomicBool::new(false));
-                    s.in_flight.insert(id, cancel.clone());
-                    break (id, cancel, s.spare.pop());
-                }
-                match shared.wake.wait(s) {
-                    Ok(g) => s = g,
-                    Err(_) => return,
-                }
+        if s.shutdown {
+            return None;
+        }
+        if s.done.len() < MAX_DONE
+            && let Some(id) = s.queue.pop()
+        {
+            // Another worker is still abandoning it, or finished it after all. In the first
+            // case it comes back with the next list.
+            if s.in_flight.contains_key(&id) || s.done.iter().any(|d| d.0 == id) {
+                continue;
             }
-        };
-        let start = std::time::Instant::now();
-        let tile = bake(id, &cancel, spare);
-        shared
-            .busy_ns
-            .fetch_add(start.elapsed().as_nanos() as u64, Ordering::Relaxed);
-        let Ok(mut s) = shared.state.lock() else {
-            return;
-        };
-        s.in_flight.remove(&id);
-        match tile {
-            Some(t) => {
-                shared.baked.fetch_add(1, Ordering::Relaxed);
-                s.done.push((id, t));
-            }
-            None => {
-                shared.cancelled.fetch_add(1, Ordering::Relaxed);
-            }
+            let cancel = Arc::new(AtomicBool::new(false));
+            s.in_flight.insert(id, cancel.clone());
+            let spare = s.spare.pop();
+            return Some((id, cancel, spare));
+        }
+        if !wait {
+            return None;
+        }
+        s = shared.wake.wait(s).ok()?;
+    }
+}
+
+/// Hand in a tile that was taken, or nothing if it was given up.
+fn give<T>(shared: &Shared<T>, id: NodeId, tile: Option<T>) {
+    let Ok(mut s) = shared.state.lock() else {
+        return;
+    };
+    s.in_flight.remove(&id);
+    match tile {
+        Some(t) => {
+            shared.baked.fetch_add(1, Ordering::Relaxed);
+            s.done.push((id, t));
+        }
+        None => {
+            shared.cancelled.fetch_add(1, Ordering::Relaxed);
         }
     }
+}
+
+/// Bake the most urgent tile. False if there was none.
+fn bake_one<T: Send>(shared: &Shared<T>, bake: &Bake<T>, wait: bool) -> bool {
+    let Some((id, cancel, spare)) = take(shared, wait) else {
+        return false;
+    };
+    let start = Instant::now();
+    let tile = bake(id, &cancel, spare);
+    shared
+        .busy_ns
+        .fetch_add(start.elapsed().as_nanos() as u64, Ordering::Relaxed);
+    give(shared, id, tile);
+    true
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::time::{Duration, Instant};
+    use std::time::Duration;
 
     fn id(x: u32) -> NodeId {
         NodeId::new(5, x, 0)
@@ -240,6 +267,25 @@ mod tests {
         drop(guard);
         wait_until(|| pool.try_exchange(&mut batch, 1));
         assert_eq!(batch, [3]);
+    }
+
+    #[test]
+    fn without_workers_the_caller_bakes() {
+        let pool = BakePool::new(0, |id, _, _| Some(id.x));
+        assert!(!pool.work());
+        assert!(pool.try_publish(&[id(3), id(4)]));
+        assert!(pool.work() && pool.work() && !pool.work());
+        let mut batch = Vec::new();
+        assert!(pool.try_exchange(&mut batch, 8));
+        assert_eq!(batch, [3, 4]);
+
+        // Or somebody else does.
+        assert!(pool.try_publish(&[id(5)]));
+        assert_eq!((pool.take(), pool.take()), (Some(id(5)), None));
+        batch.clear();
+        pool.give(id(5), Some(5));
+        assert!(pool.try_exchange(&mut batch, 8));
+        assert_eq!(batch, [5]);
     }
 
     #[test]

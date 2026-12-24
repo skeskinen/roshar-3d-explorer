@@ -29,11 +29,14 @@ pub(crate) struct FloraInst {
 }
 
 /// A plant ready for drawing, positioned relative to its cell.
+#[repr(C)]
+#[derive(Clone, Copy, Pod, Zeroable)]
 pub(crate) struct ReadyPlant {
     inst: FloraInst,
     pub radius: f32,
     range_m: f32,
-    species: u8,
+    species: u32,
+    unused: u32,
 }
 
 impl ReadyPlant {
@@ -46,7 +49,8 @@ impl ReadyPlant {
             },
             radius: (f.radius * 1.4).max(f.height * 0.6).max(1.0),
             range_m: c.range_m,
-            species: f.species as u8,
+            species: f.species as u32,
+            unused: 0,
         }
     }
 }

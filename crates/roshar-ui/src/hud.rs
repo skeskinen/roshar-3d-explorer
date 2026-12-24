@@ -87,7 +87,7 @@ solid ground. The flames are the souls of the people in this world's towns.
 G switches between the ground and a view from above, H brings a highstorm and \
 then the Everstorm, and F1 hides the interface.
 
-Copy link in a panel copies a command that opens the same place or event again. P does the same for \
+Copy link in a panel copies a link or command that opens the same place or event again. P does the same for \
 where you are and what you look at.
 
 This is an unofficial fan project, free and non-commercial. The world and its names belong to Brandon \

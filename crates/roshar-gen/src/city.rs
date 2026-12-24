@@ -7,7 +7,7 @@ use std::collections::HashSet;
 use std::f32::consts::{FRAC_PI_2, TAU};
 use std::sync::OnceLock;
 
-use glam::{DVec2, Quat, Vec2, Vec3};
+use glam::{DVec2, Quat, UVec2, Vec2, Vec3};
 use roshar_pack::{
     CityPlan, CityStyle, Material, SEA_LEVEL_M, Shape, Solid, Strip, Warcamp, Ward, WorldPack,
     polygon_distance,
@@ -122,9 +122,9 @@ impl City {
         let bells = plan.settlement == KHARBRANTH;
         let veden = plan.settlement == VEDENAR;
         let slots = plan.settlement == YEDDAW;
-        for i in 0..city.raster.len() {
+        let walls = distances(&plan.wall, min, size, GLACIS_M);
+        for (i, d) in walls.into_iter().enumerate() {
             let p = min + (Vec2::new((i % cols) as f32, (i / cols) as f32) + 0.5) * CELL_M;
-            let d = polygon_distance(&plan.wall, p);
             let bare = plan.wall_ends.is_some() || plan.style.wall_height_m == 0.0;
             city.raster[i] = match d {
                 d if bare && d >= WALL_HALF_M => CityGround::Outside,
@@ -212,6 +212,43 @@ impl City {
             }
         }
     }
+}
+
+/// `polygon_distance` for the middle of every cell of a raster, exact up to `reach`, and beyond it at
+/// least that much on the right side.
+fn distances(area: &[Vec2], min: Vec2, size: UVec2, reach: f32) -> Vec<f32> {
+    let (cols, rows) = (size.x as usize, size.y as usize);
+    let at = |x: usize, y: usize| min + (Vec2::new(x as f32, y as f32) + 0.5) * CELL_M;
+    let mut out = vec![reach * reach; cols * rows];
+    let edges = (0..area.len()).map(|i| (area[i], area[(i + 1) % area.len()]));
+    for (a, b) in edges.clone() {
+        let cell = |p: Vec2| ((p - min) / CELL_M).max(Vec2::ZERO).as_uvec2();
+        let (lo, hi) = (cell(a.min(b) - reach), cell(a.max(b) + reach));
+        for y in lo.y as usize..=(hi.y as usize).min(rows - 1) {
+            for x in lo.x as usize..=(hi.x as usize).min(cols - 1) {
+                let (e, w) = (b - a, at(x, y) - a);
+                let t = (w.dot(e) / e.length_squared().max(1e-9)).clamp(0.0, 1.0);
+                let d2 = &mut out[y * cols + x];
+                *d2 = d2.min((w - e * t).length_squared());
+            }
+        }
+    }
+    let mut crossings = Vec::new();
+    for (y, row) in out.chunks_mut(cols).enumerate() {
+        let py = at(0, y).y;
+        crossings.clear();
+        crossings.extend(
+            (edges.clone())
+                .filter(|(a, b)| (a.y > py) != (b.y > py))
+                .map(|(a, b)| a.x + (py - a.y) / (b.y - a.y) * (b.x - a.x)),
+        );
+        for (x, d) in row.iter_mut().enumerate() {
+            let px = at(x, y).x;
+            let inside = crossings.iter().filter(|&&c| px < c).count() % 2 == 1;
+            *d = d.sqrt() * if inside { -1.0 } else { 1.0 };
+        }
+    }
+    out
 }
 
 fn yard_cell(rel: Vec2) -> (i32, i32) {
@@ -1953,6 +1990,23 @@ impl<'a> Ring<'a> {
 mod tests {
     use super::*;
     use roshar_pack::Windblade;
+
+    #[test]
+    fn distances_of_a_raster_are_those_to_the_polygon() {
+        let ring = |r: f32, k: i32| {
+            let r = if k % 3 == 0 { r * 0.6 } else { r };
+            Vec2::from_angle(k as f32 / 25.0 * TAU) * r
+        };
+        let area: Vec<Vec2> = (0..25).map(|k| ring(90.0, k)).collect();
+        let (min, size, reach) = (Vec2::splat(-110.0), UVec2::new(112, 109), 12.0);
+        let all = distances(&area, min, size, reach);
+        for (i, d) in all.into_iter().enumerate() {
+            let (x, y) = (i as u32 % size.x, i as u32 / size.x);
+            let p = min + (Vec2::new(x as f32, y as f32) + 0.5) * CELL_M;
+            let exact = polygon_distance(&area, p).clamp(-reach, reach);
+            assert!((d - exact).abs() < 1e-3, "{p}: {d} instead of {exact}");
+        }
+    }
 
     fn town() -> WorldPack {
         let mut world = crate::tests::synthetic_world();

@@ -12,3 +12,4 @@ roshar-figure = { path = "../roshar-figure" }
 roshar-gen = { path = "../roshar-gen" }
 roshar-pack = { path = "../roshar-pack" }
 wgpu.workspace = true
+web-time.workspace = true

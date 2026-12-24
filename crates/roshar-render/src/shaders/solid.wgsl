@@ -255,7 +255,7 @@ fn fs_main(in: SolidOut) -> @location(0) vec4<f32> {
         let wide = min(sqrt(max(up, 0.0) * 5.0), 1.0) * pow(max(1.0 - up, 0.0), 0.75) * 0.92 + 0.03;
         let side = abs(in.uv.x) / wide;
         // Where a pixel is as wide as the flame, all of it counts.
-        if side > 1.0 && fwidth(in.uv.x) < 0.6 {
+        if side > 1.0 && abs(uv_dx.x) + abs(uv_dy.x) < 0.6 {
             discard;
         }
         let core = (1.0 - min(side, 1.0) * 0.8) * (1.0 - up);

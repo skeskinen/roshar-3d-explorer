@@ -298,7 +298,13 @@ sold): realistic and weathered, not cartoonish. Six pictures come with the fetch
 
 ## 7. Later
 
-- [ ] **7.1 In the browser.** The renderer already keeps to WebGPU and WebGL2 limits. A web build would let
+- [x] **7.1 In the browser.** The renderer already keeps to WebGPU and WebGL2 limits. A web build would let
   people open a place or event from a link.
+  *Done: `roshar-window` itself builds for wasm, `tools/web/build.py` makes the page (11 MB program, 2 MB world) and
+  `tools/web/check.js` opens it in a headless browser. What differs from the desktop is in `native.rs` and `web.rs`.
+  Web workers bake tiles and build objects through `roshar_render::remote`, since threads need special headers.
+  On 4 cores with software drawing it starts in 12-15 s and a tile takes a worker 40 ms; real graphics and phones are
+  unmeasured. Not published anywhere: that is the owner's to decide. Left: phones have no keyboard for
+  the search, and the hints name keys; people's surroundings are still worked out between two pictures.*
 - [ ] **7.2 Walking**: explore on foot, with collisions, using a character from section 6.
 - [ ] **7.3 Sound**: wind, storms, water, cities.

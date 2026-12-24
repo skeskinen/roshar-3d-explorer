@@ -7,15 +7,23 @@
 
 use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, Condvar, Mutex};
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use glam::{DVec2, DVec3, Vec3};
 use rayon::prelude::*;
 use roshar_gen::{CellId, OBJECT_TIERS, ObjectCell};
 use roshar_pack::{SceneArea, WorldPack};
+use web_time::Instant;
 
-use crate::{View, flora::ReadyPlant, lod::Frustum, solids::ReadySolid};
+use crate::{
+    View,
+    flora::ReadyPlant,
+    lod::Frustum,
+    remote::{Reader, write},
+    solids::ReadySolid,
+};
 
+#[cfg(not(target_arch = "wasm32"))]
 const WORKERS: usize = 2;
 /// Limits of the cell cache. Cells in use are never evicted.
 const MAX_CELLS: usize = 2_048;
@@ -75,10 +83,39 @@ pub(crate) struct DrawCell {
     pub growth: f32,
 }
 
-enum Content {
+pub(crate) enum Content {
     Ready(Arc<ReadyCell>),
     /// Not built because its ground lies too far below the camera; holds the ground's extent.
     OutOfReach(f32, f32),
+}
+
+impl Content {
+    pub fn write(&self, out: &mut Vec<u8>) {
+        match self {
+            Self::OutOfReach(a, b) => write(&[*a, *b], out),
+            Self::Ready(c) => {
+                write(&[c.min_z, c.max_z, c.reach], out);
+                write(&[c.origin], out);
+                write(&c.solids, out);
+                write(&c.plants, out);
+            }
+        }
+    }
+
+    pub fn read(from: &mut Reader) -> Option<Self> {
+        Some(match from.list::<f32>()?[..] {
+            [a, b] => Self::OutOfReach(a, b),
+            [min_z, max_z, reach] => Self::Ready(Arc::new(ReadyCell {
+                origin: from.array::<_, 1>()?[0],
+                solids: from.list()?,
+                plants: from.list()?,
+                min_z,
+                max_z,
+                reach,
+            })),
+            _ => return None,
+        })
+    }
 }
 
 struct Entry {
@@ -91,13 +128,13 @@ struct Entry {
 }
 
 #[derive(Clone, Copy)]
-struct Request {
-    id: CellId,
+pub(crate) struct Request {
+    pub id: CellId,
     /// Heights within range of the camera; `None` when the cell is certainly close enough.
-    z_reach: Option<(f32, f32)>,
+    pub z_reach: Option<(f32, f32)>,
 }
 
-fn build(world: &WorldPack, r: Request) -> Content {
+pub(crate) fn build(world: &WorldPack, r: Request) -> Content {
     if let Some((lo, hi)) = r.z_reach {
         let (a, b) = roshar_gen::object_cell_ground_span(world, r.id);
         if b < lo || a > hi {
@@ -119,6 +156,51 @@ struct Hub {
     /// Finished cells, with the world they belong to.
     done: Vec<(CellId, Content, Arc<WorldPack>)>,
     shutdown: bool,
+}
+
+/// The most important cell to build, and what for. `None` when there is none and it should not
+/// `wait`, or at the end.
+fn take((lock, cv): &(Mutex<Hub>, Condvar), wait: bool) -> Option<(Request, Arc<WorldPack>)> {
+    let mut h = lock.lock().ok()?;
+    loop {
+        if h.shutdown {
+            return None;
+        }
+        if let Some(r) = h.wanted.pop() {
+            if h.in_flight.insert(r.id)
+                && let Some(world) = &h.world
+            {
+                return Some((r, world.clone()));
+            }
+        } else if !wait {
+            return None;
+        } else {
+            h = cv.wait(h).ok()?;
+        }
+    }
+}
+
+/// Hand in a cell that was taken.
+fn give(
+    (lock, _): &(Mutex<Hub>, Condvar),
+    id: CellId,
+    content: Option<Content>,
+    world: Arc<WorldPack>,
+) {
+    if let Ok(mut h) = lock.lock() {
+        h.in_flight.remove(&id);
+        h.done.extend(content.map(|c| (id, c, world)));
+    }
+}
+
+/// Build the most important cell. False if there was none.
+fn build_one(hub: &(Mutex<Hub>, Condvar), wait: bool) -> bool {
+    let Some((request, world)) = take(hub, wait) else {
+        return false;
+    };
+    let content = build(&world, request);
+    give(hub, request.id, Some(content), world);
+    true
 }
 
 pub(crate) struct ObjectManager {
@@ -175,39 +257,12 @@ impl ObjectManager {
             }),
             Condvar::new(),
         ));
+        #[cfg(not(target_arch = "wasm32"))]
         for i in 0..WORKERS {
             let hub = hub.clone();
             std::thread::Builder::new()
                 .name(format!("roshar-objects-{i}"))
-                .spawn(move || {
-                    let (lock, cv) = &*hub;
-                    loop {
-                        let (request, world) = {
-                            let Ok(mut h) = lock.lock() else { return };
-                            loop {
-                                if h.shutdown {
-                                    return;
-                                }
-                                if let Some(r) = h.wanted.pop() {
-                                    if h.in_flight.insert(r.id)
-                                        && let Some(world) = &h.world
-                                    {
-                                        break (r, world.clone());
-                                    }
-                                } else {
-                                    match cv.wait(h) {
-                                        Ok(g) => h = g,
-                                        Err(_) => return,
-                                    }
-                                }
-                            }
-                        };
-                        let content = build(&world, request);
-                        let Ok(mut h) = lock.lock() else { return };
-                        h.in_flight.remove(&request.id);
-                        h.done.push((request.id, content, world));
-                    }
-                })
+                .spawn(move || while build_one(&hub, true) {})
                 .expect("spawn object worker");
         }
         Self {
@@ -225,6 +280,20 @@ impl ObjectManager {
             draw: Vec::new(),
             growing: false,
         }
+    }
+
+    /// Build one cell here and now, for programs without threads. False if there was nothing to do.
+    pub fn work(&self) -> bool {
+        build_one(&self.hub, false)
+    }
+
+    /// Take the most important cell to be built elsewhere. It has to be handed in with `give`.
+    pub fn take(&self) -> Option<(Request, Arc<WorldPack>)> {
+        take(&self.hub, false)
+    }
+
+    pub fn give(&self, id: CellId, content: Option<Content>, world: Arc<WorldPack>) {
+        give(&self.hub, id, content, world);
     }
 
     /// Continue with another version of the world that differs in these areas only.

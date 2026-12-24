@@ -1076,10 +1076,15 @@ impl Crowd {
             for (key, cells) in wanted {
                 self.asked.insert(key);
                 let (world, send, age) = (world.clone(), self.done.0.clone(), self.age);
-                rayon::spawn(move || {
+                let job = move || {
                     let chunk = build(&world, key, &cells);
                     let _ = send.send(Built { age, key, chunk });
-                });
+                };
+                if cfg!(target_arch = "wasm32") {
+                    job();
+                } else {
+                    rayon::spawn(job);
+                }
             }
         }
         built.sort_by_key(|b| b.key);

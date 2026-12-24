@@ -194,6 +194,8 @@ fn fs_main(in: PuffOut) -> @location(0) vec4<f32> {
     let time = frame.wind_time_storm.z;
     let uv = in.uv;
     let r = length(uv);
+    // Derivatives are only defined outside the branches.
+    let px = max(fwidth(uv.x), 1e-4);
     let air = haze_at(in.rel_pos);
     let ground = smoothstep(0.0, 1.0, in.above);
 
@@ -235,7 +237,6 @@ fn fs_main(in: PuffOut) -> @location(0) vec4<f32> {
     if kind == LIGHTNING {
         let y = uv.y * 0.5 + 0.5;
         // Up to two forks leave the bolt on its way down.
-        let px = max(fwidth(uv.x), 1e-4);
         var off = abs(uv.x - bolt(y, seed));
         for (var i = 0; i < 2; i++) {
             let k = f32(i);

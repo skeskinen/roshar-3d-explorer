@@ -195,9 +195,8 @@ fn fs_main(in: FigureOut) -> @location(0) vec4<f32> {
             mirror = 0.10;
         }
     }
-    if height != 0.0 {
-        n = bumped(n, in.rel_pos, height);
-    }
+    let raised = bumped(n, in.rel_pos, height);
+    n = select(n, raised, height != 0.0);
 
     let storm = frame.wind_time_storm.w;
     if storm > 0.01 && stuff != 5u {

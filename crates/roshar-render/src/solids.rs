@@ -30,12 +30,15 @@ pub(crate) struct SolidInst {
 }
 
 /// A solid ready for drawing, positioned relative to its cell.
+#[repr(C)]
+#[derive(Clone, Copy, Pod, Zeroable)]
 pub(crate) struct ReadySolid {
     inst: SolidInst,
     pub radius: f32,
     range_m: f32,
-    shape: u8,
-    shrinks: bool,
+    shape: u16,
+    shrinks: u16,
+    unused: u32,
 }
 
 impl ReadySolid {
@@ -45,8 +48,9 @@ impl ReadySolid {
             inst: SolidInst::new(s, s.pos),
             radius: s.half.length().max(1.0) * 1.15,
             range_m: c.range_m,
-            shape: s.shape as u8,
-            shrinks: roshar_gen::solid_shrinks_with_distance(s),
+            shape: s.shape as u16,
+            shrinks: roshar_gen::solid_shrinks_with_distance(s) as u16,
+            unused: 0,
         }
     }
 
@@ -311,7 +315,7 @@ impl SolidRenderer {
                 }
                 let mut inst = s.inst;
                 (inst.pos_mat[0], inst.pos_mat[1], inst.pos_mat[2]) = (rel.x, rel.y, rel.z);
-                if s.shrinks {
+                if s.shrinks > 0 {
                     let fade = distance_fade(dist * scale, s.range_m);
                     // Sink the centre along with the size so the stone stays on the ground.
                     inst.pos_mat[2] -= inst.half_uv[2] * 0.45 * (1.0 - fade);

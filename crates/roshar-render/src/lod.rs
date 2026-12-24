@@ -10,17 +10,18 @@
 //! not arrived is drawn as the matching part of its nearest loaded ancestor.
 
 use std::sync::{Arc, Mutex};
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use glam::{DVec2, DVec3, Mat4, Vec3, Vec4};
 use rayon::prelude::*;
 use roshar_gen::{TILE_MAX_LOD, shadesmar, texel_m};
 use roshar_pack::{Ground, NodeId, REGION_COLS, REGION_COUNT, RegionLod0, SceneArea, WorldPack};
+use web_time::Instant;
 
 use crate::{
     View,
     atlas::{MAX_SLOTS, SlotMap, TileAtlas},
-    bake::{BakedTile, Baker, bake_world},
+    bake::{BakedTile, Baker, WorldMaps},
     stream::{BakePool, PoolStats},
 };
 
@@ -57,9 +58,15 @@ impl Default for TerrainConfig {
     fn default() -> Self {
         // Leave half the machine to the render thread, object workers, driver and system.
         let cores = std::thread::available_parallelism().map_or(4, |n| n.get());
+        let workers = (cores / 2).saturating_sub(1).clamp(1, 8);
+        // Browsers have no threads: there `Renderer::work` bakes.
         Self {
             slots: MAX_SLOTS,
-            workers: (cores / 2).saturating_sub(1).clamp(1, 8),
+            workers: if cfg!(target_arch = "wasm32") {
+                0
+            } else {
+                workers
+            },
         }
     }
 }
@@ -499,8 +506,8 @@ impl LodManager {
         queue: &wgpu::Queue,
         world: Arc<WorldPack>,
         config: TerrainConfig,
+        maps: WorldMaps,
     ) -> Self {
-        let maps = bake_world(&world);
         let atlas = TileAtlas::new(device, queue, config.slots, &maps);
         let baker = Arc::new(Baker::new(world.clone()).with_regions(&maps));
         let shared = Arc::new(Mutex::new(baker.clone()));
@@ -550,6 +557,21 @@ impl LodManager {
     pub fn stats(&self) -> LodStats {
         self.stats
     }
+    /// The most urgent tile, to be baked elsewhere from this version of the world.
+    pub fn take(&self) -> Option<(NodeId, u64, &WorldPack)> {
+        let id = self.pool.take()?;
+        Some((id, self.baker.version, &self.baker.world))
+    }
+
+    pub fn give(&self, id: NodeId, tile: Option<BakedTile>, version: u64) {
+        self.pool.give(id, tile.map(|t| (t, version)));
+    }
+
+    /// Bake one tile here and now, for programs without threads.
+    pub fn work(&self) -> bool {
+        self.pool.work()
+    }
+
     pub fn pool_stats(&self) -> PoolStats {
         self.pool.stats()
     }
@@ -911,7 +933,7 @@ mod tests {
             let world = crate::real_world()?;
             Some(Self {
                 tiers: world.regions.iter().map(classify_region_tier).collect(),
-                regions: bake_world(&world).regions,
+                regions: crate::bake::bake_world(&world).regions,
                 baker: Baker::new(world),
                 tiles: SlotMap::new(4000),
                 baked: HashMap::new(),

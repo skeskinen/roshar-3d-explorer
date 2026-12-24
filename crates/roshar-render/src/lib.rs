@@ -19,6 +19,7 @@ mod herd;
 pub mod lod;
 pub mod meshes;
 mod objects;
+pub mod remote;
 pub mod sky;
 pub mod solids;
 mod stream;
@@ -48,6 +49,8 @@ use crate::{
     textures::TextureSet,
     water::WaterRenderer,
 };
+
+pub use bake::WorldMaps;
 
 pub const DEPTH_FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Depth32Float;
 pub const DEPTH_CLEAR: f32 = 0.0;
@@ -405,6 +408,7 @@ pub struct Renderer {
     guests: Vec<Figure>,
     crowd: Crowd,
     settled_next: bool,
+    ground_next: bool,
     detail_eye: Option<DVec3>,
 }
 
@@ -425,6 +429,19 @@ impl Renderer {
         format: wgpu::TextureFormat,
         world: Arc<WorldPack>,
         config: TerrainConfig,
+    ) -> Self {
+        let maps = bake::bake_world(&world);
+        Self::with_maps(device, queue, format, world, config, maps)
+    }
+
+    /// `with_terrain` with maps of the world made elsewhere, see `remote::map_jobs`.
+    pub fn with_maps(
+        device: &wgpu::Device,
+        queue: &wgpu::Queue,
+        format: wgpu::TextureFormat,
+        world: Arc<WorldPack>,
+        config: TerrainConfig,
+        maps: WorldMaps,
     ) -> Self {
         let textures = textures::build_textures(device, queue);
         let meshes = meshes::build_meshes(device);
@@ -560,7 +577,7 @@ impl Renderer {
             })
         });
 
-        let lod = LodManager::new(device, queue, world.clone(), config);
+        let lod = LodManager::new(device, queue, world.clone(), config, maps);
         let objects = ObjectManager::new(world.clone());
         let sky = SkyRenderer::new(device, format, &frame_bgl);
         let water = WaterRenderer::new(device, format, &frame_bgl);
@@ -606,6 +623,7 @@ impl Renderer {
             guests: Vec::new(),
             crowd: Crowd::new(),
             settled_next: false,
+            ground_next: false,
             detail_eye: None,
         }
     }
@@ -673,6 +691,45 @@ impl Renderer {
     /// headless captures.
     pub fn settle(&mut self) {
         self.settled_next = true;
+    }
+
+    /// Something that is missing, for a `remote::Workshop` to make. Every ticket has to come back with
+    /// the answer to its job.
+    pub fn take_job(&mut self) -> Option<(remote::Ticket, Vec<u8>)> {
+        use remote::{Asked, Ticket, cell_job, tile_job};
+        // In turn, so that neither the ground nor what stands on it waits for all of the other.
+        self.ground_next = !self.ground_next;
+        for ground in [self.ground_next, !self.ground_next] {
+            if ground && let Some((id, version, world)) = self.lod.take() {
+                return Some((Ticket(Asked::Tile(id, version)), tile_job(id, world)));
+            }
+            if !ground && let Some((request, world)) = self.objects.take() {
+                let job = cell_job(&request, &world);
+                return Some((Ticket(Asked::Cell(request.id, world)), job));
+            }
+        }
+        None
+    }
+
+    pub fn finish_job(&mut self, ticket: remote::Ticket, answer: &[u8]) {
+        use remote::{Asked, cell_answer, tile_answer};
+        match ticket.0 {
+            Asked::Tile(id, version) => self.lod.give(id, tile_answer(answer), version),
+            Asked::Cell(id, world) => self.objects.give(id, cell_answer(answer), world),
+        }
+    }
+
+    /// Build tiles and objects that are missing for about this long. Only for programs without threads, between
+    /// two frames; elsewhere there is nothing to do.
+    pub fn work(&mut self, budget: std::time::Duration) {
+        let start = web_time::Instant::now();
+        let mut busy = true;
+        while busy && start.elapsed() < budget {
+            busy = self.objects.work();
+            if start.elapsed() < budget {
+                busy |= self.lod.work();
+            }
+        }
     }
 
     /// Update quadtree LOD selection, upload per-frame uniforms & shadow cascades.

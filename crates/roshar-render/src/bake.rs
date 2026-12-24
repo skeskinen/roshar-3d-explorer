@@ -936,6 +936,12 @@ pub fn bake_world(world: &WorldPack) -> WorldMaps {
         .into_par_iter()
         .map(|i| bake_tile(world, NodeId::new(0, i % cols, i / cols), &|| false).unwrap())
         .collect();
+    stitch_world(&tiles)
+}
+
+/// The maps of the world from the tiles of all its regions, in order.
+pub(crate) fn stitch_world(tiles: &[BakedTile]) -> WorldMaps {
+    let cols = roshar_pack::REGION_COLS;
     debug_assert!(
         (WORLD_WIDTH_M / WORLD_HEIGHT_M - cols as f64 / roshar_pack::REGION_ROWS as f64).abs()
             < 1e-9
@@ -966,11 +972,11 @@ pub fn bake_world(world: &WorldPack) -> WorldMaps {
     }
     let g = COLOR_GUTTER as usize;
     WorldMaps {
-        albedo: stitch(&tiles, 1, (g, g + 1), 4, |t| &t.albedo),
-        normal: stitch(&tiles, 1, (g, g + 1), 4, |t| &t.normal),
-        aux: stitch(&tiles, 2, (1, 2), 4, |t| &t.aux),
-        heights: stitch(&tiles, 2, (0, 0), 1, |t| &t.heights),
-        water: stitch(&tiles, 4, (1, 2), 4, |t| &t.water),
+        albedo: stitch(tiles, 1, (g, g + 1), 4, |t| &t.albedo),
+        normal: stitch(tiles, 1, (g, g + 1), 4, |t| &t.normal),
+        aux: stitch(tiles, 2, (1, 2), 4, |t| &t.aux),
+        heights: stitch(tiles, 2, (0, 0), 1, |t| &t.heights),
+        water: stitch(tiles, 4, (1, 2), 4, |t| &t.water),
         regions: tiles
             .iter()
             .map(|t| (t.min_z, t.max_z, t.corners))
