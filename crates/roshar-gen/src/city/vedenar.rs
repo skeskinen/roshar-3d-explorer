@@ -289,7 +289,7 @@ impl Builder<'_> {
     }
 
     /// Trees and bushes around `c`, on ground or a floor at `z`.
-    fn grove(&mut self, c: Vec2, z: f32, (r0, r1): (f32, f32), n: usize) {
+    pub(super) fn grove(&mut self, c: Vec2, z: f32, (r0, r1): (f32, f32), n: usize) {
         for i in 0..n {
             let mut dice = Dice::at(self.world, c + Vec2::new(i as f32, 0.0), 0x4B91);
             let a = (i as f32 + dice.unit()) / n as f32 * TAU * 5.0;

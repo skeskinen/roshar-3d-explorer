@@ -1231,8 +1231,7 @@ fn preset_thaylen_city_bay(world: &WorldPack, aspect: f32, time: f32) -> ShotSpe
 }
 
 fn preset_yeddaw_trenches(world: &WorldPack, aspect: f32, time: f32) -> ShotSpec {
-    // Elevated oblique view looking down into Yeddaw's Shardblade-carved spiral canyons,
-    // painted rock-cut facades, glowing Stormlight wall slots, and central Grand Palace mound.
+    // Over the fields and slots of Yeddaw to the Grand Indicium in its pit.
     let center = find_spot(world, "yeddaw")
         .map(|s| s.center)
         .or_else(|| find_settlement(world, "yeddaw").map(|s| s.pos))
@@ -1244,7 +1243,7 @@ fn preset_yeddaw_trenches(world: &WorldPack, aspect: f32, time: f32) -> ShotSpec
     ShotSpec {
         name: "yeddaw_trenches",
         filename: "20_yeddaw_trenches.png",
-        description: "Elevated oblique view into Yeddaw's Shardblade-carved spiral canyons, glowing wall slots, and central palace mound",
+        description: "Over the slots of Yeddaw, with fields between them, towards the Grand Indicium",
         view: look_at_view(eye, target, 58.0, aspect, time),
         weather: Weather::default(),
     }

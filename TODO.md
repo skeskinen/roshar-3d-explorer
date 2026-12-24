@@ -195,7 +195,8 @@ Arriving at a place through an event shows the place as it was then.
     `era.rs` for the date); `burnt` below 0.9 spares palaces and what is made of wood
   - [x] Rathalas: rows of houses on the ledges of a cleft (`roshar_gen::rift` is its shape, for the terrain and for
     `city::rift`), now on the real shore of the Sea of Spears. In ruins today through `burnt` in its style
-  - [ ] Yeddaw
+  - [x] Yeddaw: slots in a plain of fields (`yeddaw_ground`), house fronts along all their walls, bridges, squares and
+    the Grand Indicium in the pit in the middle (`city::yeddaw`)
   - [ ] Rall Elorim
 - [ ] **5.3 Kholinar**: roads for the four gates that have none, and smooth joints on the windblades.
 - [x] **5.4 The warcamps**: ten camps in craters whose rims are part of the terrain (`crater_rim` in `geology.rs`),

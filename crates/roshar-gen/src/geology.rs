@@ -21,6 +21,7 @@ use crate::noise::{
 use crate::rift;
 use crate::tower_ground;
 use crate::vedenar_ground;
+use crate::yeddaw_ground;
 
 /// Multi-scale fractal domain-warp octaves applied to LOD 0 macro lookups
 /// so biome borders and farmland rims break up organically at every LOD.
@@ -728,7 +729,7 @@ fn eval_caldera(world: &WorldPack, land: &Land, xy: DVec2, cell_size_m: f32) -> 
 // Canonical Hero Geomorphology & Regional Climate/Sculpting Helpers
 // ---------------------------------------------------------------------------
 
-const YEDDAW_CENTER: DVec2 = DVec2::new(1_765_376.0, 1_044_480.0);
+const YEDDAW_CENTER: DVec2 = yeddaw_ground::CENTER;
 const KHARBRANTH_CENTER: DVec2 = kharbranth_ground::CENTER;
 const THAYLEN_CENTER: DVec2 = DVec2::new(3_157_150.0, 472_000.0);
 /// Brinks of the terraces of Thaylen City on its axis, and how much higher the ground is behind them.
@@ -1235,92 +1236,31 @@ fn eval_hero_geomorphology(
     // Local relief around a site: landforms anchored to sea level at the water's edge add it inland.
     let relief = |site: DVec2| base_h - land.level(world, site);
 
-    // 1. YEDDAW SPIRAL TRENCHES at (1_765_376, 1_044_480)
-    //    Grand Shardblade-carved subterranean spiral canyon streets (24..28 m wide, -14..-18 m deep),
-    //    with flat Farmland / SteppeSoil inter-trench plain tops and a single central palace mound!
-    if (xy.x - YEDDAW_CENTER.x).abs() < 1_950.0 && (xy.y - YEDDAW_CENTER.y).abs() < 1_950.0 {
-        let rel = xy - YEDDAW_CENTER;
-        let r = rel.length() as f32;
-        if r < 1_900.0 {
-            let plain_blend = (1.0 - smoothstep(1_580.0, 1_900.0, r)) * river_guard;
-            let trench_nw = (1.0 - smoothstep(24.0, 72.0, cell_size_m)) * plain_blend;
-
-            // Subtle central Grand Palace mound peeking above the flat Tashikki plain.
-            let mound = 7.0 * (1.0 - smoothstep(45.0, 150.0, r)) * plain_blend;
-
-            let theta = (rel.y as f32)
-                .atan2(rel.x as f32)
-                .rem_euclid(std::f32::consts::TAU);
-            let lip = 3.2f32.max(cell_size_m * 1.15);
-
-            // 4-turn Archimedean spiral main canyon (`r = 160..1_320 m`, pitch = 250 m, 26 m wide!).
-            let pitch = 250.0f32;
-            let spiral_frac = ((r - 160.0) / pitch - theta / std::f32::consts::TAU).rem_euclid(1.0);
-            let d_spiral = spiral_frac.min(1.0 - spiral_frac) * pitch;
-            let spiral_rad_w =
-                smoothstep(155.0, 195.0, r) * (1.0 - smoothstep(1_240.0, 1_340.0, r));
-            let hw_main = 13.5f32;
-            let main_t = (1.0 - smoothstep((hw_main - lip).max(0.0), hw_main + lip, d_spiral))
-                * spiral_rad_w;
-
-            // 12 radial spoke canyon alleys connecting spiral rings (`r = 180..1_300 m`, 16 m wide).
-            let spoke_frac = (theta * 12.0 / std::f32::consts::TAU).rem_euclid(1.0);
-            let d_spoke = spoke_frac.min(1.0 - spoke_frac) * (r * std::f32::consts::TAU / 12.0);
-            let spoke_rad_w = smoothstep(170.0, 205.0, r) * (1.0 - smoothstep(1_220.0, 1_310.0, r));
-            let hw_spoke = 8.0f32;
-            let spoke_t = (1.0 - smoothstep((hw_spoke - lip).max(0.0), hw_spoke + lip, d_spoke))
-                * spoke_rad_w;
-
-            // 4 outward storm-drainage outfall channels (45°, 135°, 225°, 315°; `r = 1_220..1_860 m`).
-            let out_frac = ((theta - std::f32::consts::FRAC_PI_4) * 4.0 / std::f32::consts::TAU)
-                .rem_euclid(1.0);
-            let d_out = out_frac.min(1.0 - out_frac) * (r * std::f32::consts::TAU / 4.0);
-            let out_rad_w =
-                smoothstep(1_180.0, 1_260.0, r) * (1.0 - smoothstep(1_760.0, 1_880.0, r));
-            let hw_out = 10.5f32;
-            let out_t =
-                (1.0 - smoothstep((hw_out - lip).max(0.0), hw_out + lip, d_out)) * out_rad_w;
-
-            let trench_mask = main_t.max(spoke_t * 0.90).max(out_t) * trench_nw;
-            let depth = if main_t >= spoke_t { 16.5 } else { 14.5 };
-            let h = base_h + mound - trench_mask * depth;
-
-            let ground = if out_t * trench_nw > 0.65 {
-                Some(Ground::ChasmRock)
-            } else if trench_mask > 0.66 {
-                Some(Ground::Cobble)
-            } else if trench_mask > 0.14 {
-                Some(Ground::Cremstone)
-            } else if r > 165.0 && r < 1_520.0 && plain_blend > 0.5 {
-                let near_lip = (d_spiral < hw_main + 5.5 && spiral_rad_w > 0.2)
-                    || (d_spoke < hw_spoke + 4.0 && spoke_rad_w > 0.2);
-                if near_lip {
-                    Some(Ground::SteppeSoil)
-                } else {
-                    Some(Ground::Farmland)
-                }
-            } else {
-                None
-            };
-
-            return HeroGeoMod {
-                active: true,
-                height: h,
-                ground,
-                wetness: if out_t * trench_nw > 0.55 {
-                    0.82
-                } else if trench_mask > 0.55 {
-                    0.62
-                } else {
-                    0.0
-                },
-                shore_sdf_m: -16.0,
-                is_water: false,
-                force_dry: r < 1_520.0,
-                lait_shelter_boost: trench_mask * 0.6,
-                smooths: plain_blend,
-            };
-        }
+    // 1. YEDDAW, cut into its fields.
+    let rel = (xy - YEDDAW_CENTER).as_vec2();
+    let r = rel.length();
+    if r < yeddaw_ground::FIELDS_M + 200.0 {
+        let fields = yeddaw_ground::FIELDS_M;
+        let plain = (1.0 - smoothstep(fields - 60.0, fields + 200.0, r)) * river_guard;
+        let cut = yeddaw_ground::cut(rel, cell_size_m);
+        return HeroGeoMod {
+            active: true,
+            height: base_h - cut.depth * plain,
+            ground: match cut.edge {
+                e if e < 0.0 => Some(Ground::Cobble),
+                e if e < 1.6 => Some(Ground::Cremstone),
+                e if e < 5.0 => Some(Ground::SteppeSoil),
+                _ if r < fields && yeddaw_ground::sown(rel) => Some(Ground::Farmland),
+                _ if r < 1_100.0 => Some(Ground::SteppeSoil),
+                _ => None,
+            },
+            wetness: 0.0,
+            shore_sdf_m: -16.0,
+            is_water: false,
+            force_dry: r < fields,
+            lait_shelter_boost: smoothstep(0.0, 8.0, cut.depth) * 0.6,
+            smooths: plain,
+        };
     }
 
     // 2. KHARBRANTH, climbing the wedge above its harbour.
@@ -2715,7 +2655,7 @@ mod tests {
             kh_apex.height
         );
 
-        // 4. Yeddaw Spiral Trenches: central mound intact, spiral slots carved -14..-18 m, farmland on top!
+        // 4. Yeddaw Spiral Trenches: a pit in the middle, slots, and fields above them.
         let yd_center = geo_sample(&world, YEDDAW_CENTER);
         let base = crate::land::land(&world).base().unwrap();
         let mut yd_depth = 0.0f32;
@@ -2735,7 +2675,7 @@ mod tests {
             }
         }
         assert!(yd_depth > 13.0, "Yeddaw trenches are {yd_depth} m deep");
-        assert!((yd_center.height - base.height(YEDDAW_CENTER, 1.0)).abs() < 8.0);
+        assert!(base.height(YEDDAW_CENTER, 1.0) - yd_center.height > 15.0);
         assert!(
             yd_has_cobble,
             "Yeddaw trench floors must have Ground::Cobble"

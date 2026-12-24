@@ -37,6 +37,7 @@ mod tower_ground;
 mod vedenar_ground;
 mod waterfalls;
 mod world_pack;
+mod yeddaw_ground;
 
 use glam::DVec2;
 use roshar_pack::{NODE_QUADS, NODE_VERTS, NodeId, WorldPack, ZonePack};

@@ -272,7 +272,6 @@ const HUT_CELL_M: f64 = 1_024.0;
 const STILT_CELL_M: f64 = 1_536.0;
 
 /// Canonical hero-city centers used for bespoke geomorphology-preserving habitation masks.
-const YEDDAW_CENTER: DVec2 = DVec2::new(1_765_376.0, 1_044_480.0);
 const KASITOR_CENTER: DVec2 = DVec2::new(1_272_050.0, 2_383_500.0);
 const NARAK_CENTER: DVec2 = DVec2::new(4_501_504.0, 937_984.0);
 const SHALLOW_CRYPTS_CENTER: DVec2 = DVec2::new(4_388_550.0, 443_600.0);
@@ -1136,12 +1135,7 @@ pub fn apply_habitation_mod(xy: DVec2, geo: &GeoSample, ctx: &ZoneHabContext<'_>
         if geo.is_water || geo.ground.is_water() || geo.height < 2.2 {
             continue;
         }
-        // Preserve bespoke hero geomorphology & cover:
-        // - Yeddaw: keep Shardblade-carved spiral trenches & plain-top Farmland (no Cobble plain paving!)
-        // - Kasitor: keep NW harbor bay completely free of Cobble!
-        if site.pos.distance_squared(YEDDAW_CENTER) < 5_000.0 * 5_000.0 && raw_d < 1_750.0 {
-            continue;
-        }
+        // Keep Kasitor's NW harbor bay completely free of Cobble!
         if in_kasitor_nw_bay(xy) {
             continue;
         }
@@ -2689,8 +2683,6 @@ fn emit_city<F>(
     let r = site.radius_m as f64;
     let is_capital = site.kind == SettlementKind::Capital;
     let is_town = site.kind == SettlementKind::Town;
-    let is_yeddaw =
-        site.nation_id == 16 && site.pos.distance_squared(YEDDAW_CENTER) < 5_000.0 * 5_000.0;
     let is_kasitor = site.pos.distance_squared(KASITOR_CENTER) < 5_000.0 * 5_000.0;
     let is_narak = site.pos.distance_squared(NARAK_CENTER) < 5_000.0 * 5_000.0;
     let is_shallow_crypts = site.pos.distance_squared(SHALLOW_CRYPTS_CENTER) < 5_000.0 * 5_000.0;
@@ -2704,7 +2696,7 @@ fn emit_city<F>(
         1.1
     };
     let core_half = (46.0 * core_scale, 36.0 * core_scale);
-    let core_seat = (!has_hero_spot_core && !is_yeddaw && node.lod >= 5)
+    let core_seat = (!has_hero_spot_core && node.lod >= 5)
         .then(|| seat(final_height, site.pos, core_half, 0.0, 0.16))
         .flatten();
     if let Some(at) = core_seat {
@@ -2891,10 +2883,9 @@ fn emit_city<F>(
 
     // 2. Concentric Perimeter Storm-Walls & Bastion Towers (visible from LOD 6..12!).
     //    Suppressed for sheltered/open-coast styles & bespoke hero spots (Kharbranth cliff-bowl,
-    //    Reshi pavilions, Shinovar soil cities, Yeddaw wall-less trench plain,
+    //    Reshi pavilions, Shinovar soil cities,
     //    Kasitor open bay, Narak 4-plateau chasms, Thaylen & Shallow Crypts authored harbor walls).
-    let emit_ring_wall = !(is_yeddaw
-        || is_kasitor
+    let emit_ring_wall = !(is_kasitor
         || is_narak
         || (is_shallow_crypts && has_hero_spot_core)
         || matches!(
@@ -3055,8 +3046,8 @@ fn emit_city<F>(
         return;
     }
 
-    let block_m = if is_yeddaw { 26.0 } else { 38.0 };
-    let build_r = if is_yeddaw { 1_360.0 } else { r * 0.86 };
+    let block_m = 38.0;
+    let build_r = r * 0.86;
     let bmin = (site.pos - DVec2::splat(build_r)).max(origin - DVec2::splat(BUILDING_REACH_M));
     let bmax = (site.pos + DVec2::splat(build_r)).min(max_xy + DVec2::splat(BUILDING_REACH_M));
     if bmin.x >= bmax.x || bmin.y >= bmax.y {
@@ -3067,13 +3058,6 @@ fn emit_city<F>(
     let iy0 = (bmin.y / block_m).floor() as i64;
     let ix1 = (bmax.x / block_m).floor() as i64;
     let iy1 = (bmax.y / block_m).floor() as i64;
-
-    // Trench depth below the natural plain.
-    let plain_z = |p: DVec2| {
-        land(world).base().map_or(site.base_z, |b| {
-            b.height(p, crate::geology::GROUND_TRUTH_CELL_M)
-        })
-    };
 
     for iy in iy0..=iy1 {
         for ix in ix0..=ix1 {
@@ -3091,105 +3075,6 @@ fn emit_city<F>(
             }
             let rel = wp - site.pos;
             let dist = rel.length();
-
-            // Special Yeddaw subterranean spiral trench architecture (*Edgedancer*):
-            // Suppress ALL flat plain-top urban towers & clutter; emit painted rock-cut wall
-            // columns, timber stilt stalls, and glowing Stormlight canyon slots strictly INSIDE/ALONG
-            // the carved spiral trenches (where terrain drops >= 5.0 m below the flat surrounding plain)!
-            if is_yeddaw {
-                if dist < 165.0 || dist > build_r || node.lod < 9 {
-                    continue;
-                }
-                let g = geo_sample(world, wp);
-                if g.is_water
-                    || g.ground.is_water()
-                    || matches!(g.ground, Ground::Farmland | Ground::SteppeSoil)
-                {
-                    continue;
-                }
-                let z = final_height(wp);
-                let depth = plain_z(wp) - z;
-                if depth < 5.0 {
-                    continue; // Keep flat inter-trench plain tops 100% clear for treb-grain farming!
-                }
-                const YEDDAW_TINTS: [[f32; 3]; 4] = [
-                    [0.92, 0.56, 0.40], // warm terracotta
-                    [0.94, 0.78, 0.44], // golden ochre
-                    [0.46, 0.72, 0.70], // muted Tashikki teal
-                    [0.94, 0.90, 0.80], // sunlit cream
-                ];
-                let yt = YEDDAW_TINTS[(h as usize >> 3) % YEDDAW_TINTS.len()];
-                if depth < 11.0 {
-                    // Painted rock-cut facade column hugging the sheer trench wall!
-                    push_if_in_node(
-                        wp,
-                        z + 4.0,
-                        Quat::from_rotation_z((h & 3) as f32 * FRAC_PI_2),
-                        Vec3::new(3.0, 2.2, 4.6),
-                        Shape::Box,
-                        Material::OchrePlaster,
-                        yt,
-                        9,
-                        node.lod,
-                        origin,
-                        max_xy,
-                        out,
-                    );
-                    // Glowing StormlightGlass lantern slit shining upward out of the trench!
-                    if node.lod >= 10 && (h & 3) == 0 {
-                        let lantern_tint = if (h & 4) == 0 {
-                            [1.0, 0.76, 0.38] // warm topaz/garnet sphere glow
-                        } else {
-                            [0.72, 0.92, 1.25] // cool sapphire sphere glow
-                        };
-                        push_if_in_node(
-                            wp,
-                            z + 6.2,
-                            Quat::IDENTITY,
-                            Vec3::new(1.4, 1.4, 0.85),
-                            Shape::Box,
-                            Material::StormlightGlass,
-                            lantern_tint,
-                            10,
-                            node.lod,
-                            origin,
-                            max_xy,
-                            out,
-                        );
-                    }
-                } else {
-                    // Flood-stilt timber market stall & canvas awning down on the trench floor!
-                    push_if_in_node(
-                        wp,
-                        z + 1.35,
-                        Quat::from_rotation_z(u64_to_f32(h2) * PI),
-                        Vec3::new(3.6, 2.5, 0.25),
-                        Shape::Box,
-                        Material::Timber,
-                        [0.80, 0.70, 0.56],
-                        9,
-                        node.lod,
-                        origin,
-                        max_xy,
-                        out,
-                    );
-                    push_if_in_node(
-                        wp,
-                        z + 3.0,
-                        Quat::from_rotation_z(u64_to_f32(h2) * PI),
-                        Vec3::new(3.4, 2.3, 1.45),
-                        Shape::GableHouse,
-                        Material::Canvas,
-                        yt,
-                        9,
-                        node.lod,
-                        origin,
-                        max_xy,
-                        out,
-                    );
-                }
-                continue;
-            }
 
             // Leave central plaza + wide cardinal royal avenues open!
             if dist < 120.0 || dist > build_r {

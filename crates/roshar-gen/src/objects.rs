@@ -49,7 +49,7 @@ pub const OBJECT_TIERS: [ObjectTier; 4] = [
 
 /// Margin around a cell inside which spots, settlements and huts are known when placing objects.
 const CONTEXT_PAD_M: f64 = 1_200.0;
-/// Placement may query terrain this far outside its cell (Yeddaw's reference plain is 2.9 km away).
+/// Placement may query terrain this far outside its cell.
 const QUERY_PAD_M: f64 = 4_000.0;
 
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, PartialOrd, Ord)]

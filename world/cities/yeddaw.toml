@@ -1,0 +1,25 @@
+# Yeddaw, a city in the ground (Edgedancer ch. 3 to 20): slots cut into the rock with Shardblades, with fields between
+# them and doors and windows in their walls, ramps down into it, watchtowers on the plain, and the Grand Indicium, where
+# all of Tashikk is written down, in the middle and deepest of all. The course of the slots is
+# `roshar_gen::yeddaw_ground`, what stands in them is `roshar_gen::city::yeddaw`. Ours: one long street that winds
+# outwards in four turns, the squares, the bridges, the number of ramps and what the Indicium looks like.
+
+settlement = "Yeddaw"
+
+# No wall; only the edge of the plan, clockwise.
+wall = [[1290, 0], [1270, -224], [1212, -441], [1117, -645], [988, -829], [829, -988], [645, -1117], [441, -1212], [224, -1270], [0, -1290], [-224, -1270], [-441, -1212], [-645, -1117], [-829, -988], [-988, -829], [-1117, -645], [-1212, -441], [-1270, -224], [-1290, 0], [-1270, 224], [-1212, 441], [-1117, 645], [-988, 829], [-829, 988], [-645, 1117], [-441, 1212], [-224, 1270], [0, 1290], [224, 1270], [441, 1212], [645, 1117], [829, 988], [988, 829], [1117, 645], [1212, 441], [1270, 224]]
+gates = [[1290, 0]]
+
+[style]
+houses = [[0.94, 0.62, 0.44], [0.95, 0.80, 0.52], [0.56, 0.78, 0.74], [0.95, 0.90, 0.80], [0.88, 0.72, 0.56], [0.82, 0.52, 0.42], [0.92, 0.84, 0.66]]
+roofs = [[0.90, 0.60, 0.42]]
+roof_kinds = [1.0, 0.0, 0.0, 0.0]
+storeys = [1.0, 0.0, 0.0, 0.0]
+pitch = 0.6
+front = "Lattice"
+cloth = [[0.86, 0.34, 0.16], [0.94, 0.68, 0.20], [0.14, 0.48, 0.52], [0.74, 0.18, 0.28], [0.96, 0.90, 0.76], [0.42, 0.26, 0.54]]
+wall_height_m = 0.0
+wall_tint = [0.90, 0.74, 0.54]
+wall_rock = false
+banner = [0.14, 0.48, 0.52]
+farms = false

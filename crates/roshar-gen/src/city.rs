@@ -19,6 +19,7 @@ use crate::noise::{hash2, splitmix64, u64_to_f32};
 use crate::rift as cleft;
 use crate::sample_height;
 use crate::vedenar_ground as terraced;
+use crate::yeddaw_ground as sunken;
 
 /// Raster of the ground inside the walls.
 const CELL_M: f32 = 2.0;
@@ -44,6 +45,8 @@ const AZIMIR: &str = "Azimir";
 const KHARBRANTH: &str = "Kharbranth";
 /// Stands on the terraces of `vedenar_ground`.
 const VEDENAR: &str = "Vedenar";
+/// Lies in the slots of `yeddaw_ground`.
+const YEDDAW: &str = "Yeddaw";
 const PALE: [f32; 3] = [0.94, 0.92, 0.88];
 
 /// Ground of a city at one place.
@@ -78,6 +81,7 @@ mod kharbranth;
 mod parts;
 mod rift;
 mod vedenar;
+mod yeddaw;
 
 #[derive(Default)]
 struct Built {
@@ -109,6 +113,7 @@ impl City {
         let rift = plan.settlement == RATHALAS;
         let bells = plan.settlement == KHARBRANTH;
         let veden = plan.settlement == VEDENAR;
+        let slots = plan.settlement == YEDDAW;
         for i in 0..city.raster.len() {
             let p = min + (Vec2::new((i % cols) as f32, (i / cols) as f32) + 0.5) * CELL_M;
             let d = polygon_distance(&plan.wall, p);
@@ -122,6 +127,7 @@ impl City {
             if rift && cleft::on_face(p)
                 || bells && wedge::on_face(p)
                 || veden && terraced::on_face(p)
+                || slots && sunken::cut(p, 1.0).edge > 0.0
             {
                 city.raster[i] = CityGround::Outside;
             } else if rift && d < WALL_HALF_M && !cleft::inside(p) {
@@ -328,6 +334,9 @@ impl<'a> Builder<'a> {
         }
         if self.city.plan.settlement == AZIMIR {
             self.azimir();
+        }
+        if self.city.plan.settlement == YEDDAW {
+            self.yeddaw();
         }
         if self.city.plan.settlement == VEDENAR {
             self.vedenar();
