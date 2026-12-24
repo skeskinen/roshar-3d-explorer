@@ -1,0 +1,123 @@
+# The Sibling wakes (Rhythm of War, chapters 107 to 111): Towerlight fills the whole tower while a highstorm
+# passes below it.
+#
+# From the book: the storm, the light in every wall, the enemy driven out. Ours: the look of that light on
+# the plaza and on the terraces.
+
+center = [2420736.0, 1257472.0]
+radius_m = 1690.0
+tower = "waking"
+
+[camera]
+eye = [-1130.0, -330.0, 120.0]
+target = [-240.0, 0.0, 280.0]
+fov = 64.0
+
+[light]
+sky = "highstorm"
+
+# --- Light over the fountain, at the gate and on the terraces ---
+
+[[effects]]
+kind = "stormlight"
+pos = [-890, 0, 1]
+radius_m = 30
+height_m = 60
+strength = 1.0
+tint = [0.35, 1.0, 0.85]
+
+[[effects]]
+kind = "stormlight"
+pos = [-470, 0, 2]
+radius_m = 16
+height_m = 70
+strength = 1.0
+tint = [0.35, 1.0, 0.85]
+
+[[effects]]
+kind = "stormlight"
+pos = [-230, 0, 2]
+radius_m = 40
+height_m = 110
+strength = 0.8
+tint = [0.35, 1.0, 0.85]
+
+[[effects]]
+kind = "stormlight"
+pos = [-576, 73, 3]
+radius_m = 40
+height_m = 34
+strength = 0.7
+tint = [0.35, 1.0, 0.85]
+
+[[effects]]
+kind = "stormlight"
+pos = [-696, 191, 3]
+radius_m = 40
+height_m = 34
+strength = 0.7
+tint = [0.35, 1.0, 0.85]
+
+[[effects]]
+kind = "stormlight"
+pos = [-890, 236, 3]
+radius_m = 40
+height_m = 34
+strength = 0.7
+tint = [0.35, 1.0, 0.85]
+
+[[effects]]
+kind = "stormlight"
+pos = [-1084, 191, 3]
+radius_m = 40
+height_m = 34
+strength = 0.7
+tint = [0.35, 1.0, 0.85]
+
+[[effects]]
+kind = "stormlight"
+pos = [-1204, 73, 3]
+radius_m = 40
+height_m = 34
+strength = 0.7
+tint = [0.35, 1.0, 0.85]
+
+[[effects]]
+kind = "stormlight"
+pos = [-1204, -73, 3]
+radius_m = 40
+height_m = 34
+strength = 0.7
+tint = [0.35, 1.0, 0.85]
+
+[[effects]]
+kind = "stormlight"
+pos = [-1084, -191, 3]
+radius_m = 40
+height_m = 34
+strength = 0.7
+tint = [0.35, 1.0, 0.85]
+
+[[effects]]
+kind = "stormlight"
+pos = [-890, -236, 3]
+radius_m = 40
+height_m = 34
+strength = 0.7
+tint = [0.35, 1.0, 0.85]
+
+[[effects]]
+kind = "stormlight"
+pos = [-696, -191, 3]
+radius_m = 40
+height_m = 34
+strength = 0.7
+tint = [0.35, 1.0, 0.85]
+
+[[effects]]
+kind = "stormlight"
+pos = [-576, -73, 3]
+radius_m = 40
+height_m = 34
+strength = 0.7
+tint = [0.35, 1.0, 0.85]

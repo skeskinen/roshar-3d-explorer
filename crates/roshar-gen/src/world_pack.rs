@@ -189,6 +189,7 @@ fn pack_without_ground(source: &WorldSource, regions: Vec<RegionLod0>) -> WorldP
         lore: source.lore.clone(),
         scenes: source.scenes.clone(),
         scene: None,
+        era: Default::default(),
         terrain: TerrainPack::default(),
         derived: Default::default(),
     }

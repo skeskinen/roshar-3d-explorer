@@ -241,7 +241,7 @@ impl<'a> Placer<'a> {
         let (ctx_pad, query_pad) = (DVec2::splat(CONTEXT_PAD_M), DVec2::splat(QUERY_PAD_M));
         let wide = ZoneHabContext::for_objects(world, origin - ctx_pad, max + ctx_pad);
         let burnt = (world.cities.iter())
-            .filter(|c| c.style.burnt > 0.0 && !world.active_scene().is_some_and(|s| s.unburnt))
+            .filter(|c| c.style.burnt > 0.0 && !world.era_shown().unburnt)
             .map(|c| {
                 let radius = c.wall.iter().map(|p| p.length()).fold(0.0, f32::max);
                 (c.center, radius as f64 + 250.0, c.style.burnt)

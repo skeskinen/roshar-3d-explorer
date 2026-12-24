@@ -9,7 +9,7 @@ use std::f32::consts::{FRAC_PI_2, PI, TAU};
 use std::sync::OnceLock;
 
 use glam::{Quat, Vec2, Vec3};
-use roshar_pack::{Material, SettlementKind, Shape, Solid, WorldPack};
+use roshar_pack::{Material, SettlementKind, Shape, Solid, Tower, WorldPack};
 
 use crate::habitation::EmitArea;
 use crate::noise::{splitmix64, u64_to_f32};
@@ -62,7 +62,9 @@ const BRONZE: Tint = [0.86, 0.66, 0.42];
 const TEAL: Tint = [0.62, 1.30, 1.22];
 const GLASS: Tint = [1.0, 1.0, 1.0];
 const LAMP: Tint = [1.0, 0.74, 0.40];
-const SPHERE: Tint = [0.62, 0.86, 1.0];
+/// Towerlight.
+const SPHERE: Tint = [0.45, 1.0, 0.86];
+const WATER: Tint = [0.5, 0.83, 0.9];
 const LIME: Material = Material::PaleLimestone;
 
 /// A place on a wall: a point of its face, and the way out.
@@ -1173,7 +1175,7 @@ impl Works {
                     (back, from),
                     (deck + 1.6, deck + 1.9),
                     Material::Glass,
-                    [0.5, 0.8, 0.9],
+                    WATER,
                     8,
                 );
             }
@@ -1554,7 +1556,7 @@ impl Works {
         // A basin under the window.
         let c = Vec2::new(-26.0, 0.0);
         self.disc(c, 15.0, (0.0, 0.9), LIME, WARM, 8);
-        self.disc(c, 14.0, (0.0, 1.0), Material::Glass, [0.5, 0.85, 0.9], 8);
+        self.disc(c, 14.0, (0.0, 1.0), Material::Glass, WATER, 8);
         self.column(c, (0.0, 4.0), (1.6, 1.1), LIME, WARM, 9);
         self.disc(c, 4.4, (4.0, 4.6), LIME, WARM, 9);
         self.column(c, (4.6, 8.0), (0.6, 0.4), Material::Bronze, BRONZE, 9);
@@ -1940,6 +1942,42 @@ fn details() -> &'static [Solid] {
     })
 }
 
+/// A part of the tower in another state than awake, if it is there at all. Windows and walls with a
+/// tint below about a half are not lit.
+pub fn dressed(s: &Solid, state: Tower) -> Option<Solid> {
+    let mut s = *s;
+    let mul = |t: Tint, k: Tint| [t[0] * k[0], t[1] * k[1], t[2] * k[2]];
+    let empty = state == Tower::Dormant;
+    match s.material {
+        _ if state == Tower::Awake => {}
+        Material::StormlightGlass => match state {
+            Tower::Waking => {}
+            Tower::Held => s.tint = [0.55, 0.22, 1.0],
+            // People bring their own spheres to the lamps.
+            Tower::Settled if s.shape == Shape::Rock => s.tint = LAMP,
+            _ => (s.material, s.tint) = (Material::DarkAshlar, [0.40, 0.50, 0.58]),
+        },
+        Material::Glass if s.tint == WATER && state != Tower::Waking => {
+            (s.material, s.tint) = (LIME, scaled(SHADE, 0.7))
+        }
+        Material::Glass | Material::Cloister => {
+            s.tint = match state {
+                Tower::Held => mul(s.tint, [0.62, 0.42, 1.18]),
+                Tower::Waking => [0.62, 1.60, 1.44],
+                Tower::Settled => mul(s.tint, [0.92, 0.90, 0.88]),
+                _ => scaled(s.tint, 0.38),
+            }
+        }
+        Material::Crop if state != Tower::Waking => {
+            (s.material, s.tint) = (Material::FieldStone, [0.50, 0.42, 0.34])
+        }
+        Material::Canvas | Material::Timber if state != Tower::Settled => return None,
+        _ if s.tint[0] > 1.3 && empty => s.tint = scaled(SHADE, 0.62),
+        _ => {}
+    }
+    Some(s)
+}
+
 pub(crate) fn emit(world: &WorldPack, node: EmitArea, out: &mut Vec<Solid>) {
     let to_node = CENTER - node.origin_m();
     let reach = 1_500.0;
@@ -1950,15 +1988,17 @@ pub(crate) fn emit(world: &WorldPack, node: EmitArea, out: &mut Vec<Solid>) {
     if !world.settlements.iter().any(|s| here(s.kind)) {
         return;
     }
+    let state = world.era_shown().tower;
     for s in details() {
         let p = to_node + s.pos.truncate().as_dvec2();
         let inside = p.min_element() >= 0.0 && p.max_element() < node.size_m();
-        if inside && s.min_lod <= node.lod {
-            out.push(Solid {
-                pos: p.as_vec2().extend(s.pos.z + PLAZA_M),
-                ..*s
-            });
+        if !inside || s.min_lod > node.lod {
+            continue;
         }
+        out.extend(dressed(s, state).map(|s| Solid {
+            pos: p.as_vec2().extend(s.pos.z + PLAZA_M),
+            ..s
+        }));
     }
 }
 
@@ -1999,6 +2039,18 @@ mod tests {
                 free(Vec3::new(-28.0, 9.0, 12.0 + i as f32 * 11.0)),
                 "atrium at {i}"
             );
+        }
+    }
+
+    #[test]
+    fn the_areas_of_the_eras_cover_what_changes() {
+        assert_eq!(roshar_pack::TOWER_AREA.center, CENTER);
+        assert_eq!(roshar_pack::RIFT_AREA.center, crate::rift::CENTER);
+        for s in details() {
+            let far = s.pos.truncate().length() + s.half.length();
+            assert!((far as f64) < roshar_pack::TOWER_AREA.radius_m);
+            let asleep = dressed(s, Tower::Dormant);
+            assert!(asleep.is_none_or(|s| s.material != Material::StormlightGlass));
         }
     }
 

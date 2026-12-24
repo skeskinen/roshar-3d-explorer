@@ -603,8 +603,9 @@ impl Renderer {
         self.weather = weather;
     }
 
-    /// Show another version of the world made by `WorldPack::with_scene`. Only what is in the area of
-    /// the old and the new scene is made again, in the background.
+    /// Show another version of the world made by `WorldPack::with_scene` or `with_era`. Only what is in
+    /// the area of the old and the new scene, or differs between the eras, is made again, in the
+    /// background.
     pub fn set_world(&mut self, world: &Arc<WorldPack>) {
         if Arc::ptr_eq(world, &self.world) {
             return;
@@ -612,6 +613,7 @@ impl Renderer {
         let changed: Vec<_> = [&self.world, world]
             .into_iter()
             .filter_map(|w| w.active_scene().map(|s| s.area()))
+            .chain(self.world.era_shown().changes(world.era_shown()))
             .collect();
         self.world = world.clone();
         if !changed.is_empty() {

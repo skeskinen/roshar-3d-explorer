@@ -101,6 +101,12 @@ struct Args {
           conflicts_with_all = ["open", "shadesmar", "all_presets", "bench_fly", "bench_layers", "sequence"])]
     scene: Option<String>,
 
+    /// Show places that changed for good as they were on this date, such as 1173.8 or -3000. With the
+    /// interface the timeline decides.
+    #[arg(long, value_name = "DATE", allow_hyphen_values = true,
+          conflicts_with_all = ["ui", "open", "scene", "welcome", "input"])]
+    date: Option<String>,
+
     /// Show the welcome of the first start; implies --ui.
     #[arg(long, conflicts_with_all = ["bench_fly", "bench_layers", "sequence"])]
     welcome: bool,
@@ -276,10 +282,14 @@ fn main() -> Result<()> {
     let t_load = Instant::now();
     let raw = std::fs::read(&args.world)
         .with_context(|| format!("failed to read world pack {}", args.world.display()))?;
-    let world = Arc::new(
-        roshar_pack::codec::decode_world(&raw)
-            .with_context(|| format!("failed to decode world pack {}", args.world.display()))?,
-    );
+    let mut world = roshar_pack::codec::decode_world(&raw)
+        .with_context(|| format!("failed to decode world pack {}", args.world.display()))?;
+    if let Some(date) = &args.date {
+        let date = roshar_ui::timeline::parse_date(date)
+            .with_context(|| format!("'{date}' is no date of the Rosharan calendar"))?;
+        world.era = world.era_of(date);
+    }
+    let world = Arc::new(world);
     roshar_gen::prepare_world(&world).map_err(anyhow::Error::msg)?;
     println!(
         "Loaded {} ({} regions, {} nations, {} settlements, {} landmarks, {} spots) in {:.1} ms",

@@ -1,0 +1,155 @@
+# The armies stand before the lost tower (Words of Radiance, chapters 86 and 87): dark windows, dead fields
+# on the terraces, and nobody there but those who came through Shallan's gate.
+#
+# From the book: one gate alight, the tower dark and empty, the cold. Ours: which of the ten gates leads to
+# the Shattered Plains, the low sun, and where the soldiers have set down their things.
+
+center = [2420736.0, 1257472.0]
+radius_m = 1690.0
+tower = "dormant"
+
+[camera]
+eye = [-1190.0, -60.0, 34.0]
+target = [-560.0, 40.0, 150.0]
+fov = 66.0
+
+[light]
+sky = "clear"
+sun_deg = [262.0, 9.0]
+sun_light = [2.10, 1.42, 0.92]
+sky_light = [0.24, 0.31, 0.46]
+haze = [0.62, 0.62, 0.70]
+haze_per_km = 0.02
+
+# --- The gate they came through ---
+
+[[effects]]
+kind = "stormlight"
+pos = [-1204, 73, 3]
+radius_m = 34
+height_m = 30
+strength = 0.7
+
+# --- The armies set down what they carried ---
+
+[[litter]]
+shape = "circle"
+center = [-1040, 60]
+radius_m = 60
+count = 300
+banners = 5
+tint = [0.1, 0.2, 0.62]
+
+[[litter]]
+shape = "circle"
+center = [-950, 95]
+radius_m = 46
+count = 170
+banners = 4
+tint = [0.1, 0.2, 0.62]
+
+[[litter]]
+shape = "circle"
+center = [-1010, -60]
+radius_m = 55
+count = 190
+banners = 4
+tint = [0.42, 0.12, 0.12]
+
+[[litter]]
+shape = "circle"
+center = [-800, 30]
+radius_m = 46
+count = 110
+banners = 3
+tint = [0.1, 0.2, 0.62]
+
+[[litter]]
+shape = "circle"
+center = [-700, -30]
+radius_m = 40
+count = 80
+banners = 2
+tint = [0.16, 0.36, 0.2]
+
+[[litter]]
+shape = "circle"
+center = [-570, 0]
+radius_m = 28
+count = 30
+banners = 1
+tint = [0.1, 0.2, 0.62]
+
+[[effects]]
+kind = "blaze"
+pos = [-1060, 20, 0]
+radius_m = 0.8
+height_m = 1.9
+
+[[effects]]
+kind = "blaze"
+pos = [-1000, 90, 0]
+radius_m = 0.8
+height_m = 1.9
+
+[[effects]]
+kind = "blaze"
+pos = [-985, -40, 0]
+radius_m = 0.8
+height_m = 1.9
+
+[[effects]]
+kind = "blaze"
+pos = [-930, 120, 0]
+radius_m = 0.8
+height_m = 1.9
+
+[[effects]]
+kind = "blaze"
+pos = [-900, 60, 0]
+radius_m = 0.8
+height_m = 1.9
+
+[[effects]]
+kind = "blaze"
+pos = [-1030, -85, 0]
+radius_m = 0.8
+height_m = 1.9
+
+[[effects]]
+kind = "blaze"
+pos = [-820, 10, 0]
+radius_m = 0.8
+height_m = 1.9
+
+[[effects]]
+kind = "blaze"
+pos = [-780, 52, 0]
+radius_m = 0.8
+height_m = 1.9
+
+[[effects]]
+kind = "blaze"
+pos = [-720, -20, 0]
+radius_m = 0.8
+height_m = 1.9
+
+[[effects]]
+kind = "blaze"
+pos = [-1090, 75, 0]
+radius_m = 0.8
+height_m = 1.9
+
+[[effects]]
+kind = "blaze"
+pos = [-960, 40, 0]
+radius_m = 0.8
+height_m = 1.9
+
+[[camps]]
+shape = "box"
+center = [-1010.0, 0.0]
+half = [52.0, 34.0]
+rows_deg = 8.0
+spacing_m = 12.0
+tints = [[0.12, 0.22, 0.52], [0.72, 0.68, 0.60], [0.42, 0.16, 0.15]]

@@ -3,7 +3,7 @@
 use glam::{DVec2, Vec2, Vec3};
 use serde::{Deserialize, Serialize};
 
-use crate::{FlattenShape, Ground, SpotOverride};
+use crate::{FlattenShape, Ground, SpotOverride, Tower};
 
 /// Changes to the area around one event, `world/scenes/<event>.toml`. Only seen while the scene is
 /// the active one of its world, see `WorldPack::with_scene`.
@@ -18,6 +18,8 @@ pub struct Scene {
     pub ruin: Vec<Ruin>,
     /// Before the fire that a city never recovered from, see `CityStyle::burnt`.
     pub unburnt: bool,
+    /// How Urithiru is, if the event changes it.
+    pub tower: Option<Tower>,
     pub light: SceneLight,
     /// Where one arrives, relative to the centre, with heights above the ground there.
     pub eye: Vec3,
@@ -134,6 +136,10 @@ pub struct SceneArea {
 }
 
 impl SceneArea {
+    pub fn holds(&self, xy: DVec2) -> bool {
+        self.center.distance(xy) <= self.radius_m
+    }
+
     /// Whether the rectangle from `min` to `max` has a part in it.
     pub fn touches(&self, min: DVec2, max: DVec2) -> bool {
         self.center.distance(self.center.clamp(min, max)) <= self.radius_m

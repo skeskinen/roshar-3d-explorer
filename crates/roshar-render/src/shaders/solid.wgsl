@@ -200,8 +200,21 @@ fn lamps(uv: vec2<f32>, height: f32, soft: f32) -> vec3<f32> {
     return tint * lit * mix(0.10, pane * bars, near);
 }
 
+// Lamps behind a window or before a wall in the tower that would be `warm`. A tint with a hue of its own
+// colours them; dark tints put them out, very bright ones let them blaze.
+fn lamplight(warm: vec3<f32>, tint: vec3<f32>) -> vec3<f32> {
+    let most = max(max(tint.r, tint.g), tint.b);
+    let hue = tint / max(most, 0.01);
+    let own = smoothstep(0.35, 0.55, 1.0 - min(min(hue.r, hue.g), hue.b));
+    return mix(warm, hue * hue, own) * smoothstep(0.45, 0.60, most) * (1.0 + 1.5 * blaze(tint));
+}
+
+fn blaze(tint: vec3<f32>) -> f32 {
+    return smoothstep(1.25, 1.45, max(max(tint.r, tint.g), tint.b));
+}
+
 // Rooms of the tower that are lit: a few of the floors of a window, over some of its panes.
-fn rooms(uv: vec2<f32>, soft: f32) -> vec3<f32> {
+fn rooms(uv: vec2<f32>, soft: f32, tint: vec3<f32>) -> vec3<f32> {
     let floor_at = floor(uv.y * 4.0);
     let pane = floor(uv.x * 4.0);
     let up = 1.0 - fract(uv.y * 4.0);
@@ -212,9 +225,10 @@ fn rooms(uv: vec2<f32>, soft: f32) -> vec3<f32> {
     let open = (1.0 - smoothstep(0.46 - soft * 0.5, 0.46 + soft * 0.5, x))
         * smoothstep(0.07 - soft * 0.5, 0.07 + soft * 0.5, up)
         * (1.0 - smoothstep(0.62 - soft * 0.5, 0.62 + soft * 0.5, up));
-    let lit = step(h, 0.36) * (0.5 + 1.4 * fract(h * 37.0));
-    let tint = mix(vec3<f32>(1.0, 0.56, 0.20), vec3<f32>(1.0, 0.80, 0.52), fract(h * 91.0));
-    return tint * lit * mix(0.11, open, near);
+    let some = 0.36 + 0.6 * blaze(tint);
+    let lit = step(h, some) * (0.5 + 1.4 * fract(h * 37.0));
+    let warm = mix(vec3<f32>(1.0, 0.56, 0.20), vec3<f32>(1.0, 0.80, 0.52), fract(h * 91.0));
+    return lamplight(warm, tint) * lit * mix(0.3 * some, open, near);
 }
 
 @fragment
@@ -278,7 +292,9 @@ fn fs_main(in: SolidOut) -> @location(0) vec4<f32> {
         let refl = sky_dome(reflect(-view, n));
         let spec = pow(max(dot(n, normalize(view + frame.sun_dir_alt.xyz)), 0.0), 220.0) * sun;
         colour = mix(colour, refl * 0.85, fresnel * glass) + frame.sun_light_c0.rgb * spec * glass;
-        colour += rooms(in.uv, uv_px * 4.0) * (0.10 + night * 2.0);
+        if abs(n.z) < 0.5 {
+            colour += rooms(in.uv, uv_px * 4.0, in.tint) * (0.10 + max(night, storm * 0.6) * 2.0);
+        }
     }
 
     if mat == 14u && abs(n.z) < 0.5 {
@@ -287,7 +303,7 @@ fn fs_main(in: SolidOut) -> @location(0) vec4<f32> {
         let up = (1.0 - fract(in.uv.y)) * 9.144;
         let off = vec2<f32>((fract(bay * 0.5) - 0.5) * 7.8, up - 3.1);
         let pool = exp(-dot(off, off) * vec2<f32>(0.10, 0.9).x) * 0.85 + 0.20;
-        let warm = vec3<f32>(1.0, 0.58, 0.26);
+        let warm = lamplight(vec3<f32>(1.0, 0.58, 0.26), in.tint);
         colour += albedo * warm * pool * (1.0 - 0.45 * night);
         let window = vec2<f32>(floor(bay), floor(in.uv.y));
         let h = hash2(window * vec2<f32>(1.7, 3.3) + 9.0);
@@ -342,8 +358,9 @@ fn fs_main(in: SolidOut) -> @location(0) vec4<f32> {
         let tint_gain = clamp(tint_max, 0.35, 1.15);
 
         // Preserve classic electric sapphire-cyan for default [1,1,1] and standard blue-dominant Stormlight tints,
-        // smoothly transitioning to hue-faithful saturated emission when green (Towerlight) or red (warm lantern) leads blue.
-        let custom_hue = clamp(max(tint_norm.r - tint_norm.b, tint_norm.g - tint_norm.b) * 7.0, 0.0, 1.0);
+        // smoothly transitioning to hue-faithful saturated emission when green (Towerlight) or red (warm lantern) leads blue,
+        // or for violet Voidlight, with more red than green.
+        let custom_hue = clamp(max(max(tint_norm.r, tint_norm.g) - tint_norm.b, tint_norm.r - tint_norm.g) * 7.0, 0.0, 1.0);
         let sapphire_emit = vec3<f32>(0.035, 0.34, 1.50);
         let custom_sat = pow(tint_norm, vec3<f32>(3.2));
         let custom_lum = max(dot(custom_sat, vec3<f32>(0.2126, 0.7152, 0.0722)), 0.12);

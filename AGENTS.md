@@ -85,6 +85,9 @@ cargo run --release -p roshar-view -- --preset orbital_roshar --open events/boot
 # An event with a scene in world/scenes, as it was then; add --ui for the interface
 cargo run --release -p roshar-view -- --scene battle-of-kholinar --out ./tmp/scene.png
 
+# Places that changed for good (Rathalas, Urithiru) as they were on a date
+cargo run --release -p roshar-view -- --preset rathalas_rift --date 1160 --out ./tmp/then.png
+
 # Run all workspace unit tests
 cargo test --workspace
 cargo clippy --workspace --all-targets

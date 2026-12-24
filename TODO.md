@@ -146,7 +146,7 @@ Arriving at a place through an event shows the place as it was then.
   ladders, Wall Guard, prisoners, Fused in the air). For the next scenes: `[[camps]]`, `[[rubble]]`,
   `[[barricades]]` and `[[ladders]]` in `roshar_lore::props` fill an area from one entry, `[[ruin]]` burns
   a share of the houses of a planned city, and `clouds` in `[light]` closes the sky.
-- [ ] **4.4 More scenes**, one at a time. *Needs 4.3.*
+- [x] **4.4 More scenes**, one at a time. *Needs 4.3.*
   - [x] `battle-of-narak-and-the-everstorm`: two storms meeting over the central plateau. Left for
     figures: the singing listeners and the army. New for all scenes: `sky = "clash"` and the effect
     `lightning`, whose `tint` is its colour.
@@ -163,9 +163,13 @@ Arriving at a place through an event shows the place as it was then.
     three moons and lamps behind the windows of facades, also in the app (H) and as `roshar-view --night`
   - [x] `kaladin-strung-up`: the bridge crew barracks as a highstorm arrives (the figure is a few plain shapes until 6.x)
   - [x] `chasmfiend-hunt-disaster`: the hunt on the plateau; the beast is built by hand out of simple solids
-  - [ ] `urithiru-rediscovered`, `urithiru-captured`, `urithiru-liberated`: dark, occupied, awake
-- [ ] **4.5 Lasting changes.** Places that differ before and after a date follow the timeline too, such as
-  Rathalas as a city and as a ruin, and Urithiru before and after it wakes. *Needs 4.3.*
+  - [x] `urithiru-rediscovered`, `urithiru-captured`, `urithiru-liberated`: dark, in violet, and blazing.
+    New: `tower = "dormant"`, `"settled"`, `"held"`, `"waking"` or `"awake"` in a scene. Left for figures:
+    the armies on the plaza, the Fused, Kaladin's leap
+- [x] **4.5 Lasting changes.** `roshar_pack::Era` has what differs between dates, `WorldPack::era_of` which
+  events change it: Rathalas before it burned, and Urithiru awake, abandoned, settled and occupied. The open
+  timeline decides, without it the world is that of the end; `roshar-view --date 1160` shows a date without
+  the interface. Worth adding later: the warcamps before the war, the wall of Thaylen City
 
 ## 5. Places
 

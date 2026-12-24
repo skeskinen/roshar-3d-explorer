@@ -5,7 +5,7 @@ use std::{fs, path::Path};
 use anyhow::{Context, Result, bail, ensure};
 use glam::{DVec2, Vec2, Vec3};
 use roshar_pack::{
-    Hidden, Hide, Lore, Paint, Patch, Ruin, Scene, SceneLight, SceneSky, Solid, SpotOverride,
+    Hidden, Hide, Lore, Paint, Patch, Ruin, Scene, SceneLight, SceneSky, Solid, SpotOverride, Tower,
 };
 use serde::Deserialize;
 
@@ -36,6 +36,8 @@ struct SceneFile {
     /// The city stands as it did before the fire that ruined it for good (`burnt` in its style).
     #[serde(default)]
     unburnt: bool,
+    /// Urithiru `awake`, `dormant`, `settled`, `held` or `waking`.
+    tower: Option<String>,
     #[serde(default)]
     flatten: Vec<FlattenDef>,
     #[serde(default)]
@@ -255,6 +257,15 @@ impl SceneFile {
             paint,
             ruin,
             unburnt: self.unburnt,
+            tower: match self.tower.as_deref() {
+                None => None,
+                Some("awake") => Some(Tower::Awake),
+                Some("dormant") => Some(Tower::Dormant),
+                Some("settled") => Some(Tower::Settled),
+                Some("held") => Some(Tower::Held),
+                Some("waking") => Some(Tower::Waking),
+                Some(other) => bail!("the tower cannot be '{other}'"),
+            },
             light: self.light.into_light()?,
             eye: self.camera.eye,
             target: self.camera.target,

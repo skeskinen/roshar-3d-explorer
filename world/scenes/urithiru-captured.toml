@@ -1,0 +1,79 @@
+# The tower under the Fused (Rhythm of War, chapters 37 to 43): Voidlight in its veins, the Radiants asleep.
+#
+# From the book: the corrupted light and the seized gates. Ours: that it shows through the windows,
+# the barricade and the hour.
+
+center = [2420736.0, 1257472.0]
+radius_m = 1690.0
+tower = "held"
+
+[camera]
+eye = [-1010.0, -205.0, 24.0]
+target = [-330.0, 10.0, 215.0]
+fov = 64.0
+
+[light]
+sky = "night"
+
+# --- Before the gate, and light that seeps out of the seized gates ---
+
+[[barricades]]
+points = [[-512.0, -46.0], [-524.0, -22.0], [-526.0, -7.0]]
+
+[[barricades]]
+points = [[-526.0, 8.0], [-522.0, 30.0], [-510.0, 48.0]]
+
+[[effects]]
+kind = "voidlight"
+pos = [-505, 0, 3]
+radius_m = 14
+height_m = 30
+
+[[effects]]
+kind = "voidlight"
+pos = [-890, 236, 3]
+radius_m = 16
+height_m = 26
+
+[[effects]]
+kind = "voidlight"
+pos = [-1204, -73, 3]
+radius_m = 16
+height_m = 26
+
+[[effects]]
+kind = "voidlight"
+pos = [-576, -73, 3]
+radius_m = 16
+height_m = 26
+
+[[litter]]
+shape = "circle"
+center = [-560.0, 6.0]
+radius_m = 44.0
+count = 110
+tint = [0.1, 0.2, 0.62]
+
+[[effects]]
+kind = "blaze"
+pos = [-545, -40, 0]
+radius_m = 1.0
+height_m = 2.4
+
+[[effects]]
+kind = "blaze"
+pos = [-548, 34, 0]
+radius_m = 1.0
+height_m = 2.4
+
+[[effects]]
+kind = "blaze"
+pos = [-600, 60, 0]
+radius_m = 1.0
+height_m = 2.4
+
+[[effects]]
+kind = "blaze"
+pos = [-606, -58, 0]
+radius_m = 1.0
+height_m = 2.4

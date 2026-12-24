@@ -12,7 +12,7 @@ use crate::{
     LoreKind, LoreTag, MacroLandmark, Material, NODE_QUADS, NODE_VERTS, NationMeta, NodeId, Paint,
     Patch, Place, PlaceKind, REGION_COUNT, RegionLod0, RiverMouth, RiverSpline, RoadSpline,
     RosharDate, Ruin, Scene, SceneLight, SceneSky, Settlement, SettlementKind, Shape, Ship, Solid,
-    SpotOverride, Stream, Strip, Terrace, TerrainPack, Warcamp, Ward, Windblade, WorldPack,
+    SpotOverride, Stream, Strip, Terrace, TerrainPack, Tower, Warcamp, Ward, Windblade, WorldPack,
     ZonePack,
 };
 
@@ -32,7 +32,7 @@ pub const ZONE_MAGIC: [u8; 4] = *b"RSHZ";
 /// 14: portable bridges.
 /// 15: warcamps.
 /// 16: cities that burnt down.
-pub const PACK_VERSION: u32 = 17;
+pub const PACK_VERSION: u32 = 18;
 /// Zone packs dropped their object lists in version 3; world packs are unaffected.
 pub const ZONE_VERSION: u32 = 3;
 
@@ -256,6 +256,7 @@ impl Writer {
             self.f32(r.share);
         }
         self.u8(s.unburnt as u8);
+        self.u8(s.tower.map_or(0, |t| t as u8 + 1));
         let l = &s.light;
         self.u8(l.sky as u8);
         for v in [l.sun, l.sun_light, l.sky_light, l.haze] {
@@ -662,6 +663,10 @@ impl<'a> Reader<'a> {
             });
         }
         let unburnt = self.u8()? != 0;
+        let tower = match self.u8()? {
+            0 => None,
+            t => Some(Tower::from_u8(t - 1).ok_or_else(|| bad("tower"))?),
+        };
         let sky = SceneSky::from_u8(self.u8()?).ok_or_else(|| bad("sky"))?;
         let mut colours = [None; 4];
         for c in &mut colours {
@@ -678,6 +683,7 @@ impl<'a> Reader<'a> {
             paint,
             ruin,
             unburnt,
+            tower,
             light: SceneLight {
                 sky,
                 sun,
@@ -1234,6 +1240,7 @@ pub fn decode_world(bytes: &[u8]) -> Result<WorldPack, DecodeError> {
         lore,
         scenes,
         scene: None,
+        era: Default::default(),
     })
 }
 

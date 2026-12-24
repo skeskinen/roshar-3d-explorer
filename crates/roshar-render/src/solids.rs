@@ -5,7 +5,8 @@ use std::ops::Range;
 
 use bytemuck::{Pod, Zeroable};
 use glam::{DVec3, Vec3};
-use roshar_pack::{Material, Shape, Solid, WorldPack};
+use roshar_gen::dressed;
+use roshar_pack::{Material, Shape, Solid, TOWER_AREA, Tower, WorldPack};
 
 use crate::{
     DEPTH_FORMAT, SAMPLE_COUNT, View,
@@ -253,7 +254,14 @@ impl SolidRenderer {
 
         // 1. Always-visible macro landmarks (Urithiru spire, major city silhouettes!)
         for lm in &world.landmarks {
+            let state = match lm.pos.truncate() == TOWER_AREA.center {
+                true => world.era_shown().tower,
+                false => Tower::Awake,
+            };
             for s in &lm.solids {
+                let Some(s) = &dressed(s, state) else {
+                    continue;
+                };
                 // Handle both relative-to-landmark and absolute-world solid positions defensively
                 let world_pos = if s.pos.truncate().length() > 100_000.0
                     && lm.pos.truncate().length() > 100_000.0

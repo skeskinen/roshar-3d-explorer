@@ -1427,6 +1427,7 @@ mod tests {
             lore: Default::default(),
             scenes: Vec::new(),
             scene: None,
+            era: Default::default(),
             derived: Default::default(),
         }
     }

@@ -6,7 +6,7 @@
 use std::{collections::HashSet, sync::Arc};
 
 use glam::DVec3;
-use roshar_pack::WorldPack;
+use roshar_pack::{SceneArea, WorldPack};
 use roshar_render::{FrameStats, Storm, View, Weather};
 
 use crate::{
@@ -479,6 +479,35 @@ impl Explorer {
         }
     }
 
+    /// While the timeline is open, places that changed for good are as they were then.
+    fn follow_date(&mut self) {
+        let date = self.hud.timeline.as_ref().map(|line| {
+            let event = line.current().map(|i| &self.world.lore.entries[i]);
+            event
+                .and_then(|e| e.event())
+                .map_or_else(|| line.date_here(), |e| e.date)
+        });
+        let era = date.map_or_else(Default::default, |d| self.world.era_of(d));
+        if era == self.world.era {
+            return;
+        }
+        let changes = era.changes(self.world.era);
+        self.world = Arc::new(self.world.with_era(era));
+        // Whoever stands there is told why it looks different.
+        let eye = self.view.eye;
+        let near = |a: &&SceneArea| eye.distance(a.center.extend(0.0)) < 25_000.0;
+        let place = (changes.iter().find(near)).and_then(|a| {
+            let settlements = &self.world.settlements;
+            settlements.iter().find(|s| a.holds(s.pos))
+        });
+        if let Some(name) = place.map(|s| s.name.clone()) {
+            self.hud.notify(&match date {
+                Some(date) => format!("{name} as it was in {}", date.year),
+                None => format!("{name} as it is today"),
+            });
+        }
+    }
+
     /// Set out for the other world, or for this one again.
     fn enter(&mut self, shadesmar: bool) {
         if shadesmar {
@@ -507,6 +536,7 @@ impl Explorer {
         if let Some(line) = &mut self.hud.timeline {
             line.advance(dt);
         }
+        self.follow_date();
         self.hud.pass_time(dt);
         let start = self.view.eye.truncate();
         let ground = self.realm.ground(&self.world, start);
@@ -909,7 +939,7 @@ impl Explorer {
 #[cfg(test)]
 mod tests {
     use glam::DVec2;
-    use roshar_pack::codec::decode_world;
+    use roshar_pack::{Era, Tower, codec::decode_world};
 
     use super::*;
     use crate::hud::LayerSwitch;
@@ -1397,6 +1427,46 @@ mod tests {
         // A town without an entry.
         run(&mut app, "key:/ type:relu_na key:enter wait:8");
         assert!(app.hud.entry().is_none() && app.altitude_above_terrain() < 1_000.0);
+    }
+
+    #[test]
+    fn places_follow_the_timeline() {
+        let Some(world) = built_world() else {
+            return;
+        };
+        let mut app = Explorer::new(world.clone(), None, (1280, 720));
+        let today = Era::default();
+        assert_eq!(app.world.era, today);
+        app.apply_action(HudAction::ToggleTimeline);
+        let at = |app: &mut Explorer, year: i32, month: u8| {
+            app.apply_action(HudAction::GoToDate(roshar_pack::RosharDate {
+                year,
+                month,
+                ..Default::default()
+            }));
+            app.run(&parse_steps("wait:2").unwrap());
+            (app.world.era.tower, app.world.era.unburnt)
+        };
+        assert_eq!(at(&mut app, -2000, 0), (Tower::Awake, true));
+        assert_eq!(at(&mut app, 1100, 0), (Tower::Dormant, true));
+        assert_eq!(at(&mut app, 1167, 0), (Tower::Dormant, false));
+        assert_eq!(at(&mut app, 1174, 5), (Tower::Settled, false));
+        assert_eq!(at(&mut app, 1175, 5), (Tower::Awake, false));
+        // An event counts from its own day.
+        for (id, tower) in [
+            ("urithiru-rediscovered", Tower::Settled),
+            ("urithiru-captured", Tower::Held),
+            ("urithiru-liberated", Tower::Awake),
+        ] {
+            let event = world.lore.find(&format!("events/{id}")).unwrap();
+            app.apply_action(HudAction::Select(event));
+            app.run(&parse_steps("wait:2").unwrap());
+            assert_eq!(app.world.era.tower, tower, "{id}");
+        }
+        assert!(at(&mut app, 1100, 0).1);
+        app.apply_action(HudAction::ToggleTimeline);
+        app.run(&parse_steps("wait:1").unwrap());
+        assert_eq!(app.world.era, today);
     }
 
     #[test]

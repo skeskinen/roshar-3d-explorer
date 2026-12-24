@@ -13,12 +13,14 @@
 //! loading prebuilt hero [`ZonePack`]s or generating detail layers on demand.
 
 pub mod codec;
+mod era;
 mod lore;
 mod scene;
 
 use glam::{DVec2, DVec3, Quat, Vec2, Vec3, Vec4};
 use serde::{Deserialize, Serialize};
 
+pub use era::*;
 pub use lore::*;
 pub use scene::*;
 
@@ -1008,6 +1010,8 @@ pub struct WorldPack {
     pub scenes: Vec<Scene>,
     /// Index of the scene that this world shows, if any.
     pub scene: Option<usize>,
+    /// Which of the places that changed for good are shown as they were before.
+    pub era: Era,
     pub derived: Derived,
 }
 

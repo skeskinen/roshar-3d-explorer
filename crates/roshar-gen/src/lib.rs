@@ -52,6 +52,7 @@ pub use surface::{
     REGION_TEXELS, SURFACE_CELL, Surface, TILE_MAX_LOD, TILE_TEXELS, sample_surface, texel_m,
     tile_texels,
 };
+pub use tower::dressed;
 pub use waterfalls::{FallVert, Waterfall, waterfalls};
 pub use world_pack::{build_world_pack, build_world_pack_at};
 
