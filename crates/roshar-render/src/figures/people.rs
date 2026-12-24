@@ -36,7 +36,12 @@ pub fn rest() -> [Xf; JOINTS] {
             Joint::ThighR => Quat::from_rotation_x(-0.10),
             _ => Quat::IDENTITY,
         };
-        let up = j.parent().map(|p| joints[p as usize]);
+        let up: Option<Xf> = j.parent().map(|p| joints[p as usize]);
+        // What is held stands upright.
+        let turn = match (j, up) {
+            (Joint::Held, Some(up)) => up.rot.inverse(),
+            _ => turn,
+        };
         let up = up.unwrap_or(Xf {
             pos: Vec3::ZERO,
             rot: Quat::IDENTITY,
@@ -80,6 +85,12 @@ fn right(j: Joint) -> Joint {
 }
 
 impl Blobs {
+    /// Only what is on this joint.
+    fn of(mut self, joint: Joint) -> Self {
+        self.0.retain(|b| b.joint == joint as u8);
+        self
+    }
+
     fn one(&mut self, joint: Joint, blend: f32, form: Form) -> &mut Self {
         self.0.push(Blob {
             joint: joint as u8,
@@ -122,6 +133,7 @@ fn layer(stuff: Stuff, slot: u8, cell: f32, blobs: Blobs, cuts: Blobs) -> Layer 
         cell,
         until: usize::MAX,
         drape: false,
+        rods: false,
         blobs: blobs.0,
         cuts: cuts.0,
     }
@@ -135,6 +147,11 @@ impl Layer {
 
     fn draped(mut self) -> Self {
         self.drape = true;
+        self
+    }
+
+    fn rods(mut self) -> Self {
+        self.rods = true;
         self
     }
 
@@ -495,7 +512,8 @@ fn mouth_and_brows(face: Face) -> [Layer; 2] {
     ]
 }
 
-fn hands() -> Blobs {
+/// Both hands without their fingers.
+fn palms() -> Blobs {
     use Joint::HandL;
     let mut b = Blobs::default();
     // The palm faces the thigh, the thumb is in front.
@@ -519,6 +537,13 @@ fn hands() -> Blobs {
             round: 0.0125,
         },
     );
+    b
+}
+
+/// Open hands.
+fn hands() -> Blobs {
+    use Joint::HandL;
+    let mut b = palms();
     let fingers = [
         (0.030, 0.071, 0.0086),
         (0.010, 0.080, 0.0088),
@@ -555,6 +580,50 @@ fn hands() -> Blobs {
             vec3(0.054, -0.024, -0.084),
             0.0105,
             0.0088,
+        ),
+    );
+    b
+}
+
+/// Hands closed around a rod that goes from back to front across the palms.
+fn fists() -> Blobs {
+    use Joint::HandL;
+    let mut b = palms();
+    for (k, x) in [0.031f32, 0.0105, -0.0105, -0.030].into_iter().enumerate() {
+        let r = [0.0095, 0.0098, 0.0094, 0.0084][k];
+        // Around the middle of the rod.
+        let around = [
+            vec3(0.030, -0.006, 0.0),
+            vec3(0.029, 0.018, 0.0),
+            vec3(0.004, 0.030, 0.0),
+            vec3(-0.020, 0.020, 0.0),
+            vec3(-0.026, 0.002, 0.0),
+        ]
+        .map(|p| vec3(x, -0.0315 - p.y, -0.080 - p.x));
+        let knuckle = vec3(x, -0.002, -0.088);
+        b.two(HandL, 0.004, cone(knuckle, around[0], r * 1.05, r));
+        for w in around.windows(2) {
+            b.two(HandL, 0.004, cone(w[0], w[1], r, r * 0.97));
+        }
+    }
+    b.two(
+        HandL,
+        0.012,
+        cone(
+            vec3(0.024, -0.008, -0.020),
+            vec3(0.046, -0.036, -0.046),
+            0.0150,
+            0.0115,
+        ),
+    )
+    .two(
+        HandL,
+        0.005,
+        cone(
+            vec3(0.046, -0.036, -0.046),
+            vec3(0.030, -0.064, -0.066),
+            0.0108,
+            0.0090,
         ),
     );
     b
@@ -654,6 +723,13 @@ pub mod piece {
     pub const WAISTCOAT: u8 = 8;
     pub const APRON: u8 = 9;
     pub const CAPE: u8 = 10;
+    pub const SPEAR: u8 = 11;
+    pub const BASKET: u8 = 12;
+    pub const SACK: u8 = 13;
+    pub const HAND_L: u8 = 14;
+    pub const HAND_R: u8 = 15;
+    pub const FIST_L: u8 = 16;
+    pub const FIST_R: u8 = 17;
 }
 
 /// Evenly spread over `0..1`.
@@ -922,9 +998,15 @@ fn skin(face: Face) -> Vec<Layer> {
         |cell: f32, blobs: Blobs, cuts: Blobs| layer(Stuff::Skin, slot::SKIN, cell, blobs, cuts);
     let mut layers = vec![
         skin(FINE, skull(face).and(neck()), features()),
-        skin(FINE, hands(), Blobs::default()),
         skin(0.0085, chest.and(neck()), Blobs::default()).until(3),
     ];
+    for (joint, open, shut) in [
+        (Joint::HandL, piece::HAND_L, piece::FIST_L),
+        (Joint::HandR, piece::HAND_R, piece::FIST_R),
+    ] {
+        layers.push(skin(0.0074, hands().of(joint), Blobs::default()).piece(open));
+        layers.push(skin(0.0074, fists().of(joint), Blobs::default()).piece(shut));
+    }
     layers.extend(eyes(face));
     layers.extend(mouth_and_brows(face));
     layers
@@ -1047,6 +1129,8 @@ pub fn townsman() -> Vec<Layer> {
     use Joint::*;
     let mut layers = skin(Face::Broad);
     layers.extend(hair());
+    layers.extend(basket());
+    layers.push(sack());
     layers.push(cape());
     layers.extend(cap());
     layers.extend(trousers_and_boots());
@@ -1135,6 +1219,81 @@ fn cape() -> Layer {
     cut.one(Joint::Neck, 0.006, collar(0.012)[0])
         .one(Chest, 0.006, below(-0.340));
     layer(Stuff::Cloth, slot::COAT, 0.0180, b, cut).piece(piece::CAPE)
+}
+
+/// A shallow basket before the belly, with loaves and roots in it. The hands hold its sides, see `Act::Basket`.
+fn basket() -> [Layer; 3] {
+    use Joint::Chest;
+    let c = vec3(0.370, 0.0, -0.175);
+    let mut bowl = Blobs::default();
+    bowl.one(Chest, 0.01, egg(c, vec3(0.180, 0.152, 0.125)));
+    let mut cut = Blobs::default();
+    cut.one(Chest, 0.004, above(c.z + 0.052))
+        .one(Chest, 0.006, below(c.z - 0.105));
+    let mut rim = Blobs::default();
+    for k in 0..20 {
+        let at = |k: i32| {
+            let a = k as f32 * std::f32::consts::TAU / 20.0;
+            c + vec3(a.cos() * 0.168, a.sin() * 0.142, 0.054)
+        };
+        rim.one(Chest, 0.003, cone(at(k), at(k + 1), 0.0115, 0.0115));
+    }
+    let mut goods = Blobs::default();
+    for k in 0..9 {
+        let a = k as f32 * 2.399_963;
+        let r = ((k as f32 + 0.3) / 9.0).sqrt() * 0.105;
+        let at = c + vec3(a.cos() * r * 1.15, a.sin() * r, 0.062 + 0.016 * chance(k));
+        goods.one(
+            Chest,
+            0.004,
+            Form::Egg {
+                c: at,
+                r: vec3(0.046 + 0.022 * chance(k + 3), 0.032, 0.030),
+                turn: Quat::from_rotation_z(a * 1.7),
+            },
+        );
+    }
+    let part =
+        |stuff, slot, cell, blobs, cuts| layer(stuff, slot, cell, blobs, cuts).piece(piece::BASKET);
+    [
+        part(Stuff::Leather, slot::METAL, 0.0145, bowl, cut),
+        part(Stuff::Leather, slot::LEATHER, 0.0105, rim, Blobs::default()).until(3),
+        part(
+            Stuff::Leather,
+            slot::TROUSERS,
+            0.0095,
+            goods,
+            Blobs::default(),
+        )
+        .until(3),
+    ]
+}
+
+/// A full sack on the left shoulder, see `Act::Sack`.
+fn sack() -> Layer {
+    use Joint::Chest;
+    let mut b = Blobs::default();
+    b.one(
+        Chest,
+        0.05,
+        egg(vec3(-0.080, 0.190, 0.385), vec3(0.215, 0.105, 0.105)),
+    )
+    .one(
+        Chest,
+        0.05,
+        egg(vec3(-0.215, 0.195, 0.330), vec3(0.120, 0.105, 0.120)),
+    )
+    .one(
+        Chest,
+        0.03,
+        egg(vec3(0.100, 0.186, 0.385), vec3(0.090, 0.075, 0.070)),
+    )
+    .one(
+        Chest,
+        0.02,
+        egg(vec3(0.200, 0.182, 0.385), vec3(0.036, 0.048, 0.050)),
+    );
+    layer(Stuff::Cloth, slot::TRIM, 0.0180, b, Blobs::default()).piece(piece::SACK)
 }
 
 /// A bodice that follows the waist.
@@ -1475,6 +1634,7 @@ pub fn townswoman() -> Vec<Layer> {
         .draped()
         .piece(piece::APRON),
     );
+    layers.extend(basket());
     layers.push(cape());
     layers
 }
@@ -1701,5 +1861,56 @@ pub fn guard() -> Vec<Layer> {
         },
     );
     layers.push(layer(Stuff::Metal, slot::TRIM, 0.0062, hilt, Blobs::default()).until(3));
+
+    // The spear is held at its balance.
+    let mut shaft = Blobs::default();
+    shaft.one(
+        Held,
+        0.002,
+        cone(
+            vec3(0.0, 0.0, -1.240),
+            vec3(0.0, 0.0, 0.900),
+            0.0165,
+            0.0140,
+        ),
+    );
+    let mut head = Blobs::default();
+    head.one(
+        Held,
+        0.006,
+        Form::Egg {
+            c: vec3(0.0, 0.0, 1.020),
+            r: vec3(0.030, 0.0085, 0.150),
+            turn: Quat::IDENTITY,
+        },
+    )
+    .one(
+        Held,
+        0.006,
+        cone(vec3(0.0, 0.0, 0.830), vec3(0.0, 0.0, 0.930), 0.0175, 0.0120),
+    )
+    .one(
+        Held,
+        0.004,
+        cone(
+            vec3(0.0, 0.0, -1.245),
+            vec3(0.0, 0.0, -1.170),
+            0.0175,
+            0.0165,
+        ),
+    );
+    layers.push(
+        layer(
+            Stuff::Leather,
+            slot::LEATHER,
+            0.0120,
+            shaft,
+            Blobs::default(),
+        )
+        .rods()
+        .piece(piece::SPEAR),
+    );
+    layers
+        .push(layer(Stuff::Metal, slot::METAL, 0.0062, head, Blobs::default()).piece(piece::SPEAR));
     layers
 }

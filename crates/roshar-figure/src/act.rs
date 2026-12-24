@@ -1,0 +1,196 @@
+//! What a figure does with its arms and trunk while it stands or walks.
+//!
+//! An action only says where hands and gaze should be. `Follower` makes any change from one to another a quick movement.
+
+use glam::{Quat, Vec3, vec3};
+
+use crate::skeleton::Body;
+use crate::solve::{Hold, Targets};
+use crate::state::{State, smooth};
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub enum Act {
+    #[default]
+    Nothing,
+    /// Speaks with its hands now and then, and listens in between.
+    Talk,
+    /// Handles wares on a counter before it.
+    Browse,
+    /// Carries something the width of its body before the belly.
+    Basket,
+    /// Carries something on the left shoulder.
+    Sack,
+    /// Holds a spear upright in the right hand, its butt on the ground.
+    Post,
+    /// Thrusts and parries with a spear, over and over. Figures whose `clock` is the same do it together.
+    Drill,
+}
+
+/// Seconds for one round of the drill.
+const ROUND: f64 = 3.8;
+
+/// A moment of the drill: right wrist, left wrist, each from its shoulder, and how far the hips are forward.
+type Key = (f32, Vec3, Vec3, f32);
+const DRILL: [Key; 8] = [
+    // Ready, the right hand at the hip.
+    (0.00, vec3(-0.06, 0.02, -0.40), vec3(0.36, 0.0, -0.335), 0.0),
+    (
+        0.16,
+        vec3(-0.12, 0.02, -0.37),
+        vec3(0.32, 0.0, -0.33),
+        -0.02,
+    ),
+    // Thrust.
+    (
+        0.25,
+        vec3(0.20, 0.10, -0.29),
+        vec3(0.46, -0.06, -0.25),
+        0.10,
+    ),
+    (
+        0.34,
+        vec3(0.20, 0.10, -0.29),
+        vec3(0.46, -0.06, -0.25),
+        0.10,
+    ),
+    (0.50, vec3(-0.06, 0.02, -0.40), vec3(0.36, 0.0, -0.335), 0.0),
+    // Raised across, to parry.
+    (0.64, vec3(0.20, 0.06, -0.30), vec3(0.38, 0.0, 0.02), -0.02),
+    (0.78, vec3(0.20, 0.06, -0.30), vec3(0.38, 0.0, 0.02), -0.02),
+    (1.00, vec3(-0.06, 0.02, -0.40), vec3(0.36, 0.0, -0.335), 0.0),
+];
+
+impl Act {
+    /// Which hands close around a shaft, left and right.
+    pub fn grips(self) -> [bool; 2] {
+        match self {
+            Act::Post => [false, true],
+            Act::Drill => [true, true],
+            _ => [false, false],
+        }
+    }
+
+    /// How far the left foot stands before the right one.
+    pub(crate) fn stagger(self) -> f32 {
+        match self {
+            Act::Drill => 0.42,
+            _ => 0.0,
+        }
+    }
+}
+
+impl State {
+    /// How far the head bows for what the figure does, radians.
+    pub(crate) fn bow(&self) -> f32 {
+        match self.act {
+            Act::Browse => 0.42 + 0.14 * self.drift(31, 3.0),
+            Act::Basket => 0.05,
+            Act::Talk => 0.07 * self.drift(32, 0.8) * self.speaks(),
+            _ => 0.0,
+        }
+    }
+
+    /// Whether it says something, `0..1`.
+    fn speaks(&self) -> f32 {
+        smooth(-0.15, 0.25, self.drift(33, 6.0))
+    }
+
+    /// Changes the targets of a figure that only stands or walks. `still` is 1 when it stands.
+    pub(crate) fn act_on(&self, body: &Body, still: f32, t: &mut Targets) {
+        let s = body.scale();
+        let bob = 0.006 * (self.clock * 1.5).sin() as f32;
+        let hold = |wrist: Vec3, elbow: Vec3, hand: Quat| Hold {
+            wrist: (wrist + Vec3::Z * bob * still) * s,
+            elbow: elbow.normalize(),
+            hand,
+        };
+        // Turns the palm, which faces inwards, up by an angle.
+        let palm = |side: f32, up: f32| Quat::from_rotation_z(side * up);
+        t.grips = self.act.grips().map(|g| g as u8 as f32);
+        match self.act {
+            Act::Nothing => {}
+            Act::Talk => {
+                let speaks = self.speaks() * still;
+                for (k, side) in [1.0f32, -1.0].into_iter().enumerate() {
+                    let d = |n: u32, seconds: f64| self.drift(40 + n + 10 * k as u32, seconds);
+                    // Mostly one hand, sometimes both.
+                    let lifts = speaks * smooth(-0.35, 0.25, d(0, 4.0) - side * 0.15);
+                    let to = vec3(
+                        0.24 + 0.07 * d(1, 0.9),
+                        side * (0.02 + 0.07 * d(2, 1.1)),
+                        -0.27 + 0.09 * d(3, 0.8),
+                    );
+                    let up = hold(
+                        to,
+                        vec3(-0.5, side * 0.35, -0.8),
+                        palm(side, 0.9 + 0.5 * d(4, 1.3)),
+                    );
+                    let h = &mut t.hands[k];
+                    h.wrist = h.wrist.lerp(up.wrist, lifts);
+                    h.elbow = h.elbow.lerp(up.elbow, lifts).normalize_or(up.elbow);
+                    h.hand = h.hand.slerp(up.hand, lifts);
+                }
+            }
+            Act::Browse => {
+                // Each hand goes to the counter for a while.
+                for (k, side) in [1.0f32, -1.0].into_iter().enumerate() {
+                    let d = |n: u32, seconds: f64| self.drift(60 + n + 10 * k as u32, seconds);
+                    let lifts = still * smooth(-0.30, 0.10, d(0, 5.0) - side * 0.2);
+                    let to = vec3(
+                        0.36 + 0.06 * d(1, 1.6),
+                        side * (-0.02 + 0.09 * d(2, 2.1)),
+                        -0.33 + 0.03 * d(3, 1.4),
+                    );
+                    let on = hold(to, vec3(-0.6, side * 0.4, -0.7), palm(side, -1.1));
+                    let h = &mut t.hands[k];
+                    h.wrist = h.wrist.lerp(on.wrist, lifts);
+                    h.elbow = h.elbow.lerp(on.elbow, lifts).normalize_or(on.elbow);
+                    h.hand = h.hand.slerp(on.hand, lifts);
+                }
+            }
+            Act::Basket => {
+                t.hands = [1.0f32, -1.0].map(|side| {
+                    let to = vec3(0.265, -side * 0.020, -0.345);
+                    hold(to, vec3(-0.8, side * 0.5, -0.4), palm(side, 0.15))
+                });
+                // The arms are not free to swing, and the weight pulls forward.
+                t.chest = Quat::IDENTITY.slerp(t.chest, 0.5) * Quat::from_rotation_y(-0.05);
+            }
+            Act::Sack => {
+                let to = vec3(0.165, -0.035, 0.150);
+                t.hands[0] = hold(to, vec3(0.05, 0.40, -0.9), Quat::from_rotation_y(-0.5));
+                t.clavicles[0] = Quat::from_rotation_x(0.10);
+                t.spine *= Quat::from_rotation_x(0.06);
+                t.neck *= Quat::from_rotation_x(0.08);
+            }
+            Act::Post => {
+                // The butt leaves the ground to walk.
+                let lift = 0.09 * (1.0 - still);
+                let to = vec3(0.235, -0.055, -0.085 + lift);
+                t.hands[1] = hold(to, vec3(-0.2, -0.5, -0.9), Quat::from_rotation_z(0.35));
+                // Upright however the chest moves.
+                t.held = Quat::from_rotation_y(0.03);
+            }
+            Act::Drill => {
+                let at = (self.clock / ROUND).rem_euclid(1.0) as f32;
+                let next = DRILL.iter().position(|k| k.0 > at).unwrap_or(7);
+                let (a, b) = (DRILL[next - 1], DRILL[next]);
+                let u = smooth(a.0, b.0, at);
+                let (right, left) = (a.1.lerp(b.1, u), a.2.lerp(b.2, u));
+                let on = a.3 + (b.3 - a.3) * u;
+                t.hands = [
+                    hold(left, vec3(-0.1, 0.5, -0.9), palm(1.0, 0.5)),
+                    hold(right, vec3(-0.9, -0.5, -0.1), palm(-1.0, -0.3)),
+                ];
+                t.pelvis += vec3(on, 0.0, -0.055 - 0.25 * on.max(0.0)) * s;
+                // The left side goes first.
+                let side = Quat::from_rotation_z(-0.30 + 1.6 * on);
+                t.pelvis_rot *= Quat::from_rotation_z(-0.25);
+                t.chest *= side;
+                t.neck *= side.inverse() * Quat::from_rotation_z(0.25);
+                t.held = Quat::from_rotation_y(1.2);
+                t.slide = 0.72;
+            }
+        }
+    }
+}

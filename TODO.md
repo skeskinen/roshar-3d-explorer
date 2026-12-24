@@ -274,6 +274,10 @@ sold): realistic and weathered, not cartoonish. Six pictures come with the fetch
   height and side. Left: spearmen and carts of our own design.*
 - [ ] **6.8 Actions**: spear drill, fighting, carrying a bridge as a crew, sitting, talking, flying by
   Lashing. *Needs 6.3.*
+  *Done: `roshar_figure::Act` (talking, handling wares, carrying a basket or a sack, holding a spear, a spear drill
+  for two hands). An action only sets targets; `Follower` makes the way between any two of them. Hands close on what
+  they hold and turn along it. Towns use them, and squads drill in the warcamps. Left: fighting, sitting, a crew
+  with a bridge, flying.*
 - [ ] **6.9 Populate a place.** As a trial, people going about their day in Kholinar's market, and figures
   in the Battle of Kholinar. *Needs 6.7, 4.3.*
   *Done: `roshar_render::crowd` puts people in all towns, villages and camps within 230 m of the camera. They walk

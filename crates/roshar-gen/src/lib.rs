@@ -45,7 +45,7 @@ mod yeddaw_ground;
 use glam::DVec2;
 use roshar_pack::{NODE_QUADS, NODE_VERTS, NodeId, WorldPack, ZonePack};
 
-pub use city::{WINDBLADES, windblade};
+pub use city::{WINDBLADES, drill_lanes, windblade};
 pub use geology::find_horneater_pool_vista;
 pub use habitation::{
     find_nearest_shepherd_hut, find_river_confluence_vista, find_river_lait_vista,

@@ -460,3 +460,67 @@ fn walks_without_high_steps() {
         assert!(phase < 0.9 || ankle < 0.15, "{phase}: ankle at {ankle} m");
     }
 }
+
+/// Arms stay within what they can do, and nothing jumps, while figures go from one action to the next.
+#[test]
+fn acts_without_a_jump() {
+    use Act::*;
+    const ALL: [Act; 7] = [Nothing, Talk, Browse, Basket, Sack, Post, Drill];
+    for (k, act) in ALL.into_iter().enumerate() {
+        for next in ALL {
+            for v in [0.0, 1.3] {
+                if v > 0.0 && (act == Drill || next == Drill) {
+                    continue;
+                }
+                let body = Body::default();
+                let s = State::standing(DVec2::ZERO, 0.0, 3 + k as u32);
+                let w = measure(&body, GROUNDS[0].1, s, 9.0, DT, |t| Wish {
+                    act: if t < 4.0 { act } else { next },
+                    ..east(v)
+                });
+                let what = format!("{act:?} to {next:?} at {v} m/s");
+                println!("{what}: {}", show(&w));
+                check(&what, &w, 1.0);
+                assert!(w.jolt < 0.20, "{what}: {}", show(&w));
+            }
+        }
+    }
+}
+
+/// Both hands of a spearman are on the shaft, which points ahead, and the wrists are not bent too far.
+#[test]
+fn holds_a_spear() {
+    let body = Body::default();
+    for (act, both) in [(Act::Post, false), (Act::Drill, true)] {
+        for k in 0..60 {
+            let mut s = State::standing(DVec2::ZERO, 0.0, 1);
+            (s.act, s.clock) = (act, k as f64 * 3.8 / 60.0);
+            let p = pose(&s, &body, &|_| 0.0);
+            let shaft = p.joint(Joint::Held);
+            let along = shaft.rot * Vec3::Z;
+            for (hand, fore, side) in [
+                (Joint::HandR, Joint::ForearmR, -1.0f32),
+                (Joint::HandL, Joint::ForearmL, 1.0),
+            ] {
+                if side > 0.0 && !both {
+                    continue;
+                }
+                let h = p.joint(hand);
+                let palm = h.pos + h.rot * Vec3::new(0.0, side * -0.0315, -0.080);
+                let off = palm - shaft.pos;
+                let off = (off - along * off.dot(along)).length();
+                let across = (h.rot * Vec3::X).angle_between(along).to_degrees();
+                let wrist = h.rot.angle_between(p.joint(fore).rot).to_degrees();
+                println!(
+                    "{act:?} {k} {hand:?}: off {off:.3} across {across:.0} wrist {wrist:.0} {along:.2}"
+                );
+                assert!(off < 0.02 && across < 55.0 && wrist < 105.0);
+            }
+            assert!(if both {
+                along.x > 0.3 && along.y.abs() < 0.35
+            } else {
+                along.z > 0.99
+            });
+        }
+    }
+}

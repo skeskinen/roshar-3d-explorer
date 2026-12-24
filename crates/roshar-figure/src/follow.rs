@@ -1,9 +1,9 @@
 //! What a figure close by remembers from one frame to the next: where its feet stand, and what is left of a sudden change.
 
-use glam::{DVec2, Quat, Vec2, Vec3};
+use glam::{DVec2, Quat, Vec2, Vec3, Vec3Swizzles};
 
 use crate::skeleton::Body;
-use crate::solve::{Hold, Level, Pose, Targets, solve};
+use crate::solve::{Hold, Level, Pose, Targets, soft_max, solve};
 use crate::state::{Foot, Print, State, steps, targets, turned};
 
 #[derive(Clone, Copy, Debug)]
@@ -38,9 +38,9 @@ impl Left {
 }
 
 /// Parts of the targets that ease: pelvis, wrists and elbows as places; then the turns of pelvis, spine, chest, neck, head,
-/// clavicles and hands.
-const PLACES: usize = 5;
-const TURNS: usize = 9;
+/// clavicles, hands and what is held. The last place is how far that is moved along, and the grips.
+const PLACES: usize = 6;
+const TURNS: usize = 10;
 
 #[derive(Clone, Copy, Debug)]
 struct Parts {
@@ -53,7 +53,14 @@ impl Parts {
         let [l, r] = t.hands;
         let [cl, cr] = t.clavicles;
         Self {
-            places: [t.pelvis, l.wrist, r.wrist, l.elbow, r.elbow],
+            places: [
+                t.pelvis,
+                l.wrist,
+                r.wrist,
+                l.elbow,
+                r.elbow,
+                Vec3::new(t.slide, t.grips[0], t.grips[1]),
+            ],
             turns: [
                 t.pelvis_rot,
                 t.spine,
@@ -64,13 +71,15 @@ impl Parts {
                 cr,
                 l.hand,
                 r.hand,
+                t.held,
             ],
         }
     }
 
     fn put(&self, t: &mut Targets) {
-        let [pelvis, wl, wr, el, er] = self.places;
-        let [p, s, c, n, h, cl, cr, hl, hr] = self.turns;
+        let [pelvis, wl, wr, el, er, slide] = self.places;
+        let [p, s, c, n, h, cl, cr, hl, hr, held] = self.turns;
+        (t.held, t.slide, t.grips) = (held, slide.x, [slide.y, slide.z]);
         t.pelvis = pelvis;
         (t.pelvis_rot, t.spine, t.chest, t.neck, t.head) = (p, s, c, n, h);
         t.clavicles = [cl, cr];
@@ -126,6 +135,12 @@ impl Follower {
         let feet = self.feet(state, body, ground, dt);
         let mut t = targets(state, body, &feet);
         self.ease(&mut t, dt);
+        for h in &mut t.hands {
+            // A hand on its way up or down goes round in front of its shoulder, not through it.
+            let near = (0.31 * body.scale()).powi(2) - h.wrist.yz().length_squared();
+            let out = near.max(0.0).sqrt();
+            h.wrist.x = soft_max(h.wrist.x, out, 0.03 * body.scale()).max(h.wrist.x);
+        }
         self.stride = state.stride;
         solve(state, body, &t, Some((&mut self.level, dt)))
     }

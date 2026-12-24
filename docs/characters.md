@@ -69,6 +69,10 @@ Blend directions as rotations, not by averaging vectors, or an elbow flips when 
 
 ## Actions
 
+`Act` holds the ones that go on for as long as one likes: talking, carrying, standing guard, a drill. They set
+targets for hands, trunk and gaze on the figure's clock, on top of standing and walking. What follows is for
+actions that meet something in the world, which are still to be made.
+
 An action is a set of keys on a clock measured from its key moment, such as a strike landing. Each key
 holds the whole body's targets in units of the figure's own arm and leg lengths, so one action fits every
 body. Splines run between keys. An action has a strength and a point in the world, so a hand meets what
@@ -76,7 +80,7 @@ it reaches for. Write keys by hand, look at strips of pictures, and correct them
 
 ## Drawing
 
-- One mesh per kind of body, each vertex carried by up to three joints, drawn instanced. It is made at load from
+- One mesh per kind of body, each vertex carried by up to four joints, drawn instanced. It is made at load from
   solid shapes on the joints that flow into each other: `crates/roshar-render/src/figures`.
 - Each figure is a row in a small float texture: three texels per joint for its matrix, relative to the
   camera, then colours and what it wears. The vertex shader reads the row. This works in WebGL2, where

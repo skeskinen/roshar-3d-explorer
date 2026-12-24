@@ -2,7 +2,7 @@
 
 use anyhow::{Context, Result, bail};
 use glam::{DVec2, Vec2};
-use roshar_figure::{Look, State, Wish};
+use roshar_figure::{Act, Look, State, Wish};
 use roshar_gen::camera_ground_z as ground_z;
 use roshar_pack::WorldPack;
 use roshar_render::{
@@ -13,7 +13,8 @@ use roshar_render::{
 use crate::presets::{ShotSpec, look_at_view};
 
 pub const STRIPS: &[&str] = &[
-    "crowd", "stand", "walk", "run", "start", "stop", "turn", "back", "side",
+    "crowd", "stand", "walk", "run", "start", "stop", "turn", "back", "side", "talk", "browse",
+    "basket", "sack", "post", "drill",
 ];
 
 /// Moments in a strip.
@@ -188,19 +189,39 @@ pub fn strip(world: &WorldPack, name: &str, aspect: f32, time: f32) -> Result<Sh
         "turn" => (Vec2::ZERO, Vec2::ZERO, facing + 3.0, 0.17),
         "back" => (ahead * -1.0, ahead * -1.0, facing, 0.15),
         "side" => (ahead * 1.0, ahead * 1.0, toward, 0.13),
+        "talk" | "browse" => (Vec2::ZERO, Vec2::ZERO, toward - 0.5, 0.45),
+        "post" => (Vec2::ZERO, ahead * 1.3, facing - 0.6, 0.20),
+        "basket" | "sack" => (ahead * 1.2, ahead * 1.2, facing - 0.6, 0.14),
+        "drill" => (Vec2::ZERO, Vec2::ZERO, facing, 0.38),
         _ => bail!("strip '{name}' has no movement"),
     };
+    let act = match name {
+        "talk" => Act::Talk,
+        "browse" => Act::Browse,
+        "basket" => Act::Basket,
+        "sack" => Act::Sack,
+        "post" => Act::Post,
+        "drill" => Act::Drill,
+        _ => Act::Nothing,
+    };
+    let kind = match act {
+        Act::Sack => Kind::Townsman,
+        Act::Post | Act::Drill => Kind::Guard,
+        _ => Kind::Townswoman,
+    };
     let mut someone = Figure::new(
-        Kind::Townswoman,
+        kind,
         Folk::East,
         State::standing(centre, if name == "turn" { facing } else { yaw }, 5),
-    );
+    )
+    .doing(act);
     let look = Look::Ahead;
-    if before != Vec2::ZERO {
+    {
         let wish = Wish {
             velocity: before,
             yaw,
             look,
+            act,
         };
         for _ in 0..240 {
             someone.state.advance(&someone.body, &wish, &ground, DT);
@@ -210,6 +231,7 @@ pub fn strip(world: &WorldPack, name: &str, aspect: f32, time: f32) -> Result<Sh
         velocity: wish,
         yaw,
         look,
+        act,
     };
     let figures = (0..MOMENTS)
         .map(|k| {

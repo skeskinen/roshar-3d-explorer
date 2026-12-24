@@ -1,6 +1,6 @@
 //! From targets to a pose: the trunk joint by joint, and limbs as two bones that reach.
 
-use glam::{DVec3, Mat3, Quat, Vec3};
+use glam::{DVec3, Mat3, Quat, Vec2, Vec3};
 
 use crate::skeleton::{Body, JOINTS, Joint, SHIN, THIGH};
 use crate::state::{Foot, State};
@@ -53,14 +53,23 @@ pub struct Targets {
     pub head: Quat,
     pub clavicles: [Quat; 2],
     pub hands: [Hold; 2],
+    /// How what the right hand holds is turned on the figure, and how far it is moved along itself, in measures of the
+    /// reference body.
+    pub held: Quat,
+    pub slide: f32,
+    /// How firmly each hand is closed around it, `0..1`. If the left one is, it goes from hand to hand.
+    pub grips: [f32; 2],
     pub(crate) feet: [Foot; 2],
 }
+
+/// The middle of a shaft in a closed hand: out from the palm, and down from the wrist.
+const GRIP: Vec2 = Vec2::new(0.0315, 0.080);
 
 /// The largest share of its length that a leg stretches to.
 const STRETCH: f32 = 0.995;
 
 /// About the larger of two, without a kink where they are equal.
-fn soft_max(a: f32, b: f32, k: f32) -> f32 {
+pub(crate) fn soft_max(a: f32, b: f32, k: f32) -> f32 {
     0.5 * (a + b + ((a - b).powi(2) + k * k).sqrt())
 }
 
@@ -222,7 +231,9 @@ pub(crate) fn solve(
             want
         };
         let to = chest.rot * h.wrist * (got / want.max(1e-4));
-        let [ru, rf] = reach(to, a, b, to.cross(chest.rot * h.elbow), -1.0);
+        // A straight arm says little about where its elbow goes: then as elbows do, forward.
+        let hinge = to.normalize_or(Vec3::NEG_Z).cross(chest.rot * h.elbow);
+        let [ru, rf] = reach(to, a, b, hinge + chest.rot * Vec3::Y * 0.2, -1.0);
         let elbow = shoulder + ru * body.offset(fore);
         let wrist = elbow + rf * body.offset(hand);
         joints[upper as usize] = Xf {
@@ -238,10 +249,27 @@ pub(crate) fn solve(
             rot: rf * h.hand,
         };
     }
-    let palm = joints[HandR as usize];
+    // What is held lies across the palms, and the hands turn to let it.
+    let mut held = facing * t.held;
+    let middle = |x: Xf, side: f32| x.pos + x.rot * Vec3::new(0.0, side * -GRIP.x, -GRIP.y) * s;
+    for _ in 0..2 {
+        let along = held * Vec3::Z;
+        let [l, r] = [HandL, HandR].map(|j| joints[j as usize]);
+        let way = (middle(l, 1.0) - middle(r, -1.0)).normalize_or(along);
+        let to = along.lerp(way, t.grips[0].clamp(0.0, 1.0));
+        held = Quat::from_rotation_arc(along, to.normalize_or(along)) * held;
+        for (j, grip) in [(HandL, t.grips[0]), (HandR, t.grips[1])] {
+            let x = &mut joints[j as usize].rot;
+            let turn = Quat::from_rotation_arc(*x * Vec3::X, held * Vec3::Z).to_scaled_axis();
+            // As far as a wrist goes.
+            let turn = turn.clamp_length_max(0.85) * grip.clamp(0.0, 1.0);
+            *x = (Quat::from_scaled_axis(turn) * *x).normalize();
+        }
+    }
+    let grip = middle(joints[HandR as usize], -1.0);
     joints[Held as usize] = Xf {
-        pos: palm.pos + palm.rot * Vec3::new(0.02, 0.0, -0.085) * s,
-        rot: palm.rot,
+        pos: grip + held * Vec3::Z * (t.slide * s),
+        rot: held,
     };
 
     for (k, [up, low, foot, toes]) in [[ThighL, ShinL, FootL, ToesL], [ThighR, ShinR, FootR, ToesR]]

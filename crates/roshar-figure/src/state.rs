@@ -4,6 +4,7 @@ use std::f32::consts::TAU;
 
 use glam::{DVec2, DVec3, Quat, Vec2, Vec2Swizzles, Vec3};
 
+use crate::act::Act;
 use crate::gait::{Gait, flight, gait, sole, tipped, unbent};
 use crate::skeleton::{BALL, Body, HEEL, Joint, THIGH};
 use crate::solve::{Hold, Targets};
@@ -38,6 +39,7 @@ pub struct State {
     /// Rise of the ground ahead, metres per metre.
     pub grade: f32,
     pub look: Look,
+    pub act: Act,
     /// Seconds; gives breath and glances.
     pub clock: f64,
     /// Sets the figure apart from others.
@@ -51,6 +53,7 @@ pub struct Wish {
     pub velocity: Vec2,
     pub yaw: f32,
     pub look: Look,
+    pub act: Act,
 }
 
 /// The moment of a stride at which a standing figure rests, both feet on the ground.
@@ -60,7 +63,7 @@ pub(crate) fn turned(from: f32, to: f32) -> f32 {
     (to - from + TAU / 2.0).rem_euclid(TAU) - TAU / 2.0
 }
 
-fn smooth(a: f32, b: f32, x: f32) -> f32 {
+pub(crate) fn smooth(a: f32, b: f32, x: f32) -> f32 {
     let t = ((x - a) / (b - a)).clamp(0.0, 1.0);
     t * t * (3.0 - 2.0 * t)
 }
@@ -80,6 +83,7 @@ impl State {
             rest: Some(REST),
             grade: 0.0,
             look: Look::Ahead,
+            act: Act::Nothing,
             clock: seed as f64 * 1.37,
             seed,
         }
@@ -178,12 +182,17 @@ impl State {
         if let Some(r) = self.rest {
             self.stride = self.stride.min(r);
         }
+        if self.act.stagger() != wish.act.stagger() {
+            // The feet have to go elsewhere.
+            self.rest = None;
+        }
         self.look = wish.look;
+        self.act = wish.act;
         self.clock += dt as f64;
     }
 
     /// Slow, smooth and never quite the same: about `-1..1`, changing over `seconds`.
-    fn drift(&self, k: u32, seconds: f64) -> f32 {
+    pub(crate) fn drift(&self, k: u32, seconds: f64) -> f32 {
         let start = (self.seed.wrapping_mul(0x9E37_79B9) ^ k.wrapping_mul(0x85EB_CA6B)) as f64;
         let t = self.clock / seconds + (start % 1_000.0);
         ((t * 2.1).sin() * 0.5 + (t * 3.37 + 1.0).sin() * 0.32 + (t * 5.93 + 2.0).sin() * 0.18)
@@ -312,7 +321,8 @@ impl State {
         let time = strides / self.rate(body).max(0.2);
         let yaw = self.yaw + (self.turn * time).clamp(-1.2, 1.2);
         let ahead = self.velocity * time + self.way() * (g.landing() * s);
-        let aside = Vec2::from_angle(yaw).perp() * (side * g.apart * body.build * s);
+        let aside = Vec2::from_angle(yaw).perp() * (side * g.apart * body.build * s)
+            + Vec2::from_angle(yaw) * (side * 0.5 * self.act.stagger() * s);
         (
             self.pos + (ahead + aside).as_dvec2(),
             yaw + side * g.toe_out,
@@ -509,6 +519,7 @@ pub(crate) fn targets(state: &State, body: &Body, feet: &[Foot; 2]) -> Targets {
             )
         }
     };
+    let pitch = pitch - state.bow();
     let bent = pelvis_rot * spine * chest;
     let level = Quat::from_rotation_z(yaw) * Quat::from_rotation_y(-pitch + 0.25 * lean);
     let rest = bent.inverse() * level;
@@ -540,7 +551,7 @@ pub(crate) fn targets(state: &State, body: &Body, feet: &[Foot; 2]) -> Targets {
         Quat::from_rotation_z(side * 0.12 * swing) * Quat::from_rotation_x(side * 0.012 * breath)
     });
 
-    Targets {
+    let mut out = Targets {
         ground: feet[0].ground.midpoint(feet[1].ground),
         pelvis: Vec3::new(
             -0.35 * THIGH * lean.sin() * s,
@@ -554,6 +565,11 @@ pub(crate) fn targets(state: &State, body: &Body, feet: &[Foot; 2]) -> Targets {
         head,
         clavicles,
         hands,
+        held: Quat::IDENTITY,
+        slide: 0.0,
+        grips: [0.0; 2],
         feet: *feet,
-    }
+    };
+    state.act_on(body, still, &mut out);
+    out
 }

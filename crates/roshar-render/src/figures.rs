@@ -9,7 +9,7 @@ mod sculpt;
 use std::{collections::HashMap, ops::Range};
 
 use glam::{DVec2, Mat3, Mat4, Vec3};
-use roshar_figure::{Body, Follower, JOINTS, Joint, Pose, State, Xf, pose};
+use roshar_figure::{Act, Body, Follower, JOINTS, Joint, Pose, State, Xf, pose};
 use roshar_pack::WorldPack;
 use wgpu::util::DeviceExt;
 
@@ -201,7 +201,11 @@ impl Looks {
             },
             Kind::Guard => maybe(9, 0.3, piece::BEARD),
         };
-        Self { colours, pieces }
+        let hands = 1 << piece::HAND_L | 1 << piece::HAND_R;
+        Self {
+            colours,
+            pieces: pieces | hands,
+        }
     }
 }
 
@@ -248,6 +252,29 @@ impl Figure {
         };
         child.looks.pieces &= !(1 << piece::BEARD | 1 << piece::CAPE | 1 << piece::APRON);
         child
+    }
+
+    /// Busy with something, and with what that takes in its hands.
+    pub fn doing(mut self, act: Act) -> Self {
+        self.state.act = act;
+        self.looks.pieces |= match act {
+            Act::Basket => 1 << piece::BASKET,
+            Act::Sack => 1 << piece::SACK,
+            Act::Post | Act::Drill => 1 << piece::SPEAR,
+            _ => 0,
+        };
+        if act == Act::Sack {
+            self.looks.pieces &= !(1 << piece::CAPE);
+        }
+        for (closed, open, fist) in [
+            (act.grips()[0], piece::HAND_L, piece::FIST_L),
+            (act.grips()[1], piece::HAND_R, piece::FIST_R),
+        ] {
+            if closed {
+                self.looks.pieces = self.looks.pieces & !(1 << open) | 1 << fist;
+            }
+        }
+        self
     }
 
     /// Any of the people of a town.
@@ -745,9 +772,9 @@ mod tests {
                 "{kind:?}: {count:?} triangles, {} vertices",
                 mesh.vertices.len()
             );
-            // This counts all pieces, though nobody wears more than about two thirds of them.
+            // This counts all pieces, though nobody has more than about two thirds of them.
             assert!(
-                count[0] < 100_000 && count[3] < 3_000,
+                count[0] < 112_000 && count[3] < 3_000,
                 "{kind:?}: {count:?}"
             );
             assert!(count.windows(2).all(|c| c[1] < c[0]));
@@ -756,9 +783,13 @@ mod tests {
                 assert!(v.joints.iter().all(|j| (*j as usize) < JOINTS));
                 assert!(v.position.iter().all(|x| x.is_finite()));
             }
-            let z = |v: &FigureVertex| v.position[2];
-            let top = mesh.vertices.iter().map(z).fold(f32::MIN, f32::max);
-            let foot = mesh.vertices.iter().map(z).fold(f32::MAX, f32::min);
+            // Without a spear.
+            let z = || {
+                let own = |v: &&FigureVertex| v.joints[0] != Joint::Held as u8;
+                mesh.vertices.iter().filter(own).map(|v| v.position[2])
+            };
+            let top = z().fold(f32::MIN, f32::max);
+            let foot = z().fold(f32::MAX, f32::min);
             assert!(
                 (1.70..1.95).contains(&top) && foot.abs() < 0.03,
                 "{kind:?}: {foot} to {top}"

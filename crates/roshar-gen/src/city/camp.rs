@@ -147,6 +147,20 @@ impl City {
     }
 }
 
+/// Lanes between the posts of the drill grounds, each long enough for a squad: their middles and directions.
+pub fn drill_lanes(camp: &Warcamp) -> Vec<(DVec2, f32)> {
+    let (blocks, _) = layout(camp);
+    (blocks.iter().filter(|b| b.to == Use::Drill))
+        .flat_map(|b| {
+            [-10.0, 0.0, 10.0].map(|x| {
+                let (from, to) = (on(&b.lot, x, -1.0), on(&b.lot, x, 1.0));
+                let mid = camp.center + from.midpoint(to).as_dvec2();
+                (mid, (to - from).to_angle())
+            })
+        })
+        .collect()
+}
+
 /// `at` metres from the middle of a lot, along and across.
 fn on(lot: &Lot, x: f32, y: f32) -> Vec2 {
     lot.c + Vec2::from_angle(lot.yaw).rotate(Vec2::new(x, y))

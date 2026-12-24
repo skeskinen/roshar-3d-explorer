@@ -253,6 +253,8 @@ pub struct Layer {
     pub until: usize,
     /// Hangs over both legs as one cloth, and follows them by height and side, not by what is nearest.
     pub drape: bool,
+    /// Its cones are thin rods, thinner than cells can show.
+    pub rods: bool,
     pub blobs: Vec<Blob>,
     /// Taken away from it, with a crease.
     pub cuts: Vec<Blob>,
@@ -359,6 +361,36 @@ impl<'a> Solid<'a> {
         }
         (joints[0], weights[0]) = (sums[0].0, left);
         (joints, weights)
+    }
+
+    /// Every cone as a prism of `sides`.
+    fn rods(&self, sides: u32) -> (Vec<Vec3>, Vec<[u32; 3]>) {
+        let (mut points, mut faces) = (Vec::new(), Vec::new());
+        for b in &self.blobs {
+            let Form::Cone { a, b, ra, rb } = b.form else {
+                continue;
+            };
+            let (u, v) = (b - a).normalize().any_orthonormal_pair();
+            let first = points.len() as u32;
+            for (c, r) in [(a, ra), (b, rb)] {
+                for k in 0..sides {
+                    let (y, x) = (k as f32 * std::f32::consts::TAU / sides as f32).sin_cos();
+                    points.push(c + (u * x + v * y) * r);
+                }
+            }
+            for k in 0..sides {
+                let [p, q] = [first + k, first + (k + 1) % sides];
+                faces.extend([[p, q, q + sides], [p, q + sides, p + sides]]);
+                if k > 1 {
+                    let end = first + sides;
+                    faces.extend([
+                        [first, first + k, first + k - 1],
+                        [end, end + k - 1, end + k],
+                    ]);
+                }
+            }
+        }
+        (points, faces)
     }
 
     /// Faces between the cells of a grid (naive surface nets), moved onto the surface.
@@ -490,6 +522,7 @@ pub fn hit(blobs: &[Blob], cuts: &[Blob], rest: &[Xf], from: Vec3, way: Vec3) ->
         piece: 0,
         cell: 0.0,
         drape: false,
+        rods: false,
         until: 0,
         blobs: blobs.to_vec(),
         cuts: cuts.to_vec(),
@@ -535,7 +568,10 @@ pub fn sculpt(layers: &[Layer], rest: &[Xf], coarse: f32, level: usize) -> Mesh 
     let parts: Vec<Mesh> = (solids.par_iter().enumerate())
         .map(|(own, solid)| {
             let cell = solid.layer.cell * coarse;
-            let (points, faces) = solid.mesh(cell);
+            let (points, faces) = match solid.layer.rods {
+                true => solid.rods([10, 7, 5, 3][level.min(3)]),
+                false => solid.mesh(cell),
+            };
             let others = || {
                 (solids.iter().enumerate())
                     .filter(move |(k, s)| *k != own && s.layer.piece == 0)

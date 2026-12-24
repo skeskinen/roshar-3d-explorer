@@ -11,12 +11,12 @@ use std::sync::{
 
 use glam::{DVec2, DVec3, Quat, Vec2, Vec3};
 use rayon::prelude::*;
-use roshar_figure::{Look, State, Wish};
+use roshar_figure::{Act, Look, State, Wish};
 use roshar_pack::{Material, Shape, WorldPack};
 
 use crate::{
     Weather,
-    figures::{Figure, Folk, Ground, chance},
+    figures::{Figure, Folk, Ground, Kind, chance, slot},
     objects::{ObjectManager, ReadyCell},
 };
 
@@ -42,9 +42,31 @@ type Key = (i32, i32);
 struct Chunk {
     free: Vec<u8>,
     /// Where people are when it is first seen.
-    starts: Vec<(DVec2, Option<f32>)>,
+    starts: Vec<Start>,
+    /// The colour of the soldiers who live there.
+    camp: Option<[f32; 3]>,
     /// Places before the stalls of a market, and which way the wares are.
     stands: Vec<(DVec2, f32)>,
+}
+
+/// Someone's place at first.
+#[derive(Clone, Copy)]
+struct Start {
+    at: DVec2,
+    role: Role,
+}
+
+#[derive(Clone, Copy, PartialEq)]
+enum Role {
+    Strolls,
+    /// Before wares in this direction.
+    Buys(f32),
+    /// To someone who stands there, for so many seconds.
+    Talks(DVec2, f32),
+    /// With a spear, in a squad that looks this way.
+    Drills(f32),
+    /// Before the squad.
+    Commands(f32),
 }
 
 struct Person {
@@ -53,6 +75,14 @@ struct Person {
     /// Where to look on arrival, at a stall, and since then.
     face: Option<f32>,
     watch: Option<f32>,
+    /// Someone to talk to.
+    talk: Option<DVec2>,
+    /// Seconds until it has something to say again.
+    said: f32,
+    /// Drills or commands, for good.
+    drills: Option<(f32, Act)>,
+    /// What it carries about.
+    load: Act,
     /// Seconds to stand still.
     wait: f32,
     pace: f32,
@@ -263,26 +293,94 @@ fn build(world: &WorldPack, key: Key, cells: &[Arc<ReadyCell>]) -> Option<Chunk>
         }
     }
     let seed = seed_of(key);
-    let mut taken: Vec<DVec2> = Vec::new();
-    let starts = (0..count as u32)
-        .map(|k| {
-            if chance(seed, k + 500) < 0.6 && !stands.is_empty() {
-                let (at, way) = stands[(chance(seed, k + 700) * stands.len() as f32) as usize];
-                if taken.iter().all(|t| t.distance(at) > 0.8) {
-                    taken.push(at);
-                    return (at, Some(way));
-                }
+    let spot = |k: u32| {
+        let i = roomy[(chance(seed, k) * roomy.len() as f32) as usize];
+        origin + DVec2::new((i % SIDE) as f64 + 0.5, (i / SIDE) as f64 + 0.5)
+    };
+    let room_at = |p: DVec2| {
+        let q = (p - origin).floor().as_ivec2();
+        let inside = q.min_element() >= 0 && q.max_element() < SIDE;
+        inside && free[(q.x + SIDE * q.y) as usize] >= 2
+    };
+    let mut starts: Vec<Start> = Vec::new();
+    let camp = (world.warcamps.iter())
+        .find(|c| c.center.distance(mid) < c.radius_m as f64)
+        .map(|c| c.tint);
+    if camp.is_some() && !roomy.is_empty() {
+        let grounds = world.warcamps.iter().flat_map(roshar_gen::drill_lanes);
+        for (at, yaw) in grounds.filter(|(at, _)| key_of(*at) == key) {
+            // Some rest.
+            let lot = seed_of(key_of(at * 7.0));
+            if chance(lot, 2) < 0.75 {
+                starts.extend(squad(at, yaw).into_iter().filter(|s| {
+                    let q = (s.at - low).floor().as_ivec2();
+                    let there = q.min_element() >= 0 && q.max_element() < N;
+                    there && open[index(q.x, q.y)]
+                }));
             }
-            let i = roomy[(chance(seed, k) * roomy.len() as f32) as usize];
-            let at = origin + DVec2::new((i % SIDE) as f64 + 0.5, (i / SIDE) as f64 + 0.5);
-            (at, None)
-        })
-        .collect();
+        }
+    }
+    let mut k = 0;
+    while !roomy.is_empty() && starts.len() < count {
+        k += 1;
+        if chance(seed, k + 500) < 0.6 && !stands.is_empty() {
+            let (at, way) = stands[(chance(seed, k + 700) * stands.len() as f32) as usize];
+            if starts.iter().all(|s| s.at.distance(at) > 0.8) {
+                starts.push(Start {
+                    at,
+                    role: Role::Buys(way),
+                });
+                continue;
+            }
+        }
+        let at = spot(k);
+        let way = DVec2::from_angle((chance(seed, k + 1_100) * std::f32::consts::TAU) as f64);
+        let other = at + way * (0.95 + 0.3 * chance(seed, k + 1_200)) as f64;
+        let apart = |p: DVec2| starts.iter().all(|s| s.at.distance(p) > 1.5);
+        if chance(seed, k + 1_300) < 0.28 && room_at(other) && apart(at) && apart(other) {
+            let long = 10.0 + 60.0 * chance(seed, k + 1_400);
+            starts.push(Start {
+                at,
+                role: Role::Talks(other, long),
+            });
+            starts.push(Start {
+                at: other,
+                role: Role::Talks(at, long),
+            });
+        } else {
+            starts.push(Start {
+                at,
+                role: Role::Strolls,
+            });
+        }
+    }
     (!roomy.is_empty()).then_some(Chunk {
         free,
         starts,
+        camp,
         stands,
     })
+}
+
+/// Three ranks of four with their officer before them, around `at`.
+fn squad(at: DVec2, yaw: f32) -> Vec<Start> {
+    let ahead = DVec2::from_angle(yaw as f64);
+    let place = |x: f64, y: f64| at + ahead * x + ahead.perp() * y;
+    let mut all = vec![Start {
+        at: place(7.4, 0.0),
+        role: Role::Commands(yaw + std::f32::consts::PI),
+    }];
+    for rank in 0..3 {
+        for file in 0..4 {
+            // There and back, so that neighbours come one after the other.
+            let y = if rank % 2 == 0 { file } else { 3 - file } as f64;
+            all.push(Start {
+                at: place(3.4 - 3.4 * rank as f64, (y - 1.5) * 1.9),
+                role: Role::Drills(yaw),
+            });
+        }
+    }
+    all
 }
 
 fn seed_of(key: Key) -> u32 {
@@ -335,28 +433,84 @@ fn room_between(chunks: &Chunks, a: DVec2, b: DVec2) -> u8 {
 }
 
 impl Person {
-    fn new(seed: u32, folk: Folk, (pos, watch): (DVec2, Option<f32>)) -> Self {
-        let yaw = watch.unwrap_or(chance(seed, 41) * std::f32::consts::TAU);
-        let pace = 0.95 + 0.5 * chance(seed, 42);
-        let wait = if watch.is_some() || chance(seed, 43) < 0.3 {
+    fn new(seed: u32, folk: Folk, camp: Option<[f32; 3]>, start: Start) -> Self {
+        let pos = start.at;
+        let mut watch = None;
+        let mut talk = None;
+        let mut drills = None;
+        let mut wait = if chance(seed, 43) < 0.2 {
             1.0 + 20.0 * chance(seed, 44)
         } else {
             0.0
         };
+        let mut yaw = chance(seed, 41) * std::f32::consts::TAU;
+        match start.role {
+            Role::Strolls => {}
+            Role::Buys(way) => {
+                (yaw, watch) = (way, Some(way));
+                wait = 1.0 + 20.0 * chance(seed, 44);
+            }
+            Role::Talks(other, long) => {
+                yaw = (other - pos).as_vec2().to_angle();
+                (talk, wait) = (Some(other), long);
+            }
+            Role::Drills(way) => (yaw, drills) = (way, Some((way, Act::Drill))),
+            Role::Commands(way) => (yaw, drills) = (way, Some((way, Act::Post))),
+        }
+        if drills.is_some() {
+            wait = f32::MAX;
+        }
+        let pace = 0.95 + 0.5 * chance(seed, 42);
         let state = if wait > 0.0 {
             State::standing(pos, yaw, seed)
         } else {
             State::going(pos, yaw, pace, chance(seed, 45) as f64, seed)
         };
+        let soldier = camp.is_some() && chance(seed, 47) < 0.75;
+        let mut figure = if drills.is_some() || soldier {
+            Figure::new(Kind::Guard, folk, state)
+        } else {
+            Figure::anyone(folk, state)
+        };
+        if let (Kind::Guard, Some(tint)) = (figure.kind, camp) {
+            // Dyed cloth is duller than a banner.
+            let tint = Vec3::from(tint) * 0.42;
+            let grey = Vec3::splat(tint.element_sum() / 3.0);
+            figure.looks.colours[slot::COAT as usize] = tint.lerp(grey, 0.35);
+        }
+        let adult = figure.body.scale() > 0.8;
+        let load = match (figure.kind, chance(seed, 48)) {
+            _ if drills.is_some() || !adult => Act::Nothing,
+            (Kind::Guard, x) if x < 0.6 => Act::Post,
+            (Kind::Guard, _) => Act::Nothing,
+            (_, x) if x < 0.10 => Act::Basket,
+            (Kind::Townsman, x) if x < 0.22 => Act::Sack,
+            _ => Act::Nothing,
+        };
+        let act = drills.map_or(load, |d| d.1);
+        figure = figure.doing(act);
+        if act == Act::Drill {
+            // All at once.
+            figure.state.clock = 0.0;
+        }
         Self {
-            figure: Figure::anyone(folk, state),
+            figure,
             goal: pos,
             face: None,
             watch,
+            talk,
+            said: 20.0 * chance(seed, 49),
+            drills,
+            load,
             wait,
             pace,
             turn: 0,
         }
+    }
+
+    /// Whether it would stop for a word.
+    fn is_free(&self) -> bool {
+        self.wait == 0.0 && self.face.is_none() && self.said == 0.0 && self.turn > 0
     }
 
     fn chance(&mut self) -> f32 {
@@ -367,7 +521,7 @@ impl Person {
     /// Somewhere to walk to in a straight line, rather onwards than back.
     fn choose(&mut self, chunks: &Chunks, others: &Others) -> bool {
         let (pos, yaw) = (self.figure.state.pos, self.figure.state.yaw);
-        (self.face, self.watch) = (None, None);
+        (self.face, self.watch, self.talk) = (None, None, None);
         if let Some(Some(chunk)) = chunks.get(&key_of(pos))
             && !chunk.stands.is_empty()
             && self.chance() < 0.6
@@ -375,7 +529,7 @@ impl Person {
             // To a stall, if nobody stands there.
             let (to, face) = chunk.stands[(self.chance() * chunk.stands.len() as f32) as usize];
             let mut taken = false;
-            others.near(to, |o| taken |= o.distance(to) < 0.8);
+            others.near(to, |o| taken |= o.pos.distance(to) < 0.8);
             if !taken && to.distance(pos) < 22.0 && room_between(chunks, pos, to) > 0 {
                 self.goal = to;
                 self.face = Some(face);
@@ -399,6 +553,33 @@ impl Person {
 
     fn step(&mut self, chunks: &Chunks, others: &Others, ground: &impl Fn(DVec2) -> f32, dt: f32) {
         let (pos, body) = (self.figure.state.pos, self.figure.body);
+        if let Some((yaw, act)) = self.drills {
+            let wish = Wish {
+                yaw,
+                act,
+                ..Wish::default()
+            };
+            return self.figure.state.advance(&body, &wish, ground, dt);
+        }
+        if self.is_free() {
+            // Two who meet both come to the same decision.
+            let me = self.figure.state.seed;
+            let mut met = None;
+            others.near(pos, |o| {
+                let far = o.pos.distance(pos);
+                if o.free && o.seed != me && far > 0.7 && far < 1.6 {
+                    let both = o.seed.min(me).wrapping_mul(31) ^ o.seed.max(me);
+                    if chance(both, 1) < 0.25 {
+                        met = Some((o.pos, 6.0 + 24.0 * chance(both, 2)));
+                    }
+                }
+            });
+            if let Some((other, long)) = met {
+                (self.talk, self.wait, self.goal) = (Some(other), long, pos);
+                self.said = long + 25.0;
+            }
+        }
+        self.said = (self.said - dt).max(0.0);
         self.wait = (self.wait - dt).max(0.0);
         let near = if self.face.is_some() { 0.3 } else { 0.8 };
         if self.wait == 0.0 && pos.distance(self.goal) < near {
@@ -411,10 +592,27 @@ impl Person {
                 self.wait = 2.0;
             }
         }
+        let yaw = self.figure.state.yaw;
+        let (yaw, busy) = match (self.talk, self.watch) {
+            _ if self.wait == 0.0 => (yaw, Act::Nothing),
+            (Some(other), _) => ((other - pos).as_vec2().to_angle(), Act::Talk),
+            (_, Some(way)) => (way, Act::Browse),
+            _ => (yaw, Act::Nothing),
+        };
         let mut wish = Wish {
             velocity: Vec2::ZERO,
-            yaw: self.watch.unwrap_or(self.figure.state.yaw),
-            look: Look::Ahead,
+            yaw,
+            look: match self.talk {
+                Some(other) if self.wait > 0.0 => {
+                    Look::At(other.extend((ground(other) + 1.55) as f64))
+                }
+                _ => Look::Ahead,
+            },
+            act: if self.load == Act::Nothing {
+                busy
+            } else {
+                self.load
+            },
         };
         if self.wait == 0.0 {
             let way = (self.goal - pos).as_vec2().normalize_or_zero();
@@ -422,7 +620,7 @@ impl Person {
             let mut aside = Vec2::ZERO;
             let mut slow = 1.0f32;
             others.near(pos, |other| {
-                let to = (other - pos).as_vec2();
+                let to = (other.pos - pos).as_vec2();
                 let far = to.length();
                 if far > 0.05 && far < 1.6 && to.dot(way) > -0.2 {
                     let near = 1.0 - far / 1.6;
@@ -448,14 +646,35 @@ impl Person {
 }
 
 /// Who is where, by squares of two metres.
-struct Others(HashMap<Key, Vec<DVec2>>);
+struct Others(HashMap<Key, Vec<Other>>);
+
+#[derive(Clone, Copy)]
+struct Other {
+    pos: DVec2,
+    seed: u32,
+    /// Would stop for a word.
+    free: bool,
+}
 
 impl Others {
+    fn of(people: &[Person]) -> Self {
+        let mut all = Self(HashMap::new());
+        for p in people {
+            let pos = p.figure.state.pos;
+            all.0.entry(Self::square(pos)).or_default().push(Other {
+                pos,
+                seed: p.figure.state.seed,
+                free: p.is_free(),
+            });
+        }
+        all
+    }
+
     fn square(p: DVec2) -> Key {
         ((p.x / 2.0).floor() as i32, (p.y / 2.0).floor() as i32)
     }
 
-    fn near(&self, p: DVec2, mut say: impl FnMut(DVec2)) {
+    fn near(&self, p: DVec2, mut say: impl FnMut(Other)) {
         let (x, y) = Self::square(p);
         for key in (-1..=1).flat_map(|k| (-1..=1).map(move |l| (x + k, y + l))) {
             for other in self.0.get(&key).into_iter().flatten() {
@@ -514,7 +733,7 @@ impl Crowd {
             let mid = DVec2::new(key.0 as f64 + 0.5, key.1 as f64 + 0.5) * SIDE as f64;
             mid.distance(here)
         };
-        self.chunks.retain(|k, _| far(k) < RADIUS + 130.0);
+        self.chunks.retain(|k, _| far(k) < RADIUS + 50.0);
         self.people
             .retain(|p| p.figure.state.pos.distance(here) < RADIUS + 60.0);
 
@@ -554,16 +773,26 @@ impl Crowd {
                 continue;
             }
             self.asked.remove(&key);
-            if let Some(chunk) = &chunk {
+            if let Some(chunk) = &chunk
+                && !chunk.starts.is_empty()
+            {
                 // Some may have walked in from elsewhere.
                 let there = |p: &&Person| key_of(p.figure.state.pos) == key;
                 let there = self.people.iter().filter(there).count();
+                let left = chunk.starts.len().saturating_sub(there);
+                let taken: Vec<DVec2> = (self.people.iter())
+                    .map(|p| p.figure.state.pos)
+                    .filter(|p| p.distance(chunk.starts[0].at) < 2.0 * SIDE as f64)
+                    .collect();
+                let free =
+                    (chunk.starts.iter()).filter(|s| taken.iter().all(|t| t.distance(s.at) > 0.6));
                 let seed = seed_of(key);
-                let folk = folk_at(world, chunk.starts.first().map_or(here, |s| s.0));
-                self.people.extend(
-                    (chunk.starts.iter().enumerate().skip(there))
-                        .map(|(k, p)| Person::new(seed.wrapping_add(k as u32 * 7_919), folk, *p)),
-                );
+                let folk = folk_at(world, chunk.starts.first().map_or(here, |s| s.at));
+                self.people
+                    .extend((free.enumerate().take(left)).map(|(k, start)| {
+                        let seed = seed.wrapping_add(k as u32 * 7_919);
+                        Person::new(seed, folk, chunk.camp, *start)
+                    }));
             }
             self.chunks.insert(key, chunk);
         }
@@ -571,11 +800,7 @@ impl Crowd {
         let cache = std::cell::RefCell::new(ground);
         let ground = |p: DVec2| cache.borrow_mut().at(world, p) as f32;
         if dt > 0.0 {
-            let mut others = Others(HashMap::new());
-            for p in &self.people {
-                let pos = p.figure.state.pos;
-                others.0.entry(Others::square(pos)).or_default().push(pos);
-            }
+            let others = Others::of(&self.people);
             let dt = dt.min(0.1);
             for p in &mut self.people {
                 p.step(&self.chunks, &others, &ground, dt);
@@ -613,6 +838,7 @@ mod tests {
                 Some(Chunk {
                     free,
                     starts: Vec::new(),
+                    camp: None,
                     stands: Vec::new(),
                 }),
             );
@@ -628,10 +854,11 @@ mod tests {
                 Person::new(
                     k * 7_919,
                     Folk::East,
-                    (
-                        DVec2::new(2.5 + (k % 3) as f64 * 21.0, k as f64 - 5.0),
-                        None,
-                    ),
+                    None,
+                    Start {
+                        at: DVec2::new(2.5 + (k % 3) as f64 * 21.0, k as f64 - 5.0),
+                        role: Role::Strolls,
+                    },
                 )
             })
             .collect();
@@ -639,11 +866,7 @@ mod tests {
         let mut far = vec![0.0f64; people.len()];
         let (mut inside, mut close, mut moments) = (0, 0, 0);
         for frame in 0..60 * 60 {
-            let mut others = Others(HashMap::new());
-            for p in &people {
-                let pos = p.figure.state.pos;
-                others.0.entry(Others::square(pos)).or_default().push(pos);
-            }
+            let others = Others::of(&people);
             for (k, p) in people.iter_mut().enumerate() {
                 p.step(&chunks, &others, &|_| 0.0, 1.0 / 60.0);
                 far[k] = far[k].max(p.figure.state.pos.distance(starts[k]));

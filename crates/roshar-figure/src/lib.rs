@@ -6,12 +6,14 @@
 //!
 //! Frames: `x` forward, `y` left, `z` up, in metres; the world's `x` is east and its `y` north.
 
+mod act;
 mod follow;
 mod gait;
 mod skeleton;
 mod solve;
 mod state;
 
+pub use act::Act;
 pub use follow::Follower;
 pub use gait::stride_length;
 pub use skeleton::{Body, JOINTS, Joint};
