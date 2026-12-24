@@ -14,6 +14,7 @@ use roshar_pack::{
 };
 
 use crate::geology::{EmitArea, geo_sample};
+use crate::kharbranth_ground as wedge;
 use crate::noise::{hash2, splitmix64, u64_to_f32};
 use crate::rift as cleft;
 use crate::sample_height;
@@ -38,6 +39,8 @@ const RATHALAS: &str = "Rathalas (The Rift)";
 const KHOLIN_BLUE: [f32; 3] = [0.10, 0.20, 0.62];
 /// Its palace, the dome over its Oathgate and its market are built here too.
 const AZIMIR: &str = "Azimir";
+/// Stands on the terraces of `kharbranth_ground`.
+const KHARBRANTH: &str = "Kharbranth";
 const PALE: [f32; 3] = [0.94, 0.92, 0.88];
 
 /// Ground of a city at one place.
@@ -68,6 +71,7 @@ pub(crate) struct City {
 
 mod azimir;
 mod camp;
+mod kharbranth;
 mod parts;
 mod rift;
 
@@ -99,6 +103,7 @@ impl City {
             built: OnceLock::new(),
         };
         let rift = plan.settlement == RATHALAS;
+        let bells = plan.settlement == KHARBRANTH;
         for i in 0..city.raster.len() {
             let p = min + (Vec2::new((i % cols) as f32, (i / cols) as f32) + 0.5) * CELL_M;
             let d = polygon_distance(&plan.wall, p);
@@ -109,7 +114,7 @@ impl City {
                 d if d < GLACIS_M => CityGround::Glacis,
                 _ => CityGround::Outside,
             };
-            if rift && cleft::on_face(p) {
+            if rift && cleft::on_face(p) || bells && wedge::on_face(p) {
                 city.raster[i] = CityGround::Outside;
             } else if rift && d < WALL_HALF_M && !cleft::inside(p) {
                 city.raster[i] = CityGround::Yard;
@@ -260,6 +265,8 @@ struct Builder<'a> {
     city: &'a City,
     /// Of the landmarks in `world/spots`.
     landmarks: Vec<Lot>,
+    /// Colour for the walls of the next house, instead of a random one.
+    paint: Option<[f32; 3]>,
     out: Built,
 }
 
@@ -289,6 +296,7 @@ impl<'a> Builder<'a> {
             world,
             city,
             landmarks,
+            paint: None,
             out: Built::default(),
         }
     }
@@ -312,6 +320,9 @@ impl<'a> Builder<'a> {
         }
         if self.city.plan.settlement == AZIMIR {
             self.azimir();
+        }
+        if self.city.plan.settlement == KHARBRANTH {
+            self.kharbranth();
         }
         if self.city.plan.settlement == RATHALAS {
             self.rift();
@@ -836,7 +847,7 @@ impl<'a> Builder<'a> {
         let (lo, hi) = self.span(&lot);
         let floor = lo + (hi - lo) * 0.6;
         let tone = dice.range(0.88, 1.08);
-        let wall = dice.pick(&style.houses).map(|c| c * tone);
+        let wall = (self.paint.unwrap_or_else(|| dice.pick(&style.houses))).map(|c| c * tone);
         let eaves = floor + storeys as f32 * STOREY_M;
         if floor - lo > 0.2 {
             let base = Lot {
@@ -1055,28 +1066,32 @@ impl<'a> Builder<'a> {
         }
     }
 
-    /// Decks on piles, with bollards.
     fn piers(&mut self) {
+        for s in &self.city.plan.piers {
+            self.pier(s);
+        }
+    }
+
+    /// A deck on piles, with bollards.
+    fn pier(&mut self, s: &Strip) {
         const DECK_M: f32 = 3.6;
         const BAY_M: f32 = 9.0;
         let m = Material::Timber;
-        for s in &self.city.plan.piers {
-            let d = s.to - s.from;
-            let (x, yaw) = (d.normalize_or(Vec2::X), d.y.atan2(d.x));
-            let deck = self.z(s.to).max(SEA_LEVEL_M) + DECK_M;
-            let n = (d.length() / BAY_M).ceil().max(1.0) as usize;
-            for i in 0..n {
-                let bay = Lot {
-                    c: s.from.lerp(s.to, (i as f32 + 0.5) / n as f32),
-                    half: Vec2::new(d.length() / n as f32 * 0.5, s.half_m),
-                    yaw,
-                };
-                self.block(bay, deck - 0.6, deck, Shape::Box, m, [0.78, 0.70, 0.62], 7);
-                for side in [-1.0f32, 1.0] {
-                    let p = bay.c + x.perp() * side * (s.half_m - 0.3);
-                    let foot = self.z(p).min(deck - 1.0) - 1.0;
-                    self.column(p, foot, deck + 0.9, (0.32, 0.30), m, [0.5; 3], 9);
-                }
+        let d = s.to - s.from;
+        let (x, yaw) = (d.normalize_or(Vec2::X), d.y.atan2(d.x));
+        let deck = self.z(s.to).max(SEA_LEVEL_M) + DECK_M;
+        let n = (d.length() / BAY_M).ceil().max(1.0) as usize;
+        for i in 0..n {
+            let bay = Lot {
+                c: s.from.lerp(s.to, (i as f32 + 0.5) / n as f32),
+                half: Vec2::new(d.length() / n as f32 * 0.5, s.half_m),
+                yaw,
+            };
+            self.block(bay, deck - 0.6, deck, Shape::Box, m, [0.78, 0.70, 0.62], 7);
+            for side in [-1.0f32, 1.0] {
+                let p = bay.c + x.perp() * side * (s.half_m - 0.3);
+                let foot = self.z(p).min(deck - 1.0) - 1.0;
+                self.column(p, foot, deck + 0.9, (0.32, 0.30), m, [0.5; 3], 9);
             }
         }
     }

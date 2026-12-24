@@ -13,6 +13,7 @@ use roshar_pack::{
 
 use crate::base_terrain::{BaseSample, Surface};
 use crate::cover::{self, Tone, Zone};
+use crate::kharbranth_ground;
 use crate::land::{Land, land, prior};
 use crate::noise::{
     fbm2, grad_noise2, grad_noise2_grid, hash2, ridged_fbm2, smoothstep, splitmix64, u64_to_f32,
@@ -727,7 +728,7 @@ fn eval_caldera(world: &WorldPack, land: &Land, xy: DVec2, cell_size_m: f32) -> 
 // ---------------------------------------------------------------------------
 
 const YEDDAW_CENTER: DVec2 = DVec2::new(1_765_376.0, 1_044_480.0);
-const KHARBRANTH_CENTER: DVec2 = DVec2::new(3_083_650.0, 839_800.0);
+const KHARBRANTH_CENTER: DVec2 = kharbranth_ground::CENTER;
 const THAYLEN_CENTER: DVec2 = DVec2::new(3_157_150.0, 472_000.0);
 /// Brinks of the terraces of Thaylen City on its axis, and how much higher the ground is behind them.
 /// `world/cities/thaylen_city.toml` has the walls and stairs that go with them.
@@ -1192,6 +1193,12 @@ struct HeroGeoMod {
     smooths: f32,
 }
 
+/// Shore distance of a landform that meets the sea at height `h`. Never the -16 m that stands for
+/// "as without the landform", since it may stand where the sea was.
+fn coastal_sdf(h: f32) -> f32 {
+    ((SEA_LEVEL_M - h) * 3.5).clamp(-15.9, 16.0)
+}
+
 /// Band-limit weight for hero landforms several kilometres wide. Their footprint is resolved from
 /// LOD 2 on, so they build up over LOD 3..=6 in octaves of cell size; keying them to a 140-160 m
 /// detail wavelength instead switched the whole landform (up to 448 m) on between LOD 6 and 7.
@@ -1315,82 +1322,25 @@ fn eval_hero_geomorphology(
         }
     }
 
-    // 2. KHARBRANTH COASTAL CLIFF-BOWL at (3_083_650, 839_800)
-    //    Gentle smooth quay shoreline across s = -175..-235 m so all 4 piers attach cleanly to dry
-    //    stone quay with zero sawtooth waterline aliasing, framed by towering horseshoe cliffs!
-    if (xy.x - KHARBRANTH_CENTER.x).abs() < 2_350.0 && (xy.y - KHARBRANTH_CENTER.y).abs() < 2_350.0
-    {
-        let rel = xy - KHARBRANTH_CENTER;
-        let r = rel.length() as f32;
-        if r < 2_300.0 {
-            let nw = hero_footprint_weight(cell_size_m);
-            let blend = (1.0 - smoothstep(1_550.0, 2_280.0, r)) * nw * river_guard;
-            if blend > 0.001 {
-                // Opens toward SSW (-120°); +s climbs NNE from harbor up to Conclave!
-                let s = (rel.x * 0.5 + rel.y * 0.866_025_4) as f32;
-                let t = (rel.x * 0.866_025_4 - rel.y * 0.5) as f32;
-                let at = t.abs();
-
-                // Wedge half-width narrows from 420 m at port (s = -132) to 165 m at Conclave (s = +880).
-                let u_wedge = ((s + 132.0) / 1_012.0).clamp(0.0, 1.0);
-                let wedge_hw = 420.0 - 255.0 * u_wedge;
-
-                // Smooth SSW harbor bay aligned to dry quay bulkhead at s = -132 m (+3.5 m),
-                // sloping gently across waterline (z = 0 at s ~ -155 m) to -10.5 m offshore!
-                let harbor_s = 1.0 - smoothstep(-215.0, -132.0, s);
-                let harbor_t = 1.0 - smoothstep(235.0, 345.0, at);
-                let harbor_w = harbor_s * harbor_t;
-
-                // Wedge terraced incline rising from +3.5 m at docks to +156 m at Conclave (6 benches).
-                let ramp_smooth = 3.5 + u_wedge * 152.5;
-                let bench_u = u_wedge * 6.0;
-                let bench_z = 3.5
-                    + ((bench_u.floor() + smoothstep(0.18, 0.82, bench_u.fract())) / 6.0) * 152.5;
-                let inland = relief(KHARBRANTH_CENTER) * smoothstep(-100.0, 400.0, s);
-                let wedge_z = ramp_smooth * 0.55 + bench_z * 0.45 + inland;
-
-                // Steep horseshoe granite cliffs wrapping E, N, and W flanks outside the city wedge.
-                let side_cliff = smoothstep(wedge_hw - 35.0, wedge_hw + 360.0, at);
-                let back_cliff = smoothstep(840.0, 1_050.0, s);
-                let mouth_open = 1.0 - harbor_w;
-                let cliff_w = side_cliff.max(back_cliff) * mouth_open;
-
-                let crag_nw = nyquist_weight(120.0, cell_size_m);
-                let crag = if crag_nw > 0.001 {
-                    (ridged_fbm2(world.seed ^ 0x4B41_B001, xy * (1.0 / 260.0), 3, 2.05, 0.5) - 0.35)
-                        * 75.0
-                        * crag_nw
-                } else {
-                    0.0
-                };
-                let cliff_z = (235.0 + 55.0 * smoothstep(-100.0, 950.0, s) + crag + inland)
-                    .max(wedge_z + 25.0);
-
-                let land_z = wedge_z * (1.0 - cliff_w) + cliff_z * cliff_w;
-                let bowl_z = land_z * (1.0 - harbor_w) + (-10.5) * harbor_w;
-
-                let h = base_h * (1.0 - blend) + bowl_z * blend;
-                let is_water = h <= SEA_LEVEL_M;
-                let ground = if is_water {
-                    Some(Ground::Ocean)
-                } else if cliff_w > 0.42 && blend > 0.45 {
-                    Some(Ground::HighlandRock)
-                } else {
-                    None
-                };
-                return HeroGeoMod {
-                    active: true,
-                    height: h,
-                    ground,
-                    wetness: if is_water { 1.0 } else { 0.0 },
-                    shore_sdf_m: ((SEA_LEVEL_M - h) * 3.5).clamp(-16.0, 16.0),
-                    is_water,
-                    force_dry: false,
-                    lait_shelter_boost: (1.0 - cliff_w) * mouth_open * 0.65 * blend,
-                    smooths: blend,
-                };
-            }
-        }
+    // 2. KHARBRANTH, climbing the wedge above its harbour.
+    let rel = (xy - KHARBRANTH_CENTER).as_vec2();
+    if let Some(slope) = kharbranth_ground::slope(world.seed, rel, cell_size_m, base_h) {
+        let h = base_h + (slope.height - base_h) * river_guard;
+        let is_water = h <= SEA_LEVEL_M;
+        return HeroGeoMod {
+            active: true,
+            height: h,
+            ground: match is_water {
+                true => Some(Ground::Ocean),
+                false => slope.cliff.filter(|_| slope.weight > 0.45),
+            },
+            wetness: if is_water { 1.0 } else { 0.0 },
+            shore_sdf_m: coastal_sdf(h),
+            is_water,
+            force_dry: false,
+            lait_shelter_boost: slope.sheltered * 0.65 * slope.weight,
+            smooths: slope.weight,
+        };
     }
 
     // 3. THAYLEN CITY WESTERN BAY & STEPPED MOUNTAIN at (3_157_150, 472_000)
@@ -1462,7 +1412,7 @@ fn eval_hero_geomorphology(
                     height: h,
                     ground,
                     wetness: if is_water { 1.0 } else { 0.0 },
-                    shore_sdf_m: ((SEA_LEVEL_M - h) * 3.5).clamp(-16.0, 16.0),
+                    shore_sdf_m: coastal_sdf(h),
                     is_water,
                     force_dry: false,
                     lait_shelter_boost: 0.45 * blend,
@@ -1706,7 +1656,7 @@ fn eval_hero_geomorphology(
                     } else {
                         0.0
                     },
-                    shore_sdf_m: ((SEA_LEVEL_M - h) * 3.5).clamp(-16.0, 16.0),
+                    shore_sdf_m: coastal_sdf(h),
                     is_water,
                     force_dry: false,
                     lait_shelter_boost: 0.0,
@@ -1758,7 +1708,7 @@ fn eval_hero_geomorphology(
                     height: h,
                     ground,
                     wetness: if is_water { 1.0 } else { 0.0 },
-                    shore_sdf_m: ((SEA_LEVEL_M - h) * 3.5).clamp(-16.0, 16.0),
+                    shore_sdf_m: coastal_sdf(h),
                     is_water,
                     force_dry: false,
                     lait_shelter_boost: 0.0,
@@ -1825,7 +1775,7 @@ fn eval_hero_geomorphology(
                     height: h,
                     ground,
                     wetness: if is_water { 1.0 } else { 0.0 },
-                    shore_sdf_m: ((SEA_LEVEL_M - h) * 3.5).clamp(-16.0, 16.0),
+                    shore_sdf_m: coastal_sdf(h),
                     is_water,
                     force_dry: false,
                     lait_shelter_boost: 0.0,
@@ -2721,8 +2671,8 @@ mod tests {
 
         // 3. Kharbranth Coastal Cliff-Bowl: SSW harbor water -> rising city wedge -> towering cliffs!
         let kh_harbor = geo_sample(&world, KHARBRANTH_CENTER + DVec2::new(-160.0, -277.0));
-        let kh_apex = geo_sample(&world, KHARBRANTH_CENTER + DVec2::new(400.0, 692.0));
-        let kh_cliff = geo_sample(&world, KHARBRANTH_CENTER + DVec2::new(740.0, -426.0));
+        let kh_apex = geo_sample(&world, KHARBRANTH_CENTER + DVec2::new(370.0, 640.0));
+        let kh_cliff = geo_sample(&world, KHARBRANTH_CENTER + DVec2::new(560.0, -300.0));
         assert!(
             kh_harbor.is_water && kh_harbor.ground == Ground::Ocean,
             "Kharbranth SSW harbor must be Ocean, got {:?}",

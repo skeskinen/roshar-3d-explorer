@@ -22,6 +22,7 @@ pub mod cover;
 mod geology;
 mod habitation;
 mod hydrology;
+mod kharbranth_ground;
 mod land;
 mod noise;
 mod objects;
@@ -962,7 +963,7 @@ mod tests {
     }
 
     #[test]
-    fn real_world_pack_landmarks_and_zone_perf() {
+    pub(crate) fn real_world_pack_landmarks_and_zone_perf() {
         let Some(world) = real_world() else { return };
 
         // Verify canonical settlements stay accurately placed on land (warp attenuated to 0)!

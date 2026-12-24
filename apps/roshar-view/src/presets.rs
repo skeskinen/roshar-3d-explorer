@@ -1192,22 +1192,17 @@ fn safe_eye(world: &WorldPack, eye_xy: DVec2, desired_z: f64, min_clearance_m: f
 }
 
 fn preset_kharbranth_port(world: &WorldPack, aspect: f32, time: f32) -> ShotSpec {
-    // Harbor-side view from SSW looking NNE into Kharbranth's polychrome terraced cliff-bowl,
-    // arched Raliusa switchback viaducts, bell towers, and white cliff-carved Conclave.
+    // Over the harbour, up the terraces between the cliffs to the Conclave.
     let center = find_spot(world, "kharbranth")
         .map(|s| s.center)
         .or_else(|| find_settlement(world, "kharbranth").map(|s| s.pos))
         .unwrap_or(DVec2::new(3_083_650.0, 839_800.0));
-    let cz = ground_z(world, center);
-    let eye_xy = center + DVec2::new(-420.0, -720.0);
-    let eye = safe_eye(world, eye_xy, (cz.min(80.0) + 72.0).max(68.0), 42.0);
-    let apex_xy = center + DVec2::new(190.0, 330.0);
-    let apex_z = ground_z(world, apex_xy);
-    let target = DVec3::new(apex_xy.x, apex_xy.y, apex_z.max(cz + 45.0) + 28.0);
+    let eye = safe_eye(world, center + DVec2::new(-310.0, -275.0), 128.0, 45.0);
+    let target = (center + DVec2::new(185.0, 250.0)).extend(120.0);
     ShotSpec {
         name: "kharbranth_port",
         filename: "18_kharbranth_port.png",
-        description: "Harbor-side SSW view into Kharbranth's polychrome terraced cliff-bowl, Raliusa viaducts, and white Conclave",
+        description: "Kharbranth from over its harbour: painted houses on terraces between cliffs, the white Conclave at the top",
         view: look_at_view(eye, target, 56.0, aspect, time),
         weather: Weather::default(),
     }

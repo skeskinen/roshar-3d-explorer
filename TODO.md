@@ -188,7 +188,8 @@ Arriving at a place through an event shows the place as it was then.
   - [x] Azimir: eight avenues around the Bronze Palace, the dome over the Oathgate with a hall to walk into, and the
     Grand Market (`city::azimir`; parts for the next cities in `city::parts`). New: shapes `Bulb` and `Cupola`,
     material `Lattice`, and `front`, `plot_m`, `depth_m`, `bronze_domes` and `cloth` in a `[style]`
-  - [ ] Kharbranth
+  - [x] Kharbranth: a wedge with 42 terraces (`kharbranth_ground`), a winding road, streets of stairs, bell towers, the
+    harbour and the Conclave (`city::kharbranth`)
   - [ ] Vedenar
   - [x] Rathalas: rows of houses on the ledges of a cleft (`roshar_gen::rift` is its shape, for the terrain and for
     `city::rift`), now on the real shore of the Sea of Spears. In ruins today through `burnt` in its style

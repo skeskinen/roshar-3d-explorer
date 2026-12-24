@@ -313,11 +313,10 @@ pub fn destination_view(world: &WorldPack, kind: DestKind, aspect: f32, time: f3
         }
         DestKind::Kharbranth => {
             let p = find_site(world, "kharbranth").unwrap_or(DVec2::new(3_083_650.0, 839_800.0));
-            let gz = sample_ground(world, p);
-            let eye = safe_eye(world, p + DVec2::new(-320.0, -560.0), 118.0, 45.0);
+            let eye = safe_eye(world, p + DVec2::new(-310.0, -275.0), 128.0, 45.0);
             look_at(
                 eye,
-                DVec3::new(p.x + 120.0, p.y + 220.0, gz + 48.0),
+                DVec3::new(p.x + 185.0, p.y + 250.0, 120.0),
                 56.0,
                 aspect,
                 time,
