@@ -154,12 +154,7 @@ impl Builder<'_> {
         let wood = Material::Timber;
         let desk = place(0.0, -half.y * 0.5, half.x * 0.85, 0.45);
         self.block(desk, z - 0.4, z + 0.95, Shape::Box, wood, [0.9; 3], 11);
-        for x in [-0.55f32, 0.0, 0.55] {
-            let goods = place(x * half.x, -half.y * 0.5, 0.42, 0.34);
-            let up = z + 0.95 + dice.range(0.12, 0.4);
-            let dye = dice.pick(&DYES);
-            self.block(goods, z + 0.9, up, Shape::Box, Material::Canvas, dye, 12);
-        }
+        self.wares(&desk, z + 0.95, &mut dice);
         let up = z + dice.range(2.4, 3.0);
         for (x, y) in [(-1.0f32, -1.0f32), (1.0, -1.0), (-1.0, 1.0), (1.0, 1.0)] {
             let at = place(x * half.x * 0.94, y * half.y * 0.94, 0.0, 0.0).c;
@@ -173,6 +168,86 @@ impl Builder<'_> {
         let over = place(0.0, 0.0, half.x * 1.12, half.y * 1.12);
         let high = dice.range(0.6, 1.1);
         self.block(over, up, up + high, shape, Material::Canvas, cloth, 9);
+    }
+
+    /// What is for sale on a counter whose top is at `z`: bread and roots in trays, bolts of cloth, jars, heaped baskets.
+    pub(super) fn wares(&mut self, table: &Lot, z: f32, dice: &mut Dice) {
+        const LOD: u8 = 12;
+        const CROPS: [Tint; 5] = [
+            [0.62, 0.40, 0.20],
+            [0.78, 0.60, 0.24],
+            [0.56, 0.16, 0.12],
+            [0.42, 0.50, 0.20],
+            [0.44, 0.24, 0.40],
+        ];
+        let wood = [0.80, 0.68, 0.52];
+        let turn = Quat::from_rotation_z(table.yaw);
+        let count = (table.half.x / 0.52).floor().max(1.0) as i32;
+        let wide = table.half.x / count as f32;
+        for k in 0..count {
+            let c = Vec2::new((2 * k + 1 - count) as f32 * wide, 0.0);
+            let at =
+                |x: f32, y: f32| table.c + (turn * (c + Vec2::new(x, y)).extend(0.0)).truncate();
+            match (dice.unit() * 5.5) as u32 {
+                0 | 1 => {
+                    let tray = Lot {
+                        c: at(0.0, 0.0),
+                        half: Vec2::new(wide * 0.78, table.half.y * 0.74),
+                        yaw: table.yaw,
+                    };
+                    let edge = z + dice.range(0.08, 0.14);
+                    self.block(tray, z, edge, Shape::Box, Material::Timber, wood, LOD);
+                    let tint = dice.pick(&CROPS);
+                    let long = dice.range(1.0, 1.7);
+                    let r = tray.half.x / 3.3;
+                    for (i, j) in (-1..=1).flat_map(|i| (-1..=1).map(move |j| (i, j))) {
+                        let p = at(i as f32 * r * 2.05, j as f32 * tray.half.y * 0.6);
+                        let half = Vec3::new(r / long.sqrt(), r, r * 0.42) * dice.range(0.85, 1.0);
+                        let rot = turn * Quat::from_rotation_z(dice.range(-0.3, 0.3));
+                        let shape = Shape::Dome;
+                        self.put(
+                            p.extend(edge + half.z),
+                            rot,
+                            half,
+                            shape,
+                            Material::Canvas,
+                            tint,
+                            LOD,
+                        );
+                    }
+                }
+                2 => {
+                    // Bolts of cloth, two below and one on top.
+                    let r = 0.095;
+                    for (y, up) in [(-0.2f32, 0.0), (0.02, 0.0), (-0.09, 1.0)] {
+                        let half = Vec3::new(wide * 0.82, r, r);
+                        let pos = at(0.0, y).extend(z + r * (1.0 + 1.9 * up));
+                        let dye = dice.pick(&DYES);
+                        self.put(pos, turn, half, Shape::Box, Material::Canvas, dye, LOD);
+                    }
+                }
+                3 => {
+                    let glaze =
+                        dice.pick(&[[0.70, 0.42, 0.28], [0.34, 0.48, 0.52], [0.86, 0.80, 0.68]]);
+                    for x in [-0.52f32, 0.0, 0.52] {
+                        let (r, h) = (dice.range(0.09, 0.14), dice.range(0.20, 0.42));
+                        let p = at(x * wide, dice.range(-0.14, 0.14));
+                        let clay = Material::OchrePlaster;
+                        self.column(p, z, z + h * 0.7, (r * 0.72, r), clay, glaze, LOD);
+                        self.column(p, z + h * 0.7, z + h, (r, r * 0.5), clay, glaze, LOD);
+                    }
+                }
+                _ => {
+                    let (r, p) = ((wide * 0.72).min(0.32), at(0.0, dice.range(-0.08, 0.08)));
+                    self.column(p, z, z + 0.20, (r * 0.78, r), Material::Lattice, wood, LOD);
+                    let heap = Vec3::new(r * 0.92, r * 0.92, dice.range(0.05, 0.10));
+                    let tint = dice.pick(&CROPS);
+                    let shape = Shape::Dome;
+                    let pos = p.extend(z + 0.20 + heap.z);
+                    self.put(pos, turn, heap, shape, Material::Canvas, tint, LOD);
+                }
+            }
+        }
     }
 
     /// Cloth over the door of a house, and over its flat roof.

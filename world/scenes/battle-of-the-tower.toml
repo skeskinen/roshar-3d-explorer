@@ -467,3 +467,25 @@ pos = [40.0, -60.0, 0.0]
 radius_m = 60.0
 height_m = 9.0
 strength = 0.45
+
+# --- Dalinar's men, around the bridge that came back -------------------------------------------
+
+[[people]]
+doing = "ranks"
+soldiers = true
+count = 80
+shape = "box"
+center = [-520.0, 25.0]
+half = [5.5, 26.0]
+yaw_deg = -15.0
+facing_deg = -15
+tint = [0.08, 0.18, 0.58]
+
+[[people]]
+doing = "stand"
+soldiers = true
+count = 50
+shape = "circle"
+center = [-565.0, 48.0]
+radius_m = 26.0
+tint = [0.08, 0.18, 0.58]

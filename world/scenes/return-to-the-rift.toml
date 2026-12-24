@@ -1020,3 +1020,53 @@ center = [-120.0, -620.0]
 radius_m = 175.0
 rows_deg = 8.0
 tints = [[0.16, 0.24, 0.55], [0.70, 0.64, 0.54], [0.20, 0.30, 0.62]]
+
+# The closed ring around the top.
+[[people]]
+doing = "ranks"
+soldiers = true
+count = 80
+shape = "box"
+center = [-250.0, -290.0]
+half = [24.0, 3.2]
+facing_deg = 90
+tint = [0.16, 0.24, 0.55]
+
+[[people]]
+doing = "ranks"
+soldiers = true
+count = 80
+shape = "box"
+center = [-130.0, -272.0]
+half = [24.0, 3.2]
+facing_deg = 90
+tint = [0.16, 0.24, 0.55]
+
+[[people]]
+doing = "ranks"
+soldiers = true
+count = 80
+shape = "box"
+center = [-10.0, -262.0]
+half = [24.0, 3.2]
+facing_deg = 90
+tint = [0.16, 0.24, 0.55]
+
+[[people]]
+doing = "ranks"
+soldiers = true
+count = 80
+shape = "box"
+center = [110.0, -255.0]
+half = [24.0, 3.2]
+facing_deg = 90
+tint = [0.16, 0.24, 0.55]
+
+[[people]]
+doing = "stand"
+soldiers = true
+count = 90
+shape = "circle"
+center = [-120.0, -400.0]
+radius_m = 80.0
+tint = [0.16, 0.24, 0.55]

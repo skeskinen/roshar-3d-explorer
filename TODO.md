@@ -278,12 +278,14 @@ sold): realistic and weathered, not cartoonish. Six pictures come with the fetch
   for two hands). An action only sets targets; `Follower` makes the way between any two of them. Hands close on what
   they hold and turn along it. Towns use them, and squads drill in the warcamps. Left: fighting, sitting, a crew
   with a bridge, flying.*
-- [ ] **6.9 Populate a place.** As a trial, people going about their day in Kholinar's market, and figures
+- [x] **6.9 Populate a place.** As a trial, people going about their day in Kholinar's market, and figures
   in the Battle of Kholinar. *Needs 6.7, 4.3.*
   *Done: `roshar_render::crowd` puts people in all towns, villages and camps within 230 m of the camera. They walk
   between the loaded houses, pass one another, stand at market stalls, stay in during highstorms and mostly at night.
-  Nobody lives in Rathalas after the fire or on Akinah. Scenes have no people yet, nor do upper floors, bridges and
-  stairs, since they walk on the terrain only. Left: a battle.*
+  Nobody lives in Rathalas after the fire or on Akinah. Scenes
+  have `[[people]]`: groups that stand about, stand in ranks or fight with spears. Soldiers of no name are in five
+  scenes, among them a new one of the last battle before Vedenar. Left: upper floors, bridges and stairs, since people
+  walk on the terrain only; the attackers in the Battle of Kholinar, once there are figures for them (6.5).*
 
 ## 7. Later
 

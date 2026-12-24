@@ -26,6 +26,42 @@ pub struct Scene {
     pub target: Vec3,
     /// Vertical field of view in degrees.
     pub fov: f32,
+    pub people: Vec<Group>,
+}
+
+/// People who are there.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Group {
+    pub area: Patch,
+    /// As many as find room in the area, at most.
+    pub count: u16,
+    pub doing: Doing,
+    /// Soldiers with spears, or people of any kind.
+    pub soldiers: bool,
+    /// Direction that they look in, radians.
+    pub facing: f32,
+    /// Of the soldiers' coats, if not that of their land, and of those they fight.
+    pub tint: Option<Vec3>,
+    pub against: Option<Vec3>,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Hash, Serialize, Deserialize)]
+#[repr(u8)]
+pub enum Doing {
+    /// Here and there, some of them talking.
+    Stand = 0,
+    /// In line, all looking the same way.
+    Ranks = 1,
+    /// Man against man, half of them on either side.
+    Fight = 2,
+}
+
+impl Doing {
+    pub fn from_u8(v: u8) -> Option<Self> {
+        [Self::Stand, Self::Ranks, Self::Fight]
+            .get(v as usize)
+            .copied()
+    }
 }
 
 /// Part of a scene's area.

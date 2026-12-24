@@ -12,11 +12,11 @@ use std::sync::{
 use glam::{DVec2, DVec3, Quat, Vec2, Vec3};
 use rayon::prelude::*;
 use roshar_figure::{Act, Look, State, Wish};
-use roshar_pack::{Material, Shape, WorldPack};
+use roshar_pack::{Doing, Material, Scene, Shape, WorldPack};
 
 use crate::{
     Weather,
-    figures::{Figure, Folk, Ground, Kind, chance, slot},
+    figures::{Figure, Folk, Ground, Kind, chance},
     objects::{ObjectManager, ReadyCell},
 };
 
@@ -26,6 +26,8 @@ const SIDE: i32 = 64;
 const PAD: i32 = 24;
 /// People are about within this distance.
 const RADIUS: f64 = 230.0;
+/// In a scene, where they are fewer and stay in their places.
+const SCENE_M: f64 = 900.0;
 /// No farther from a house than this.
 const HOME_M: f32 = 22.0;
 /// Free ground for each of them, square metres.
@@ -67,6 +69,8 @@ enum Role {
     Drills(f32),
     /// Before the squad.
     Commands(f32),
+    /// Against someone in this direction.
+    Fights(f32),
 }
 
 struct Person {
@@ -81,6 +85,8 @@ struct Person {
     said: f32,
     /// Drills or commands, for good.
     drills: Option<(f32, Act)>,
+    /// To and fro, metres a second.
+    sways: f32,
     /// What it carries about.
     load: Act,
     /// Seconds to stand still.
@@ -99,6 +105,8 @@ pub(crate) struct Crowd {
     /// Which world the chunks are of.
     age: u32,
     time: Option<f32>,
+    /// Whether the people of the scene that is on are there.
+    staged: bool,
     pub figures: Vec<Figure>,
 }
 
@@ -120,9 +128,11 @@ pub(crate) struct Block {
 impl Block {
     /// The roof over a stall.
     fn is_stall(&self) -> bool {
-        self.shape == Shape::GableRoof
-            && self.material == Material::Canvas
-            && self.half.x.max(self.half.y) < 4.0
+        // Awnings in the warcamps are sloping boards.
+        let roof = matches!(self.shape, Shape::GableRoof | Shape::HipRoof)
+            || (self.shape == Shape::Box && self.half.z < 0.06);
+        let (long, wide) = (self.half.x, self.half.y);
+        roof && self.material == Material::Canvas && (1.4..4.0).contains(&long) && wide > 1.4
     }
 
     fn is_house(&self) -> bool {
@@ -362,6 +372,101 @@ fn build(world: &WorldPack, key: Key, cells: &[Arc<ReadyCell>]) -> Option<Chunk>
     })
 }
 
+/// The people of a scene, where there is room for them.
+fn staged(world: &WorldPack, scene: &Scene) -> Vec<Person> {
+    let centre = scene.center();
+    let folk = folk_at(world, centre);
+    let clear = |p: Vec2| {
+        let free = scene.place.solids.iter().all(|s| {
+            let from = p - s.pos.truncate();
+            if from.length() > s.half.length() + 0.5 {
+                return true;
+            }
+            [0.3, 1.0, 1.7].iter().all(|up| {
+                let q = s.rot.inverse() * (from.extend(*up - s.pos.z));
+                (q.abs() - s.half).max_element() > 0.35
+            })
+        });
+        free && roshar_gen::dry_ground(world, centre + p.as_dvec2()).is_some()
+    };
+    let mut people = Vec::new();
+    for (n, group) in scene.people.iter().enumerate() {
+        let seed = scene.place.name.len() as u32 * 7_907 + n as u32 * 104_729;
+        let reach = group.area.shape.reach_m();
+        let ahead = Vec2::from_angle(group.facing);
+        // Places, and what one does there.
+        let mut starts: Vec<(Vec2, Role, bool)> = Vec::new();
+        let free = |p: Vec2| group.area.distance(p) <= 0.0 && clear(p);
+        let some = |k: u32| {
+            let at = Vec2::new(chance(seed, k * 2), chance(seed, k * 2 + 1)) * 2.0 - 1.0;
+            group.area.center + at * reach
+        };
+        let count = group.count as usize;
+        match group.doing {
+            Doing::Ranks => {
+                let (across, deep) = (1.15, 1.5);
+                let (n, m) = ((reach / across) as i32, (reach / deep) as i32);
+                // From the first rank back.
+                for (i, j) in (-m..=m).flat_map(|i| (-n..=n).map(move |j| (i, j))) {
+                    let k = ((i + m) * (2 * n + 1) + j + n) as u32;
+                    let off = Vec2::new(chance(seed, k * 3), chance(seed, k * 3 + 1)) - 0.5;
+                    let p = group.area.center - ahead * (i as f32 * deep)
+                        + ahead.perp() * (j as f32 * across)
+                        + off * 0.16;
+                    if starts.len() < count && free(p) {
+                        let turn = 0.12 * (chance(seed, k * 3 + 2) - 0.5);
+                        starts.push((p, Role::Commands(group.facing + turn), false));
+                    }
+                }
+            }
+            Doing::Stand | Doing::Fight => {
+                let fight = group.doing == Doing::Fight;
+                let apart = if fight { 2.4 } else { 1.0 };
+                for k in 0..count as u32 * 12 {
+                    if starts.len() + 1 >= count {
+                        break;
+                    }
+                    let p = some(k + 10);
+                    let turn = chance(seed, k + 90_000) - 0.5;
+                    let way = if fight {
+                        Vec2::from_angle(group.facing + turn * 0.9)
+                    } else {
+                        Vec2::from_angle(turn * std::f32::consts::TAU)
+                    };
+                    let q = p + way * apart * (1.0 + 0.3 * chance(seed, k + 95_000));
+                    let room = |p: Vec2| {
+                        free(p) && starts.iter().all(|s| s.0.distance(p) > 1.3 + 0.6 * apart)
+                    };
+                    if !room(p) || !room(q) {
+                        continue;
+                    }
+                    let (a, b) = ((q - p).to_angle(), (p - q).to_angle());
+                    if fight {
+                        starts.push((p, Role::Fights(a), false));
+                        starts.push((q, Role::Fights(b), true));
+                    } else if chance(seed, k + 97_000) < 0.6 {
+                        let world_of = |p: Vec2| centre + p.as_dvec2();
+                        starts.push((p, Role::Talks(world_of(q), f32::MAX), false));
+                        starts.push((q, Role::Talks(world_of(p), f32::MAX), false));
+                    } else {
+                        starts.push((p, Role::Commands(a), false));
+                    }
+                }
+            }
+        }
+        people.extend(starts.into_iter().enumerate().map(|(k, (p, role, other))| {
+            let tint = if other { group.against } else { group.tint };
+            let start = Start {
+                at: centre + p.as_dvec2(),
+                role,
+            };
+            let seed = seed.wrapping_add(k as u32 * 7_919);
+            Person::staged(seed, folk, group.soldiers, tint, start)
+        }));
+    }
+    people
+}
+
 /// Three ranks of four with their officer before them, around `at`.
 fn squad(at: DVec2, yaw: f32) -> Vec<Start> {
     let ahead = DVec2::from_angle(yaw as f64);
@@ -433,11 +538,40 @@ fn room_between(chunks: &Chunks, a: DVec2, b: DVec2) -> u8 {
 }
 
 impl Person {
+    fn staged(seed: u32, folk: Folk, soldier: bool, tint: Option<Vec3>, start: Start) -> Self {
+        let mut one = Self::new(seed, folk, None, start);
+        let mut state = one.figure.state;
+        let mut act = std::mem::take(&mut state.act);
+        if soldier && one.figure.kind != Kind::Guard {
+            one.figure = Figure::new(Kind::Guard, folk, state);
+            if chance(seed, 48) < 0.6 {
+                act = Act::Post;
+            }
+        } else if !soldier && one.figure.kind == Kind::Guard {
+            one.figure = Figure::anyone(folk, state);
+            act = Act::Nothing;
+        }
+        one.figure = one.figure.doing(act);
+        one.load = if one.drills.is_some() {
+            Act::Nothing
+        } else {
+            act
+        };
+        if let Some((_, what)) = &mut one.drills {
+            *what = act;
+        }
+        if let (Some(tint), true) = (tint, soldier) {
+            one.figure.wear(tint);
+        }
+        one
+    }
+
     fn new(seed: u32, folk: Folk, camp: Option<[f32; 3]>, start: Start) -> Self {
         let pos = start.at;
         let mut watch = None;
         let mut talk = None;
         let mut drills = None;
+        let mut sways = 0.0;
         let mut wait = if chance(seed, 43) < 0.2 {
             1.0 + 20.0 * chance(seed, 44)
         } else {
@@ -456,6 +590,10 @@ impl Person {
             }
             Role::Drills(way) => (yaw, drills) = (way, Some((way, Act::Drill))),
             Role::Commands(way) => (yaw, drills) = (way, Some((way, Act::Post))),
+            Role::Fights(way) => {
+                (yaw, drills) = (way, Some((way, Act::Drill)));
+                sways = 0.45;
+            }
         }
         if drills.is_some() {
             wait = f32::MAX;
@@ -473,10 +611,7 @@ impl Person {
             Figure::anyone(folk, state)
         };
         if let (Kind::Guard, Some(tint)) = (figure.kind, camp) {
-            // Dyed cloth is duller than a banner.
-            let tint = Vec3::from(tint) * 0.42;
-            let grey = Vec3::splat(tint.element_sum() / 3.0);
-            figure.looks.colours[slot::COAT as usize] = tint.lerp(grey, 0.35);
+            figure.wear(tint.into());
         }
         let adult = figure.body.scale() > 0.8;
         let load = match (figure.kind, chance(seed, 48)) {
@@ -489,7 +624,7 @@ impl Person {
         };
         let act = drills.map_or(load, |d| d.1);
         figure = figure.doing(act);
-        if act == Act::Drill {
+        if act == Act::Drill && sways == 0.0 {
             // All at once.
             figure.state.clock = 0.0;
         }
@@ -501,6 +636,7 @@ impl Person {
             talk,
             said: 20.0 * chance(seed, 49),
             drills,
+            sways,
             load,
             wait,
             pace,
@@ -554,7 +690,10 @@ impl Person {
     fn step(&mut self, chunks: &Chunks, others: &Others, ground: &impl Fn(DVec2) -> f32, dt: f32) {
         let (pos, body) = (self.figure.state.pos, self.figure.body);
         if let Some((yaw, act)) = self.drills {
+            let t = self.figure.state.clock as f32 * 1.1;
+            let sway = t.sin() * 0.6 + (t * 1.7 + 1.0).sin() * 0.4;
             let wish = Wish {
+                velocity: Vec2::from_angle(yaw) * (self.sways * sway),
                 yaw,
                 act,
                 ..Wish::default()
@@ -693,6 +832,7 @@ impl Crowd {
             people: Vec::new(),
             age: 0,
             time: None,
+            staged: false,
             figures: Vec::new(),
         }
     }
@@ -702,6 +842,7 @@ impl Crowd {
         self.chunks.clear();
         self.asked.clear();
         self.people.clear();
+        self.staged = false;
     }
 
     /// Move everyone on to `time`. With `settle` all chunks whose houses are there are ready before this returns.
@@ -725,8 +866,26 @@ impl Crowd {
         };
         let here = eye.truncate();
         let high = eye.z - world.sample_macro_height(here) as f64 > 900.0;
-        // A scene brings its own people.
-        if about <= 0.0 || world.active_scene().is_some() || high {
+        let dt = dt.min(0.1);
+        if let Some(scene) = world.active_scene() {
+            // It brings its own people.
+            if !self.staged {
+                self.people = staged(world, scene);
+                self.staged = true;
+            }
+            if scene.center().distance(here) > scene.place.radius_m as f64 + 600.0 {
+                return;
+            }
+            let cache = std::cell::RefCell::new(ground);
+            let ground = |p: DVec2| cache.borrow_mut().at(world, p) as f32;
+            let near = |p: &&mut Person| p.figure.state.pos.distance(here) < SCENE_M;
+            for p in self.people.iter_mut().filter(near) {
+                p.step(&self.chunks, &Others(HashMap::new()), &ground, dt);
+                self.figures.push(p.figure);
+            }
+            return;
+        }
+        if about <= 0.0 || high {
             return;
         }
         let far = |key: &Key| {
@@ -801,7 +960,6 @@ impl Crowd {
         let ground = |p: DVec2| cache.borrow_mut().at(world, p) as f32;
         if dt > 0.0 {
             let others = Others::of(&self.people);
-            let dt = dt.min(0.1);
             for p in &mut self.people {
                 p.step(&self.chunks, &others, &ground, dt);
             }

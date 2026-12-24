@@ -1,0 +1,176 @@
+# The last battle for the throne of Jah Keved (Words of Radiance interlude 14, afterwards): the armies of two claimants
+# destroy each other before the walls of Vedenar while the city burns, as the Diagram meant them to.
+#
+# From the book: that the war was fought to the last claimant, and the capital lay in ruins after it. Ours: this
+# field and gate, the colours of both armies, the hour and the fires.
+
+# The settlement.
+center = [3303600.0, 1096000.0]
+radius_m = 1700.0
+
+[camera]
+eye = [-961.0, -2.0, 3.3]
+target = [-890.0, 48.0, 8.0]
+fov = 58.0
+
+[light]
+sun_deg = [228.0, 21.0]
+sun_light = [1.75, 1.12, 0.72]
+sky_light = [0.22, 0.21, 0.24]
+haze = [0.40, 0.33, 0.29]
+haze_per_km = 0.32
+clouds = 0.55
+
+[[hide]]
+what = "all"
+shape = "circle"
+center = [-925.0, 40.0]
+radius_m = 170.0
+
+[[paint]]
+ground = "TroddenEarth"
+shape = "circle"
+center = [-925.0, 40.0]
+radius_m = 160.0
+
+[[litter]]
+shape = "circle"
+center = [-925.0, 40.0]
+radius_m = 110.0
+count = 260
+banners = 7
+tint = [0.60, 0.44, 0.14]
+
+# --- The armies ------------------------------------------------------------------------------------
+
+[[people]]
+doing = "fight"
+soldiers = true
+count = 170
+shape = "circle"
+center = [-928.0, 33.0]
+radius_m = 36.0
+facing_deg = 20
+tint = [0.56, 0.42, 0.12]
+against = [0.50, 0.07, 0.16]
+
+[[people]]
+doing = "fight"
+soldiers = true
+count = 90
+shape = "box"
+center = [-905.0, 120.0]
+half = [20.0, 40.0]
+yaw_deg = 20.0
+facing_deg = 20
+tint = [0.56, 0.42, 0.12]
+against = [0.50, 0.07, 0.16]
+
+# Those who are still to go in, on either side.
+[[people]]
+doing = "ranks"
+soldiers = true
+count = 120
+shape = "box"
+center = [-835.0, 62.0]
+half = [6.5, 36.0]
+yaw_deg = 20.0
+facing_deg = 200
+tint = [0.50, 0.07, 0.16]
+
+[[people]]
+doing = "ranks"
+soldiers = true
+count = 120
+shape = "box"
+center = [-984.0, 40.0]
+half = [6.5, 36.0]
+yaw_deg = 20.0
+facing_deg = 20
+tint = [0.56, 0.42, 0.12]
+
+# --- The city burns --------------------------------------------------------------------------------
+
+[[effects]]
+kind = "blaze"
+pos = [-398.4, -137.7, 8.0]
+radius_m = 6.4
+height_m = 21.5
+strength = 0.85
+
+[[effects]]
+kind = "smoke"
+pos = [-349.2, -70.3, 10.0]
+radius_m = 12.2
+height_m = 225.2
+strength = 0.85
+
+[[effects]]
+kind = "blaze"
+pos = [-263.8, -16.5, 8.0]
+radius_m = 6.7
+height_m = 14.9
+strength = 0.85
+
+[[effects]]
+kind = "smoke"
+pos = [-463.0, 33.4, 10.0]
+radius_m = 16.4
+height_m = 240.4
+strength = 0.85
+
+[[effects]]
+kind = "blaze"
+pos = [-654.5, 94.5, 8.0]
+radius_m = 4.8
+height_m = 21.3
+strength = 0.85
+
+[[effects]]
+kind = "smoke"
+pos = [-338.4, 154.8, 10.0]
+radius_m = 18.4
+height_m = 179.4
+strength = 0.85
+
+[[effects]]
+kind = "blaze"
+pos = [-400.7, 215.8, 8.0]
+radius_m = 4.0
+height_m = 21.0
+strength = 0.85
+
+[[effects]]
+kind = "smoke"
+pos = [-572.0, 280.5, 10.0]
+radius_m = 19.9
+height_m = 282.1
+strength = 0.85
+
+[[effects]]
+kind = "blaze"
+pos = [-538.5, 364.8, 8.0]
+radius_m = 5.6
+height_m = 19.4
+strength = 0.85
+
+[[effects]]
+kind = "smoke"
+pos = [-574.0, 426.2, 10.0]
+radius_m = 17.5
+height_m = 295.3
+strength = 0.85
+
+[[effects]]
+kind = "blaze"
+pos = [-284.6, 469.0, 8.0]
+radius_m = 5.1
+height_m = 15.3
+strength = 0.85
+
+[[effects]]
+kind = "smoke"
+pos = [-598.8, 524.0, 10.0]
+radius_m = 14.4
+height_m = 244.4
+strength = 0.85

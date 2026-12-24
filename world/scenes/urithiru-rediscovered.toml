@@ -153,3 +153,67 @@ half = [52.0, 34.0]
 rows_deg = 8.0
 spacing_m = 12.0
 tints = [[0.12, 0.22, 0.52], [0.72, 0.68, 0.60], [0.42, 0.16, 0.15]]
+
+# --- The armies -------------------------------------------------------------------------------
+
+[[people]]
+doing = "stand"
+soldiers = true
+count = 90
+shape = "circle"
+center = [-1040, 60]
+radius_m = 62
+tint = [0.1, 0.2, 0.62]
+
+[[people]]
+doing = "stand"
+soldiers = true
+count = 50
+shape = "circle"
+center = [-950, 95]
+radius_m = 48
+tint = [0.1, 0.2, 0.62]
+
+[[people]]
+doing = "stand"
+soldiers = true
+count = 50
+shape = "circle"
+center = [-1010, -60]
+radius_m = 56
+tint = [0.42, 0.12, 0.12]
+
+[[people]]
+doing = "stand"
+count = 40
+shape = "circle"
+center = [-1090, -10]
+radius_m = 45
+
+[[people]]
+doing = "ranks"
+soldiers = true
+count = 96
+shape = "box"
+center = [-880, 0]
+half = [9.0, 14.0]
+facing_deg = 0
+tint = [0.1, 0.2, 0.62]
+
+[[people]]
+doing = "stand"
+soldiers = true
+count = 30
+shape = "circle"
+center = [-790, 25]
+radius_m = 45
+tint = [0.1, 0.2, 0.62]
+
+[[people]]
+doing = "stand"
+soldiers = true
+count = 20
+shape = "circle"
+center = [-700, -30]
+radius_m = 40
+tint = [0.16, 0.36, 0.2]

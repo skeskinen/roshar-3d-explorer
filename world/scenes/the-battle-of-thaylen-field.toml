@@ -2029,3 +2029,15 @@ radius_m = 16.0
 height_m = 800
 strength = 1.0
 tint = [1.0, 0.16, 0.1]
+
+# --- The army before the wall, in the green of Sadeas ------------------------------------------
+
+[[people]]
+doing = "ranks"
+soldiers = true
+count = 320
+shape = "box"
+center = [-256.0, -98.0]
+half = [13.0, 33.0]
+facing_deg = 0
+tint = [0.10, 0.34, 0.14]

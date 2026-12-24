@@ -487,6 +487,20 @@ fn acts_without_a_jump() {
     }
 }
 
+/// In a fight they go forward and back while they thrust.
+#[test]
+fn fights_on_its_feet() {
+    let s = State::standing(DVec2::ZERO, 0.0, 9);
+    let w = measure(&Body::default(), GROUNDS[5].1, s, 20.0, DT, |t| Wish {
+        act: Act::Drill,
+        ..east(0.45 * (1.1 * t).sin())
+    });
+    // As for all changes of speed.
+    let slide = w.slide - 0.005;
+    check("fight", &Worst { slide, ..w }, 1.0);
+    assert!(w.jolt < 0.10 && w.head < 0.03);
+}
+
 /// Both hands of a spearman are on the shaft, which points ahead, and the wrists are not bent too far.
 #[test]
 fn holds_a_spear() {

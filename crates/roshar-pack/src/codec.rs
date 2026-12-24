@@ -7,8 +7,8 @@
 use glam::{DVec2, DVec3, Quat, Vec2, Vec3, Vec4};
 
 use crate::{
-    Area, Biome, CityPlan, CityStyle, Effect, EffectKind, Event, Flatten, FlattenHeight,
-    FlattenShape, Ground, Hidden, Hide, LOD0_COVER_SIDE, LOD0_VERTS, Layer, Lore, LoreEntry,
+    Area, Biome, CityPlan, CityStyle, Doing, Effect, EffectKind, Event, Flatten, FlattenHeight,
+    FlattenShape, Ground, Group, Hidden, Hide, LOD0_COVER_SIDE, LOD0_VERTS, Layer, Lore, LoreEntry,
     LoreKind, LoreTag, MacroLandmark, Material, NODE_QUADS, NODE_VERTS, NationMeta, NodeId, Paint,
     Patch, Place, PlaceKind, REGION_COUNT, RegionLod0, RiverMouth, RiverSpline, RoadSpline,
     RosharDate, Ruin, Scene, SceneLight, SceneSky, Settlement, SettlementKind, Shape, Ship, Solid,
@@ -32,7 +32,8 @@ pub const ZONE_MAGIC: [u8; 4] = *b"RSHZ";
 /// 14: portable bridges.
 /// 15: warcamps.
 /// 16: cities that burnt down.
-pub const PACK_VERSION: u32 = 19;
+/// 20: people in scenes.
+pub const PACK_VERSION: u32 = 20;
 /// Zone packs dropped their object lists in version 3; world packs are unaffected.
 pub const ZONE_VERSION: u32 = 3;
 
@@ -275,6 +276,18 @@ impl Writer {
         self.vec3(s.eye);
         self.vec3(s.target);
         self.f32(s.fov);
+        self.u32(s.people.len() as u32);
+        for g in &s.people {
+            self.write_patch(&g.area);
+            self.u16(g.count);
+            self.u8(g.doing as u8);
+            self.u8(g.soldiers as u8);
+            self.f32(g.facing);
+            for v in [g.tint, g.against] {
+                self.u8(v.is_some() as u8);
+                self.vec3(v.unwrap_or_default());
+            }
+        }
     }
     fn write_shape(&mut self, shape: &FlattenShape) {
         match shape {
@@ -709,6 +722,27 @@ impl<'a> Reader<'a> {
             eye: self.vec3()?,
             target: self.vec3()?,
             fov: self.f32()?,
+            people: {
+                let mut people = Vec::new();
+                for _ in 0..self.u32()? {
+                    people.push(Group {
+                        area: self.read_patch()?,
+                        count: self.u16()?,
+                        doing: Doing::from_u8(self.u8()?).ok_or_else(|| bad("group"))?,
+                        soldiers: self.u8()? != 0,
+                        facing: self.f32()?,
+                        tint: {
+                            let known = self.u8()? != 0;
+                            known.then_some(self.vec3()?)
+                        },
+                        against: {
+                            let known = self.u8()? != 0;
+                            known.then_some(self.vec3()?)
+                        },
+                    });
+                }
+                people
+            },
         })
     }
     fn read_shape(&mut self) -> Result<FlattenShape, DecodeError> {

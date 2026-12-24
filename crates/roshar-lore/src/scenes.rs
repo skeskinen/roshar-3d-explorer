@@ -5,7 +5,8 @@ use std::{fs, path::Path};
 use anyhow::{Context, Result, bail, ensure};
 use glam::{DVec2, Vec2, Vec3};
 use roshar_pack::{
-    Hidden, Hide, Lore, Paint, Patch, Ruin, Scene, SceneLight, SceneSky, Solid, SpotOverride, Tower,
+    Doing, Group, Hidden, Hide, Lore, Paint, Patch, Ruin, Scene, SceneLight, SceneSky, Solid,
+    SpotOverride, Tower,
 };
 use serde::Deserialize;
 
@@ -59,6 +60,8 @@ struct SceneFile {
     barricades: Vec<BarricadeDef>,
     #[serde(default)]
     ladders: Vec<LadderDef>,
+    #[serde(default)]
+    people: Vec<GroupDef>,
 }
 
 /// Where one arrives. Heights are above the ground at that point.
@@ -131,6 +134,44 @@ struct PaintDef {
     #[serde(flatten)]
     area: AreaDef,
     ground: String,
+}
+
+/// People of no name.
+#[derive(Debug, Deserialize)]
+struct GroupDef {
+    #[serde(flatten)]
+    area: AreaDef,
+    count: u16,
+    /// `stand` about, stand in `ranks` or `fight`.
+    doing: String,
+    /// With spears, all in the same coat.
+    #[serde(default)]
+    soldiers: bool,
+    /// Degrees anticlockwise from east.
+    #[serde(default)]
+    facing_deg: f32,
+    tint: Option<Vec3>,
+    /// Coats of those they fight.
+    against: Option<Vec3>,
+}
+
+impl GroupDef {
+    fn into_group(self) -> Result<Group> {
+        Ok(Group {
+            area: self.area.into_patch()?,
+            count: self.count,
+            doing: match self.doing.as_str() {
+                "stand" => Doing::Stand,
+                "ranks" => Doing::Ranks,
+                "fight" => Doing::Fight,
+                other => bail!("people cannot '{other}'"),
+            },
+            soldiers: self.soldiers,
+            facing: self.facing_deg.to_radians(),
+            tint: self.tint,
+            against: self.against,
+        })
+    }
 }
 
 impl AreaDef {
@@ -208,6 +249,9 @@ impl SceneFile {
                 })
             })
             .collect::<Result<Vec<_>>>()?;
+        let people = (self.people.into_iter())
+            .map(GroupDef::into_group)
+            .collect::<Result<Vec<_>>>()?;
         let flatten = (self.flatten.into_iter())
             .map(FlattenDef::into_flatten)
             .collect::<Result<Vec<_>>>()?;
@@ -228,6 +272,7 @@ impl SceneFile {
         let reaches = (hide.iter().map(|h| h.area.reach_m()))
             .chain(paint.iter().map(|p| p.area.reach_m()))
             .chain(ruin.iter().map(|r| r.area.reach_m()))
+            .chain(people.iter().map(|g| g.area.reach_m()))
             .chain(flatten.iter().map(|f| f.center.length() + f.reach_m()))
             .chain(solids.iter().map(reach))
             .chain((effects.iter()).map(|e| e.pos.truncate().length() + e.radius_m))
@@ -270,6 +315,7 @@ impl SceneFile {
             eye: self.camera.eye,
             target: self.camera.target,
             fov: self.camera.fov,
+            people,
         })
     }
 }

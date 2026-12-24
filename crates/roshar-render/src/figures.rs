@@ -277,6 +277,14 @@ impl Figure {
         self
     }
 
+    /// A coat in the colour of a banner.
+    pub fn wear(&mut self, tint: Vec3) {
+        // Dyed cloth is duller.
+        let tint = tint * 0.32;
+        let grey = Vec3::splat(tint.element_sum() / 3.0);
+        self.looks.colours[slot::COAT as usize] = tint.lerp(grey, 0.35);
+    }
+
     /// Any of the people of a town.
     pub fn anyone(folk: Folk, state: State) -> Self {
         let which = chance(state.seed, 25);

@@ -461,6 +461,7 @@ impl Builder<'_> {
                 wood,
                 10,
             );
+            self.wares(&table, z + 0.9, dice);
         }
     }
 

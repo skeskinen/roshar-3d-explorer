@@ -1606,6 +1606,7 @@ impl<'a> Builder<'a> {
                 [0.9; 3],
                 10,
             );
+            self.wares(&stall(1.7, 0.7), z + 1.0, &mut dice);
             for (x, y) in [(-1.9, -1.4), (1.9, -1.4), (-1.9, 1.4), (1.9, 1.4)] {
                 self.column(
                     p + Vec2::new(x, y),
