@@ -99,6 +99,13 @@ pub fn sample_height(world: &WorldPack, world_xy: DVec2) -> f32 {
     habitation::flattened_height(world_xy, geo.height, world.all_spots(), |_| {})
 }
 
+/// Height of the ground, unless water stands on it.
+pub fn dry_ground(world: &WorldPack, xy: DVec2) -> Option<f32> {
+    let geo = geology::geo_sample(world, xy);
+    let z = habitation::flattened_height(xy, geo.height, world.all_spots(), |_| {});
+    (!geo.is_water && z.is_finite() && z > roshar_pack::SEA_LEVEL_M + 0.2).then_some(z)
+}
+
 /// Fine ground (or water) directly below a camera. The regional height grid
 /// smooths over ravines and can lie hundreds of metres above a valley floor.
 pub fn camera_ground_z(world: &WorldPack, xy: DVec2) -> f64 {

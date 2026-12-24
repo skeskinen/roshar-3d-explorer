@@ -1,0 +1,667 @@
+//! Townsfolk near the camera, who stroll between the houses that are loaded there.
+//!
+//! Where one can walk is worked out in chunks by background threads, from the ground and the solids that stand on it.
+//! Nobody is outdoors in a highstorm, and few are at night.
+
+use std::collections::{HashMap, HashSet};
+use std::sync::{
+    Arc,
+    mpsc::{Receiver, Sender, channel},
+};
+
+use glam::{DVec2, DVec3, Quat, Vec2, Vec3};
+use rayon::prelude::*;
+use roshar_figure::{Look, State, Wish};
+use roshar_pack::{Material, Shape, WorldPack};
+
+use crate::{
+    Weather,
+    figures::{Figure, Folk, Ground, chance},
+    objects::{ObjectManager, ReadyCell},
+};
+
+/// Side of a chunk, in metres and in cells.
+const SIDE: i32 = 64;
+/// Chunks are laid out with this much around them, so that houses beyond their edge count.
+const PAD: i32 = 24;
+/// People are about within this distance.
+const RADIUS: f64 = 230.0;
+/// No farther from a house than this.
+const HOME_M: f32 = 22.0;
+/// Free ground for each of them, square metres.
+const ROOM: usize = 48;
+const MOST_IN_CHUNK: usize = 32;
+/// For each house of the chunk.
+const HOUSEHOLD: usize = 3;
+/// For each stall of a market.
+const CUSTOMERS: usize = 4;
+
+type Key = (i32, i32);
+
+/// How many cells it is from each cell to the nearest obstacle, up to 3. 0 where nobody goes.
+struct Chunk {
+    free: Vec<u8>,
+    /// Where people are when it is first seen.
+    starts: Vec<(DVec2, Option<f32>)>,
+    /// Places before the stalls of a market, and which way the wares are.
+    stands: Vec<(DVec2, f32)>,
+}
+
+struct Person {
+    figure: Figure,
+    goal: DVec2,
+    /// Where to look on arrival, at a stall, and since then.
+    face: Option<f32>,
+    watch: Option<f32>,
+    /// Seconds to stand still.
+    wait: f32,
+    pace: f32,
+    /// Counts decisions, for the next chance.
+    turn: u32,
+}
+
+pub(crate) struct Crowd {
+    /// `None` for one without people.
+    chunks: HashMap<Key, Option<Chunk>>,
+    asked: HashSet<Key>,
+    done: (Sender<Built>, Receiver<Built>),
+    people: Vec<Person>,
+    /// Which world the chunks are of.
+    age: u32,
+    time: Option<f32>,
+    pub figures: Vec<Figure>,
+}
+
+struct Built {
+    age: u32,
+    key: Key,
+    chunk: Option<Chunk>,
+}
+
+/// A solid in the way: its place in the world and its size.
+pub(crate) struct Block {
+    pub pos: Vec3,
+    pub rot: Quat,
+    pub half: Vec3,
+    pub shape: Shape,
+    pub material: Material,
+}
+
+impl Block {
+    /// The roof over a stall.
+    fn is_stall(&self) -> bool {
+        self.shape == Shape::GableRoof
+            && self.material == Material::Canvas
+            && self.half.x.max(self.half.y) < 4.0
+    }
+
+    fn is_house(&self) -> bool {
+        use Material::*;
+        let flat = self.half.x.min(self.half.y);
+        flat > 1.3
+            && self.half.x.max(self.half.y) < 60.0
+            && self.half.z > 1.1
+            && matches!(
+                self.shape,
+                Shape::Box | Shape::GableHouse | Shape::StormWedge | Shape::Cylinder | Shape::Dome
+            )
+            && matches!(
+                self.material,
+                CremStone
+                    | DarkAshlar
+                    | PaleLimestone
+                    | Timber
+                    | Canvas
+                    | OchrePlaster
+                    | Facade
+                    | Lattice
+            )
+    }
+}
+
+fn build(world: &WorldPack, key: Key, cells: &[Arc<ReadyCell>]) -> Option<Chunk> {
+    const N: i32 = SIDE + 2 * PAD;
+    let origin = DVec2::new(key.0 as f64, key.1 as f64) * SIDE as f64;
+    let low = origin - PAD as f64;
+    let mid = low + N as f64 * 0.5;
+    if deserted(world, mid) {
+        return None;
+    }
+    // In the chunk's own frame, heights as in the world.
+    let blocks: Vec<Block> = (cells.iter())
+        .flat_map(|c| {
+            let at = (c.origin - low).as_vec2();
+            c.solids.iter().filter_map(move |s| {
+                let from = at + s.block_pos().truncate() - N as f32 * 0.5;
+                let near = from.abs().max_element() < N as f32 * 0.5 + s.radius;
+                near.then(|| {
+                    let mut b = s.block();
+                    b.pos += at.extend(0.0);
+                    b
+                })
+            })
+        })
+        .collect();
+    if !blocks.iter().any(|b| b.is_house() || b.is_stall()) {
+        return None;
+    }
+
+    // Height at every other metre; not a number in water.
+    const H: i32 = N / 2 + 1;
+    let heights: Vec<f32> = (0..H * H)
+        .map(|i| {
+            let p = low + DVec2::new((i % H) as f64, (i / H) as f64) * 2.0;
+            roshar_gen::dry_ground(world, p).unwrap_or(f32::NAN)
+        })
+        .collect();
+    let ground = |x: i32, y: i32| {
+        let (i, j) = (x / 2, y / 2);
+        let [a, b, c, d] = [(0, 0), (1, 0), (0, 1), (1, 1)]
+            .map(|(k, l)| heights[((i + k) + H * (j + l)) as usize]);
+        let (s, t) = ((x % 2) as f32 * 0.5 + 0.25, (y % 2) as f32 * 0.5 + 0.25);
+        let slope = ((b - a).abs().max((d - c).abs())).max((c - a).abs().max((d - b).abs())) / 2.0;
+        let z = (a + (b - a) * s) * (1.0 - t) + (c + (d - c) * s) * t;
+        (z, slope)
+    };
+    let index = |x: i32, y: i32| (x + N * y) as usize;
+    let mut open = vec![false; (N * N) as usize];
+    let mut z = vec![0.0f32; (N * N) as usize];
+    let mut home = vec![false; (N * N) as usize];
+    for y in 0..N {
+        for x in 0..N {
+            let (h, slope) = ground(x, y);
+            z[index(x, y)] = h;
+            open[index(x, y)] = h.is_finite() && slope < 0.45;
+        }
+    }
+    for b in &blocks {
+        if matches!(b.shape, Shape::Arch | Shape::Overhang) {
+            continue;
+        }
+        let house = b.is_house() || b.is_stall();
+        let near = if house { HOME_M } else { 0.4 };
+        let reach = b.half.length() + near;
+        let from = ((b.pos.truncate() - reach).floor().as_ivec2())
+            .clamp(glam::IVec2::ZERO, glam::IVec2::splat(N));
+        let to = ((b.pos.truncate() + reach).ceil().as_ivec2())
+            .clamp(glam::IVec2::ZERO, glam::IVec2::splat(N));
+        let back = b.rot.inverse();
+        for y in from.y..to.y {
+            for x in from.x..to.x {
+                let i = index(x, y);
+                if !open[i] && home[i] {
+                    continue;
+                }
+                // At the ankle, the hip and the head.
+                for up in [0.22, 0.9, 1.7] {
+                    let p = Vec3::new(x as f32 + 0.5, y as f32 + 0.5, z[i] + up);
+                    let out = (back * (p - b.pos)).abs() - b.half;
+                    if out.max_element() < 0.4 {
+                        open[i] = false;
+                    }
+                    home[i] |= house && out.max(Vec3::ZERO).length() < HOME_M;
+                }
+            }
+        }
+    }
+
+    let mut free: Vec<u8> = open.iter().map(|o| *o as u8 * 3).collect();
+    for far in 1..3u8 {
+        let before = free.clone();
+        for y in 0..N {
+            for x in 0..N {
+                let i = index(x, y);
+                if before[i] <= far {
+                    continue;
+                }
+                let least = (-1..=1).flat_map(|k| (-1..=1).map(move |l| (x + k, y + l)));
+                let least = least
+                    .filter(|(k, l)| (0..N).contains(k) && (0..N).contains(l))
+                    .map(|(k, l)| before[index(k, l)])
+                    .min()
+                    .unwrap();
+                if least < far {
+                    free[i] = far;
+                }
+            }
+        }
+    }
+    let free: Vec<u8> = (0..SIDE * SIDE)
+        .map(|i| {
+            let i = index(i % SIDE + PAD, i / SIDE + PAD);
+            if home[i] { free[i] } else { 0 }
+        })
+        .collect();
+
+    let roomy: Vec<i32> = (0..SIDE * SIDE)
+        .filter(|i| free[*i as usize] >= 2)
+        .collect();
+    let inside = |b: &&Block| {
+        let p = b.pos.truncate() - PAD as f32;
+        p.min_element() >= 0.0 && p.max_element() < SIDE as f32
+    };
+    let within = || blocks.iter().filter(inside);
+    let houses = within().filter(|b| b.is_house()).count();
+    let stalls: Vec<&Block> = within().filter(|b| b.is_stall()).collect();
+    let count = (roomy.len() / ROOM)
+        .min(1 + houses * HOUSEHOLD + stalls.len() * CUSTOMERS)
+        .min(MOST_IN_CHUNK);
+    let mut stands = Vec::new();
+    for b in stalls {
+        for (side, along) in (0..14).map(|k| ([-1.0, 1.0][k % 2], (k / 2) as f32 - 3.0)) {
+            let (x, y) = (along * 0.9, side * (b.half.y + 0.35));
+            if x.abs() > b.half.x {
+                continue;
+            }
+            let p = (b.pos + b.rot * Vec3::new(x, y, 0.0)).truncate() - PAD as f32;
+            let (k, l) = (p.x.floor() as i32, p.y.floor() as i32);
+            if (0..SIDE).contains(&k) && (0..SIDE).contains(&l) && free[(k + SIDE * l) as usize] > 0
+            {
+                let way = (b.rot * Vec3::Y * -side).truncate().to_angle();
+                stands.push((origin + p.as_dvec2(), way));
+            }
+        }
+    }
+    let seed = seed_of(key);
+    let mut taken: Vec<DVec2> = Vec::new();
+    let starts = (0..count as u32)
+        .map(|k| {
+            if chance(seed, k + 500) < 0.6 && !stands.is_empty() {
+                let (at, way) = stands[(chance(seed, k + 700) * stands.len() as f32) as usize];
+                if taken.iter().all(|t| t.distance(at) > 0.8) {
+                    taken.push(at);
+                    return (at, Some(way));
+                }
+            }
+            let i = roomy[(chance(seed, k) * roomy.len() as f32) as usize];
+            let at = origin + DVec2::new((i % SIDE) as f64 + 0.5, (i / SIDE) as f64 + 0.5);
+            (at, None)
+        })
+        .collect();
+    (!roomy.is_empty()).then_some(Chunk {
+        free,
+        starts,
+        stands,
+    })
+}
+
+fn seed_of(key: Key) -> u32 {
+    (key.0 as u32).wrapping_mul(0x9E37_79B9) ^ (key.1 as u32).wrapping_mul(0x85EB_CA6B)
+}
+
+/// Who lives there, after the land it is in.
+fn folk_at(world: &WorldPack, p: DVec2) -> Folk {
+    match world.sample_macro_height_and_nation(p).1 {
+        11 | 12 | 14..=16 => Folk::West,
+        17 | 21 => Folk::Shin,
+        18..=20 => Folk::North,
+        _ => Folk::East,
+    }
+}
+
+/// Places with houses but without people.
+fn deserted(world: &WorldPack, p: DVec2) -> bool {
+    let by = |name: &str, far: f64| {
+        let s = world.settlements.iter().find(|s| s.name.starts_with(name));
+        s.is_some_and(|s| s.pos.distance(p) < far)
+    };
+    by("Akinah", 20_000.0)
+        || (by("Rathalas", 2_500.0) && !world.era_shown().stands("Rathalas (The Rift)"))
+}
+
+fn key_of(p: DVec2) -> Key {
+    let k = (p / SIDE as f64).floor();
+    (k.x as i32, k.y as i32)
+}
+
+type Chunks = HashMap<Key, Option<Chunk>>;
+
+fn free_at(chunks: &Chunks, p: DVec2) -> u8 {
+    let key = key_of(p);
+    let Some(Some(chunk)) = chunks.get(&key) else {
+        return 0;
+    };
+    let q = (p - DVec2::new(key.0 as f64, key.1 as f64) * SIDE as f64).as_ivec2();
+    chunk.free[(q.x.clamp(0, SIDE - 1) + SIDE * q.y.clamp(0, SIDE - 1)) as usize]
+}
+
+/// The least room on the straight way between two places.
+fn room_between(chunks: &Chunks, a: DVec2, b: DVec2) -> u8 {
+    let steps = (a.distance(b) / 0.5).ceil().max(1.0) as i32;
+    (1..=steps)
+        .map(|k| free_at(chunks, a.lerp(b, k as f64 / steps as f64)))
+        .min()
+        .unwrap_or(0)
+}
+
+impl Person {
+    fn new(seed: u32, folk: Folk, (pos, watch): (DVec2, Option<f32>)) -> Self {
+        let yaw = watch.unwrap_or(chance(seed, 41) * std::f32::consts::TAU);
+        let pace = 0.95 + 0.5 * chance(seed, 42);
+        let wait = if watch.is_some() || chance(seed, 43) < 0.3 {
+            1.0 + 20.0 * chance(seed, 44)
+        } else {
+            0.0
+        };
+        let state = if wait > 0.0 {
+            State::standing(pos, yaw, seed)
+        } else {
+            State::going(pos, yaw, pace, chance(seed, 45) as f64, seed)
+        };
+        Self {
+            figure: Figure::anyone(folk, state),
+            goal: pos,
+            face: None,
+            watch,
+            wait,
+            pace,
+            turn: 0,
+        }
+    }
+
+    fn chance(&mut self) -> f32 {
+        self.turn += 1;
+        chance(self.figure.state.seed, 1_000 + self.turn)
+    }
+
+    /// Somewhere to walk to in a straight line, rather onwards than back.
+    fn choose(&mut self, chunks: &Chunks, others: &Others) -> bool {
+        let (pos, yaw) = (self.figure.state.pos, self.figure.state.yaw);
+        (self.face, self.watch) = (None, None);
+        if let Some(Some(chunk)) = chunks.get(&key_of(pos))
+            && !chunk.stands.is_empty()
+            && self.chance() < 0.6
+        {
+            // To a stall, if nobody stands there.
+            let (to, face) = chunk.stands[(self.chance() * chunk.stands.len() as f32) as usize];
+            let mut taken = false;
+            others.near(to, |o| taken |= o.distance(to) < 0.8);
+            if !taken && to.distance(pos) < 22.0 && room_between(chunks, pos, to) > 0 {
+                self.goal = to;
+                self.face = Some(face);
+                return true;
+            }
+        }
+        let mut best = (0.0, pos);
+        for k in 0..12 {
+            let turn = (k as f32 + self.chance() - 0.5) * (std::f32::consts::TAU / 12.0);
+            let far = 4.0 + 10.0 * self.chance() as f64;
+            let to = pos + DVec2::from_angle((yaw + turn) as f64) * far;
+            let room = room_between(chunks, pos, to);
+            let score = 1.5 + turn.cos() + 0.35 * room as f32 + 0.8 * self.chance();
+            if room > 0 && score > best.0 {
+                best = (score, to);
+            }
+        }
+        self.goal = best.1;
+        best.0 > 0.0
+    }
+
+    fn step(&mut self, chunks: &Chunks, others: &Others, ground: &impl Fn(DVec2) -> f32, dt: f32) {
+        let (pos, body) = (self.figure.state.pos, self.figure.body);
+        self.wait = (self.wait - dt).max(0.0);
+        let near = if self.face.is_some() { 0.3 } else { 0.8 };
+        if self.wait == 0.0 && pos.distance(self.goal) < near {
+            if self.face.is_some() {
+                self.watch = self.face.take();
+                self.wait = 8.0 + 20.0 * self.chance();
+            } else if self.turn > 0 && self.chance() < 0.1 {
+                self.wait = 3.0 + 10.0 * self.chance();
+            } else if !self.choose(chunks, others) {
+                self.wait = 2.0;
+            }
+        }
+        let mut wish = Wish {
+            velocity: Vec2::ZERO,
+            yaw: self.watch.unwrap_or(self.figure.state.yaw),
+            look: Look::Ahead,
+        };
+        if self.wait == 0.0 {
+            let way = (self.goal - pos).as_vec2().normalize_or_zero();
+            // Pass others on the right.
+            let mut aside = Vec2::ZERO;
+            let mut slow = 1.0f32;
+            others.near(pos, |other| {
+                let to = (other - pos).as_vec2();
+                let far = to.length();
+                if far > 0.05 && far < 1.6 && to.dot(way) > -0.2 {
+                    let near = 1.0 - far / 1.6;
+                    aside += (-way.perp() * 1.4 - to / far * 0.8) * near;
+                    slow = slow.min(1.0 - 0.6 * near);
+                }
+            });
+            let way = (way + aside).normalize_or(way);
+            let ahead = pos + way.as_dvec2() * 0.7;
+            if free_at(chunks, ahead) == 0 && free_at(chunks, pos) > 0 {
+                // A wall: think again.
+                self.goal = pos;
+                self.wait = 0.3;
+            } else {
+                wish.yaw = way.to_angle();
+                // Turn before walking on.
+                let facing = way.dot(Vec2::from_angle(self.figure.state.yaw)).max(0.0);
+                wish.velocity = way * (self.pace * slow * facing);
+            }
+        }
+        self.figure.state.advance(&body, &wish, ground, dt);
+    }
+}
+
+/// Who is where, by squares of two metres.
+struct Others(HashMap<Key, Vec<DVec2>>);
+
+impl Others {
+    fn square(p: DVec2) -> Key {
+        ((p.x / 2.0).floor() as i32, (p.y / 2.0).floor() as i32)
+    }
+
+    fn near(&self, p: DVec2, mut say: impl FnMut(DVec2)) {
+        let (x, y) = Self::square(p);
+        for key in (-1..=1).flat_map(|k| (-1..=1).map(move |l| (x + k, y + l))) {
+            for other in self.0.get(&key).into_iter().flatten() {
+                say(*other);
+            }
+        }
+    }
+}
+
+impl Crowd {
+    pub fn new() -> Self {
+        Self {
+            chunks: HashMap::new(),
+            asked: HashSet::new(),
+            done: channel(),
+            people: Vec::new(),
+            age: 0,
+            time: None,
+            figures: Vec::new(),
+        }
+    }
+
+    pub fn set_world(&mut self) {
+        self.age += 1;
+        self.chunks.clear();
+        self.asked.clear();
+        self.people.clear();
+    }
+
+    /// Move everyone on to `time`. With `settle` all chunks whose houses are there are ready before this returns.
+    #[allow(clippy::too_many_arguments)]
+    pub fn update(
+        &mut self,
+        world: &Arc<WorldPack>,
+        objects: &ObjectManager,
+        ground: &mut Ground,
+        eye: DVec3,
+        weather: &Weather,
+        time: f32,
+        settle: bool,
+    ) {
+        self.figures.clear();
+        let dt = self.time.map_or(0.0, |t| time - t);
+        self.time = Some(time);
+        let about = match weather.highstorm {
+            s if s > 0.25 => 0.0,
+            _ => 1.0 - 0.85 * weather.night,
+        };
+        let here = eye.truncate();
+        let high = eye.z - world.sample_macro_height(here) as f64 > 900.0;
+        // A scene brings its own people.
+        if about <= 0.0 || world.active_scene().is_some() || high {
+            return;
+        }
+        let far = |key: &Key| {
+            let mid = DVec2::new(key.0 as f64 + 0.5, key.1 as f64 + 0.5) * SIDE as f64;
+            mid.distance(here)
+        };
+        self.chunks.retain(|k, _| far(k) < RADIUS + 130.0);
+        self.people
+            .retain(|p| p.figure.state.pos.distance(here) < RADIUS + 60.0);
+
+        let reach = (RADIUS / SIDE as f64).ceil() as i32;
+        let mid = key_of(here);
+        let mut wanted: Vec<(Key, Vec<Arc<ReadyCell>>)> = (-reach..=reach)
+            .flat_map(|k| (-reach..=reach).map(move |l| (mid.0 + k, mid.1 + l)))
+            .filter(|k| far(k) < RADIUS && !self.chunks.contains_key(k) && !self.asked.contains(k))
+            .filter_map(|k| {
+                let low = DVec2::new(k.0 as f64, k.1 as f64) * SIDE as f64;
+                Some((k, objects.cells_over(low, low + SIDE as f64, PAD as f64)?))
+            })
+            .collect();
+        let mut built: Vec<Built> = self.done.1.try_iter().collect();
+        if settle {
+            let age = self.age;
+            built.par_extend(wanted.par_iter().map(|(key, cells)| Built {
+                age,
+                key: *key,
+                chunk: build(world, *key, cells),
+            }));
+        } else {
+            wanted.sort_by(|a, b| far(&a.0).total_cmp(&far(&b.0)));
+            wanted.truncate(2usize.saturating_sub(self.asked.len()));
+            for (key, cells) in wanted {
+                self.asked.insert(key);
+                let (world, send, age) = (world.clone(), self.done.0.clone(), self.age);
+                rayon::spawn(move || {
+                    let chunk = build(&world, key, &cells);
+                    let _ = send.send(Built { age, key, chunk });
+                });
+            }
+        }
+        built.sort_by_key(|b| b.key);
+        for Built { age, key, chunk } in built {
+            if age != self.age {
+                continue;
+            }
+            self.asked.remove(&key);
+            if let Some(chunk) = &chunk {
+                // Some may have walked in from elsewhere.
+                let there = |p: &&Person| key_of(p.figure.state.pos) == key;
+                let there = self.people.iter().filter(there).count();
+                let seed = seed_of(key);
+                let folk = folk_at(world, chunk.starts.first().map_or(here, |s| s.0));
+                self.people.extend(
+                    (chunk.starts.iter().enumerate().skip(there))
+                        .map(|(k, p)| Person::new(seed.wrapping_add(k as u32 * 7_919), folk, *p)),
+                );
+            }
+            self.chunks.insert(key, chunk);
+        }
+
+        let cache = std::cell::RefCell::new(ground);
+        let ground = |p: DVec2| cache.borrow_mut().at(world, p) as f32;
+        if dt > 0.0 {
+            let mut others = Others(HashMap::new());
+            for p in &self.people {
+                let pos = p.figure.state.pos;
+                others.0.entry(Others::square(pos)).or_default().push(pos);
+            }
+            let dt = dt.min(0.1);
+            for p in &mut self.people {
+                p.step(&self.chunks, &others, &ground, dt);
+            }
+        }
+        self.figures.extend(
+            (self.people.iter())
+                .filter(|p| chance(p.figure.state.seed, 46) < about)
+                .map(|p| p.figure),
+        );
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A street grid: walls of 16 m squares with lanes of 5 m between them.
+    fn town() -> Chunks {
+        let mut chunks = Chunks::new();
+        for key in (-1..=1).flat_map(|k| (-1..=1).map(move |l| (k, l))) {
+            let room = |v: i32| {
+                let v = v.rem_euclid(21);
+                if v < 5 {
+                    (v + 1).min(5 - v).min(3) as u8
+                } else {
+                    0
+                }
+            };
+            let free = (0..SIDE * SIDE)
+                .map(|i| room(i % SIDE + key.0 * SIDE).max(room(i / SIDE + key.1 * SIDE)))
+                .collect();
+            chunks.insert(
+                key,
+                Some(Chunk {
+                    free,
+                    starts: Vec::new(),
+                    stands: Vec::new(),
+                }),
+            );
+        }
+        chunks
+    }
+
+    #[test]
+    fn a_crowd_keeps_moving_and_out_of_walls_and_each_other() {
+        let chunks = town();
+        let mut people: Vec<Person> = (0..60)
+            .map(|k| {
+                Person::new(
+                    k * 7_919,
+                    Folk::East,
+                    (
+                        DVec2::new(2.5 + (k % 3) as f64 * 21.0, k as f64 - 5.0),
+                        None,
+                    ),
+                )
+            })
+            .collect();
+        let starts: Vec<_> = people.iter().map(|p| p.figure.state.pos).collect();
+        let mut far = vec![0.0f64; people.len()];
+        let (mut inside, mut close, mut moments) = (0, 0, 0);
+        for frame in 0..60 * 60 {
+            let mut others = Others(HashMap::new());
+            for p in &people {
+                let pos = p.figure.state.pos;
+                others.0.entry(Others::square(pos)).or_default().push(pos);
+            }
+            for (k, p) in people.iter_mut().enumerate() {
+                p.step(&chunks, &others, &|_| 0.0, 1.0 / 60.0);
+                far[k] = far[k].max(p.figure.state.pos.distance(starts[k]));
+            }
+            if frame % 30 == 0 && frame > 300 {
+                for (k, p) in people.iter().enumerate() {
+                    let pos = p.figure.state.pos;
+                    moments += 1;
+                    inside += (free_at(&chunks, pos) == 0) as u32;
+                    close +=
+                        (people[..k].iter()).any(|o| o.figure.state.pos.distance(pos) < 0.3) as u32;
+                }
+            }
+        }
+        let moved = far.iter().filter(|f| **f > 10.0).count();
+        println!("inside {inside}, close {close} of {moments}; {moved} moved");
+        assert_eq!(inside, 0);
+        assert!(close * 100 < moments, "{close} of {moments} too close");
+        assert!(moved >= 50, "only {moved} went anywhere");
+    }
+}

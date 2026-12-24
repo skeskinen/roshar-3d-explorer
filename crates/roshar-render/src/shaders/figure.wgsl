@@ -40,7 +40,7 @@ fn placed(v: FigureVert) -> Placed {
     var a = vec4<f32>(0.0);
     var b = vec4<f32>(0.0);
     var c = vec4<f32>(0.0);
-    for (var i = 0; i < 3; i++) {
+    for (var i = 0; i < 4; i++) {
         let w = v.weights[i];
         if w > 0.0 {
             let j = i32(v.joints[i]) * 3;

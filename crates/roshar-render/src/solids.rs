@@ -4,12 +4,13 @@
 use std::ops::Range;
 
 use bytemuck::{Pod, Zeroable};
-use glam::{DVec3, Vec3};
+use glam::{DVec3, Quat, Vec3, Vec4};
 use roshar_gen::dressed;
 use roshar_pack::{Material, Shape, Solid, TOWER_AREA, Tower, WorldPack};
 
 use crate::{
     DEPTH_FORMAT, SAMPLE_COUNT, View,
+    crowd::Block,
     lod::Frustum,
     meshes::{MeshLibrary, SolidVertex},
     objects::{DrawCell, distance_fade, sphere_visible},
@@ -46,6 +47,22 @@ impl ReadySolid {
             range_m: c.range_m,
             shape: s.shape as u8,
             shrinks: roshar_gen::solid_shrinks_with_distance(s),
+        }
+    }
+
+    pub fn block_pos(&self) -> Vec3 {
+        Vec4::from_array(self.inst.pos_mat).truncate()
+    }
+
+    /// What it is to someone on foot.
+    pub fn block(&self) -> Block {
+        let material = self.inst.pos_mat[3] as i32 & 31;
+        Block {
+            pos: self.block_pos(),
+            rot: Quat::from_array(self.inst.rot),
+            half: Vec4::from_array(self.inst.half_uv).truncate(),
+            shape: Shape::ALL[self.shape as usize],
+            material: Material::ALL[(material as usize).min(Material::COUNT - 1)],
         }
     }
 }

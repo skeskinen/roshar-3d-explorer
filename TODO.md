@@ -269,10 +269,17 @@ sold): realistic and weathered, not cartoonish. Six pictures come with the fetch
   that places many legs on rough ground. *Needs 6.2.*
 - [ ] **6.7 More people**: Alethi soldiers and bridge crews, townsfolk dressed by nation, Shardbearers in
   Plate, Fused, and chulls pulling carts. *Needs 6.3.*
+  *Done: men, women, children and town guards (`figures::Kind`), with pieces of clothing they may have or lack and
+  the colours of four regions (`figures::Folk`), all invented. Skirts are `Layer::draped`: they follow both legs by
+  height and side. Left: spearmen and carts of our own design.*
 - [ ] **6.8 Actions**: spear drill, fighting, carrying a bridge as a crew, sitting, talking, flying by
   Lashing. *Needs 6.3.*
 - [ ] **6.9 Populate a place.** As a trial, people going about their day in Kholinar's market, and figures
   in the Battle of Kholinar. *Needs 6.7, 4.3.*
+  *Done: `roshar_render::crowd` puts people in all towns, villages and camps within 230 m of the camera. They walk
+  between the loaded houses, pass one another, stand at market stalls, stay in during highstorms and mostly at night.
+  Nobody lives in Rathalas after the fire or on Akinah. Scenes have no people yet, nor do upper floors, bridges and
+  stairs, since they walk on the terrain only. Left: a battle.*
 
 ## 7. Later
 

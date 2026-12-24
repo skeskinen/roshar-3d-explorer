@@ -251,6 +251,8 @@ pub struct Layer {
     pub cell: f32,
     /// Not drawn from this level of detail on.
     pub until: usize,
+    /// Hangs over both legs as one cloth, and follows them by height and side, not by what is nearest.
+    pub drape: bool,
     pub blobs: Vec<Blob>,
     /// Taken away from it, with a crease.
     pub cuts: Vec<Blob>,
@@ -487,6 +489,7 @@ pub fn hit(blobs: &[Blob], cuts: &[Blob], rest: &[Xf], from: Vec3, way: Vec3) ->
         slot: 0,
         piece: 0,
         cell: 0.0,
+        drape: false,
         until: 0,
         blobs: blobs.to_vec(),
         cuts: cuts.to_vec(),
@@ -497,6 +500,30 @@ pub fn hit(blobs: &[Blob], cuts: &[Blob], rest: &[Xf], from: Vec3, way: Vec3) ->
         p += way * solid.distance(p) * 0.8;
     }
     p
+}
+
+/// The joints that carry a point of a skirt.
+fn draped(p: Vec3) -> ([u8; 4], [u8; 4]) {
+    use roshar_figure::Joint::*;
+    let ease = |from: f32, to: f32, x: f32| {
+        let t = ((x - from) / (to - from)).clamp(0.0, 1.0);
+        t * t * (3.0 - 2.0 * t)
+    };
+    let left = ease(-0.15, 0.15, p.y);
+    let legs = ease(0.98, 0.74, p.z);
+    // Cloth hangs behind a bent knee.
+    let shin = 0.72 * ease(0.56, 0.16, p.z);
+    let byte = |w: f32| (w * 255.0).round() as u8;
+    let by_side = |share: f32| [byte(share * left), byte(share * (1.0 - left))];
+    let [a, b] = by_side(legs * (1.0 - shin));
+    let [c, d] = by_side(shin);
+    if shin > 0.0 {
+        let joints = [ThighL as u8, ThighR as u8, ShinL as u8, ShinR as u8];
+        (joints, [255 - b - c - d, b, c, d])
+    } else {
+        let joints = [Pelvis as u8, ThighL as u8, ThighR as u8, 0];
+        (joints, [255 - a - b, a, b, 0])
+    }
 }
 
 /// The mesh of all layers with cells `coarse` times as large as the finest, level `level` of detail.
@@ -516,7 +543,11 @@ pub fn sculpt(layers: &[Layer], rest: &[Xf], coarse: f32, level: usize) -> Mesh 
             };
             // Under something that is always there.
             let under: Vec<bool> = (points.par_iter())
-                .map(|p| others().any(|s| s.distance(*p) < -0.35 * cell - 0.002))
+                .map(|p| {
+                    // What hangs loose may show what is beneath.
+                    let mut over = others().filter(|s| solid.layer.drape || !s.layer.drape);
+                    over.any(|s| s.distance(*p) < -0.35 * cell - 0.002)
+                })
                 .collect();
             let mut mesh = Mesh::default();
             let mut new = vec![u32::MAX; points.len()];
@@ -551,7 +582,10 @@ pub fn sculpt(layers: &[Layer], rest: &[Xf], coarse: f32, level: usize) -> Mesh 
                 }
                 let open = (1.0 - shut * 0.6).clamp(0.3, 1.0);
                 v.normal = [n.x, n.y, n.z, open].map(|c| (c * 127.0).round() as i8);
-                (v.joints, v.weights) = solid.weights(p);
+                (v.joints, v.weights) = match solid.layer.drape {
+                    true => draped(p),
+                    false => solid.weights(p),
+                };
                 let l = solid.layer;
                 v.kind = [l.stuff as u8, l.slot, l.piece, 0];
             });

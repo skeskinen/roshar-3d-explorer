@@ -245,6 +245,29 @@ impl ObjectManager {
         }
     }
 
+    /// The cells over a rectangle, once all are built, and those around it that are.
+    pub fn cells_over(&self, lo: DVec2, hi: DVec2, pad: f64) -> Option<Vec<Arc<ReadyCell>>> {
+        let mut out = Vec::new();
+        for tier in 0..OBJECT_TIERS.len() as u8 {
+            let (a, b) = (CellId::at(tier, lo), CellId::at(tier, hi - 0.01));
+            let (c, d) = (CellId::at(tier, lo - pad), CellId::at(tier, hi + pad));
+            for y in c.y..=d.y {
+                for x in c.x..=d.x {
+                    match self.cells.get(&CellId { tier, x, y }) {
+                        Some(e) if !e.stale => {
+                            if let Content::Ready(cell) = &e.content {
+                                out.push(cell.clone());
+                            }
+                        }
+                        _ if (a.x..=b.x).contains(&x) && (a.y..=b.y).contains(&y) => return None,
+                        _ => {}
+                    }
+                }
+            }
+        }
+        Some(out)
+    }
+
     /// Cells to draw, valid until the next `update`.
     pub fn draw_cells(&self) -> &[DrawCell] {
         &self.draw

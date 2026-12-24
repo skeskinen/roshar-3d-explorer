@@ -5,7 +5,10 @@ use glam::{DVec2, Vec2};
 use roshar_figure::{Look, State, Wish};
 use roshar_gen::camera_ground_z as ground_z;
 use roshar_pack::WorldPack;
-use roshar_render::{Weather, figures::Figure};
+use roshar_render::{
+    Weather,
+    figures::{Figure, Folk, Kind},
+};
 
 use crate::presets::{ShotSpec, look_at_view};
 
@@ -73,7 +76,19 @@ fn shot(
 
 /// Everyone side by side.
 pub fn lineup(world: &WorldPack, aspect: f32, time: f32) -> ShotSpec {
-    const COUNT: usize = 8;
+    use Kind::*;
+    const EVERYONE: [(Kind, Folk, bool); 9] = [
+        (Townsman, Folk::East, false),
+        (Townswoman, Folk::East, false),
+        (Guard, Folk::East, false),
+        (Townswoman, Folk::West, false),
+        (Townsman, Folk::West, false),
+        (Townsman, Folk::North, true),
+        (Townswoman, Folk::North, false),
+        (Townswoman, Folk::Shin, true),
+        (Townsman, Folk::Shin, false),
+    ];
+    const COUNT: usize = EVERYONE.len();
     const APART: f64 = 0.95;
     let centre = level_ground(world, 6.0);
     let front = DVec2::from_angle(FACING);
@@ -85,7 +100,11 @@ pub fn lineup(world: &WorldPack, aspect: f32, time: f32) -> ShotSpec {
             let mut state =
                 State::standing(centre + front.perp() * aside, yaw as f32, 3 + i as u32);
             state.clock = i as f64 * 1.7;
-            Figure::townsman(state)
+            let (kind, folk, child) = EVERYONE[i];
+            match child {
+                true => Figure::child(kind, folk, state),
+                false => Figure::new(kind, folk, state),
+            }
         })
         .collect();
     shot(
@@ -115,11 +134,14 @@ fn crowd(world: &WorldPack, aspect: f32, time: f32) -> ShotSpec {
             let wide = (wide - 0.5) * (16.0 + deep * 1.1);
             let pos = centre - front * deep + front.perp() * wide;
             let yaw = k as f32 * 2.4;
-            Figure::townsman(if k % 3 == 0 {
-                State::standing(pos, yaw, k)
-            } else {
-                State::going(pos, yaw, 1.0 + 0.1 * (k % 7) as f32, k as f64 * 0.37, k)
-            })
+            Figure::anyone(
+                Folk::East,
+                if k % 3 == 0 {
+                    State::standing(pos, yaw, k)
+                } else {
+                    State::going(pos, yaw, 1.0 + 0.1 * (k % 7) as f32, k as f64 * 0.37, k)
+                },
+            )
         })
         .collect();
     let mut shot = shot(
@@ -168,11 +190,11 @@ pub fn strip(world: &WorldPack, name: &str, aspect: f32, time: f32) -> Result<Sh
         "side" => (ahead * 1.0, ahead * 1.0, toward, 0.13),
         _ => bail!("strip '{name}' has no movement"),
     };
-    let mut someone = Figure::townsman(State::standing(
-        centre,
-        if name == "turn" { facing } else { yaw },
-        5,
-    ));
+    let mut someone = Figure::new(
+        Kind::Townswoman,
+        Folk::East,
+        State::standing(centre, if name == "turn" { facing } else { yaw }, 5),
+    );
     let look = Look::Ahead;
     if before != Vec2::ZERO {
         let wish = Wish {

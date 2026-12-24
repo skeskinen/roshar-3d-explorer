@@ -10,6 +10,7 @@
 
 mod atlas;
 mod bake;
+mod crowd;
 mod effects;
 mod falls;
 pub mod figures;
@@ -31,6 +32,7 @@ use glam::{DVec3, Mat4, Vec2, Vec3, Vec4};
 use roshar_pack::{SceneLight, SceneSky, WORLD_HEIGHT_M, WORLD_WIDTH_M, WorldPack};
 
 use crate::{
+    crowd::Crowd,
     effects::EffectRenderer,
     falls::FallRenderer,
     figures::{Figure, FigureRenderer},
@@ -397,6 +399,9 @@ pub struct Renderer {
     solids: SolidRenderer,
     flora: FloraRenderer,
     figures: FigureRenderer,
+    /// Those that were asked for, and the people of the towns.
+    guests: Vec<Figure>,
+    crowd: Crowd,
     settled_next: bool,
     detail_eye: Option<DVec3>,
 }
@@ -596,6 +601,8 @@ impl Renderer {
             solids,
             flora,
             figures,
+            guests: Vec::new(),
+            crowd: Crowd::new(),
             settled_next: false,
             detail_eye: None,
         }
@@ -630,12 +637,15 @@ impl Renderer {
             self.objects.set_world(world.clone(), &changed);
             self.effects.set_world(world);
             self.figures.set_world();
+            self.crowd.set_world();
         }
     }
 
     /// People to show, from now on. One that keeps its place in the list is followed from frame to frame.
     pub fn set_figures(&mut self, figures: &[Figure]) {
-        self.figures.set(figures);
+        // At once, so that others put in their place do not go on with their steps.
+        self.figures.set(figures, &[]);
+        self.guests = figures.to_vec();
     }
 
     pub fn weather(&self) -> Weather {
@@ -812,6 +822,21 @@ impl Renderer {
             );
         }
         let (solid_instances, flora_instances) = self.instance_counts;
+        if self.realm == 0.0 {
+            let settled = settle;
+            self.crowd.update(
+                &self.world,
+                &self.objects,
+                &mut self.figures.ground,
+                view.eye,
+                &weather,
+                view.time,
+                settled,
+            );
+        } else {
+            self.crowd.figures.clear();
+        }
+        self.figures.set(&self.guests, &self.crowd.figures);
         let figures = self.figures.prepare(
             device,
             queue,

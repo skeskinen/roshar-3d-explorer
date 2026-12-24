@@ -43,14 +43,18 @@ const LEAST_PX: f32 = 2.5;
 #[repr(u8)]
 pub enum Kind {
     Townsman,
+    Townswoman,
+    Guard,
 }
 
 impl Kind {
-    pub const ALL: [Kind; 1] = [Kind::Townsman];
+    pub const ALL: [Kind; 3] = [Kind::Townsman, Kind::Townswoman, Kind::Guard];
 
     fn layers(self) -> Vec<Layer> {
         match self {
             Kind::Townsman => people::townsman(),
+            Kind::Townswoman => people::townswoman(),
+            Kind::Guard => people::guard(),
         }
     }
 }
@@ -70,7 +74,7 @@ fn rgb(hex: u32) -> Vec3 {
 }
 
 /// Evenly spread over `0..1`, another one for every `k`.
-fn chance(seed: u32, k: u32) -> f32 {
+pub(crate) fn chance(seed: u32, k: u32) -> f32 {
     let mut h = seed.wrapping_mul(0x9E37_79B1) ^ k.wrapping_mul(0x85EB_CA77);
     h = (h ^ (h >> 15)).wrapping_mul(0x2C1B_3C6D);
     h = (h ^ (h >> 12)).wrapping_mul(0x297A_2D39);
@@ -82,41 +86,122 @@ fn pick(from: &[u32], seed: u32, k: u32) -> Vec3 {
     c * (0.88 + 0.24 * chance(seed, k + 100))
 }
 
-impl Looks {
-    /// A townsman with tan skin and dark hair, in plain clothes.
-    pub fn townsman(seed: u32) -> Self {
-        let skin = pick(&[0x9E7258, 0x94684E, 0xA87E64, 0x86604A], seed, 1);
-        let hair = pick(&[0x231B17, 0x2A211C, 0x1D1816, 0x3A2C22], seed, 2);
-        let mut colours = [Vec3::splat(0.2); SLOTS];
-        colours[slot::SKIN as usize] = skin;
-        colours[slot::LIPS as usize] = skin * Vec3::new(0.86, 0.62, 0.62);
-        colours[slot::HAIR as usize] = hair;
-        colours[slot::SHIRT as usize] = pick(
-            &[0xA39A86, 0x8A7E68, 0x5F6B70, 0x6E4A3A, 0x515A45, 0x94897A],
-            seed,
-            3,
-        );
-        colours[slot::TROUSERS as usize] = pick(&[0x4A4238, 0x5C4F3E, 0x3A3D42, 0x6B5C46], seed, 4);
-        colours[slot::LEATHER as usize] = pick(&[0x4A2F1C, 0x38261A, 0x5B3C24], seed, 5);
-        colours[slot::SHOES as usize] = pick(&[0x3B2A1E, 0x2C211A, 0x54402E], seed, 6);
-        colours[slot::TRIM as usize] = pick(&[0x5A4636, 0x3E4650, 0x6E6250, 0x4A3A44], seed, 10);
-        colours[slot::METAL as usize] = rgb(0xA08050);
-        colours[slot::WHITE as usize] = rgb(0xC8C0B6);
-        colours[slot::IRIS as usize] = pick(&[0x3A2415, 0x2C1B10, 0x4A3018], seed, 7);
-        let hair = if chance(seed, 8) < 0.7 {
-            piece::SHORT_HAIR
-        } else {
-            piece::LONG_HAIR
-        };
-        let beard = if chance(seed, 9) < 0.35 {
-            1 << piece::BEARD
-        } else {
-            0
-        };
-        Self {
-            colours,
-            pieces: 1 << hair | beard,
+/// Where someone is from, which their colours follow.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
+pub enum Folk {
+    #[default]
+    East,
+    /// The dry south-west: bright cloth in warm colours.
+    West,
+    /// The far west beyond the mountains: fair skin, undyed wool and one bright piece.
+    Shin,
+    /// The north-west: fair hair, blues and whites.
+    North,
+}
+
+/// Skin, hair, shirts and dresses, coats and scarves, trimmings.
+type Palette = [&'static [u32]; 5];
+
+impl Folk {
+    fn palette(self) -> Palette {
+        match self {
+            Folk::East => [
+                &[0x9E7258, 0x94684E, 0xA87E64, 0x86604A],
+                &[0x231B17, 0x2A211C, 0x1D1816, 0x3A2C22],
+                &[
+                    0xA39A86, 0x8A7E68, 0x5F6B70, 0x6E4A3A, 0x515A45, 0x94897A, 0x44566E, 0x6A3440,
+                ],
+                &[0x4F5D74, 0x6B5B45, 0x5A6A4E, 0x7A4A3C, 0x8C8370, 0x4A4550],
+                &[0x5A4636, 0x3E4650, 0x6E6250, 0x4A3A44, 0x8A7444],
+            ],
+            Folk::West => [
+                &[0x5E4030, 0x6A4835, 0x523628, 0x74503A],
+                &[0x17120F, 0x1E1814, 0x241B15],
+                &[
+                    0xB3A27E, 0x8E5830, 0x9C7436, 0x74352A, 0xB8AE98, 0x365854, 0x64405A,
+                ],
+                &[0x94702E, 0x7C382A, 0x2C5656, 0xA48648, 0x58344C],
+                &[0xAC8C48, 0x2A4A50, 0x702C28, 0xB8AE96],
+            ],
+            Folk::Shin => [
+                &[0xB48E76, 0xAC846C, 0xBC9882],
+                &[0x4A3524, 0x6A4C30, 0x352619, 0x7A5C3A],
+                &[0xA89F8A, 0x9A907A, 0x8C846E, 0xB0A898],
+                &[0x8C4030, 0x42643C, 0xA08034, 0x365A7E],
+                &[0x7A6A50, 0x8C4030, 0x5A7A4A],
+            ],
+            Folk::North => [
+                &[0xB08A60, 0xA67E58, 0xBC9870],
+                &[0x94743A, 0xA08042, 0x82652F, 0x8A6A3A],
+                &[0xA8ACAA, 0x4E687E, 0x384F68, 0x84908E, 0x6A5A7A, 0x90805E],
+                &[0x3A5470, 0xA08A5A, 0x6A8A8A, 0x54486A],
+                &[0xA88E48, 0x2E425A, 0xB0B0A8],
+            ],
         }
+    }
+}
+
+impl Looks {
+    pub fn of(kind: Kind, folk: Folk, seed: u32) -> Self {
+        let [skins, hairs, shirts, coats, trims] = folk.palette();
+        let skin = pick(skins, seed, 1);
+        let mut colours = [Vec3::splat(0.2); SLOTS];
+        let mut set = |slot: u8, colour: Vec3| colours[slot as usize] = colour;
+        set(slot::SKIN, skin);
+        set(slot::LIPS, skin * Vec3::new(0.86, 0.62, 0.62));
+        set(slot::HAIR, pick(hairs, seed, 2));
+        set(slot::SHIRT, pick(shirts, seed, 3));
+        let trousers = [0x4A4238, 0x5C4F3E, 0x3A3D42, 0x6B5C46];
+        set(slot::TROUSERS, pick(&trousers, seed, 4));
+        set(
+            slot::LEATHER,
+            pick(&[0x4A2F1C, 0x38261A, 0x5B3C24], seed, 5),
+        );
+        set(slot::SHOES, pick(&[0x3B2A1E, 0x2C211A, 0x54402E], seed, 6));
+        set(slot::TRIM, pick(trims, seed, 10));
+        set(slot::COAT, pick(coats, seed, 11));
+        set(slot::METAL, rgb(0xA08050));
+        set(slot::WHITE, rgb(0xC8C0B6));
+        set(
+            slot::IRIS,
+            pick(&[0x3A2415, 0x2C1B10, 0x4A3018, 0x46543A], seed, 7),
+        );
+        if kind == Kind::Guard {
+            // All in the same coat.
+            set(
+                slot::COAT,
+                rgb([0x364853, 0x643224, 0x5A5F44, 0x4A5A7A][folk as usize]),
+            );
+            set(slot::METAL, rgb(0x9A9C9E));
+            set(slot::TRIM, rgb(0x8A7444));
+        }
+        let likely = |k: u32, share: f32| chance(seed, k) < share;
+        let either =
+            |k: u32, share: f32, a: u8, b: u8| 1u32 << if likely(k, share) { a } else { b };
+        let maybe = |k: u32, share: f32, a: u8| (likely(k, share) as u32) << a;
+        let pieces = match kind {
+            Kind::Townsman if likely(12, 0.28) => 1 << piece::CAP | 1 << piece::SHORT_HAIR,
+            Kind::Townsman => either(8, 0.7, piece::SHORT_HAIR, piece::LONG_HAIR),
+            Kind::Townswoman if likely(12, 0.30) => 1 << piece::HEADSCARF,
+            Kind::Townswoman => either(8, 0.5, piece::BUN, piece::PLAIT),
+            Kind::Guard => 1 << piece::SHORT_HAIR,
+        } | match kind {
+            Kind::Townsman => {
+                maybe(9, 0.35, piece::BEARD)
+                    | match chance(seed, 13) {
+                        c if c < 0.40 => 1 << piece::WAISTCOAT,
+                        c if c < 0.52 => 1 << piece::CAPE,
+                        _ => 0,
+                    }
+            }
+            Kind::Townswoman => match chance(seed, 13) {
+                c if c < 0.35 => 1 << piece::APRON,
+                c if c < 0.50 => 1 << piece::CAPE,
+                _ => 0,
+            },
+            Kind::Guard => maybe(9, 0.3, piece::BEARD),
+        };
+        Self { colours, pieces }
     }
 }
 
@@ -132,19 +217,51 @@ pub struct Figure {
 }
 
 impl Figure {
-    pub fn townsman(state: State) -> Self {
+    pub fn new(kind: Kind, folk: Folk, state: State) -> Self {
         let seed = state.seed;
-        let body = Body {
-            height_m: 1.72 + 0.17 * (chance(seed, 20) + chance(seed, 21)),
-            build: 0.94 + 0.14 * chance(seed, 22),
-            limbs: 0.94 + 0.16 * chance(seed, 23),
+        let size = 0.5 * (chance(seed, 20) + chance(seed, 21));
+        let (height_m, broad) = match kind {
+            Kind::Townsman => (1.66 + 0.28 * size, 0.94),
+            Kind::Townswoman => (1.54 + 0.24 * size, 0.89),
+            Kind::Guard => (1.74 + 0.20 * size, 1.00),
         };
         Self {
-            kind: Kind::Townsman,
-            body,
-            looks: Looks::townsman(seed),
+            kind,
+            body: Body {
+                height_m,
+                build: broad + 0.14 * chance(seed, 22),
+                limbs: 0.94 + 0.16 * chance(seed, 23),
+            },
+            looks: Looks::of(kind, folk, seed),
             state,
             floor: None,
+        }
+    }
+
+    /// Smaller, slighter, and without a beard.
+    pub fn child(kind: Kind, folk: Folk, state: State) -> Self {
+        let mut child = Self::new(kind, folk, state);
+        child.body = Body {
+            height_m: 1.02 + 0.42 * chance(state.seed, 24),
+            build: 0.92,
+            limbs: 0.90,
+        };
+        child.looks.pieces &= !(1 << piece::BEARD | 1 << piece::CAPE | 1 << piece::APRON);
+        child
+    }
+
+    /// Any of the people of a town.
+    pub fn anyone(folk: Folk, state: State) -> Self {
+        let which = chance(state.seed, 25);
+        let kind = if which < 0.5 {
+            Kind::Townsman
+        } else {
+            Kind::Townswoman
+        };
+        match (which * 50.0).fract() {
+            w if w < 0.14 => Self::child(kind, folk, state),
+            w if w > 0.96 => Self::new(Kind::Guard, folk, state),
+            _ => Self::new(kind, folk, state),
         }
     }
 }
@@ -176,8 +293,7 @@ pub struct FigureRenderer {
     unrest: [Mat4; JOINTS],
     figures: Vec<Figure>,
     tracks: Vec<Track>,
-    /// Ground at whole metres, as the finest terrain mesh has it.
-    ground: HashMap<(i32, i32), f32>,
+    pub(crate) ground: Ground,
     draws: Vec<(Kind, Range<u32>, Range<u32>)>,
     shadows: Vec<(Kind, Range<u32>, Range<u32>)>,
     pub triangles: usize,
@@ -209,7 +325,9 @@ fn girth(body: &Body, j: Joint) -> Vec3 {
     let s = body.scale();
     let limb = s * body.limbs * (0.5 + 0.5 * body.build);
     match j {
-        Root | Held | Neck | Head | HandL | HandR | FootL | FootR | ToesL | ToesR => Vec3::splat(s),
+        // Children have large heads.
+        Head => Vec3::splat(s * (1.0 + 0.55 * (1.5 - body.height_m).max(0.0))),
+        Root | Held | Neck | HandL | HandR | FootL | FootR | ToesL | ToesR => Vec3::splat(s),
         Pelvis | Spine | Chest | ClavicleL | ClavicleR => {
             Vec3::new(s * (0.4 + 0.6 * body.build), s * body.build, s)
         }
@@ -363,7 +481,7 @@ impl FigureRenderer {
             unrest: people::rest().map(|x| Mat4::from_rotation_translation(x.rot, x.pos).inverse()),
             figures: Vec::new(),
             tracks: Vec::new(),
-            ground: HashMap::new(),
+            ground: Ground::default(),
             draws: Vec::new(),
             shadows: Vec::new(),
             triangles: 0,
@@ -371,15 +489,16 @@ impl FigureRenderer {
     }
 
     /// The figures from now on. One that keeps its place in the list is followed from frame to frame.
-    pub fn set(&mut self, figures: &[Figure]) {
+    pub fn set(&mut self, guests: &[Figure], crowd: &[Figure]) {
         self.figures.clear();
-        self.figures.extend_from_slice(figures);
-        self.tracks.resize_with(figures.len(), Track::default);
+        self.figures.extend_from_slice(guests);
+        self.figures.extend_from_slice(crowd);
+        self.tracks.resize_with(self.figures.len(), Track::default);
     }
 
     /// Forget the ground, which has changed.
     pub fn set_world(&mut self) {
-        self.ground.clear();
+        self.ground = Ground::default();
     }
 
     /// Pose and place what is in view, and return how many that is. `focal_px` is the distance at which a metre is as
@@ -397,6 +516,7 @@ impl FigureRenderer {
     ) -> usize {
         self.draws.clear();
         self.shadows.clear();
+        self.ground.tidy();
         self.triangles = 0;
         // Of each figure: distance, index, level of detail and whether it is in view, not just its shadow.
         let mut seen: Vec<(f32, usize, usize, bool)> = Vec::new();
@@ -406,10 +526,9 @@ impl FigureRenderer {
             if height * focal_px < LEAST_PX * flat.length() {
                 continue;
             }
-            let z = f.floor.map_or_else(
-                || height_at(&mut self.ground, world, f.state.pos),
-                |z| z as f64,
-            );
+            let z = f
+                .floor
+                .map_or_else(|| self.ground.at(world, f.state.pos), |z| z as f64);
             let rel = flat.extend((z - view.eye.z) as f32 + 0.5 * height);
             let dist = rel.length().max(0.3);
             let px = height * focal_px / dist;
@@ -445,7 +564,7 @@ impl FigureRenderer {
             if moved || !(0.0..every).contains(&dt) {
                 let ground = |xy: DVec2| match f.floor {
                     Some(z) => z,
-                    None => height_at(&mut self.ground, world, xy) as f32,
+                    None => self.ground.at(world, xy) as f32,
                 };
                 // The ground cache is only reached from here.
                 let ground = std::cell::RefCell::new(ground);
@@ -585,19 +704,32 @@ impl FigureRenderer {
     }
 }
 
-/// Height of the ground, straight between whole metres.
-fn height_at(known: &mut HashMap<(i32, i32), f32>, world: &WorldPack, xy: DVec2) -> f64 {
-    let cell = xy.floor();
-    let t = (xy - cell).as_vec2();
-    let mut at = |dx: i32, dy: i32| {
-        let key = (cell.x as i32 + dx, cell.y as i32 + dy);
-        *known.entry(key).or_insert_with(|| {
-            roshar_gen::sample_height(world, DVec2::new(key.0 as f64, key.1 as f64))
-        })
-    };
-    let south = at(0, 0) + (at(1, 0) - at(0, 0)) * t.x;
-    let north = at(0, 1) + (at(1, 1) - at(0, 1)) * t.x;
-    (south + (north - south) * t.y) as f64
+/// Heights at whole metres, as the finest terrain mesh has them.
+#[derive(Default)]
+pub(crate) struct Ground(HashMap<(i32, i32), f32>);
+
+impl Ground {
+    /// Straight between whole metres.
+    pub fn at(&mut self, world: &WorldPack, xy: DVec2) -> f64 {
+        let cell = xy.floor();
+        let t = (xy - cell).as_vec2();
+        let mut at = |dx: i32, dy: i32| {
+            let key = (cell.x as i32 + dx, cell.y as i32 + dy);
+            *self.0.entry(key).or_insert_with(|| {
+                roshar_gen::sample_height(world, DVec2::new(key.0 as f64, key.1 as f64))
+            })
+        };
+        let south = at(0, 0) + (at(1, 0) - at(0, 0)) * t.x;
+        let north = at(0, 1) + (at(1, 1) - at(0, 1)) * t.x;
+        (south + (north - south) * t.y) as f64
+    }
+
+    /// Forget all, now and then, or it would grow for ever.
+    fn tidy(&mut self) {
+        if self.0.len() > 200_000 {
+            self.0.clear();
+        }
+    }
 }
 
 #[cfg(test)]
@@ -613,7 +745,11 @@ mod tests {
                 "{kind:?}: {count:?} triangles, {} vertices",
                 mesh.vertices.len()
             );
-            assert!(count[0] < 90_000 && count[3] < 3_000, "{kind:?}: {count:?}");
+            // This counts all pieces, though nobody wears more than about two thirds of them.
+            assert!(
+                count[0] < 100_000 && count[3] < 3_000,
+                "{kind:?}: {count:?}"
+            );
             assert!(count.windows(2).all(|c| c[1] < c[0]));
             for v in &mesh.vertices {
                 assert_eq!(v.weights.iter().map(|w| *w as u32).sum::<u32>(), 255);
