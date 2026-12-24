@@ -87,7 +87,7 @@ struct Args {
     camera: camera::Camera,
 
     /// Several views in one launch, which loads the world only once: `X,Y,Z,YAW,PITCH` or the name of a
-    /// preset. The pictures go to `--out-dir` as 1.png, 2.png and so on.
+    /// preset. A height such as `+40` is above the ground. The pictures go to `--out-dir` as 1.png, 2.png and so on.
     #[arg(long, value_name = "VIEW", num_args = 1.., requires = "out_dir",
           conflicts_with_all = ["all_presets", "preset", "eye", "open", "scene", "bench_fly", "bench_layers", "sequence"])]
     views: Vec<String>,
@@ -389,8 +389,14 @@ fn main() -> Result<()> {
         for (i, text) in args.views.iter().enumerate() {
             let numbers: Option<Vec<f64>> = text.split(',').map(|n| n.parse().ok()).collect();
             let mut spec = match numbers.as_deref() {
-                Some(&[x, y, z, yaw, pitch]) => custom(roshar_render::View {
-                    eye: glam::DVec3::new(x, y, z),
+                Some(&[x, y, mut z, yaw, pitch]) => custom(roshar_render::View {
+                    eye: {
+                        let xy = glam::DVec2::new(x, y);
+                        if text.split(',').nth(2).is_some_and(|z| z.starts_with('+')) {
+                            z += roshar_gen::camera_ground_z(&world, xy);
+                        }
+                        xy.extend(z)
+                    },
                     yaw: (yaw as f32).to_radians(),
                     pitch: (pitch as f32).to_radians(),
                     fov: 56f32.to_radians(),

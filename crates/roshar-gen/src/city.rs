@@ -79,6 +79,7 @@ pub(crate) struct City {
 }
 
 mod azimir;
+mod blade;
 mod camp;
 mod kharbranth;
 mod parts;
@@ -86,6 +87,8 @@ mod rall;
 mod rift;
 mod vedenar;
 mod yeddaw;
+
+pub use blade::{WINDBLADES, windblade};
 
 #[derive(Default)]
 struct Built {
@@ -469,36 +472,6 @@ impl<'a> Builder<'a> {
             tint,
             min_lod,
         );
-    }
-
-    fn windblades(&mut self) {
-        for blade in &self.city.plan.windblades {
-            let line = curve(&blade.crest, 4.5);
-            let n = line.len() - 1;
-            let ground: Vec<f32> = line.iter().map(|&p| self.z(p)).collect();
-            let shape = |i: usize| (i as f32 / n as f32 * TAU * 0.5).sin().max(0.0).powf(0.65);
-            // The foot follows the hill, the crest only its broad outline.
-            let crest = |i: usize| {
-                let near = &ground[i.saturating_sub(2)..(i + 3).min(n + 1)];
-                let mean = near.iter().sum::<f32>() / near.len() as f32;
-                line[i].extend(mean + blade.height_m * shape(i))
-            };
-            for i in 0..n {
-                let (a, b) = (crest(i), crest(i + 1));
-                let depth = a.z.max(b.z) - ground[i].min(ground[i + 1]) + 6.0;
-                let grown = 0.5 * (shape(i) + shape(i + 1));
-                self.sloped(
-                    a,
-                    b,
-                    blade.half_m * (0.3 + 0.7 * grown),
-                    depth,
-                    Shape::Fin,
-                    Material::Strata,
-                    [1.0; 3],
-                    3,
-                );
-            }
-        }
     }
 
     /// The wall fills the gaps between the outer windblades up to one height.

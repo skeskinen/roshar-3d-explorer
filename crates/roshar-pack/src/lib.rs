@@ -422,10 +422,15 @@ pub enum Shape {
     Cupola = 19,
     /// The roof of rock over Rall Elorim: a half disc towards +x, its root the curve.
     Overhang = 20,
+    /// Windblades: a whole fin along x that bows out towards +y, from nearly straight to strongly bent.
+    Blade0 = 21,
+    Blade1 = 22,
+    Blade2 = 23,
+    Blade3 = 24,
 }
 
 impl Shape {
-    pub const COUNT: usize = 21;
+    pub const COUNT: usize = 25;
     pub const ALL: [Shape; Self::COUNT] = [
         Shape::Box,
         Shape::Cylinder,
@@ -448,6 +453,10 @@ impl Shape {
         Shape::Bulb,
         Shape::Cupola,
         Shape::Overhang,
+        Shape::Blade0,
+        Shape::Blade1,
+        Shape::Blade2,
+        Shape::Blade3,
     ];
 
     pub fn from_u8(v: u8) -> Option<Self> {

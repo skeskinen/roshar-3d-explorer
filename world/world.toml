@@ -483,6 +483,51 @@ points = [
     [4898150.0, 822000.0],  # New Natanan
 ]
 
+# To the villages around Kholinar, from the gates that no highway uses. All of them are ours.
+
+[[roads]]
+name = "Kholinar Farm Road"
+width_m = 8.0
+paved = false
+points = [
+    [4108842.0, 1700435.0], # Kholinar, north-eastern gate
+    [4108978.0, 1700575.0],
+    [4114443.0, 1702940.0], # villages north-east of the city
+    [4115448.0, 1707125.0],
+]
+
+[[roads]]
+name = "Eastern Gate Road"
+width_m = 8.0
+paved = false
+points = [
+    [4108920.0, 1700181.0], # Kholinar, second eastern gate
+    [4109138.0, 1700260.0],
+    [4112504.0, 1700615.0], # Eastern Frontier Road
+]
+
+[[roads]]
+name = "Southern Villages Road"
+width_m = 8.0
+paved = false
+points = [
+    [4108423.0, 1698984.0], # Kholinar, second southern gate
+    [4108463.0, 1698765.0],
+    [4114395.0, 1694660.0], # villages south-east of the city
+    [4118798.0, 1694290.0],
+]
+
+[[roads]]
+name = "West Bank Road"
+width_m = 8.0
+paved = false
+points = [
+    [4107784.0, 1698988.0], # Kholinar, south-western gate
+    [4107698.0, 1698770.0],
+    [4098628.0, 1701886.0], # villages across the river
+    [4096908.0, 1706430.0],
+]
+
 [[roads]]
 name = "Southern Frostlands Trade Road"
 width_m = 10.0

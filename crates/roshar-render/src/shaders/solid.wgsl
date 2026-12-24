@@ -75,7 +75,9 @@ fn surface_of(v: SolidVert, inst: SolidInst, mat: f32, rel_z: f32) -> vec3<f32> 
         return vec3<f32>((along * bays + shift) * 0.25, 1.0 - up * 0.25, mat);
     }
     if mat == 11.0 {
-        let along = select(v.position.x * half.x, v.position.y * half.y, abs(v.normal.x) > 0.5);
+        // Of the solid itself, not of its mesh, which may be stretched.
+        let n = abs(v.normal.xy / max(half.xy, vec2<f32>(0.001)));
+        let along = select(v.position.x * half.x, v.position.y * half.y, n.x > n.y);
         // The layers lie level through the whole city.
         return vec3<f32>(along / 40.0, -(rel_z + frame.sun_dir_alt.w) / 48.0, mat);
     }

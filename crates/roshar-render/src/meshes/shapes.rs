@@ -7,7 +7,7 @@ use std::collections::HashMap;
 use std::f32::consts::{FRAC_PI_2, PI, TAU};
 
 use glam::{Vec2, Vec3};
-use roshar_gen::{ROOF_HALF_M, ROOF_M, overhang};
+use roshar_gen::{ROOF_HALF_M, ROOF_M, overhang, windblade};
 use roshar_pack::Shape;
 
 use super::{SolidBuilder, SolidVertex};
@@ -35,6 +35,55 @@ pub(super) fn append_shape(b: &mut SolidBuilder, shape: Shape) {
         Shape::Bulb => build_turned(b, &BULB, 12.0, 0.022),
         Shape::Cupola => build_turned(b, &CUPOLA, 24.0, 0.010),
         Shape::Overhang => build_overhang(b),
+        Shape::Blade0 => build_windblade(b, 0),
+        Shape::Blade1 => build_windblade(b, 1),
+        Shape::Blade2 => build_windblade(b, 2),
+        Shape::Blade3 => build_windblade(b, 3),
+    }
+}
+
+/// 21 to 24: A whole windblade, smooth from end to end. Its crest is open between the flanks for a hand's width
+/// at most, which a narrow strip closes.
+fn build_windblade(b: &mut SolidBuilder, shape: usize) {
+    const COLS: usize = 56;
+    const ROWS: usize = 10;
+    let along = |i: usize| i as f32 / COLS as f32 * 2.0 - 1.0;
+    let up = |k: usize| k as f32 / ROWS as f32;
+    let uv = |i: usize, k: usize| Vec2::new(along(i), 1.0 - up(k));
+    for side in [-1.0, 1.0] {
+        let normal = |i: usize, k: usize| {
+            let at = |x: f32, t: f32| windblade(shape, x.clamp(-1.0, 1.0), t.clamp(0.0, 1.0), side);
+            let (x, t) = (along(i), up(k));
+            let run = at(x + 0.01, t) - at(x - 0.01, t);
+            let rise = at(x, t + 0.03) - at(x, t - 0.03);
+            (run.cross(rise) * -side).normalize_or(Vec3::Y * side)
+        };
+        for (i, k) in (0..COLS).flat_map(|i| (0..ROWS).map(move |k| (i, k))) {
+            let q = [(i, k), (i + 1, k), (i + 1, k + 1), (i, k + 1)];
+            b.push_smooth_quad(
+                q.map(|(i, k)| windblade(shape, along(i), up(k), side)),
+                q.map(|(i, k)| normal(i, k)),
+                q.map(|(i, k)| uv(i, k)),
+            );
+        }
+    }
+    for i in 0..COLS {
+        let at = |i: usize, side: f32| windblade(shape, along(i), 1.0, side);
+        b.push_quad(
+            [at(i, -1.0), at(i + 1, -1.0), at(i + 1, 1.0), at(i, 1.0)],
+            Vec3::Z,
+            [uv(i, ROWS), uv(i + 1, ROWS), uv(i + 1, ROWS), uv(i, ROWS)],
+        );
+    }
+    for (i, out) in [(0, -1.0), (COLS, 1.0)] {
+        for k in 0..ROWS {
+            let at = |k: usize, side: f32| windblade(shape, along(i), up(k), side);
+            b.push_quad(
+                [at(k, -1.0), at(k, 1.0), at(k + 1, 1.0), at(k + 1, -1.0)],
+                Vec3::X * out,
+                [uv(i, k), uv(i, k), uv(i, k + 1), uv(i, k + 1)],
+            );
+        }
     }
 }
 

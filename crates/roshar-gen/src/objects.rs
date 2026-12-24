@@ -140,6 +140,10 @@ fn plant_range_m(f: &FloraInstance) -> f32 {
     480.0 * (0.65 + (f.height * 0.08).min(1.6))
 }
 
+/// Half thickness of the walls that still stand in a ruin. They stay in the cell of their house, even where they
+/// are just across its border.
+const RUIN_WALL_M: f32 = 0.28;
+
 /// What a burnt house leaves of one of its parts (see `Builder::house` in `city`). All parts that
 /// matter share their centre, so each decides for itself. Returns whether the part stays, and adds
 /// the walls that still stand to `out`.
@@ -176,7 +180,7 @@ fn ruin_part(s: &mut Solid, xy: DVec2, share: f32, out: &mut Vec<Solid>) -> bool
     s.half.z = floor * 0.5;
     s.tint = s.tint.map(|c| c * soot);
     let tint = s.tint.map(|c| c * 1.25);
-    const THICK: f32 = 0.28;
+    const THICK: f32 = RUIN_WALL_M;
     for (axis, side) in [(0, -1.0), (0, 1.0), (1, -1.0), (1, 1.0f32)] {
         let along = if axis == 0 { half.y } else { half.x };
         let away = if axis == 0 { half.x } else { half.y };
@@ -673,9 +677,16 @@ mod tests {
                         let o = cell.id.origin_m();
                         for s in &cell.solids {
                             let q = s.solid.pos.truncate();
+                            let h = s.solid.half;
+                            let ruin = s.solid.material == Material::Facade
+                                && (h.x == RUIN_WALL_M || h.y == RUIN_WALL_M);
+                            let slack = if ruin { 15.0 } else { 0.01 };
                             assert!(
-                                q.min_element() >= -0.01
-                                    && q.max_element() <= cell.id.size_m() as f32 + 0.01
+                                q.min_element() >= -slack
+                                    && q.max_element() <= cell.id.size_m() as f32 + slack,
+                                "{name}: {:?} outside {:?}",
+                                s.solid,
+                                cell.id
                             );
                             assert!(s.range_m <= OBJECT_TIERS[tier as usize].range_m);
                             assert!(tier == 0 || s.range_m >= 600.0);

@@ -180,7 +180,7 @@ Arriving at a place through an event shows the place as it was then.
   the shapes `Arch`, `Quarter`, `Pane` (can be seen through from behind) and `Balustrade`, and the
   materials `Glass`, `Crop` and `Cloister`. No road leads there any more. Still open: rooms behind the
   galleries, the pillar and the docks for the Fourth Bridge, and people.
-- [ ] **5.2 City plans** like Kholinar's, one at a time. The ones still open are loosely scattered houses.
+- [x] **5.2 City plans** like Kholinar's, one at a time. All that were on the list are built.
   A plan without a traced map lists `[[wards]]`, which `roshar_gen::city` cuts into blocks and streets, and
   has a `[style]` for its houses; `wall_ends`, `[[terraces]]`, `[[stairs]]`, `[[piers]]` and `[[grounds]]`
   do the rest, see `world/cities/thaylen_city.toml`. Landmarks go into the spot, ships are `[[spots.ships]]`.
@@ -200,7 +200,8 @@ Arriving at a place through an event shows the place as it was then.
   - [x] Rall Elorim: a floor under a roof of rock in the lee of a mountain (`rall_ground`; the roof is the shape
     `Overhang`), falls over its edge into a round reservoir with the temple over the Oathgate, five canals, the palace
     of the Triumvirate and houses against the rock (`city::rall`). It moved 26 km, into the mountains
-- [ ] **5.3 Kholinar**: roads for the four gates that have none, and smooth joints on the windblades.
+- [x] **5.3 Kholinar**: the four gates that had no road lead to the villages around the city, one of them over the
+  river, and each windblade is one smooth solid (`city::blade`, shapes `Blade0` to `Blade3`).
 - [x] **5.4 The warcamps**: ten camps in craters whose rims are part of the terrain (`crater_rim` in `geology.rs`),
   listed with their gates, colours, order and bridge crews in `world/warcamps.toml` and built by
   `roshar_gen::city::camp`. The palace of the king has its own hill, the dueling arena its own small crater.
