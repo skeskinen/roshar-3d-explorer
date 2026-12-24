@@ -10,6 +10,7 @@ use glam::{DVec2, Vec2};
 use roshar_pack::{Biome, FloraInstance, FloraSpecies, Ground, WorldPack};
 
 use crate::{
+    chasm_floor,
     geology::{GeoSample, misted_west_slope},
     habitation::EmitArea,
     noise::{fbm2, grad_noise2, hash2, smoothstep, splitmix64, u64_to_f32},
@@ -819,6 +820,11 @@ fn scatter_shrub_tier<F>(
                 continue;
             }
 
+            if geo.chasm >= 0.72
+                && u64_to_f32(splitmix64(h3 ^ 0xC4A5)) > chasm_floor::growth(&geo, xy)
+            {
+                continue;
+            }
             let h4 = splitmix64(h3);
             let h5 = splitmix64(h4);
             let pick = u64_to_f32(h4);
@@ -1208,6 +1214,11 @@ fn scatter_ground_tier<F>(
                 continue;
             }
 
+            if geo.chasm >= 0.72
+                && u64_to_f32(splitmix64(h3 ^ 0xC4A5)) > chasm_floor::growth(&geo, xy)
+            {
+                continue;
+            }
             let h4 = splitmix64(h3);
             let h5 = splitmix64(h4);
             let pick = u64_to_f32(h4);

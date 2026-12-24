@@ -61,6 +61,7 @@ pub const PRESET_NAMES: &[&str] = &[
     "triax_10km",
     "impossible_falls",
     "rall_elorim",
+    "chasm_floor",
 ];
 
 pub fn all_presets(world: &WorldPack, aspect: f32, time: f32) -> Vec<ShotSpec> {
@@ -119,6 +120,7 @@ pub fn build_preset(world: &WorldPack, name: &str, aspect: f32, time: f32) -> Re
         "thaylen_city_bay" | "thaylen_city" | "thaylen" => {
             Ok(preset_thaylen_city_bay(world, aspect, time))
         }
+        "chasm_floor" => preset_chasm_floor(world, aspect, time),
         "rall_elorim" => Ok(preset_rall_elorim(world, aspect, time)),
         "yeddaw_trenches" | "yeddaw" => Ok(preset_yeddaw_trenches(world, aspect, time)),
         "azimir_oathgate_dome" | "azimir" => Ok(preset_azimir_oathgate_dome(world, aspect, time)),
@@ -1251,6 +1253,21 @@ fn preset_yeddaw_trenches(world: &WorldPack, aspect: f32, time: f32) -> ShotSpec
     }
 }
 
+fn preset_chasm_floor(world: &WorldPack, aspect: f32, time: f32) -> Result<ShotSpec> {
+    // At eye level on the floor of a chasm north-west of Narak, below trunks that a flood has jammed.
+    let p = DVec2::new(4_430_700.0, 949_783.0);
+    let eye = p.extend(ground_z(world, p) + 1.8);
+    let ahead = DVec2::from_angle(-24f64.to_radians()) * 60.0;
+    let target = eye + ahead.extend(60.0 * 17f64.to_radians().tan());
+    Ok(ShotSpec {
+        name: "chasm_floor",
+        filename: "37_chasm_floor.png",
+        description: "On the floor of a chasm in the Shattered Plains",
+        view: look_at_view(eye, target, 62.0, aspect, time),
+        weather: Weather::default(),
+    })
+}
+
 fn preset_rall_elorim(world: &WorldPack, aspect: f32, time: f32) -> ShotSpec {
     // From the bridge over the reservoir, up at the falls and the roof of rock.
     let center = find_settlement(world, "rall elorim")
@@ -1458,7 +1475,7 @@ mod tests {
 
     #[test]
     fn all_presets_have_unique_sequential_filenames_and_safe_views() {
-        assert_eq!(PRESET_NAMES.len(), 36);
+        assert_eq!(PRESET_NAMES.len(), 37);
         let path = std::path::Path::new("../../world/build/roshar.world");
         if !path.exists() {
             return;

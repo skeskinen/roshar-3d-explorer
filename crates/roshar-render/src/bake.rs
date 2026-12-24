@@ -329,8 +329,26 @@ fn land_colour(
             rock_rough = mix(rock_rough, 0.80, volcanic);
             strength = mix(strength, 0.90, volcanic);
         }
+        if s.chasm[i] > 0.1 && volcanic < 0.5 {
+            // Moss and lichen keep to the damp of a chasm: thick near the floor, in streaks above.
+            let near = 1.0 - smoothstep(6.0, 60.0, t);
+            let patch = smoothstep(0.42, 0.66, fbm(xy, 9.0) * 0.7 + noise(xy, 2.3) * 0.3);
+            let deep = smoothstep(0.25, 0.95, s.chasm[i]);
+            let moss = Vec3::new(0.120, 0.150, 0.062)
+                .lerp(Vec3::new(0.175, 0.125, 0.070), noise(xy, 31.0) * 0.5);
+            rock = (rock * 1.25).lerp(moss, near * deep * (0.18 + 0.50 * patch));
+        }
         c = c.lerp(rock, cliff * strength);
         rough = mix(rough, rock_rough, cliff * 0.85);
+    }
+
+    if s.chasm[i] > 0.85 && cliff < 1.0 && volcanic < 0.5 {
+        // The floor is crem that has settled out of the floods, with moss where it stays wet.
+        let near = (1.0 - smoothstep(6.0, 60.0, t)) * smoothstep(0.85, 0.96, s.chasm[i]);
+        let mud = Vec3::new(0.225, 0.158, 0.092) * (0.80 + 0.40 * fbm(xy, 14.0));
+        c = c.lerp(mud, near * (1.0 - cliff) * 0.80);
+        let patch = smoothstep(0.52, 0.70, fbm(xy, 11.0) * 0.6 + noise(xy, 1.7) * 0.4);
+        c = c.lerp(Vec3::new(0.105, 0.150, 0.050), near * patch * 0.65);
     }
 
     // Plants too far away to be drawn one by one.
@@ -360,7 +378,10 @@ fn land_colour(
     // Damp banks and basins.
     let shore = s.shore_m[i];
     let banks = 1.0 - smoothstep(16.0, 64.0, t);
-    let wet = s.wetness[i].max(smoothstep(-9.0, -0.15, shore) * banks) * (1.0 - snow * 0.85);
+    let mut wet = s.wetness[i].max(smoothstep(-9.0, -0.15, shore) * banks) * (1.0 - snow * 0.85);
+    // Water does not stand on the walls of a chasm, and little of the sky is mirrored on its floor.
+    wet *= 1.0 - 0.55 * smoothstep(0.85, 0.96, s.chasm[i]) * (shore < -2.0) as u8 as f32;
+    wet *= 1.0 - 0.75 * cliff * smoothstep(0.1, 0.4, s.chasm[i]);
     if wet > 0.01 {
         let level = smoothstep(0.24, 0.74, n.z);
         let gravel = smoothstep(-5.5, -0.15, shore)
@@ -391,6 +412,8 @@ fn water_colour(s: &Surface, i: usize, xy: DVec2) -> (Vec3, f32) {
     if !ocean {
         let c = match biome {
             Biome::Purelake => Vec3::new(0.058, 0.226, 0.258),
+            // What the storms leave in the chasms is murky with crem.
+            _ if s.chasm[i] > 0.7 => Vec3::new(0.046, 0.043, 0.028),
             _ => {
                 let shore = s.shore_m[i].max(0.0);
                 let shallow = 1.0 - smoothstep(0.0, 4.5, shore);

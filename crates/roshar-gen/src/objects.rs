@@ -307,6 +307,7 @@ impl<'a> Placer<'a> {
             habitation::flattened_height(xy, geo.height, spots, |_| {})
         };
         habitation::emit_habitation_solids(self.world, area, &self.wide, &mut height, &mut out);
+        crate::chasm_floor::emit(self.world, area, &mut height, &mut out);
         self.hide(&mut out);
         if let Some(scene) = self.scene {
             habitation::emit_spot(&scene.place, area, &mut height, &mut out);

@@ -207,7 +207,10 @@ Arriving at a place through an event shows the place as it was then.
   `roshar_gen::city::camp`. The palace of the king has its own hill, the dueling arena its own small crater.
   Which camp lies where, their sizes and most colours are ours. Still missing: the feast basin and the
   outer market.
-- [ ] **5.5 Inside the chasms**: plants, debris, pools and remains on the floor, for a walk along the bottom.
+- [x] **5.5 Inside the chasms**: plants, debris, pools and remains on the floor, for a walk along the bottom.
+  *Done by `roshar_gen::chasm_floor`: murky pools, vines and fungus on mossy walls, trunks jammed between
+  them, driftwood, pieces of bridges, soldiers' bones and shed carapace. Preset `chasm_floor` and a
+  destination of the same name. Not there yet: the flood that a highstorm sends through, and animals.*
 - [ ] **5.6 The Valley** of the Nightwatcher is a real hollow in the mountains since 2.9, but the forest
   covers little of it and the way in is not a gorge.
 - [ ] **5.7 River banks**: saw-toothed shadows along the edge from close by, and straight corners where

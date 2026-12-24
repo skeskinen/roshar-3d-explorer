@@ -749,7 +749,7 @@ fn thaylen_bow(y: f32) -> f32 {
 }
 const NIGHTWATCHER_CENTER: DVec2 = DVec2::new(2_347_008.0, 1_105_920.0);
 const URITHIRU_CENTER: DVec2 = tower_ground::CENTER;
-const NARAK_CENTER: DVec2 = DVec2::new(4_501_504.0, 937_984.0);
+pub(crate) const NARAK_CENTER: DVec2 = DVec2::new(4_501_504.0, 937_984.0);
 const AKINAH_CENTER: DVec2 = DVec2::new(419_060.0, 1_496_828.0);
 const KASITOR_CENTER: DVec2 = DVec2::new(1_272_050.0, 2_383_500.0);
 const SHALLOW_CRYPTS_CENTER: DVec2 = DVec2::new(4_388_550.0, 443_600.0);
@@ -1769,6 +1769,28 @@ fn eval_hero_geomorphology(
         }
     }
 
+    // 14. POOLS on the floors of the chasms.
+    if t.chasm > 0.9
+        && cell_size_m < 6.0
+        && let Some(base) = land.base()
+        && let Some((inside, level)) = crate::chasm_floor::pool(base, xy)
+        && inside > -2.0
+    {
+        let near = smoothstep(-2.0, 0.0, inside) * (1.0 - smoothstep(3.0, 6.0, cell_size_m));
+        let water = inside > 0.0 && cell_size_m < 3.0;
+        return HeroGeoMod {
+            active: true,
+            height: base_h + (level - base_h) * near,
+            ground: water.then_some(Ground::PurelakeWater),
+            wetness: 0.6 + 0.4 * near,
+            shore_sdf_m: inside.clamp(-15.9, 16.0),
+            is_water: water,
+            force_dry: false,
+            lait_shelter_boost: 0.0,
+            smooths: 0.0,
+        };
+    }
+
     HeroGeoMod::default()
 }
 
@@ -2216,7 +2238,10 @@ pub fn scatter_boulders<F>(
                 }
                 let xy = DVec2::new(wx, wy);
                 let (geo, z, cleared) = surface_query(xy);
-                if geo.is_water != stacks || cleared || (geo.chasm > 0.18 && geo.chasm < 0.75) {
+                if geo.is_water != stacks
+                    || cleared
+                    || (geo.chasm > 0.18 && geo.chasm < crate::chasm_floor::FLOOR)
+                {
                     continue;
                 }
 
@@ -2337,7 +2362,7 @@ pub fn scatter_boulders<F>(
                 }
 
                 // Biome boulder density multiplier (elevated on wet chasm floors, Herdaz hills & creek banks!).
-                let is_chasm_debris = geo.biome == Biome::ShatteredPlains && geo.chasm >= 0.72;
+                let is_chasm_debris = geo.biome == Biome::ShatteredPlains && geo.chasm > 0.5;
                 let is_herdaz = geo.nation_id == 13 && geo.biome == Biome::StormCoast;
                 let is_horneater_crag = geo.biome == Biome::HorneaterPeaks
                     && geo.ground == Ground::VolcanicRock
@@ -2404,7 +2429,7 @@ pub fn scatter_boulders<F>(
                         Biome::NightwatcherValley => (Material::FieldStone, [0.40, 0.56, 0.38]),
                         Biome::ShatteredPlains => {
                             if geo.chasm > 0.5 {
-                                (Material::DarkAshlar, [0.56, 0.60, 0.58])
+                                (Material::FieldStone, [0.62, 0.60, 0.54])
                             } else {
                                 (Material::CremStone, [0.92, 0.88, 0.82])
                             }

@@ -17,6 +17,7 @@
 pub mod base_terrain;
 mod biology;
 mod bridges;
+mod chasm_floor;
 mod city;
 pub mod cover;
 mod geology;

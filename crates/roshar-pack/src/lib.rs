@@ -427,10 +427,12 @@ pub enum Shape {
     Blade1 = 22,
     Blade2 = 23,
     Blade3 = 24,
+    /// Vines that hang from +z against a wall at +y.
+    Vines = 25,
 }
 
 impl Shape {
-    pub const COUNT: usize = 25;
+    pub const COUNT: usize = 26;
     pub const ALL: [Shape; Self::COUNT] = [
         Shape::Box,
         Shape::Cylinder,
@@ -457,6 +459,7 @@ impl Shape {
         Shape::Blade1,
         Shape::Blade2,
         Shape::Blade3,
+        Shape::Vines,
     ];
 
     pub fn from_u8(v: u8) -> Option<Self> {

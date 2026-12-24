@@ -39,6 +39,62 @@ pub(super) fn append_shape(b: &mut SolidBuilder, shape: Shape) {
         Shape::Blade1 => build_windblade(b, 1),
         Shape::Blade2 => build_windblade(b, 2),
         Shape::Blade3 => build_windblade(b, 3),
+        Shape::Vines => build_vines(b),
+    }
+}
+
+/// 25: Strands of leaves, seen from -y only since they hang against a wall.
+fn build_vines(b: &mut SolidBuilder) {
+    const STRANDS: usize = 12;
+    const PARTS: usize = 5;
+    let rand = |i: usize, k: usize| {
+        let v = ((i * 37 + k * 101) as f32 * 12.9898).sin() * 43_758.547;
+        v - v.floor()
+    };
+    let uv = |p: Vec3| Vec2::new(p.x, p.z) * 0.5;
+    for i in 0..STRANDS {
+        let x0 = ((i as f32 + 0.8 * rand(i, 0)) / STRANDS as f32) * 1.8 - 0.9;
+        let top = 1.0 - 0.25 * rand(i, 1);
+        // Few reach all the way down.
+        let foot = match i % 4 {
+            1 => -1.0,
+            _ => -0.8 + 1.3 * rand(i, 2),
+        };
+        let at = |t: f32| {
+            let sway = (0.03 + 0.06 * rand(i, 4)) * (t * 6.0 + i as f32 * 2.1).sin();
+            Vec3::new(
+                (x0 + sway).clamp(-0.93, 0.93),
+                0.5 - 0.6 * t * rand(i, 3),
+                top + (foot - top) * t,
+            )
+        };
+        for k in 0..PARTS {
+            let (p, q) = (
+                at(k as f32 / PARTS as f32),
+                at((k + 1) as f32 / PARTS as f32),
+            );
+            let w = Vec3::X * 0.006;
+            let corners = [p - w, p + w, q + w, q - w];
+            b.push_quad(corners, Vec3::NEG_Y, corners.map(uv));
+        }
+        let leaves = ((top - foot) * 21.0) as usize;
+        for k in 0..leaves {
+            let t = (k as f32 + rand(i, k + 7)) / leaves as f32;
+            let p = at(t);
+            let side = if rand(i, k + 90) < 0.5 { 1.0 } else { -1.0 };
+            // Fuller above, bare at the tips.
+            let size = (0.6 + 0.7 * rand(i, k + 41)) * (1.2 - 0.6 * t);
+            let (x, y) = (0.085 * side * size, -0.9 * size.min(1.0));
+            let corners = [
+                p,
+                Vec3::new(p.x + x * 0.75, y * 0.5, p.z + 0.010 * size),
+                Vec3::new(p.x + x, y, p.z - 0.044 * size),
+                Vec3::new(p.x + x * 0.25, y * 0.6, p.z - 0.038 * size),
+            ]
+            .map(|v| v.clamp(Vec3::NEG_ONE, Vec3::ONE));
+            let normal = Vec3::new(0.25 * side, -1.0, 0.7);
+            b.push_quad(corners, normal, corners.map(uv));
+        }
     }
 }
 

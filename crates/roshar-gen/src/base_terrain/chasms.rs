@@ -297,6 +297,11 @@ impl ChasmField {
         }
     }
 
+    /// Tells fields apart.
+    pub(crate) fn key(&self) -> u64 {
+        self.key
+    }
+
     /// Organic membership only; cheap.
     pub fn inside(&self, p: DVec2) -> f32 {
         self.local(p).inside
@@ -434,20 +439,24 @@ impl ChasmField {
         let wall = (5.0f32.powi(2) + (17.0 * footprint).min(48.0).powi(2))
             .sqrt()
             .max(c);
-        let draw_tier = |level: usize| -> f32 {
+        let draw_tier = |level: usize| -> (f32, f32) {
             let (x, y, ..) = cell_of(q / SIZE_M[level]);
             NEARBY.with_borrow_mut(|cache| {
                 let near = cached(cache, (self.key, level, x, y), |v| {
                     self.neighbourhood(level, x, y, v)
                 });
                 let mut carve = 0.0f32;
+                let mut bottom = 0.0f32;
                 let mut fill = 0.0f32;
                 for edge in &near.edges {
                     let w = edge.width * widen;
                     let d2 = edge.distance_sq(q);
                     if d2 < (0.5 * (w + wall) as f64).powi(2) {
                         let contribution = cover(d2.sqrt() as f32, w, wall);
-                        carve = carve.max(contribution * depth(edge.tier as usize));
+                        let cut = contribution * depth(edge.tier as usize);
+                        if cut > carve {
+                            (carve, bottom) = (cut, contribution);
+                        }
                         fill = fill.max(contribution / cover(0.0, w, wall).max(0.0001));
                     }
                 }
@@ -465,17 +474,19 @@ impl ChasmField {
                     let drop = worn * depth(2) * (0.25 + 0.6 * h2) + 9.0 * l.centre * l.inside * h2;
                     carve += (1.0 - fill) * drop;
                 }
-                carve
+                (carve, bottom)
             })
         };
         // Tiers the level can draw, plus the mean of the finer ones, blended across the hand-over.
-        let mut depth_m = 0.0;
+        let (mut depth_m, mut bottom) = (0.0, 0.0);
         let mut left = 1.0f32;
         for level in [4, 2, 1, 0] {
             let k = draw(level);
             if left * k > 0.06 {
                 let finer = (level + 1..5).map(mean).sum::<f32>();
-                depth_m += left * k * (draw_tier(level) + finer);
+                let (carve, at) = draw_tier(level);
+                depth_m += left * k * (carve + finer);
+                bottom += left * k * at;
                 left *= 1.0 - k;
                 if left == 0.0 {
                     break;
@@ -485,9 +496,13 @@ impl ChasmField {
         if left > 0.0 {
             depth_m += left * (0..5).map(mean).sum::<f32>();
         }
+        // From afar only the deep chasms count; close up each has its own floor.
+        let deep = (depth_m / depth(2).max(1.0)).clamp(0.0, 1.0);
+        let own =
+            bottom * smoothstep(8.0, 22.0, depth_m) * (1.0 - smoothstep(3.0, 12.0, footprint));
         ChasmSample {
             depth_m,
-            floor: (depth_m / depth(2).max(1.0)).clamp(0.0, 1.0) * l.inside.min(1.0),
+            floor: deep.max(own) * l.inside.min(1.0),
             inside: l.inside,
         }
     }

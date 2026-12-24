@@ -752,6 +752,7 @@ pub fn parse_shape(s: &str) -> Result<Shape> {
         "Blade1" => Ok(Shape::Blade1),
         "Blade2" => Ok(Shape::Blade2),
         "Blade3" => Ok(Shape::Blade3),
+        "Vines" => Ok(Shape::Vines),
         "Balustrade" => Ok(Shape::Balustrade),
         "Bulb" => Ok(Shape::Bulb),
         "Cupola" => Ok(Shape::Cupola),

@@ -38,6 +38,7 @@ pub enum DestKind {
     HorneaterPeaks,
     Vedenar,
     RallElorim,
+    ChasmFloor,
     Hearthstone,
     MistedPass,
     RiverLait,
@@ -185,6 +186,13 @@ pub fn curated_destinations() -> Vec<Destination> {
             blurb: "City of Shadows under a roof of rock & waterfalls",
             hotkey: None,
             kind: DestKind::RallElorim,
+        },
+        Destination {
+            name: "Chasm Floor",
+            region: "Shattered Plains",
+            blurb: "Vines, pools & what the highstorms left behind",
+            hotkey: None,
+            kind: DestKind::ChasmFloor,
         },
         Destination {
             name: "Hearthstone",
@@ -492,6 +500,12 @@ pub fn destination_view(world: &WorldPack, kind: DestKind, aspect: f32, time: f3
             let gz = sample_ground(world, p);
             let eye = safe_eye(world, p + DVec2::new(-1_150.0, -420.0), gz + 142.0, 60.0);
             look_at(eye, DVec3::new(p.x, p.y, gz + 105.0), 56.0, aspect, time)
+        }
+        DestKind::ChasmFloor => {
+            let p = DVec2::new(4_430_700.0, 949_783.0);
+            let eye = p.extend(sample_ground(world, p) + 2.6);
+            let ahead = DVec2::from_angle(-24f64.to_radians()) * 60.0;
+            look_at(eye, eye + ahead.extend(14.0), 60.0, aspect, time)
         }
         DestKind::Hearthstone => {
             let p = find_site(world, "hearthstone").unwrap_or(DVec2::new(3_925_000.0, 1_915_000.0));
