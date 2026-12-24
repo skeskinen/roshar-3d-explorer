@@ -75,7 +75,7 @@ pub(crate) fn soft_max(a: f32, b: f32, k: f32) -> f32 {
 
 /// Two bones of lengths `a` and `b` from the origin to `to`. Both hang along `-z` when straight and turn on their `y`
 /// axis, which is to be about `hinge`; `fold` gives the way: 1 for a knee, -1 for an elbow.
-fn reach(to: Vec3, a: f32, b: f32, hinge: Vec3, fold: f32) -> [Quat; 2] {
+pub(crate) fn reach(to: Vec3, a: f32, b: f32, hinge: Vec3, fold: f32) -> [Quat; 2] {
     // Folded to 150 degrees at most.
     let least = (a * a + b * b - 1.732 * a * b).sqrt();
     let d = to.length().clamp(least, (a + b) * 0.9995);

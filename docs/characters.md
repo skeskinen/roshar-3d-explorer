@@ -93,6 +93,7 @@ it reaches for. Write keys by hand, look at strips of pictures, and correct them
   kept out of the body, and limited in how far they may stray, so they can never explode.
 - Creatures with many legs reuse targets, reaching and planted feet, with their own skeleton and a wave
   of steps running along the body.
+  The bandback does this: `roshar_figure::beast`, with its cart on a shaft behind it.
 
 ## What to test
 

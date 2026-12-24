@@ -2,7 +2,7 @@
 
 use anyhow::{Context, Result, bail};
 use glam::{DVec2, Vec2};
-use roshar_figure::{Act, Look, State, Wish};
+use roshar_figure::{Act, Look, State, Wish, beast::Beast};
 use roshar_gen::camera_ground_z as ground_z;
 use roshar_pack::WorldPack;
 use roshar_render::{
@@ -14,7 +14,7 @@ use crate::presets::{ShotSpec, look_at_view};
 
 pub const STRIPS: &[&str] = &[
     "crowd", "stand", "walk", "run", "start", "stop", "turn", "back", "side", "talk", "browse",
-    "basket", "sack", "post", "drill",
+    "basket", "sack", "post", "drill", "beast", "carts",
 ];
 
 /// Moments in a strip.
@@ -161,10 +161,48 @@ fn crowd(world: &WorldPack, aspect: f32, time: f32) -> ShotSpec {
     shot
 }
 
+/// Beasts seen from the side and the front, or with their carts.
+fn beasts(world: &WorldPack, carts: bool, aspect: f32, time: f32) -> ShotSpec {
+    let half = if carts { 6.4 } else { 3.6 };
+    let centre = level_ground(world, half);
+    let front = DVec2::from_angle(FACING);
+    let along = front.perp();
+    let places: &[(f64, f64, f64)] = if carts {
+        &[(2.9, 0.0, 0.0), (4.2, 5.5, 0.35), (-3.6, 4.5, -2.6)]
+    } else {
+        &[(1.2, 0.0, 0.0), (-2.0, 1.2, -1.1)]
+    };
+    let figures = (places.iter().enumerate())
+        .map(|(k, &(x, back, turn))| {
+            let at = centre + along * x - front * back;
+            let yaw = (along.to_angle() + turn) as f32;
+            let mut b = Beast::standing(at, yaw, 1.0, 5 + k as u32);
+            for _ in 0..240 {
+                b.advance(if k == 1 { 0.0 } else { 0.9 }, yaw, 1.0 / 60.0);
+            }
+            let moved = at - b.pos;
+            (b.pos, b.cart) = (b.pos + moved, b.cart + moved);
+            Figure::drawing(b, carts)
+        })
+        .collect();
+    shot(
+        world,
+        ("strip", "strip.png", "Beasts"),
+        centre,
+        half,
+        front,
+        (aspect, time),
+        figures,
+    )
+}
+
 /// One figure at moments of a movement, from its left to its right in the picture, seen from its side.
 pub fn strip(world: &WorldPack, name: &str, aspect: f32, time: f32) -> Result<ShotSpec> {
     if name == "crowd" {
         return Ok(crowd(world, aspect, time));
+    }
+    if name == "beast" || name == "carts" {
+        return Ok(beasts(world, name == "carts", aspect, time));
     }
     const APART: f64 = 1.35;
     const DT: f32 = 1.0 / 60.0;

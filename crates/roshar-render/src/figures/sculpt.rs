@@ -18,6 +18,8 @@ pub enum Stuff {
     Leather = 3,
     Metal = 4,
     Eye = 5,
+    Shell = 6,
+    Wood = 7,
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -253,7 +255,7 @@ pub struct Layer {
     pub until: usize,
     /// Hangs over both legs as one cloth, and follows them by height and side, not by what is nearest.
     pub drape: bool,
-    /// Its cones are thin rods, thinner than cells can show.
+    /// Its cones are thin rods and its slabs plain boxes, each for itself.
     pub rods: bool,
     pub blobs: Vec<Blob>,
     /// Taken away from it, with a crease.
@@ -363,34 +365,52 @@ impl<'a> Solid<'a> {
         (joints, weights)
     }
 
-    /// Every cone as a prism of `sides`.
-    fn rods(&self, sides: u32) -> (Vec<Vec3>, Vec<[u32; 3]>) {
-        let (mut points, mut faces) = (Vec::new(), Vec::new());
+    /// Every cone as a prism of `sides` and every slab as a box, with their normals.
+    fn rods(&self, sides: u32) -> (Vec<Vec3>, Vec<[u32; 3]>, Vec<Vec3>) {
+        let (mut points, mut faces, mut normals) = (Vec::new(), Vec::new(), Vec::new());
         for b in &self.blobs {
-            let Form::Cone { a, b, ra, rb } = b.form else {
-                continue;
-            };
-            let (u, v) = (b - a).normalize().any_orthonormal_pair();
             let first = points.len() as u32;
-            for (c, r) in [(a, ra), (b, rb)] {
-                for k in 0..sides {
-                    let (y, x) = (k as f32 * std::f32::consts::TAU / sides as f32).sin_cos();
-                    points.push(c + (u * x + v * y) * r);
+            match b.form {
+                Form::Cone { a, b, ra, rb } => {
+                    let (u, v) = (b - a).normalize().any_orthonormal_pair();
+                    for (c, r) in [(a, ra), (b, rb)] {
+                        for k in 0..sides {
+                            let (y, x) =
+                                (k as f32 * std::f32::consts::TAU / sides as f32).sin_cos();
+                            points.push(c + (u * x + v * y) * r);
+                            normals.push(u * x + v * y);
+                        }
+                    }
+                    for k in 0..sides {
+                        let [p, q] = [first + k, first + (k + 1) % sides];
+                        faces.extend([[p, q, q + sides], [p, q + sides, p + sides]]);
+                        if k > 1 {
+                            let end = first + sides;
+                            faces.extend([
+                                [first, first + k, first + k - 1],
+                                [end, end + k - 1, end + k],
+                            ]);
+                        }
+                    }
                 }
-            }
-            for k in 0..sides {
-                let [p, q] = [first + k, first + (k + 1) % sides];
-                faces.extend([[p, q, q + sides], [p, q + sides, p + sides]]);
-                if k > 1 {
-                    let end = first + sides;
-                    faces.extend([
-                        [first, first + k, first + k - 1],
-                        [end, end + k - 1, end + k],
-                    ]);
+                Form::Slab { c, half, turn, .. } => {
+                    for k in 0..6u32 {
+                        let out = [1.0, -1.0][k as usize % 2];
+                        let axis = |k: u32| Vec3::AXES[k as usize % 3];
+                        let (n, u) = (axis(k / 2) * out, axis(k / 2 + 1));
+                        let v = n.cross(u);
+                        let base = first + k * 4;
+                        for (x, y) in [(-1.0, -1.0), (1.0, -1.0), (1.0, 1.0), (-1.0, 1.0)] {
+                            points.push(c + turn * ((n + u * x + v * y) * half));
+                            normals.push(turn * n);
+                        }
+                        faces.extend([[base, base + 1, base + 2], [base, base + 2, base + 3]]);
+                    }
                 }
+                _ => {}
             }
         }
-        (points, faces)
+        (points, faces, normals)
     }
 
     /// Faces between the cells of a grid (naive surface nets), moved onto the surface.
@@ -568,9 +588,12 @@ pub fn sculpt(layers: &[Layer], rest: &[Xf], coarse: f32, level: usize) -> Mesh 
     let parts: Vec<Mesh> = (solids.par_iter().enumerate())
         .map(|(own, solid)| {
             let cell = solid.layer.cell * coarse;
-            let (points, faces) = match solid.layer.rods {
+            let (points, faces, normals) = match solid.layer.rods {
                 true => solid.rods([10, 7, 5, 3][level.min(3)]),
-                false => solid.mesh(cell),
+                false => {
+                    let (points, faces) = solid.mesh(cell);
+                    (points, faces, Vec::new())
+                }
             };
             let others = || {
                 (solids.iter().enumerate())
@@ -587,6 +610,7 @@ pub fn sculpt(layers: &[Layer], rest: &[Xf], coarse: f32, level: usize) -> Mesh 
                 .collect();
             let mut mesh = Mesh::default();
             let mut new = vec![u32::MAX; points.len()];
+            let mut kept: Vec<Vec3> = Vec::new();
             for f in faces {
                 if f.iter().all(|k| under[*k as usize]) {
                     continue;
@@ -595,6 +619,7 @@ pub fn sculpt(layers: &[Layer], rest: &[Xf], coarse: f32, level: usize) -> Mesh 
                     let k = k as usize;
                     if new[k] == u32::MAX {
                         new[k] = mesh.vertices.len() as u32;
+                        kept.extend(normals.get(k));
                         mesh.vertices.push(FigureVertex {
                             position: points[k].to_array(),
                             ..FigureVertex::zeroed()
@@ -603,11 +628,12 @@ pub fn sculpt(layers: &[Layer], rest: &[Xf], coarse: f32, level: usize) -> Mesh 
                     mesh.indices.push(new[k]);
                 }
             }
-            mesh.vertices.par_iter_mut().for_each(|v| {
+            mesh.vertices.par_iter_mut().enumerate().for_each(|(k, v)| {
                 let p = Vec3::from_array(v.position);
-                let n = solid
-                    .normal(p, (cell * 0.35).min(0.004))
-                    .normalize_or(Vec3::Z);
+                let n = kept.get(k).copied().unwrap_or_else(|| {
+                    let step = (cell * 0.35).min(0.004);
+                    solid.normal(p, step).normalize_or(Vec3::Z)
+                });
                 let mut shut = 0.0;
                 for (reach, weight) in [(0.012, 0.9), (0.03, 0.6), (0.07, 0.4), (0.14, 0.25)] {
                     let q = p + n * reach;

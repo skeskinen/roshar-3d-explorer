@@ -3,19 +3,25 @@
 //! The joints of every figure in view are a row of a small float texture that the vertex shader reads, since storage
 //! buffers do not exist in WebGL2.
 
+mod beasts;
 mod people;
 mod sculpt;
 
 use std::{collections::HashMap, ops::Range};
 
 use glam::{DVec2, Mat3, Mat4, Vec3};
-use roshar_figure::{Act, Body, Follower, JOINTS, Joint, Pose, State, Xf, pose};
+use roshar_figure::{
+    Act, Body, Follower, JOINTS, Joint, Pose, State, Xf,
+    beast::{self, Beast, Treader},
+    pose,
+};
 use roshar_pack::WorldPack;
 use wgpu::util::DeviceExt;
 
 use crate::{DEPTH_FORMAT, SAMPLE_COUNT, View, lod::Frustum};
 use sculpt::{FigureVertex, Layer, Mesh, sculpt};
 
+pub use beasts::load;
 pub use people::{piece, slot};
 
 const COMMON_WGSL: &str = include_str!("shaders/common.wgsl");
@@ -45,16 +51,31 @@ pub enum Kind {
     Townsman,
     Townswoman,
     Guard,
+    /// A draught animal, and the cart it may have.
+    Bandback,
 }
 
 impl Kind {
-    pub const ALL: [Kind; 3] = [Kind::Townsman, Kind::Townswoman, Kind::Guard];
+    pub const ALL: [Kind; 4] = [
+        Kind::Townsman,
+        Kind::Townswoman,
+        Kind::Guard,
+        Kind::Bandback,
+    ];
 
     fn layers(self) -> Vec<Layer> {
         match self {
             Kind::Townsman => people::townsman(),
             Kind::Townswoman => people::townswoman(),
             Kind::Guard => people::guard(),
+            Kind::Bandback => beasts::bandback(),
+        }
+    }
+
+    fn rest(self) -> [Xf; JOINTS] {
+        match self {
+            Kind::Bandback => beasts::rest(),
+            _ => people::rest(),
         }
     }
 }
@@ -142,6 +163,32 @@ impl Folk {
 }
 
 impl Looks {
+    fn beast(seed: u32, cart: bool) -> Self {
+        let mut colours = [Vec3::splat(0.2); SLOTS];
+        let mut set = |slot: u8, from: &[u32], k: u32| {
+            colours[slot as usize] = pick(from, seed, k);
+        };
+        set(slot::SKIN, &[0x6E6056, 0x625852, 0x766654], 1);
+        set(slot::LIPS, &[0x6A5048], 2);
+        // Bands of two colours.
+        set(slot::COAT, &[0x4C5050, 0x504C4A, 0x4C4E42, 0x54483E], 3);
+        set(slot::TRIM, &[0x6C6250, 0x685A4C, 0x706854], 4);
+        set(slot::SHOES, &[0x3E3834, 0x4A4038], 5);
+        set(slot::IRIS, &[0x18120E], 6);
+        set(slot::LEATHER, &[0x4A2F1C, 0x5B3C24], 7);
+        set(slot::METAL, &[0x3A3836], 8);
+        set(slot::HAIR, &[0x74604A, 0x6A5C4C, 0x7C6A54], 9);
+        set(slot::SHIRT, &[0xA8987A, 0x988868, 0xB0A488], 10);
+        set(slot::TROUSERS, &[0x86704E, 0x786244], 11);
+        set(slot::WHITE, &[0x9A8654, 0x8C7A4C], 12);
+        let goods = [0, 1 << load::SACKS, 1 << load::CRATES, 1 << load::STRAW];
+        let goods = goods[(chance(seed, 13) * 4.0) as usize];
+        Self {
+            colours,
+            pieces: if cart { 1 << load::CART | goods } else { 0 },
+        }
+    }
+
     pub fn of(kind: Kind, folk: Folk, seed: u32) -> Self {
         let [skins, hairs, shirts, coats, trims] = folk.palette();
         let skin = pick(skins, seed, 1);
@@ -185,6 +232,7 @@ impl Looks {
             Kind::Townswoman if likely(12, 0.30) => 1 << piece::HEADSCARF,
             Kind::Townswoman => either(8, 0.5, piece::BUN, piece::PLAIT),
             Kind::Guard => 1 << piece::SHORT_HAIR,
+            Kind::Bandback => 0,
         } | match kind {
             Kind::Townsman => {
                 maybe(9, 0.35, piece::BEARD)
@@ -200,6 +248,7 @@ impl Looks {
                 _ => 0,
             },
             Kind::Guard => maybe(9, 0.3, piece::BEARD),
+            Kind::Bandback => 0,
         };
         let hands = 1 << piece::HAND_L | 1 << piece::HAND_R;
         Self {
@@ -218,6 +267,8 @@ pub struct Figure {
     pub state: State,
     /// Height of the floor it stands on, if that is not the ground.
     pub floor: Option<f32>,
+    /// What a beast does; `state` has only its place then.
+    pub beast: Option<Beast>,
 }
 
 impl Figure {
@@ -228,6 +279,7 @@ impl Figure {
             Kind::Townsman => (1.66 + 0.28 * size, 0.94),
             Kind::Townswoman => (1.54 + 0.24 * size, 0.89),
             Kind::Guard => (1.74 + 0.20 * size, 1.00),
+            Kind::Bandback => (1.45, 1.00),
         };
         Self {
             kind,
@@ -239,7 +291,19 @@ impl Figure {
             looks: Looks::of(kind, folk, seed),
             state,
             floor: None,
+            beast: None,
         }
+    }
+
+    /// A bandback, with a cart or without.
+    pub fn drawing(b: Beast, cart: bool) -> Self {
+        let mut state = State::standing(b.pos, b.yaw, b.seed);
+        state.clock = b.clock;
+        let mut one = Self::new(Kind::Bandback, Folk::East, state);
+        one.body.height_m = 1.45 * b.size;
+        one.beast = Some(b);
+        one.looks = Looks::beast(b.seed, cart);
+        one
     }
 
     /// Smaller, slighter, and without a beard.
@@ -311,6 +375,7 @@ struct Model {
 #[derive(Default)]
 struct Track {
     follower: Follower,
+    treader: Treader,
     pose: Option<Pose>,
     /// View time and stride of `pose`.
     time: f32,
@@ -325,7 +390,7 @@ pub struct FigureRenderer {
     instances: wgpu::Buffer,
     models: HashMap<Kind, Model>,
     /// How to get from the resting body to the joint, by joint.
-    unrest: [Mat4; JOINTS],
+    unrest: [[Mat4; JOINTS]; 2],
     figures: Vec<Figure>,
     tracks: Vec<Track>,
     pub(crate) ground: Ground,
@@ -347,7 +412,7 @@ fn joined(meshes: Vec<Mesh>) -> (Mesh, [Range<u32>; LEVELS.len()]) {
 }
 
 fn model(kind: Kind) -> (Mesh, [Range<u32>; LEVELS.len()]) {
-    let (layers, rest) = (kind.layers(), people::rest());
+    let (layers, rest) = (kind.layers(), kind.rest());
     let levels = (LEVELS.iter().enumerate())
         .map(|(level, (coarse, ..))| sculpt(&layers, &rest, *coarse, level))
         .collect();
@@ -513,7 +578,10 @@ impl FigureRenderer {
             texels: Vec::new(),
             instances,
             models: HashMap::new(),
-            unrest: people::rest().map(|x| Mat4::from_rotation_translation(x.rot, x.pos).inverse()),
+            unrest: [Kind::Townsman, Kind::Bandback].map(|k| {
+                k.rest()
+                    .map(|x| Mat4::from_rotation_translation(x.rot, x.pos).inverse())
+            }),
             figures: Vec::new(),
             tracks: Vec::new(),
             ground: Ground::default(),
@@ -567,7 +635,8 @@ impl FigureRenderer {
             let rel = flat.extend((z - view.eye.z) as f32 + 0.5 * height);
             let dist = rel.length().max(0.3);
             let px = height * focal_px / dist;
-            let visible = frustum.intersects_aabb(rel - height, rel + height);
+            let around = f.beast.map_or(height, |b| beast::REACH * b.size);
+            let visible = frustum.intersects_aabb(rel - around, rel + around);
             if px < LEAST_PX || !(visible || dist < shadow_radius) {
                 continue;
             }
@@ -592,7 +661,12 @@ impl FigureRenderer {
             let (f, track) = (&self.figures[i], &mut self.tracks[i]);
             let dt = view.time - track.time;
             // Far figures move in small steps that nobody sees.
-            let every = [0.0, 0.0, 0.03, 0.06][level];
+            // A beast's feet need all of its steps.
+            let every = if f.beast.is_some() {
+                0.0
+            } else {
+                [0.0, 0.0, 0.03, 0.06][level]
+            };
             let moved = track
                 .pose
                 .is_none_or(|p| p.origin.truncate().distance(f.state.pos) > 1.0);
@@ -604,7 +678,9 @@ impl FigureRenderer {
                 // The ground cache is only reached from here.
                 let ground = std::cell::RefCell::new(ground);
                 let ground = |xy: DVec2| (ground.borrow_mut())(xy);
-                track.pose = Some(if level < 2 && (0.0..0.5).contains(&dt) && !moved {
+                track.pose = Some(if let Some(b) = &f.beast {
+                    track.treader.follow(b, &ground, dt.max(0.0))
+                } else if level < 2 && (0.0..0.5).contains(&dt) && !moved {
                     track.follower.follow(&f.state, &f.body, &ground, dt)
                 } else {
                     track.follower = Follower::default();
@@ -618,8 +694,12 @@ impl FigureRenderer {
             let origin = origin.as_vec3();
             for j in Joint::ALL {
                 let Xf { pos, rot } = p.joint(j);
-                let turn = Mat3::from_quat(rot) * Mat3::from_diagonal(girth(&f.body, j));
-                let m = Mat4::from_mat3_translation(turn, origin + pos) * self.unrest[j as usize];
+                let girth = f
+                    .beast
+                    .map_or_else(|| girth(&f.body, j), |b| Vec3::splat(b.size));
+                let turn = Mat3::from_quat(rot) * Mat3::from_diagonal(girth);
+                let unrest = &self.unrest[f.beast.is_some() as usize][j as usize];
+                let m = Mat4::from_mat3_translation(turn, origin + pos) * *unrest;
                 let m = m.transpose();
                 self.texels
                     .extend([m.x_axis, m.y_axis, m.z_axis].map(|v| v.to_array()));
@@ -780,6 +860,10 @@ mod tests {
                 "{kind:?}: {count:?} triangles, {} vertices",
                 mesh.vertices.len()
             );
+            if kind == Kind::Bandback {
+                assert!(count[0] < 112_000 && count[3] < 7_000, "{count:?}");
+                continue;
+            }
             // This counts all pieces, though nobody has more than about two thirds of them.
             assert!(
                 count[0] < 112_000 && count[3] < 3_000,

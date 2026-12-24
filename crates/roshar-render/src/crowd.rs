@@ -18,6 +18,7 @@ use crate::{
     Weather,
     figures::{Figure, Folk, Ground, Kind, chance},
     objects::{ObjectManager, ReadyCell},
+    traffic::Traffic,
 };
 
 /// Side of a chunk, in metres and in cells.
@@ -102,6 +103,7 @@ pub(crate) struct Crowd {
     asked: HashSet<Key>,
     done: (Sender<Built>, Receiver<Built>),
     people: Vec<Person>,
+    traffic: Traffic,
     /// Which world the chunks are of.
     age: u32,
     time: Option<f32>,
@@ -799,14 +801,17 @@ impl Others {
     fn of(people: &[Person]) -> Self {
         let mut all = Self(HashMap::new());
         for p in people {
-            let pos = p.figure.state.pos;
-            all.0.entry(Self::square(pos)).or_default().push(Other {
-                pos,
+            all.add(Other {
+                pos: p.figure.state.pos,
                 seed: p.figure.state.seed,
                 free: p.is_free(),
             });
         }
         all
+    }
+
+    fn add(&mut self, one: Other) {
+        self.0.entry(Self::square(one.pos)).or_default().push(one);
     }
 
     fn square(p: DVec2) -> Key {
@@ -830,6 +835,7 @@ impl Crowd {
             asked: HashSet::new(),
             done: channel(),
             people: Vec::new(),
+            traffic: Traffic::default(),
             age: 0,
             time: None,
             staged: false,
@@ -842,6 +848,7 @@ impl Crowd {
         self.chunks.clear();
         self.asked.clear();
         self.people.clear();
+        self.traffic.clear();
         self.staged = false;
     }
 
@@ -959,11 +966,25 @@ impl Crowd {
         let cache = std::cell::RefCell::new(ground);
         let ground = |p: DVec2| cache.borrow_mut().at(world, p) as f32;
         if dt > 0.0 {
-            let others = Others::of(&self.people);
+            let mut others = Others::of(&self.people);
+            for pos in self.traffic.bodies() {
+                others.add(Other {
+                    pos,
+                    seed: 0,
+                    free: false,
+                });
+            }
             for p in &mut self.people {
                 p.step(&self.chunks, &others, &ground, dt);
             }
         }
+        let someone = |at: DVec2| {
+            let near = |p: &Person| p.figure.state.pos.distance(at) < 1.0;
+            self.people.iter().any(near)
+        };
+        let folk = folk_at(world, here);
+        (self.traffic).update(world, here, folk, someone, &ground, dt);
+        self.figures.extend(self.traffic.figures(about));
         self.figures.extend(
             (self.people.iter())
                 .filter(|p| chance(p.figure.state.seed, 46) < about)

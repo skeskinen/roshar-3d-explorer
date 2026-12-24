@@ -172,6 +172,23 @@ fn fs_main(in: FigureOut) -> @location(0) vec4<f32> {
             sharp = 70.0;
             mirror = 0.75;
         }
+        case 6u: {
+            // Shell grows in rings, and wears.
+            let ring = noise3(vec3<f32>(p.x * 90.0, p.y * 5.0, p.z * 9.0));
+            let worn = noise3(p * 7.0) * 0.6 + noise3(p * 31.0) * 0.4;
+            albedo *= 0.62 + 0.34 * ring * seen(0.012, px) + 0.46 * worn;
+            height = (ring * 0.0022 * seen(0.012, px) + noise3(p * 48.0) * 0.0022) * seen(0.02, px);
+            shine = 0.07;
+            sharp = 18.0;
+        }
+        case 7u: {
+            let grain = noise3(vec3<f32>(p.x * 9.0, p.y * 120.0, p.z * 120.0));
+            let board = noise3(vec3<f32>(p.x * 0.7, floor(p.y * 4.1), floor(p.z * 6.6)) * 3.7);
+            albedo *= 0.52 + 0.36 * board + 0.42 * mix(0.5, grain, seen(0.008, px));
+            height = grain * 0.0014 * seen(0.008, px);
+            shine = 0.05;
+            sharp = 12.0;
+        }
         default: {
             shine = 0.9;
             sharp = 300.0;

@@ -538,3 +538,72 @@ fn holds_a_spear() {
         }
     }
 }
+
+/// A beast's feet stay where they stand, and reach the ground, while it walks, turns and stops; the cart stays behind.
+#[test]
+fn a_beast_treads_firmly() {
+    use crate::beast::{Beast, Part, SHAFT, SHIN, Treader, leg};
+    for (name, ground) in GROUNDS {
+        if name == "stairs" {
+            continue;
+        }
+        // Carts keep to slopes half as steep.
+        let ground = |p: DVec2| 0.5 * ground(p);
+        let mut b = Beast::standing(DVec2::ZERO, 0.0, 1.0, 3);
+        let mut f = Treader::default();
+        let mut last: Vec<Pose> = Vec::new();
+        let (mut jolt, mut off, mut at, mut slack) = (0.0f32, 0.0f32, 0.0, 0.0f32);
+        let mut stood = [None::<DVec3>; 6];
+        for n in 0..60 * 40 {
+            let t = n as f32 * DT;
+            let go = if t < 2.0 || (20.0..26.0).contains(&t) {
+                0.0
+            } else {
+                0.9
+            };
+            b.advance(go, if t < 10.0 { 0.0 } else { 2.5 }, DT);
+            let p = f.follow(&b, &ground, DT);
+            assert!(
+                p.joints
+                    .iter()
+                    .all(|j| j.pos.is_finite() && j.rot.is_normalized())
+            );
+            for (k, stood) in stood.iter_mut().enumerate() {
+                let (foot, stands) = f.foot(k);
+                if !stands {
+                    *stood = None;
+                    continue;
+                }
+                assert!(stood.is_none_or(|s| s == foot), "{name}: foot {k} slides");
+                *stood = Some(foot);
+                let shin = p.joints[leg(k)[1]];
+                let end = p.origin + (shin.pos + shin.rot * Vec3::NEG_Z * SHIN).as_dvec3();
+                let miss = (end - foot - DVec3::Z * 0.06).length() as f32;
+                if miss > off {
+                    (off, at) = (miss, t);
+                }
+            }
+            if let [.., q, r] = &last[..] {
+                for j in 0..JOINTS {
+                    // Against the body; wheels go round.
+                    let rel = |p: &Pose| p.joints[j].pos;
+                    if j != Part::Wheels as usize {
+                        jolt = jolt.max((rel(&p) - rel(r) * 2.0 + rel(q)).length());
+                    }
+                }
+            }
+            // To where the shaft is tied, behind the rear.
+            let (cart, rear) = (p.joints[Part::Cart as usize], p.joints[Part::Rear as usize]);
+            let tied = rear.pos + rear.rot * Vec3::NEG_X * 0.85;
+            let shaft = tied.truncate().distance(cart.pos.truncate());
+            slack = slack.max((shaft - SHAFT).abs());
+            last.push(p);
+        }
+        println!("{name}: jolt {jolt:.3}, feet off by {off:.3} at {at:.1} s, shaft by {slack:.3}");
+        assert!(
+            jolt < 0.035 && off < 0.012 && slack < 0.06,
+            "{name}: jolt {jolt}, off {off} at {at}"
+        );
+        assert!(b.pos.length() > 10.0);
+    }
+}

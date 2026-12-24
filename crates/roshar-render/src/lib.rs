@@ -23,6 +23,7 @@ pub mod solids;
 mod stream;
 pub mod terrain;
 pub mod textures;
+mod traffic;
 pub mod water;
 
 use std::sync::Arc;

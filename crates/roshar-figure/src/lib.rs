@@ -7,6 +7,7 @@
 //! Frames: `x` forward, `y` left, `z` up, in metres; the world's `x` is east and its `y` north.
 
 mod act;
+pub mod beast;
 mod follow;
 mod gait;
 mod skeleton;
