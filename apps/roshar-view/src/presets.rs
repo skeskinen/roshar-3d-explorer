@@ -62,6 +62,7 @@ pub const PRESET_NAMES: &[&str] = &[
     "impossible_falls",
     "rall_elorim",
     "chasm_floor",
+    "valley_trail",
 ];
 
 pub fn all_presets(world: &WorldPack, aspect: f32, time: f32) -> Vec<ShotSpec> {
@@ -120,6 +121,7 @@ pub fn build_preset(world: &WorldPack, name: &str, aspect: f32, time: f32) -> Re
         "thaylen_city_bay" | "thaylen_city" | "thaylen" => {
             Ok(preset_thaylen_city_bay(world, aspect, time))
         }
+        "valley_trail" => Ok(preset_valley_trail(world, aspect, time)),
         "chasm_floor" => preset_chasm_floor(world, aspect, time),
         "rall_elorim" => Ok(preset_rall_elorim(world, aspect, time)),
         "yeddaw_trenches" | "yeddaw" => Ok(preset_yeddaw_trenches(world, aspect, time)),
@@ -131,7 +133,7 @@ pub fn build_preset(world: &WorldPack, name: &str, aspect: f32, time: f32) -> Re
         "iri_kasitor" | "kasitor" | "iri" => Ok(preset_iri_kasitor(world, aspect, time)),
         "rathalas_rift" | "rathalas" | "rift" => Ok(preset_rathalas_rift(world, aspect, time)),
         "nightwatcher_valley" | "nightwatcher" | "the_valley" => {
-            Ok(preset_nightwatcher_valley(world, aspect, time))
+            Ok(preset_nightwatcher_valley(aspect, time))
         }
         "narak_plateaus" | "narak" | "stormseat" => Ok(preset_narak_plateaus(world, aspect, time)),
         "frostlands_crypts" | "frostlands" | "shallow_crypts" => {
@@ -1402,26 +1404,33 @@ fn preset_rathalas_rift(world: &WorldPack, aspect: f32, time: f32) -> ShotSpec {
     }
 }
 
-fn preset_nightwatcher_valley(world: &WorldPack, aspect: f32, time: f32) -> ShotSpec {
-    // Low (~108 m above valley floor) vantage right inside the NE opening of Nightwatcher's Valley
-    // looking SW across the dense closed-canopy rainforest floor & mossy creek toward misty
-    // mountain walls so the quadtree resolves LOD 10-12 trees across the entire frame!
-    let core = DVec2::new(2_347_008.0, 1_105_920.0);
-    let dir_ne = DVec2::new(0.629_320_4, 0.777_146);
-    let eye_xy = core + dir_ne * 1_850.0;
-    let target_xy = core - dir_ne * 650.0;
-    let floor_z = ground_z(world, eye_xy);
-    let tz = ground_z(world, target_xy);
-    let mut eye = safe_eye(world, eye_xy, floor_z + 108.0, 95.0);
-    let target = DVec3::new(target_xy.x, target_xy.y, tz + 14.0);
-    if !sightline_clear(world, eye, target, 10.0) {
-        eye.z += 22.0;
-    }
+fn preset_nightwatcher_valley(aspect: f32, time: f32) -> ShotSpec {
+    // Just above the trees, towards the fall in the southern cliffs.
+    let (eye, target) = roshar_gen::valley_overlook();
     ShotSpec {
         name: "nightwatcher_valley",
         filename: "26_nightwatcher_valley.png",
-        description: "Low vantage inside Nightwatcher's Valley looking SW across dense closed-canopy rainforest and misty walls",
+        description: "The Valley of the Nightwatcher: a hollow full of forest with cliffs all around",
         view: look_at_view(eye, target, 58.0, aspect, time),
+        weather: Weather::default(),
+    }
+}
+
+fn preset_valley_trail(world: &WorldPack, aspect: f32, time: f32) -> ShotSpec {
+    // On the trail, not far from the clearing where it ends.
+    let (p, on) = roshar_gen::valley_trail(150.0);
+    let eye = p.extend(ground_z(world, p) + 1.9);
+    ShotSpec {
+        name: "valley_trail",
+        filename: "38_valley_trail.png",
+        description: "The trail through the Valley of the Nightwatcher",
+        view: look_at_view(
+            eye,
+            on.extend(ground_z(world, on) + 4.0),
+            62.0,
+            aspect,
+            time,
+        ),
         weather: Weather::default(),
     }
 }
@@ -1475,7 +1484,7 @@ mod tests {
 
     #[test]
     fn all_presets_have_unique_sequential_filenames_and_safe_views() {
-        assert_eq!(PRESET_NAMES.len(), 37);
+        assert_eq!(PRESET_NAMES.len(), 38);
         let path = std::path::Path::new("../../world/build/roshar.world");
         if !path.exists() {
             return;

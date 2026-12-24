@@ -16,7 +16,7 @@ const MAX_PARTICLES: usize = 8_192;
 const MIN_PX: f32 = 1.5;
 /// Lights that surfaces are lit by, as in `Frame` in common.wgsl.
 pub const LIGHTS: usize = 12;
-const HALO: f32 = 7.0;
+const HALO: f32 = 8.0;
 
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Pod, Zeroable)]
@@ -73,6 +73,7 @@ fn full_count(e: &Effect) -> f32 {
         EffectKind::Dust => (6.0 + 1.6 * spread * spread).min(60.0),
         EffectKind::Stormlight | EffectKind::Voidlight => 14.0,
         EffectKind::Lightning => 1.0,
+        EffectKind::Spren => (8.0 + e.radius_m * 1.5).min(70.0),
     }
 }
 
@@ -375,6 +376,7 @@ mod tests {
             (EffectKind::Stormlight, "STORMLIGHT"),
             (EffectKind::Voidlight, "VOIDLIGHT"),
             (EffectKind::Lightning, "LIGHTNING"),
+            (EffectKind::Spren, "SPREN"),
         ] {
             let line = format!("const {name}: u32 = {}u;", kind as u8);
             assert!(EFFECTS_WGSL.contains(&line), "{line}");

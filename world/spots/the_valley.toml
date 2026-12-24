@@ -1,20 +1,16 @@
-# Hero Spot: THE VALLEY — PILGRIMS' EDGE CAMP (Outside the NE Breach)
-# Canonical lore (Oathbringer Ch. 114):
-# - Nightwatcher's Valley itself ((2,347,008.0, 1,105,920.0)) is a wild, sacred,
-#   impenetrable closed-canopy rainforest hollow with ZERO buildings or habitation inside!
-# - Caravans and pilgrims halt strictly OUTSIDE the NE mountain breach at (2,376,000.0, 1,130,000.0),
-#   pitching a tiny storm-sheltered camp before walking into the emerald gorge alone at dusk.
-# Note: clear_flora = false & no `ground` override so surrounding wind-bent Hexi rock stays wild.
+# THE VALLEY: the pilgrims' camp before the gorge, and the lifespren in the hollow itself.
+# Oathbringer ch. 114: visitors leave their guards and wagons outside and walk in alone. Nobody has built anything
+# inside. The land itself is in `roshar_gen::valley`. The look of the camp and where everything is are ours.
 
 [[spots]]
-name = "Nightwatcher Valley — Pilgrims' Edge Camp"
-center = [2376000.0, 1130000.0]
+name = "The Valley — Pilgrims' Edge Camp"
+center = [2346995.0, 1110280.0]
 radius_m = 75.0
 clear_flora = false
 
 # Wind-Sheltering Eastern Cremstone Boulder Outcrop shielding the Pilgrims' Camp
 [[spots.solids]]
-pos = [22.0, 4.0, 4.0]
+pos = [22.0, 4.0, 0.4]
 yaw_deg = 12.0
 half = [8.5, 16.0, 6.5]
 shape = "Rock"
@@ -66,3 +62,118 @@ shape = "Dome"
 material = "StormlightGlass"
 tint = [1.00, 0.72, 0.36]
 min_lod = 9
+
+[[spots]]
+name = "The Valley"
+center = [2347008.0, 1105920.0]
+radius_m = 40.0
+clear_flora = false
+
+# Lifespren along the trail, around the clearing and by the pool. `pos` counts from the ground.
+[[spots.effects]]
+kind = "spren"
+pos = [-18.8, 0.0, 0.0]
+radius_m = 22.0
+height_m = 5.0
+
+[[spots.effects]]
+kind = "spren"
+pos = [20.6, 60.0, 0.0]
+radius_m = 14.8
+height_m = 5.2
+
+[[spots.effects]]
+kind = "spren"
+pos = [25.0, 130.0, 0.0]
+radius_m = 14.5
+height_m = 5.2
+
+[[spots.effects]]
+kind = "spren"
+pos = [31.4, 215.0, 0.0]
+radius_m = 20.4
+height_m = 6.3
+
+[[spots.effects]]
+kind = "spren"
+pos = [22.1, 300.0, 0.0]
+radius_m = 18.3
+height_m = 4.8
+
+[[spots.effects]]
+kind = "spren"
+pos = [35.5, 420.0, 0.0]
+radius_m = 14.8
+height_m = 4.6
+
+[[spots.effects]]
+kind = "spren"
+pos = [62.3, 560.0, 0.0]
+radius_m = 20.6
+height_m = 6.4
+
+[[spots.effects]]
+kind = "spren"
+pos = [28.6, 720.0, 0.0]
+radius_m = 15.5
+height_m = 4.9
+
+[[spots.effects]]
+kind = "spren"
+pos = [-50.9, 900.0, 0.0]
+radius_m = 19.9
+height_m = 6.6
+
+[[spots.effects]]
+kind = "spren"
+pos = [-72.4, 1080.0, 0.0]
+radius_m = 14.7
+height_m = 5.8
+
+[[spots.effects]]
+kind = "spren"
+pos = [-41.1, 1300.0, 0.0]
+radius_m = 18.0
+height_m = 4.5
+
+[[spots.effects]]
+kind = "spren"
+pos = [-43.6, 1600.0, 0.0]
+radius_m = 14.7
+height_m = 6.8
+
+[[spots.effects]]
+kind = "spren"
+pos = [79.4, 2000.0, 0.0]
+radius_m = 18.4
+height_m = 4.9
+
+[[spots.effects]]
+kind = "spren"
+pos = [16.6, 2500.0, 0.0]
+radius_m = 18.6
+height_m = 6.6
+
+[[spots.effects]]
+kind = "spren"
+pos = [55.9, -1290.0, 0.0]
+radius_m = 26.0
+height_m = 8.0
+
+[[spots.effects]]
+kind = "spren"
+pos = [-19.1, -600.0, 0.0]
+radius_m = 18.0
+height_m = 5.0
+
+[[spots.effects]]
+kind = "spren"
+pos = [-5.3, -900.0, 0.0]
+radius_m = 16.0
+height_m = 5.0
+
+[[spots.effects]]
+kind = "spren"
+pos = [-86.0, -300.0, 0.0]
+radius_m = 18.0
+height_m = 5.0

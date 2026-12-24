@@ -478,7 +478,7 @@ fn fs_main(in: TerrainOut) -> @location(0) vec4<f32> {
     if nightwatcher > 0.05 && alt < 45000.0 {
         let hollow = clamp(1.15 - ao * 0.65 + wetness * 0.35 + canopy * 0.25, 0.25, 1.0);
         let wisp = 0.72 + 0.28 * fbm2(xy * 0.012 + vec2<f32>(time * 0.025, -time * 0.018) + vec2<f32>(4.2, 9.7));
-        let mist = clamp((0.12 + 0.34 * smoothstep(25.0, 420.0, dist)) * hollow * wisp, 0.0, 0.52)
+        let mist = clamp((0.08 + 0.10 * smoothstep(25.0, 420.0, dist)) * hollow * wisp, 0.0, 0.52)
             * nightwatcher * (1.0 - smoothstep(8000.0, 45000.0, alt));
         let mist_col = mix(vec3<f32>(0.105, 0.215, 0.175), vec3<f32>(0.220, 0.340, 0.295),
             0.35 + 0.65 * clamp(sun * 0.6 + 0.4, 0.0, 1.0)) * (1.0 - storm * 0.45);

@@ -355,10 +355,18 @@ fn land_colour(
     let canopy = s.canopy[i];
     if canopy > 0.02 {
         let base = Vec3::new(0.16, 0.22, 0.13).lerp(Vec3::new(0.09, 0.22, 0.07), tone.shin);
-        let tint = base.lerp(Vec3::new(0.028, 0.145, 0.078), nightwatcher);
-        let afar = smoothstep(140.0, 650.0, looks) * mix(0.48, 0.66, nightwatcher);
+        // The closed forest of the Valley: crowns with dark gaps between them.
+        let crowns =
+            0.55 + 0.75 * smoothstep(0.25, 0.70, noise(xy, 11.0) * 0.6 + noise(xy, 31.0) * 0.4);
+        let wood =
+            Vec3::new(0.150, 0.285, 0.036) * mix(0.95, crowns, 1.0 - smoothstep(6.0, 24.0, t));
+        let tint = base.lerp(wood, nightwatcher);
+        let afar = smoothstep(140.0, 650.0, looks) * mix(0.48, 1.0, nightwatcher);
         let floor = nightwatcher * 0.34 * (1.0 - smoothstep(140.0, 420.0, looks));
-        c = c.lerp(tint, (canopy * (afar + floor)).clamp(0.0, 0.72));
+        c = c.lerp(
+            tint,
+            (canopy * (afar + floor)).clamp(0.0, mix(0.72, 0.94, nightwatcher)),
+        );
     }
 
     // Settled land and cities on regional levels.

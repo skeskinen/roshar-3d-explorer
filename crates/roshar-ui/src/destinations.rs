@@ -456,20 +456,8 @@ pub fn destination_view(world: &WorldPack, kind: DestKind, aspect: f32, time: f3
             )
         }
         DestKind::NightwatcherValley => {
-            let core = DVec2::new(2_347_008.0, 1_105_920.0);
-            let dir_ne = DVec2::new(0.819152, 0.573576);
-            let eye_xy = core + dir_ne * 1_850.0;
-            let gz = sample_ground(world, eye_xy);
-            let eye = DVec3::new(eye_xy.x, eye_xy.y, gz + 108.0);
-            let target_xy = core - dir_ne * 250.0;
-            let tz = sample_ground(world, target_xy);
-            look_at(
-                eye,
-                DVec3::new(target_xy.x, target_xy.y, tz + 12.0),
-                58.0,
-                aspect,
-                time,
-            )
+            let (eye, target) = roshar_gen::valley_overlook();
+            look_at(eye, target, 58.0, aspect, time)
         }
         DestKind::FrostlandsCrypts => {
             let p =

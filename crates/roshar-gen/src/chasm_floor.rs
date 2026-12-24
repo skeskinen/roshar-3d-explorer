@@ -29,7 +29,7 @@ thread_local! {
     static POOLS: RefCell<Vec<PoolSlot>> = RefCell::new(vec![(0, i64::MAX, 0, None); 512]);
 }
 
-fn unit(state: &mut u64) -> f32 {
+pub(crate) fn unit(state: &mut u64) -> f32 {
     *state = splitmix64(*state);
     u64_to_f32(*state)
 }
@@ -114,6 +114,99 @@ const WOOD: [f32; 3] = [0.44, 0.47, 0.50];
 const BONE: [f32; 3] = [1.02, 0.96, 0.84];
 const STEEL: [f32; 3] = [0.60, 0.70, 0.95];
 
+/// Add a solid if it stands in `node`.
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn put(
+    node: EmitArea,
+    out: &mut Vec<Solid>,
+    at: DVec3,
+    rot: Quat,
+    half: Vec3,
+    (shape, material): (Shape, Material),
+    tint: [f32; 3],
+    min_lod: u8,
+) {
+    let p = at.truncate() - node.origin;
+    if p.min_element() >= 0.0 && p.max_element() < node.size && min_lod <= node.lod {
+        out.push(Solid {
+            pos: p.as_vec2().extend(at.z as f32),
+            rot,
+            half,
+            shape,
+            material,
+            tint,
+            min_lod,
+        });
+    }
+}
+
+pub(crate) struct Vine {
+    pub at: DVec3,
+    pub rot: Quat,
+    pub half: Vec3,
+    pub tint: [f32; 3],
+    pub long: f32,
+}
+
+/// Vines down the wall at `p`, up to 5 m and `longer` long. `level` is the shape of the wall, cheaper than the
+/// `height` of the finished ground.
+pub(crate) fn vine(
+    p: DVec2,
+    level: &impl Fn(DVec2) -> f32,
+    height: &mut impl FnMut(DVec2) -> f32,
+    longer: f32,
+    roll: &mut u64,
+) -> Option<Vine> {
+    let rise = |d: DVec2| (level(p + d) - level(p - d)) as f64;
+    let up = DVec2::new(rise(DVec2::X * 0.5), rise(DVec2::Y * 0.5));
+    // Only on what is steep enough to hang from.
+    if up.length() < 1.7 {
+        return None;
+    }
+    let up = up.normalize();
+    let along = -up.perp();
+    // From where the wall is `long / 2` higher than here down to where it is as much lower.
+    let long = 5.0 + longer * unit(roll).powi(2);
+    let z = level(p);
+    let mut end = |way: f64| {
+        let (mut q, mut h) = (p, z);
+        for k in 1..40 {
+            let next = p + up * way * k as f64 * 0.3;
+            let there = level(next);
+            // The wall ends where it is no longer steep.
+            if (there - h) as f64 * way <= 0.45 {
+                break;
+            }
+            (q, h) = (next, there);
+            if (h - z).abs() >= long * 0.5 {
+                break;
+            }
+        }
+        q.extend(height(q) as f64)
+    };
+    let (top, foot) = (end(1.0), end(-1.0));
+    let d = (top - foot).as_vec3();
+    if d.length() < 3.0 {
+        return None;
+    }
+    let hang = d.normalize();
+    let side = along.as_vec2().extend(0.0);
+    let wall = hang.cross(side).normalize();
+    let shade = 0.75 + 0.5 * unit(roll);
+    let green = match unit(roll) {
+        t if t < 0.7 => [0.27, 0.46, 0.15],
+        t if t < 0.9 => [0.46, 0.48, 0.16],
+        _ => [0.52, 0.22, 0.14],
+    };
+    Some(Vine {
+        at: (top + foot) * 0.5 - (wall * 0.22).as_dvec3(),
+        rot: Quat::from_mat3(&Mat3::from_cols(side, wall, hang)).normalize(),
+        half: Vec3::new(1.1 + 1.9 * unit(roll), 0.16, d.length() * 0.5),
+        tint: green.map(|c| c * shade),
+        long,
+    })
+}
+
 struct Floor<'a, F> {
     base: &'a TerrainBase,
     node: EmitArea,
@@ -190,18 +283,16 @@ impl<F: FnMut(DVec2) -> f32> Floor<'_, F> {
         tint: [f32; 3],
         min_lod: u8,
     ) {
-        let p = at.truncate() - self.node.origin;
-        if p.min_element() >= 0.0 && p.max_element() < self.node.size && min_lod <= self.node.lod {
-            self.out.push(Solid {
-                pos: p.as_vec2().extend(at.z as f32),
-                rot,
-                half,
-                shape,
-                material,
-                tint,
-                min_lod,
-            });
-        }
+        put(
+            self.node,
+            self.out,
+            at,
+            rot,
+            half,
+            (shape, material),
+            tint,
+            min_lod,
+        );
     }
 
     /// Round pole from `a` to `b`, `r` thick at its ends.
@@ -241,50 +332,20 @@ impl<F: FnMut(DVec2) -> f32> Floor<'_, F> {
             }
             return;
         }
-        // From where the wall is `long / 2` higher down to where it is as much lower.
-        let long = 5.0 + 17.0 * unit(&mut roll).powi(2);
-        let z = self.depth(p);
-        let mut end = |way: f64| {
-            let (mut q, mut h) = (p, z);
-            for k in 1..20 {
-                let next = p + up * way * k as f64 * 0.3;
-                let there = self.depth(next);
-                // The wall ends where it is no longer steep.
-                if (h - there) as f64 * way <= 0.5 {
-                    break;
-                }
-                (q, h) = (next, there);
-                if (h - z).abs() >= long * 0.5 {
-                    break;
-                }
-            }
-            q.extend((self.height)(q) as f64)
-        };
-        let (top, foot) = (end(1.0), end(-1.0));
-        let d = (top - foot).as_vec3();
-        if d.length() < 3.0 {
-            return;
+        let base = self.base;
+        let level = |p: DVec2| -base.chasms.sample(p, 1.0).depth_m;
+        if let Some(v) = vine(p, &level, self.height, 17.0, &mut roll) {
+            let low = if v.long > 14.0 { 12 } else { 13 };
+            self.put(
+                v.at,
+                v.rot,
+                v.half,
+                Shape::Vines,
+                Material::Canvas,
+                v.tint,
+                low,
+            );
         }
-        let hang = d.normalize();
-        let side = along.as_vec2().extend(0.0);
-        let wall = hang.cross(side).normalize();
-        let rot = Quat::from_mat3(&Mat3::from_cols(side, wall, hang)).normalize();
-        let half = Vec3::new(1.1 + 1.9 * unit(&mut roll), 0.16, d.length() * 0.5);
-        let shade = 0.75 + 0.5 * unit(&mut roll);
-        let green = match unit(&mut roll) {
-            t if t < 0.7 => [0.27, 0.46, 0.15],
-            t if t < 0.9 => [0.46, 0.48, 0.16],
-            _ => [0.52, 0.22, 0.14],
-        };
-        self.put(
-            (top + foot) * 0.5 - (wall * 0.22).as_dvec3(),
-            rot,
-            half,
-            Shape::Vines,
-            Material::Canvas,
-            green.map(|c| c * shade),
-            if long > 14.0 { 12 } else { 13 },
-        );
     }
 
     /// What the floods leave on the floor, and what falls from the plateaus.

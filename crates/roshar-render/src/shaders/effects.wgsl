@@ -29,8 +29,9 @@ const DUST: u32 = 3u;
 const STORMLIGHT: u32 = 4u;
 const VOIDLIGHT: u32 = 5u;
 const LIGHTNING: u32 = 6u;
+const SPREN: u32 = 7u;
 // The light in the air around fire, lightning, and Stormlight or Voidlight.
-const HALO: u32 = 7u;
+const HALO: u32 = 8u;
 
 const TAU: f32 = 6.2831853;
 
@@ -63,6 +64,7 @@ fn vs_main(@builtin(vertex_index) index: u32, in: PuffIn) -> PuffOut {
         case DUST: { life = 7.0 + height * 0.5; }
         case STORMLIGHT, VOIDLIGHT: { life = 1.8 + height * 0.35; }
         case LIGHTNING: { life = 1.7 + 1.9 * in.shape.w; }
+        case SPREN: { life = 11.0; }
         default: {}
     }
     let turns = frame.wind_time_storm.z / life + in.shape.z;
@@ -114,6 +116,13 @@ fn vs_main(@builtin(vertex_index) index: u32, in: PuffIn) -> PuffOut {
             half_size = vec2<f32>(radius * 0.55 + height * 0.07, radius * 0.5 + height * 0.22);
             fade = smoothstep(0.0, 0.22, age) * (1.0 - smoothstep(0.45, 1.0, age));
         }
+        case SPREN: {
+            // They bob up and down on a crooked round.
+            let way = vec2<f32>(sin(age * 8.0 + r3 * TAU), cos(age * 6.0 + r4 * TAU)) * 1.6;
+            at = vec3<f32>(disc + way, 0.4 + height * r3 * 0.9 + 0.35 * sin(age * 21.0 + r4 * TAU));
+            half_size = vec2<f32>(0.085 + 0.07 * r4);
+            fade = smoothstep(0.0, 0.12, age) * (1.0 - smoothstep(0.85, 1.0, age));
+        }
         case LIGHTNING: {
             at = vec3<f32>(0.0, 0.0, height * 0.5);
             half_size = vec2<f32>(radius, height * 0.5);
@@ -128,7 +137,7 @@ fn vs_main(@builtin(vertex_index) index: u32, in: PuffIn) -> PuffOut {
 
     var middle = in.foot.xyz + at;
     let dist = length(middle);
-    if kind == EMBERS {
+    if kind == EMBERS || kind == SPREN {
         // Never smaller than a pixel, but then fainter.
         let least = dist * frame.extra.z * 0.75;
         fade *= clamp(half_size.x / least, 0.12, 1.0);
@@ -248,6 +257,10 @@ fn fs_main(in: PuffOut) -> @location(0) vec4<f32> {
     if kind == EMBERS {
         let glow = exp(-r * r * 2.5) * (1.0 - smoothstep(0.8, 1.0, r)) * min(in.tint.w, 1.0);
         return vec4<f32>(display(vec3<f32>(4.0, 1.25, 0.22) * clear) * glow, 0.0);
+    }
+    if kind == SPREN {
+        let glow = exp(-r * r * 9.0) + 0.35 * exp(-r * r * 2.5) * (1.0 - smoothstep(0.7, 1.0, r));
+        return vec4<f32>(display((in.tint.rgb * in.tint.rgb * 1.2 + 0.02) * clear) * min(glow * in.tint.w, 1.0), 0.0);
     }
     if kind == HALO {
         let k = max(1.0 - r, 0.0);

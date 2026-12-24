@@ -36,6 +36,7 @@ mod surface;
 pub mod terrain_lint;
 mod tower;
 mod tower_ground;
+mod valley;
 mod vedenar_ground;
 mod waterfalls;
 mod world_pack;
@@ -60,6 +61,7 @@ pub use surface::{
     tile_texels,
 };
 pub use tower::dressed;
+pub use valley::{valley_overlook, valley_trail};
 pub use waterfalls::{FallVert, Waterfall, waterfalls};
 pub use world_pack::{build_world_pack, build_world_pack_at};
 

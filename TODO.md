@@ -211,8 +211,11 @@ Arriving at a place through an event shows the place as it was then.
   *Done by `roshar_gen::chasm_floor`: murky pools, vines and fungus on mossy walls, trunks jammed between
   them, driftwood, pieces of bridges, soldiers' bones and shed carapace. Preset `chasm_floor` and a
   destination of the same name. Not there yet: the flood that a highstorm sends through, and animals.*
-- [ ] **5.6 The Valley** of the Nightwatcher is a real hollow in the mountains since 2.9, but the forest
+- [x] **5.6 The Valley** of the Nightwatcher is a real hollow in the mountains since 2.9, but the forest
   covers little of it and the way in is not a gorge.
+  *Done by `roshar_gen::valley`: cliffs with a ledge all around, closed woods, a fall, pool and creek, and a
+  gorge from the north with the trail. New effect kind `spren`, here for lifespren. Presets
+  `nightwatcher_valley` and `valley_trail`. The Nightwatcher herself waits for section 6.*
 - [ ] **5.7 River banks**: saw-toothed shadows along the edge from close by, and straight corners where
   rivers meet (presets `river_valley_lait` and `river_confluence`).
   Seen from about a kilometre, the feet of steep cliffs have black teeth of shadow too (the scene of

@@ -14,6 +14,7 @@ use crate::{
     geology::{GeoSample, misted_west_slope},
     habitation::EmitArea,
     noise::{fbm2, grad_noise2, hash2, smoothstep, splitmix64, u64_to_f32},
+    valley,
 };
 
 const DRUNMU_BASIN_CENTER: DVec2 = DVec2::new(2_101_248.0, 962_560.0);
@@ -134,7 +135,7 @@ fn biome_canopy(seed: u64, xy: DVec2, geo: &GeoSample, biome: Biome) -> f32 {
         Biome::NightwatcherValley => {
             // Closed-canopy ancient rainforest hollow without glades.
             let grove = 0.5 + 0.5 * fbm2(seed ^ 0x3141_5926, xy * (1.0 / 220.0), 3, 2.05, 0.5);
-            205.0 + grove * 50.0
+            (205.0 + grove * 50.0) * valley::growth(xy).0.max(0.12)
         }
         Biome::ReshiArchipelago => {
             // Dense tropical jungle blanketing Reshi islands & Tai-na backs.
@@ -449,7 +450,7 @@ fn scatter_tree_tier<F>(
                 Biome::NightwatcherValley => {
                     // 100% closed-canopy dense ancient rainforest: towering gnarled ShinOak,
                     // tall ShinPine, and wound-together StormTree trunks (no sunlit open glades!).
-                    if roll > 0.86 {
+                    if roll > 0.86 * valley::growth(xy).0 {
                         None
                     } else {
                         let pick = u64_to_f32(h4);
@@ -833,7 +834,7 @@ fn scatter_shrub_tier<F>(
             let drunmu = drunmu_basin_weight(xy, &geo);
             let chosen = if geo.biome == Biome::NightwatcherValley {
                 // Impenetrable rainforest mid-story: giant Pralla fronds, Knobweed stalks & mossy Shalebark!
-                if roll < 0.74 {
+                if roll < 0.74 * valley::growth(xy).1 {
                     if pick < 0.45 {
                         Some((
                             FloraSpecies::Pralla,
@@ -1225,7 +1226,7 @@ fn scatter_ground_tier<F>(
 
             // Nightwatcher's Valley: dense rainforest ground-layer fern & reed carpet!
             if geo.biome == Biome::NightwatcherValley {
-                if roll > 0.76 {
+                if roll > 0.76 * valley::growth(xy).1 {
                     continue;
                 }
                 let (species, height, radius) = if pick < 0.65 {
@@ -1490,19 +1491,13 @@ mod tests {
             Ground::ShinGrass,
             false,
         );
-        let nw_can = compute_canopy(
-            world.seed,
-            DVec2::new(2_347_008.0, 1_105_920.0),
-            &nw_geo,
-            Ground::ShinGrass,
-            false,
-            0.5,
-        );
+        let woods = valley::CENTER + DVec2::new(500.0, 300.0);
+        let nw_can = compute_canopy(world.seed, woods, &nw_geo, Ground::ShinGrass, false, 0.5);
         assert!(
             nw_can >= 205,
             "Nightwatcher Valley canopy must be closed (>= 205), got {nw_can}"
         );
-        let nw_flora = scatter_flora(&world, node, |_xy| {
+        let nw_flora = scatter_flora(&world, block_at(woods), |_xy| {
             (nw_geo, 410.0, Ground::ShinGrass, false)
         });
         assert!(

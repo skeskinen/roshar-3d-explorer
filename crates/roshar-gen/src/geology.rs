@@ -21,6 +21,7 @@ use crate::noise::{
 use crate::rall_ground;
 use crate::rift;
 use crate::tower_ground;
+use crate::valley;
 use crate::vedenar_ground;
 use crate::yeddaw_ground;
 
@@ -747,7 +748,6 @@ const THAYLEN_TERRACES: [(f32, f32); 5] = [
 fn thaylen_bow(y: f32) -> f32 {
     y * y * 2.4e-4
 }
-const NIGHTWATCHER_CENTER: DVec2 = DVec2::new(2_347_008.0, 1_105_920.0);
 const URITHIRU_CENTER: DVec2 = tower_ground::CENTER;
 pub(crate) const NARAK_CENTER: DVec2 = DVec2::new(4_501_504.0, 937_984.0);
 const AKINAH_CENTER: DVec2 = DVec2::new(419_060.0, 1_496_828.0);
@@ -779,21 +779,9 @@ pub(crate) fn misted_west_slope(xy: DVec2) -> (f32, f32) {
     (west_slope, dx_crest_m)
 }
 
-/// Evaluate coordinates relative to the canonical oriented Nightwatcher's Valley ellipse
-/// centered at `(2_347_008.0, 1_105_920.0)` with semi-axes `38 km` SW–NE × `26 km` NW–SE,
-/// rotated `+35°` to align with the NE breach.
-///
-/// Returns `(r_norm, du_m, dv_m)` where `r_norm <= 1.0` is inside the macro Valley hollow.
-#[inline]
-pub(crate) fn nightwatcher_valley_ellipse(xy: DVec2) -> (f32, f32, f32) {
-    const COS35: f64 = 0.819_152_044_288_991_8;
-    const SIN35: f64 = 0.573_576_436_351_046;
-    let dx = xy.x - NIGHTWATCHER_CENTER.x;
-    let dy = xy.y - NIGHTWATCHER_CENTER.y;
-    let du = dx * COS35 + dy * SIN35;
-    let dv = -dx * SIN35 + dy * COS35;
-    let r_norm = ((du / 38_000.0).powi(2) + (dv / 26_000.0).powi(2)).sqrt() as f32;
-    (r_norm, du as f32, dv as f32)
+/// Whether `xy` has the climate of the Nightwatcher's Valley: the hollow and the foothills around it.
+pub(crate) fn in_nightwatcher_valley(xy: DVec2) -> bool {
+    ((xy - valley::CENTER) / DVec2::new(13_000.0, 14_000.0)).length() <= 1.0
 }
 
 /// Smoothly step an elevation into soft geological strata benches (zero aliasing/sawtooth).
@@ -1444,81 +1432,20 @@ fn eval_hero_geomorphology(
         };
     }
 
-    // 6. THE VALLEY (NIGHTWATCHER'S FOREST) NE-OPENING HORSESHOE CANYON at (2_347_008, 1_105_920)
-    //    Wide organic FBM-warped mountain amphitheater (54 km cull, 6-10 km smooth foothill transition,
-    //    ZERO straight/L-shaped cliff seams!) opening cleanly NE toward the Pilgrims' Edge Camp!
-    if (xy.x - NIGHTWATCHER_CENTER.x).abs() < 54_000.0
-        && (xy.y - NIGHTWATCHER_CENTER.y).abs() < 54_000.0
-    {
-        let dx = (xy.x - NIGHTWATCHER_CENTER.x) as f32;
-        let dy = (xy.y - NIGHTWATCHER_CENTER.y) as f32;
-        // Organic multi-scale domain warp so mountain walls meander like natural ridges (no polygonal seam!).
-        let w1 = nyquist_weight(3_200.0, cell_size_m);
-        let w2 = nyquist_weight(1_100.0, cell_size_m);
-        let warp_x = if w1 > 0.001 {
-            fbm2(world.seed ^ 0x4916_A001, xy * (1.0 / 7_500.0), 3, 2.0, 0.5) * 3_400.0 * w1
-                + if w2 > 0.001 {
-                    grad_noise2(world.seed ^ 0x4916_A002, xy * (1.0 / 2_400.0)) * 950.0 * w2
-                } else {
-                    0.0
-                }
-        } else {
-            0.0
+    // 6. THE VALLEY of the Nightwatcher.
+    if let Some(v) = valley::landform((xy - valley::CENTER).as_vec2(), cell_size_m, base_h) {
+        let is_water = v.water > 0.0;
+        return HeroGeoMod {
+            active: true,
+            height: v.height,
+            ground: v.ground,
+            wetness: if is_water { 1.0 } else { 0.70 * v.damp },
+            shore_sdf_m: v.water.clamp(-15.9, 16.0),
+            is_water,
+            force_dry: false,
+            lait_shelter_boost: 0.90 * v.damp,
+            smooths: v.weight,
         };
-        let warp_y = if w1 > 0.001 {
-            fbm2(world.seed ^ 0x4916_A003, xy * (1.0 / 7_500.0), 3, 2.0, 0.5) * 3_400.0 * w1
-                + if w2 > 0.001 {
-                    grad_noise2(world.seed ^ 0x4916_A004, xy * (1.0 / 2_400.0)) * 950.0 * w2
-                } else {
-                    0.0
-                }
-        } else {
-            0.0
-        };
-
-        // Align axis along +48° (opening directly NE toward Pilgrims' Edge Camp at 2_376_000, 1_130_000).
-        const COS48: f32 = 0.669_130_6;
-        const SIN48: f32 = 0.743_144_8;
-        let wdx = dx + warp_x;
-        let wdy = dy + warp_y;
-        let du = wdx * COS48 + wdy * SIN48;
-        let dv = -wdx * SIN48 + wdy * COS48;
-        let r_ring = (du / 22_000.0).hypot(dv / 16_000.0);
-
-        if r_ring < 1.56 {
-            let nw = nyquist_weight(600.0, cell_size_m) * river_guard;
-            if nw > 0.001 {
-                let ang = dv.atan2(du); // 0 rad = directly NE toward Pilgrims' Edge Camp!
-                let breach_open = 1.0 - smoothstep(0.18, 0.58, ang.abs());
-                // Wide 6-10 km organic slope transition from lush valley floor -> mossy foothills -> mountain rim!
-                let wall_ring = smoothstep(0.55, 1.02, r_ring)
-                    * (1.0 - smoothstep(1.08, 1.54, r_ring))
-                    * (1.0 - breach_open);
-                let floor_mask = (1.0 - smoothstep(0.45, 0.92, r_ring)) * (1.0 - wall_ring * 0.7);
-
-                // Organic mossy foothold ground cover: lush ShinGrass up lower slopes, HighlandRock only on upper crags!
-                let rock_n = grad_noise2(world.seed ^ 0x4916_C001, xy * (1.0 / 480.0));
-                let ground = if t.slope + rock_n * 0.10 > rock_slope(cell_size_m) * 1.15 {
-                    Some(Ground::HighlandRock)
-                } else if floor_mask > 0.20 || wall_ring > 0.15 {
-                    Some(Ground::ShinGrass)
-                } else {
-                    None
-                };
-
-                return HeroGeoMod {
-                    active: true,
-                    height: base_h,
-                    ground,
-                    wetness: 0.78 * smoothstep(0.10, 0.45, floor_mask),
-                    shore_sdf_m: -16.0,
-                    is_water: false,
-                    force_dry: false,
-                    lait_shelter_boost: floor_mask * 0.90,
-                    smooths: 0.0,
-                };
-            }
-        }
     }
 
     // The craters of the warcamps.
@@ -1893,6 +1820,11 @@ fn geo_sample_inner(
         zone.weight[Biome::MistedMountains as usize] -= misted * misted_west;
         zone.weight[Biome::Shinovar as usize] += misted * misted_west;
     }
+    let lush = valley::lush(xy);
+    if lush > 0.0 && world.nations.len() >= 10 {
+        zone.weight.iter_mut().for_each(|w| *w *= 1.0 - lush);
+        zone.weight[Biome::NightwatcherValley as usize] += lush;
+    }
     let mut height = t.height;
     let mut slope = t.slope;
 
@@ -2076,7 +2008,11 @@ fn geo_sample_inner(
     GeoSample {
         height,
         ground,
-        biome: m.biome,
+        biome: if lush > 0.3 && world.nations.len() >= 10 {
+            Biome::NightwatcherValley
+        } else {
+            m.biome
+        },
         nation_id: m.nation_id,
         slope,
         shore_m: ls.shore_m,
@@ -2780,20 +2716,19 @@ mod tests {
         }
 
         // 7. The Valley (Nightwatcher's Forest): open NE breach vs enclosing SW mountain wall!
-        let val_floor = geo_sample(&world, NIGHTWATCHER_CENTER);
+        let val_floor = geo_sample(&world, valley::CENTER);
         // Crest of the natural range behind the valley.
         let val_sw_wall = (0..60)
             .map(|k| {
                 let dir = DVec2::from_angle(3.4 + (k % 10) as f64 * 0.14);
                 geo_sample(
                     &world,
-                    NIGHTWATCHER_CENTER + dir * (12_000.0 + (k / 10) as f64 * 2_400.0),
+                    valley::CENTER + dir * (12_000.0 + (k / 10) as f64 * 2_400.0),
                 )
             })
             .max_by(|a, b| a.height.total_cmp(&b.height))
             .unwrap();
-        let val_ne_breach =
-            geo_sample(&world, NIGHTWATCHER_CENTER + DVec2::new(12_500.0, 15_500.0));
+        let val_ne_breach = geo_sample(&world, valley::CENTER + DVec2::new(12_500.0, 15_500.0));
         assert!(
             val_sw_wall.height > val_floor.height + 120.0,
             "Nightwatcher Valley SW wall ({}) must tower above valley floor ({})",

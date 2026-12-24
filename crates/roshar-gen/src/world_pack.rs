@@ -417,9 +417,8 @@ fn build_single_region(
             let (elev, is_land, is_purelake) = (here.elevation, here.is_land, here.is_purelake);
 
             // Owning nation & biome.
-            let is_nightwatcher_valley = is_land
-                && source.nations.len() >= 10
-                && crate::geology::nightwatcher_valley_ellipse(xy).0 <= 1.0;
+            let is_nightwatcher_valley =
+                is_land && source.nations.len() >= 10 && crate::geology::in_nightwatcher_valley(xy);
 
             let (nid, biome) = if is_purelake {
                 let nid = source

@@ -11,6 +11,7 @@ use crate::geology::geo_sample;
 use crate::land::land;
 use crate::rall_ground;
 use crate::sample_height;
+use crate::valley;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct FallVert {
@@ -50,6 +51,10 @@ pub fn waterfalls(world: &WorldPack) -> Vec<Waterfall> {
         .collect();
     if world.cities.iter().any(|c| c.center == rall_ground::CENTER) {
         out.extend(rall_ground::falls().map(|s| stream(world, rall_ground::CENTER, &s)));
+    }
+    if world.nations.len() >= 10 {
+        let (source, points) = valley::fall(|p| sample_height(world, p));
+        out.push(stream(world, source, &Stream { points }));
     }
     for sp in &world.spots {
         out.extend(sp.streams.iter().map(|s| stream(world, sp.center, s)));
