@@ -51,7 +51,7 @@ pub fn rest() -> [Xf; JOINTS] {
     joints
 }
 
-fn blob(joint: usize, blend: f32, form: Form) -> Blob {
+pub fn blob(joint: usize, blend: f32, form: Form) -> Blob {
     Blob {
         joint: joint as u8,
         form,
@@ -65,19 +65,19 @@ fn on(part: Part, blend: f32, form: Form) -> Blob {
 }
 
 /// And its mirror image.
-fn both(part: Part, blend: f32, form: Form) -> [Blob; 2] {
-    [form, form.mirrored()].map(|f| on(part, blend, f))
+pub fn both(part: usize, blend: f32, form: Form) -> [Blob; 2] {
+    [form, form.mirrored()].map(|f| blob(part, blend, f))
 }
 
-fn cone(a: Vec3, b: Vec3, ra: f32, rb: f32) -> Form {
+pub fn cone(a: Vec3, b: Vec3, ra: f32, rb: f32) -> Form {
     Form::Cone { a, b, ra, rb }
 }
 
-fn egg(c: Vec3, r: Vec3, turn: Quat) -> Form {
+pub fn egg(c: Vec3, r: Vec3, turn: Quat) -> Form {
     Form::Egg { c, r, turn }
 }
 
-fn slab(c: Vec3, half: Vec3, turn: Quat, round: f32) -> Form {
+pub fn slab(c: Vec3, half: Vec3, turn: Quat, round: f32) -> Form {
     Form::Slab {
         c,
         half,
@@ -86,7 +86,7 @@ fn slab(c: Vec3, half: Vec3, turn: Quat, round: f32) -> Form {
     }
 }
 
-fn layer(stuff: Stuff, slot: u8, piece: u8, cell: f32, blobs: Vec<Blob>) -> Layer {
+pub fn layer(stuff: Stuff, slot: u8, piece: u8, cell: f32, blobs: Vec<Blob>) -> Layer {
     Layer {
         stuff,
         slot,
@@ -194,7 +194,7 @@ fn body() -> Vec<Layer> {
     }
     let mut hide = layer(Stuff::Skin, slot::SKIN, 0, 0.024, hide);
     hide.cuts = both(
-        Part::Head,
+        Part::Head as usize,
         0.01,
         egg(
             vec3(0.455, 0.032, -0.055),
@@ -241,7 +241,7 @@ fn body() -> Vec<Layer> {
         ]);
     }
     horn.extend(both(
-        Part::Head,
+        Part::Head as usize,
         0.02,
         // Short horns that point back.
         cone(
@@ -323,7 +323,7 @@ fn body() -> Vec<Layer> {
     }
     let feelers = joinery(Stuff::Skin, slot::LIPS, 0, feelers);
     let eyes = both(
-        Part::Head,
+        Part::Head as usize,
         0.0,
         egg(vec3(0.27, 0.128, 0.022), Vec3::splat(0.026), Quat::IDENTITY),
     );
@@ -376,7 +376,7 @@ fn harness() -> Vec<Layer> {
         slot::LEATHER,
         load::CART,
         both(
-            Part::Rear,
+            Part::Rear as usize,
             0.0,
             cone(
                 vec3(-0.30, 0.475, -0.12),
@@ -412,14 +412,14 @@ fn cart() -> Vec<Layer> {
             plank(vec3(x, 0.0, 0.115), vec3(0.045, WIDE + 0.02, 0.035)),
         ));
         wood.extend(both(
-            Cart,
+            Cart as usize,
             0.0,
             plank(vec3(x, WIDE + 0.030, 0.36), vec3(0.030, 0.022, 0.29)),
         ));
     }
     for z in [0.27, 0.42, 0.57] {
         wood.extend(both(
-            Cart,
+            Cart as usize,
             0.0,
             plank(vec3(0.0, WIDE, z), vec3(LONG, 0.016, 0.058)),
         ));

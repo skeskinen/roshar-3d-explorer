@@ -17,13 +17,15 @@ pub enum Sort {
     Wood,
     Water,
     Glass,
+    /// Of something as heavy as a house.
+    Giant,
     /// Thunder nearby and far away.
     Crack,
     Thunder,
 }
 
 impl Sort {
-    pub const COUNT: usize = 9;
+    pub const COUNT: usize = 10;
     pub const ALL: [Sort; Self::COUNT] = [
         Sort::Stone,
         Sort::Earth,
@@ -32,6 +34,7 @@ impl Sort {
         Sort::Wood,
         Sort::Water,
         Sort::Glass,
+        Sort::Giant,
         Sort::Crack,
         Sort::Thunder,
     ];
@@ -127,6 +130,21 @@ pub fn shot(sort: Sort, form: u32) -> Sound {
             }),
             0.40,
         ),
+        Sort::Giant => {
+            // Three hard toes, one after the other, and then the weight.
+            let mut s = silence(1.6);
+            for _ in 0..3 {
+                let (at, size) = (d.range(0.0, 0.07), d.range(0.3, 0.5));
+                knock(d, &mut s, at, size, 850.0, 0.018);
+                grains(d, &mut s, at, 0.10, 22, 0.20, (900.0, 3_400.0));
+            }
+            let hz = d.range(44.0, 54.0);
+            thump(&mut s, 0.06, 1.0, hz, 0.11);
+            thump(&mut s, 0.07, 0.5, hz * 1.9, 0.06);
+            // Pebbles come to rest.
+            grains(d, &mut s, 0.25, 0.8, 26, 0.07, (1_500.0, 5_000.0));
+            (s, 0.6)
+        }
         Sort::Crack => {
             let mut s = silence(7.0);
             for _ in 0..7 {

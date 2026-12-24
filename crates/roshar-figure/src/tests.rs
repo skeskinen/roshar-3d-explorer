@@ -635,6 +635,60 @@ fn a_beast_treads_firmly() {
     }
 }
 
+/// The feet of a tarnback stand still, its legs reach them, its knees stay over its hips and its belly off the ground.
+#[test]
+fn a_tarnback_treads_firmly() {
+    use crate::tarnback::{LEGS, LOWER, Part, SOLE, Tarnback, Treader, leg};
+    let mut fails = Vec::new();
+    for (name, ground) in GROUNDS {
+        if name == "stairs" {
+            continue;
+        }
+        // They keep to gentle slopes.
+        let ground = |p: DVec2| 0.6 * ground(p);
+        let mut b = Tarnback::standing(DVec2::ZERO, 0.0, 1.0, 5);
+        let mut f = Treader::default();
+        let mut last: Vec<Pose> = Vec::new();
+        let (mut jolt, mut off, mut low) = (0.0f32, 0.0f32, f32::MAX);
+        let mut stood = [None::<DVec3>; LEGS];
+        for n in 0..60 * 100 {
+            let t = n as f32 * DT;
+            let go = if t < 3.0 { 0.0 } else { 1.1 };
+            let rests = (50.0..70.0).contains(&t);
+            b.advance(go, if t < 25.0 { 0.0 } else { 2.0 }, rests, DT);
+            let p = f.follow(&b, &ground, DT);
+            for (k, stood) in stood.iter_mut().enumerate() {
+                let (foot, stands) = f.foot(k);
+                let [upper, lower] = leg(k).map(|j| p.joints[j]);
+                assert!(lower.pos.z > upper.pos.z, "{name}: knee {k} hangs at {t} s");
+                if !stands {
+                    *stood = None;
+                    continue;
+                }
+                assert!(stood.is_none_or(|s| s == foot), "{name}: foot {k} slides");
+                *stood = Some(foot);
+                let end = p.origin + (lower.pos + lower.rot * Vec3::NEG_Z * LOWER).as_dvec3();
+                off = off.max((end - foot - DVec3::Z * SOLE as f64).length() as f32);
+            }
+            let shell = p.origin + p.joints[Part::Shell as usize].pos.as_dvec3();
+            low = low.min(shell.z as f32 - ground(shell.truncate()));
+            if let [.., q, r] = &last[..] {
+                for j in 0..JOINTS {
+                    let rel = |p: &Pose| p.joints[j].pos;
+                    jolt = jolt.max((rel(&p) - rel(r) * 2.0 + rel(q)).length());
+                }
+            }
+            last.push(p);
+        }
+        println!("{name}: jolt {jolt:.3}, feet off by {off:.3}, shell {low:.2} m high at least");
+        if !(jolt < 0.05 && off < 0.02 && low > 0.9) {
+            fails.push(name);
+        }
+        assert!(b.pos.length() > 30.0);
+    }
+    assert!(fails.is_empty(), "{fails:?}");
+}
+
 /// Off the ground, over the top and down onto its feet, standing, walking or running.
 #[test]
 fn leaps_and_lands() {

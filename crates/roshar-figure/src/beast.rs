@@ -2,13 +2,14 @@
 //!
 //! Feet stand still while they carry. The body goes over them and bends in turns, and the cart follows its shaft.
 
-use std::f32::consts::{PI, TAU};
+use std::f32::consts::TAU;
 
 use glam::{DVec2, DVec3, Quat, Vec2, Vec3, vec3};
 
 use crate::JOINTS;
 use crate::solve::{Pose, Xf, reach};
 use crate::state::{smooth, turned};
+use crate::tread::{Gait, Sole, tread};
 
 /// Joints of a beast, in the places of those of a person.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -143,7 +144,9 @@ impl Beast {
         let t = self.clock / seconds + start % 1_000.0;
         ((t * 2.1).sin() * 0.6 + (t * 3.7 + 1.0).sin() * 0.4) as f32
     }
+}
 
+impl Gait for Beast {
     /// Phase of a leg: a wave that runs from the back to the front, one side half a stride after the other.
     fn step(&self, k: usize) -> (i64, f32) {
         let s = self.stride + (k / 2) as f64 / 3.0 + 0.5 * (k % 2) as f64;
@@ -161,15 +164,30 @@ impl Beast {
         let mid = Vec2::from_angle(0.5 * (self.yaw + yaw)) * (strides * STRIDE * self.size);
         self.pos + (mid + Vec2::from_angle(part).rotate(foot)).as_dvec2()
     }
-}
 
-#[derive(Clone, Copy, Debug)]
-struct Sole {
-    on: DVec3,
-    to: DVec3,
-    /// Share of its way through the air.
-    air: Option<f32>,
-    count: i64,
+    fn rate(&self) -> f32 {
+        self.rate()
+    }
+
+    fn speed(&self) -> f32 {
+        self.speed
+    }
+
+    fn duty(&self) -> f32 {
+        DUTY
+    }
+
+    fn most_behind(&self) -> f32 {
+        (0.5 * DUTY * STRIDE + 0.07) * self.size
+    }
+
+    fn lift(&self) -> f32 {
+        0.17 * self.size
+    }
+
+    fn hurry(&self) -> f32 {
+        0.7
+    }
 }
 
 /// Remembers where the feet of a beast stand, and how high its body is carried.
@@ -194,52 +212,8 @@ impl Treader {
         }
         self.at = b.pos;
         let s = b.size;
-        let put = |xy: DVec2| xy.extend(ground(xy) as f64);
         let fresh = self.soles.is_none();
-        let soles = self.soles.get_or_insert_with(|| {
-            std::array::from_fn(|k| {
-                let (count, phase) = b.step(k);
-                Sole {
-                    on: put(b.stand(k, DUTY * 0.5 - phase.min(DUTY))),
-                    to: put(b.stand(k, 1.0 + DUTY * 0.5 - phase)),
-                    air: (phase >= DUTY).then(|| (phase - DUTY) / (1.0 - DUTY)),
-                    // One that stands may still go up in this stride.
-                    count: if phase >= DUTY { count } else { count - 1 },
-                }
-            })
-        });
-        let rate = b.rate();
-        let feet: [DVec3; 6] = std::array::from_fn(|k| {
-            let (count, phase) = b.step(k);
-            let sole = &mut soles[k];
-            let behind = (b.stand(k, 0.0) - sole.on.truncate()).as_vec2();
-            let late = behind.length() > (0.5 * DUTY * STRIDE + 0.07) * s;
-            let due = phase >= DUTY && count > sole.count;
-            if sole.air.is_none() && (due || late) && b.speed > 0.0 {
-                (sole.air, sole.count) = (Some(0.0), count);
-                sole.to = sole.on;
-            }
-            let Some(u) = &mut sole.air else {
-                return sole.on;
-            };
-            // It comes down in time, also when the beast stops.
-            *u += dt * rate.max(0.7) / (1.0 - DUTY);
-            if *u >= 1.0 {
-                (sole.on, sole.air) = (sole.to, None);
-                return sole.on;
-            }
-            let u = *u;
-            if u < 0.85 {
-                // To where it will be in the middle of its stand.
-                let lands = phase + (1.0 - u) * (1.0 - DUTY);
-                let lifts = (lands - DUTY).floor() + 1.0 + DUTY;
-                let left = 0.5 * (lands + lifts) - phase;
-                sole.to = put(b.stand(k, left * smooth(0.0, 0.35, b.speed)));
-            }
-            let t = smooth(0.0, 1.0, u);
-            let up = (PI * u).sin().powi(2) * 0.17 * s;
-            sole.on.lerp(sole.to, t as f64) + DVec3::Z * up as f64
-        });
+        let feet = tread(&mut self.soles, b, ground, dt);
 
         // The body goes evenly over uneven ground.
         let row = |i: usize| {

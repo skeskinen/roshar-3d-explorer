@@ -2,7 +2,7 @@
 
 use anyhow::{Context, Result, bail};
 use glam::{DVec2, Vec2};
-use roshar_figure::{Act, Look, State, Wish, beast::Beast};
+use roshar_figure::{Act, Look, State, Wish, beast::Beast, tarnback::Tarnback};
 use roshar_gen::camera_ground_z as ground_z;
 use roshar_pack::WorldPack;
 use roshar_render::{
@@ -13,8 +13,27 @@ use roshar_render::{
 use crate::presets::{ShotSpec, look_at_view};
 
 pub const STRIPS: &[&str] = &[
-    "crowd", "stand", "walk", "run", "start", "stop", "turn", "back", "side", "talk", "browse",
-    "basket", "sack", "post", "drill", "beast", "carts", "sit", "bench", "haul",
+    "crowd",
+    "stand",
+    "walk",
+    "run",
+    "start",
+    "stop",
+    "turn",
+    "back",
+    "side",
+    "talk",
+    "browse",
+    "basket",
+    "sack",
+    "post",
+    "drill",
+    "beast",
+    "carts",
+    "sit",
+    "bench",
+    "haul",
+    "tarnbacks",
 ];
 
 /// Moments in a strip.
@@ -161,6 +180,54 @@ fn crowd(world: &WorldPack, aspect: f32, time: f32) -> ShotSpec {
     shot
 }
 
+/// Two that walk, one that has let itself down, and people beside them.
+fn tarnbacks(world: &WorldPack, aspect: f32, time: f32) -> ShotSpec {
+    let centre = level_ground(world, 16.0);
+    let front = DVec2::from_angle(FACING);
+    let along = front.perp();
+    let places = [
+        (6.0, 0.0, 0.3, 0.0),
+        (-13.0, 6.0, -1.2, 0.0),
+        (22.0, 20.0, 2.4, 1.0),
+    ];
+    let mut figures: Vec<Figure> = (places.iter().enumerate())
+        .map(|(k, &(x, back, turn, down))| {
+            let at = centre + along * x - front * back;
+            let yaw = (along.to_angle() + turn) as f32;
+            let mut b = Tarnback::standing(at, yaw, 1.0, 5 + k as u32);
+            for _ in 0..600 {
+                b.advance(1.1, yaw, down > 0.0, 1.0 / 60.0);
+            }
+            b.pos = at;
+            Figure::tarnback(b)
+        })
+        .collect();
+    for (k, (x, off)) in [(-3.0, 4.0), (-4.0, 4.4), (14.0, 3.0)]
+        .into_iter()
+        .enumerate()
+    {
+        let at = centre + along * x + front * off;
+        let yaw = along.to_angle() as f32 + k as f32;
+        figures.push(Figure::anyone(
+            Folk::East,
+            State::standing(at, yaw, 7 + k as u32),
+        ));
+    }
+    let mut shot = shot(
+        world,
+        ("strip", "strip.png", "Tarnbacks"),
+        centre,
+        15.0,
+        front,
+        (aspect, time),
+        figures,
+    );
+    let on = centre.extend(ground_z(world, centre) + 3.4);
+    let eye = on + (front * 33.0).extend(0.4);
+    shot.view = look_at_view(eye, on, 44.0, aspect, time);
+    shot
+}
+
 /// Beasts seen from the side and the front, or with their carts.
 fn beasts(world: &WorldPack, carts: bool, aspect: f32, time: f32) -> ShotSpec {
     let half = if carts { 6.4 } else { 3.6 };
@@ -200,6 +267,9 @@ fn beasts(world: &WorldPack, carts: bool, aspect: f32, time: f32) -> ShotSpec {
 pub fn strip(world: &WorldPack, name: &str, aspect: f32, time: f32) -> Result<ShotSpec> {
     if name == "crowd" {
         return Ok(crowd(world, aspect, time));
+    }
+    if name == "tarnbacks" {
+        return Ok(tarnbacks(world, aspect, time));
     }
     if name == "beast" || name == "carts" {
         return Ok(beasts(world, name == "carts", aspect, time));

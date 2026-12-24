@@ -273,9 +273,12 @@ sold): realistic and weathered, not cartoonish. Six pictures come with the fetch
   bridgeman's vest and sandals; later the blue uniform and spear. *Needs 6.2.*
 - [ ] **6.5 Syl.** A small glowing young woman in blue-white, hair drifting, a flowing dress that dissolves
   into mist at the hem; also a ribbon of light trailing sparks. *Needs 6.2, 4.2.*
-- [ ] **6.6 Chasmfiend.** Dark plum-coloured shell, pale segmented belly, a wedge-shaped head opening into
-  a toothed maw, great claws raised over many smaller jointed legs. Needs its own skeleton and a walk
-  that places many legs on rough ground. *Needs 6.2.*
+- [x] **6.6 A giant animal**, in place of the one of the books. *Needs 6.2.*
+  *Done: the tarnback, invented: a grazer 7 m tall on eight stilts, with rain and a garden in its bowl of a shell.
+  `roshar_figure::tarnback` has its bones and walk, `tread.rs` the stepping that it shares with the bandback,
+  `figures/giants.rs` its body. `wild.rs` puts groups of two to four in level open country, away from people; in a
+  highstorm they let themselves down. Their steps are heard. `--strip tarnbacks`, `--preset tarnbacks`. Left: a
+  hunter in the chasms, something that flies over the coasts.*
 - [ ] **6.7 More people**: Alethi soldiers and bridge crews, townsfolk dressed by nation, Shardbearers in
   Plate, Fused, and chulls pulling carts. *Needs 6.3.*
   *Done: men, women, children and town guards (`figures::Kind`), with pieces of clothing they may have or lack and

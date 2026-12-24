@@ -13,6 +13,8 @@ mod gait;
 mod skeleton;
 mod solve;
 mod state;
+pub mod tarnback;
+mod tread;
 
 pub use act::Act;
 pub use follow::Follower;

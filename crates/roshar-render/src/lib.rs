@@ -29,6 +29,7 @@ pub mod terrain;
 pub mod textures;
 mod traffic;
 pub mod water;
+mod wild;
 
 use std::sync::Arc;
 
@@ -321,6 +322,8 @@ pub struct Nearby {
     /// Fires and how wide they are.
     pub fires: Vec<(Vec3, f32)>,
     pub lightning: Vec<Vec3>,
+    /// Where something heavy trod, and how large it is.
+    pub treads: Vec<(Vec3, f32)>,
 }
 
 /// Per-frame LOD & rendering diagnostics.
@@ -424,6 +427,7 @@ pub struct Renderer {
     /// Those that were asked for, and the people of the towns.
     guests: Vec<Figure>,
     crowd: Crowd,
+    wild: wild::Wild,
     settled_next: bool,
     ground_next: bool,
     detail_eye: Option<DVec3>,
@@ -639,6 +643,7 @@ impl Renderer {
             figures,
             guests: Vec::new(),
             crowd: Crowd::new(),
+            wild: wild::Wild::default(),
             settled_next: false,
             ground_next: false,
             detail_eye: None,
@@ -675,13 +680,14 @@ impl Renderer {
             self.effects.set_world(world);
             self.figures.set_world();
             self.crowd.set_world();
+            self.wild.set_world();
         }
     }
 
     /// People to show, from now on. One that keeps its place in the list is followed from frame to frame.
     pub fn set_figures(&mut self, figures: &[Figure]) {
         // At once, so that others put in their place do not go on with their steps.
-        self.figures.set(figures, &[]);
+        self.figures.set([figures, &[], &[]]);
         self.guests = figures.to_vec();
     }
 
@@ -705,6 +711,9 @@ impl Renderer {
                 .lightning(eye, FAR_M, (since.max(view.time - 0.5), view.time))
                 .collect(),
             fires: self.effects.fires(eye, 400.0).collect(),
+            treads: (self.figures)
+                .treads(eye, (since.max(view.time - 0.5), view.time))
+                .collect(),
             ..Nearby::default()
         };
         for f in self.guests.iter().chain(&self.crowd.figures) {
@@ -950,10 +959,14 @@ impl Renderer {
                 view.time,
                 settled,
             );
+            self.wild
+                .update(&self.world, view.eye, &weather, view.time, settled);
         } else {
             self.crowd.figures.clear();
+            self.wild.figures.clear();
         }
-        self.figures.set(&self.guests, &self.crowd.figures);
+        // Groups in the open change less often than people, so they come before them.
+        (self.figures).set([&self.guests, &self.wild.figures, &self.crowd.figures]);
         let figures = self.figures.prepare(
             device,
             queue,

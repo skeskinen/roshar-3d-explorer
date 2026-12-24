@@ -216,8 +216,9 @@ fn record(
     /// Moments for each picture of the film.
     const PICTURE: usize = 4;
     const RATE: u32 = 48_000;
-    /// Moments between looks at people, fires and the like.
-    const EVERY: usize = 6;
+    /// Moments between looks at people, fires and the like. Pictures come together with them, or steps that
+    /// happen in a picture would not be heard.
+    const EVERY: usize = PICTURE;
     let mut mixer = Mixer::new(RATE);
     mixer.loud = explorer.volume.share();
     let (mut samples, mut moments) = (Vec::new(), 0usize);
@@ -233,6 +234,7 @@ fn record(
             nearby = gpu.nearby(explorer);
         } else {
             nearby.lightning.clear();
+            nearby.treads.clear();
         }
         let (levels, shots) = explorer.listen(&nearby, dt);
         mixer.set(levels);

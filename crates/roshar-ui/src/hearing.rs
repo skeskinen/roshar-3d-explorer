@@ -259,7 +259,7 @@ impl Ears {
         (self.levels, now)
     }
 
-    /// Thunder of lightning nearby, and of the storm.
+    /// Thunder of lightning nearby and of the storm, and heavy steps.
     fn flashes(&mut self, m: &Moment, dt: f32) {
         self.heard = m.view.time;
         for way in &m.nearby.lightning {
@@ -272,6 +272,12 @@ impl Ears {
             let level = Level::at(0.8, 700.0, far, right(m.view, way.truncate()));
             let shot = self.shot(sort, level);
             self.coming.push((far / SOUND, shot));
+        }
+        for (way, size) in &m.nearby.treads {
+            let level = Level::at(0.75, 14.0, way.length(), right(m.view, way.truncate()));
+            let gain = level.gain * size * (0.8 + 0.4 * self.chance());
+            let shot = self.shot(Sort::Giant, Level { gain, ..level });
+            self.coming.push((way.length() / SOUND, shot));
         }
         let storm = m.weather.highstorm * (1.0 - m.realm) * thin(m.altitude as f32);
         if storm < 0.2 {

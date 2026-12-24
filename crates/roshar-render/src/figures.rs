@@ -4,6 +4,7 @@
 //! buffers do not exist in WebGL2.
 
 mod beasts;
+mod giants;
 mod people;
 mod sculpt;
 
@@ -14,6 +15,7 @@ use roshar_figure::{
     Act, Body, Follower, JOINTS, Joint, Pose, State, Xf,
     beast::{self, Beast, Treader},
     pose,
+    tarnback::Tarnback,
 };
 use roshar_pack::WorldPack;
 use wgpu::util::DeviceExt;
@@ -43,6 +45,8 @@ const LEVELS: [(f32, f32, usize); 4] = [
 ];
 /// Smaller ones are not drawn.
 const LEAST_PX: f32 = 2.5;
+/// How far the steps of giants are heard.
+const HEARD_M: f32 = 350.0;
 
 /// Which body and clothes.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -53,16 +57,19 @@ pub enum Kind {
     Guard,
     /// A draught animal, and the cart it may have.
     Bandback,
+    /// A giant with a bowl on its back.
+    Tarnback,
     /// What a crew carries.
     Bridge,
 }
 
 impl Kind {
-    pub const ALL: [Kind; 5] = [
+    pub const ALL: [Kind; 6] = [
         Kind::Townsman,
         Kind::Townswoman,
         Kind::Guard,
         Kind::Bandback,
+        Kind::Tarnback,
         Kind::Bridge,
     ];
 
@@ -72,6 +79,7 @@ impl Kind {
             Kind::Townswoman => people::townswoman(),
             Kind::Guard => people::guard(),
             Kind::Bandback => beasts::bandback(),
+            Kind::Tarnback => giants::tarnback(),
             Kind::Bridge => beasts::bridge(),
         }
     }
@@ -79,6 +87,7 @@ impl Kind {
     fn rest(self) -> [Xf; JOINTS] {
         match self {
             Kind::Bandback => beasts::rest(),
+            Kind::Tarnback => roshar_figure::tarnback::rest(),
             Kind::Bridge => [Xf::default(); JOINTS],
             _ => people::rest(),
         }
@@ -194,6 +203,32 @@ impl Looks {
         }
     }
 
+    fn tarnback(seed: u32) -> Self {
+        let mut colours = [Vec3::splat(0.2); SLOTS];
+        let mut set = |slot: u8, from: &[u32], k: u32| {
+            colours[slot as usize] = pick(from, seed, k);
+        };
+        set(slot::COAT, &[0x4E5E60, 0x5A5C54, 0x4A5258], 1);
+        set(slot::TRIM, &[0x8E8468, 0x9A7E62, 0x7E8672], 2);
+        set(slot::SKIN, &[0x7A6654, 0x6C625A, 0x84705A], 3);
+        set(slot::SHOES, &[0x3E3A3A, 0x4A4138], 4);
+        set(slot::LIPS, &[0x7C5048, 0x6A4A56], 5);
+        set(slot::IRIS, &[0x140F0C], 6);
+        // Water, moss, bark, leaves, reeds and fans.
+        set(slot::WHITE, &[0x16303A, 0x1C3438], 7);
+        set(slot::HAIR, &[0x4E5E2A, 0x5C6230, 0x48582E], 8);
+        set(slot::LEATHER, &[0x5A4836], 9);
+        set(slot::SHIRT, &[0x5E7A34, 0x7E7A2E, 0x8A5230], 10);
+        set(slot::TROUSERS, &[0x8A9048, 0xA0904E], 11);
+        set(slot::METAL, &[0xB0705A, 0xA8904C, 0x7A6C96, 0x5E8E88], 12);
+        use giants::growth::*;
+        let some = [(REEDS, 0.8), (FANS, 0.8), (BUSHES, 0.85), (MOSS, 0.95)];
+        let pieces = (some.iter())
+            .filter(|(g, share)| chance(seed, 20 + *g as u32) < *share)
+            .fold(0, |all, (g, _)| all | 1 << g);
+        Self { colours, pieces }
+    }
+
     pub fn of(kind: Kind, folk: Folk, seed: u32) -> Self {
         let [skins, hairs, shirts, coats, trims] = folk.palette();
         let skin = pick(skins, seed, 1);
@@ -237,7 +272,7 @@ impl Looks {
             Kind::Townswoman if likely(12, 0.30) => 1 << piece::HEADSCARF,
             Kind::Townswoman => either(8, 0.5, piece::BUN, piece::PLAIT),
             Kind::Guard => 1 << piece::SHORT_HAIR,
-            Kind::Bandback | Kind::Bridge => 0,
+            Kind::Bandback | Kind::Tarnback | Kind::Bridge => 0,
         } | match kind {
             Kind::Townsman => {
                 maybe(9, 0.35, piece::BEARD)
@@ -253,12 +288,36 @@ impl Looks {
                 _ => 0,
             },
             Kind::Guard => maybe(9, 0.3, piece::BEARD),
-            Kind::Bandback | Kind::Bridge => 0,
+            Kind::Bandback | Kind::Tarnback | Kind::Bridge => 0,
         };
         let hands = 1 << piece::HAND_L | 1 << piece::HAND_R;
         Self {
             colours,
             pieces: pieces | hands,
+        }
+    }
+}
+
+/// An animal at a moment.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Creature {
+    Bandback(Beast),
+    Tarnback(Tarnback),
+}
+
+impl Creature {
+    fn size(&self) -> f32 {
+        match self {
+            Creature::Bandback(b) => b.size,
+            Creature::Tarnback(b) => b.size,
+        }
+    }
+
+    /// How far it reaches from its middle.
+    fn reach(&self) -> f32 {
+        match self {
+            Creature::Bandback(b) => beast::REACH * b.size,
+            Creature::Tarnback(b) => roshar_figure::tarnback::REACH * b.size,
         }
     }
 }
@@ -274,8 +333,8 @@ pub struct Figure {
     pub floor: Option<f32>,
     /// In Shadesmar.
     pub there: bool,
-    /// What a beast does; `state` has only its place then.
-    pub beast: Option<Beast>,
+    /// What an animal does; `state` has only its place then.
+    pub beast: Option<Creature>,
     /// The place of a thing, and how it is turned.
     pub thing: Option<(DVec3, Quat)>,
 }
@@ -288,7 +347,7 @@ impl Figure {
             Kind::Townsman => (1.66 + 0.28 * size, 0.94),
             Kind::Townswoman => (1.54 + 0.24 * size, 0.89),
             Kind::Guard => (1.74 + 0.20 * size, 1.00),
-            Kind::Bandback | Kind::Bridge => (1.45, 1.00),
+            Kind::Bandback | Kind::Tarnback | Kind::Bridge => (1.45, 1.00),
         };
         Self {
             kind,
@@ -322,8 +381,17 @@ impl Figure {
         state.clock = b.clock;
         let mut one = Self::new(Kind::Bandback, Folk::East, state);
         one.body.height_m = 1.45 * b.size;
-        one.beast = Some(b);
+        one.beast = Some(Creature::Bandback(b));
         one.looks = Looks::beast(b.seed, cart);
+        one
+    }
+
+    pub fn tarnback(b: Tarnback) -> Self {
+        let state = State::standing(b.pos, b.yaw, b.seed);
+        let mut one = Self::new(Kind::Tarnback, Folk::East, state);
+        one.body.height_m = 7.0 * b.size;
+        one.beast = Some(Creature::Tarnback(b));
+        one.looks = Looks::tarnback(b.seed);
         one
     }
 
@@ -403,6 +471,7 @@ struct Model {
 struct Track {
     follower: Follower,
     treader: Treader,
+    giant: roshar_figure::tarnback::Treader,
     pose: Option<Pose>,
     /// View time and stride of `pose`.
     time: f32,
@@ -421,6 +490,8 @@ pub struct FigureRenderer {
     /// Comes first among the figures.
     posed: Option<(Figure, Pose)>,
     figures: Vec<Figure>,
+    /// When and where giants trod lately, and their sizes.
+    treads: Vec<(f32, DVec3, f32)>,
     tracks: Vec<Track>,
     pub(crate) ground: Ground,
     draws: Vec<(Kind, Range<u32>, Range<u32>)>,
@@ -613,6 +684,7 @@ impl FigureRenderer {
             }),
             posed: None,
             figures: Vec::new(),
+            treads: Vec::new(),
             tracks: Vec::new(),
             ground: Ground::default(),
             draws: Vec::new(),
@@ -627,12 +699,20 @@ impl FigureRenderer {
     }
 
     /// The figures from now on. One that keeps its place in the list is followed from frame to frame.
-    pub fn set(&mut self, guests: &[Figure], crowd: &[Figure]) {
+    pub fn set(&mut self, all: [&[Figure]; 3]) {
         self.figures.clear();
         self.figures.extend(self.posed.map(|p| p.0));
-        self.figures.extend_from_slice(guests);
-        self.figures.extend_from_slice(crowd);
+        for some in all {
+            self.figures.extend_from_slice(some);
+        }
         self.tracks.resize_with(self.figures.len(), Track::default);
+    }
+
+    /// Where feet of giants came down after the first time and up to the second, as ways from `eye`, and their sizes.
+    pub fn treads(&self, eye: DVec3, when: (f32, f32)) -> impl Iterator<Item = (Vec3, f32)> + '_ {
+        (self.treads.iter())
+            .filter(move |(t, ..)| *t > when.0 && *t <= when.1)
+            .map(move |(_, at, size)| ((*at - eye).as_vec3(), *size))
     }
 
     /// Forget the ground, which has changed.
@@ -656,6 +736,7 @@ impl FigureRenderer {
         self.draws.clear();
         self.shadows.clear();
         self.ground.tidy();
+        (self.treads).retain(|(t, ..)| (0.0..1.0).contains(&(view.time - t)));
         self.triangles = 0;
         // Of each figure: distance, index, level of detail and whether it is in view, not just its shadow.
         let mut seen: Vec<(f32, usize, usize, bool)> = Vec::new();
@@ -672,12 +753,14 @@ impl FigureRenderer {
             let dist = rel.length().max(0.3);
             let px = height * focal_px / dist;
             let around = match (f.beast, f.thing) {
-                (Some(b), _) => beast::REACH * b.size,
+                (Some(b), _) => b.reach(),
                 (_, Some(_)) => BRIDGE_M + 0.5,
                 _ => height,
             };
             let visible = frustum.intersects_aabb(rel - around, rel + around);
-            if px < LEAST_PX || !(visible || dist < shadow_radius) {
+            // Giants are heard before they are seen.
+            let heard = matches!(f.beast, Some(Creature::Tarnback(_))) && dist < HEARD_M;
+            if px < LEAST_PX || !(visible || heard || dist < shadow_radius) {
                 continue;
             }
             let level = LEVELS
@@ -697,7 +780,7 @@ impl FigureRenderer {
         }
 
         self.texels.clear();
-        for &(_, i, level, _) in &seen {
+        for &(dist, i, level, _) in &seen {
             let (f, track) = (&self.figures[i], &mut self.tracks[i]);
             let dt = view.time - track.time;
             // Far figures move in small steps that nobody sees.
@@ -727,7 +810,15 @@ impl FigureRenderer {
                     }; JOINTS];
                     Pose { origin, joints }
                 } else if let Some(b) = &f.beast {
-                    track.treader.follow(b, &ground, dt.max(0.0))
+                    match b {
+                        Creature::Bandback(b) => track.treader.follow(b, &ground, dt.max(0.0)),
+                        Creature::Tarnback(b) => {
+                            let pose = track.giant.follow(b, &ground, dt.max(0.0));
+                            let near = track.giant.landed.drain(..).filter(|_| dist < HEARD_M);
+                            self.treads.extend(near.map(|at| (view.time, at, b.size)));
+                            pose
+                        }
+                    }
                 } else if level < 2 && (0.0..0.5).contains(&dt) && !moved {
                     track.follower.follow(&f.state, &f.body, &ground, dt)
                 } else {
@@ -743,7 +834,7 @@ impl FigureRenderer {
             for j in Joint::ALL {
                 let Xf { pos, rot } = p.joint(j);
                 let girth = match (f.beast, f.thing) {
-                    (Some(b), _) => Vec3::splat(b.size),
+                    (Some(b), _) => Vec3::splat(b.size()),
                     (_, Some(_)) => Vec3::ONE,
                     _ => girth(&f.body, j),
                 };
@@ -911,7 +1002,7 @@ mod tests {
                 "{kind:?}: {count:?} triangles, {} vertices",
                 mesh.vertices.len()
             );
-            if matches!(kind, Kind::Bandback | Kind::Bridge) {
+            if matches!(kind, Kind::Bandback | Kind::Tarnback | Kind::Bridge) {
                 assert!(count[0] < 112_000 && count[3] < 7_000, "{count:?}");
                 continue;
             }

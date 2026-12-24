@@ -178,7 +178,9 @@ fn fs_main(in: FigureOut) -> @location(0) vec4<f32> {
             // Shell grows in rings, and wears.
             let ring = noise3(vec3<f32>(p.x * 90.0, p.y * 5.0, p.z * 9.0));
             let worn = noise3(p * 7.0) * 0.6 + noise3(p * 31.0) * 0.4;
-            albedo *= 0.62 + 0.34 * ring * seen(0.012, px) + 0.46 * worn;
+            // Large ones are mottled.
+            let old = noise3(p * 1.7) * noise3(p * 0.6 + 5.0);
+            albedo *= 0.52 + 0.34 * ring * seen(0.012, px) + 0.46 * worn + 0.42 * old;
             height = (ring * 0.0022 * seen(0.012, px) + noise3(p * 48.0) * 0.0022) * seen(0.02, px);
             shine = 0.07;
             sharp = 18.0;

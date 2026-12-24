@@ -67,6 +67,7 @@ pub const PRESET_NAMES: &[&str] = &[
     "chasm_floor",
     "valley_trail",
     "lineup",
+    "tarnbacks",
 ];
 
 pub fn all_presets(world: &WorldPack, aspect: f32, time: f32) -> Vec<ShotSpec> {
@@ -127,6 +128,7 @@ pub fn build_preset(world: &WorldPack, name: &str, aspect: f32, time: f32) -> Re
         }
         "valley_trail" => Ok(preset_valley_trail(world, aspect, time)),
         "lineup" => Ok(people::lineup(world, aspect, time)),
+        "tarnbacks" => Ok(preset_tarnbacks(world, aspect, time)),
         "chasm_floor" => preset_chasm_floor(world, aspect, time),
         "rall_elorim" => Ok(preset_rall_elorim(world, aspect, time)),
         "yeddaw_trenches" | "yeddaw" => Ok(preset_yeddaw_trenches(world, aspect, time)),
@@ -1282,6 +1284,26 @@ fn preset_yeddaw_trenches(world: &WorldPack, aspect: f32, time: f32) -> ShotSpec
     }
 }
 
+fn preset_tarnbacks(world: &WorldPack, aspect: f32, time: f32) -> ShotSpec {
+    // A group of them lives here, see `roshar_render::wild`.
+    let on = DVec2::new(3_598_905.0, 900_966.0);
+    let eye = on + DVec2::new(-3.0, -24.0);
+    ShotSpec {
+        name: "tarnbacks",
+        filename: "40_tarnbacks.png",
+        description: "Tarnbacks graze in the hills west of the Shattered Plains",
+        view: look_at_view(
+            eye.extend(ground_z(world, eye) + 5.5),
+            on.extend(ground_z(world, on) + 4.4),
+            50.0,
+            aspect,
+            time,
+        ),
+        weather: Weather::default(),
+        figures: Vec::new(),
+    }
+}
+
 fn preset_chasm_floor(world: &WorldPack, aspect: f32, time: f32) -> Result<ShotSpec> {
     // At eye level on the floor of a chasm north-west of Narak, below trunks that a flood has jammed.
     let p = DVec2::new(4_430_700.0, 949_783.0);
@@ -1522,7 +1544,7 @@ mod tests {
 
     #[test]
     fn all_presets_have_unique_sequential_filenames_and_safe_views() {
-        assert_eq!(PRESET_NAMES.len(), 39);
+        assert_eq!(PRESET_NAMES.len(), 40);
         let path = std::path::Path::new("../../world/build/roshar.world");
         if !path.exists() {
             return;
