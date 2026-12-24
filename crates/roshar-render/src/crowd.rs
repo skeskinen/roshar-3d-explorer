@@ -11,7 +11,7 @@ use std::sync::{
 
 use glam::{DVec2, DVec3, Quat, Vec2, Vec3};
 use rayon::prelude::*;
-use roshar_figure::{Act, Look, State, Wish};
+use roshar_figure::{Act, BLOW, Look, MEET, State, Wish};
 use roshar_pack::{Doing, Material, Scene, Shape, WorldPack};
 
 use crate::{
@@ -76,8 +76,8 @@ enum Role {
     Drills(f32),
     /// Before the squad.
     Commands(f32),
-    /// Against someone in this direction.
-    Fights(f32),
+    /// Against someone in this direction, as the first of the two or not, and the clock of both.
+    Fights(f32, bool, f64),
     /// Looking this way, on something of this height.
     Sits(f32, f32),
 }
@@ -106,6 +106,8 @@ struct Person {
 }
 
 pub(crate) struct Crowd {
+    /// When and where shafts met lately.
+    blows: Vec<(f32, DVec3)>,
     /// `None` for one without people.
     chunks: HashMap<Key, Option<Chunk>>,
     asked: HashSet<Key>,
@@ -588,7 +590,7 @@ fn staged(world: &WorldPack, scene: &Scene) -> Vec<Person> {
             }
             Doing::Stand | Doing::Fight => {
                 let fight = group.doing == Doing::Fight;
-                let apart = if fight { 2.4 } else { 1.0 };
+                let apart = if fight { 2.2 } else { 1.0 };
                 for k in 0..count as u32 * 12 {
                     if starts.len() + 1 >= count {
                         break;
@@ -600,7 +602,9 @@ fn staged(world: &WorldPack, scene: &Scene) -> Vec<Person> {
                     } else {
                         Vec2::from_angle(turn * std::f32::consts::TAU)
                     };
-                    let q = p + way * apart * (1.0 + 0.3 * chance(seed, k + 95_000));
+                    let q = p + way
+                        * apart
+                        * (1.0 + if fight { 0.0 } else { 0.3 } * chance(seed, k + 95_000));
                     let room = |p: Vec2| {
                         free(p) && starts.iter().all(|s| s.0.distance(p) > 1.3 + 0.6 * apart)
                     };
@@ -609,8 +613,9 @@ fn staged(world: &WorldPack, scene: &Scene) -> Vec<Person> {
                     }
                     let (a, b) = ((q - p).to_angle(), (p - q).to_angle());
                     if fight {
-                        starts.push((p, Role::Fights(a), false));
-                        starts.push((q, Role::Fights(b), true));
+                        let clock = 500.0 * chance(seed, k + 98_000) as f64;
+                        starts.push((p, Role::Fights(a, true, clock), false));
+                        starts.push((q, Role::Fights(b, false, clock), true));
                     } else if chance(seed, k + 97_000) < 0.6 {
                         let world_of = |p: Vec2| centre + p.as_dvec2();
                         starts.push((p, Role::Talks(world_of(q), f32::MAX), false));
@@ -769,9 +774,9 @@ impl Person {
             Role::Drills(way) => (yaw, drills) = (way, Some((way, Act::Drill))),
             Role::Sits(way, _) => (yaw, drills) = (way, Some((way, Act::Sit))),
             Role::Commands(way) => (yaw, drills) = (way, Some((way, Act::Post))),
-            Role::Fights(way) => {
-                (yaw, drills) = (way, Some((way, Act::Drill)));
-                sways = 0.45;
+            Role::Fights(way, first, _) => {
+                (yaw, drills) = (way, Some((way, Act::Duel(first))));
+                sways = if first { 0.45 } else { -0.45 };
             }
         }
         if drills.is_some() {
@@ -811,9 +816,11 @@ impl Person {
         if let Some(seat) = seat {
             (figure.state.sat, figure.state.seat) = (1.0, seat);
         }
-        if act == Act::Drill && sways == 0.0 {
+        match start.role {
             // All at once.
-            figure.state.clock = 0.0;
+            Role::Drills(_) => figure.state.clock = 0.0,
+            Role::Fights(_, _, clock) => figure.state.clock = clock,
+            _ => {}
         }
         Self {
             figure,
@@ -1030,8 +1037,17 @@ impl Others {
 }
 
 impl Crowd {
+    /// Where shafts met after the first time and up to the second, as ways from `eye`.
+    pub fn blows(&self, eye: DVec3, when: (f32, f32)) -> impl Iterator<Item = Vec3> + '_ {
+        (self.blows.iter())
+            .filter(move |(t, _)| *t > when.0 && *t <= when.1)
+            .map(move |(_, at)| (*at - eye).as_vec3())
+            .filter(|way| way.length() < 250.0)
+    }
+
     pub fn new() -> Self {
         Self {
+            blows: Vec::new(),
             chunks: HashMap::new(),
             asked: HashSet::new(),
             done: channel(),
@@ -1071,6 +1087,7 @@ impl Crowd {
         self.figures.clear();
         let dt = self.time.map_or(0.0, |t| time - t);
         self.time = Some(time);
+        (self.blows).retain(|(t, _)| (0.0..1.0).contains(&(time - t)));
         let about = match weather.highstorm {
             s if s > 0.25 => 0.0,
             _ => 1.0 - 0.85 * weather.night,
@@ -1093,6 +1110,14 @@ impl Crowd {
             for p in self.people.iter_mut().filter(near) {
                 p.step(&self.chunks, &Others(HashMap::new()), &ground, dt);
                 self.figures.push(p.figure);
+                let state = &p.figure.state;
+                // How many times shafts have met.
+                let met = |clock: f64| (clock / BLOW - MEET as f64).floor();
+                if state.act == Act::Duel(true) && met(state.clock) != met(state.clock - dt as f64)
+                {
+                    let at = state.pos + DVec2::from_angle(state.yaw as f64) * 1.1;
+                    self.blows.push((time, at.extend(ground(at) as f64 + 1.3)));
+                }
             }
             return;
         }

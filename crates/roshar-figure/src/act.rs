@@ -24,6 +24,9 @@ pub enum Act {
     Post,
     /// Thrusts and parries with a spear, over and over. Figures whose `clock` is the same do it together.
     Drill,
+    /// Fights with a spear against someone 2.2 m ahead who does the same, one of them the first and one not. Their
+    /// `clock`s are the same, so that one parries what the other strikes.
+    Duel(bool),
     /// Sits on something as high as `State::seat`: on the ground with its knees drawn up.
     Sit,
     /// Carries a beam on its shoulders with others, both hands on a bar before it.
@@ -66,12 +69,76 @@ const DRILL: [Key; 8] = [
     (1.00, vec3(-0.06, 0.02, -0.40), vec3(0.36, 0.0, -0.335), 0.0),
 ];
 
+const READY: [Vec3; 2] = [vec3(-0.06, 0.02, -0.40), vec3(0.36, 0.0, -0.335)];
+
+/// Seconds for one blow, and the share of them after which shafts meet.
+pub const BLOW: f64 = 1.75;
+pub const MEET: f32 = 0.40;
+
+/// One key moment after another: ready, back for it, the blow, held for a moment, and ready.
+const fn strike(back: [Vec3; 2], hit: [Vec3; 2]) -> [Key; 5] {
+    [
+        (0.00, READY[0], READY[1], 0.0),
+        (0.24, back[0], back[1], -0.03),
+        (MEET, hit[0], hit[1], 0.11),
+        (0.50, hit[0], hit[1], 0.11),
+        (0.86, READY[0], READY[1], 0.0),
+    ]
+}
+
+const fn parry(meet: [Vec3; 2]) -> [Key; 5] {
+    [
+        (0.00, READY[0], READY[1], 0.0),
+        (0.16, READY[0], READY[1], 0.0),
+        (MEET, meet[0], meet[1], -0.02),
+        (0.52, meet[0], meet[1], -0.03),
+        (0.90, READY[0], READY[1], 0.0),
+    ]
+}
+
+/// To the face, to the legs, and from above.
+const STRIKES: [[Key; 5]; 3] = [
+    strike(
+        [vec3(-0.14, 0.02, -0.34), vec3(0.30, 0.0, -0.24)],
+        [vec3(0.20, 0.10, -0.27), vec3(0.46, -0.06, -0.14)],
+    ),
+    strike(
+        [vec3(-0.12, 0.02, -0.28), vec3(0.32, 0.0, -0.36)],
+        [vec3(0.18, 0.10, -0.24), vec3(0.42, -0.05, -0.38)],
+    ),
+    strike(
+        [vec3(0.10, 0.05, -0.04), vec3(0.24, 0.0, 0.26)],
+        [vec3(0.10, 0.08, -0.30), vec3(0.46, -0.04, -0.16)],
+    ),
+];
+const PARRIES: [[Key; 5]; 3] = [
+    parry([vec3(0.20, 0.12, -0.30), vec3(0.38, 0.14, 0.02)]),
+    parry([vec3(0.16, 0.06, -0.22), vec3(0.36, 0.05, -0.45)]),
+    parry([vec3(0.26, 0.04, -0.10), vec3(0.36, 0.0, 0.14)]),
+];
+
+/// How far a blow is, `0..1`, which it is, and whether the first or the other of two strikes it.
+fn blow(clock: f64, first: bool) -> (f32, u32, bool) {
+    let n = (clock / BLOW).floor();
+    let kind = (n as i64 as u32).wrapping_mul(0x9E37_79B9) >> 16;
+    let at = (clock / BLOW - n) as f32;
+    (at, kind % 3, first == (n.rem_euclid(2.0) == 0.0))
+}
+
+/// Between the key moments: right wrist, left wrist, and the way of the hips.
+fn along(keys: &[Key], at: f32) -> (Vec3, Vec3, f32) {
+    let next = keys.iter().position(|k| k.0 > at).unwrap_or(keys.len() - 1);
+    let (a, b) = (keys[next - 1], keys[next]);
+    let u = smooth(a.0, b.0, at);
+    (a.1.lerp(b.1, u), a.2.lerp(b.2, u), a.3 + (b.3 - a.3) * u)
+}
+
 impl Act {
     /// Which hands close around a shaft, left and right.
     pub fn grips(self) -> [bool; 2] {
         match self {
             Act::Post => [false, true],
-            Act::Drill => [true, true],
+            Act::Drill | Act::Duel(_) => [true, true],
             _ => [false, false],
         }
     }
@@ -87,7 +154,7 @@ impl Act {
     /// How far the left foot stands before the right one.
     pub(crate) fn stagger(self) -> f32 {
         match self {
-            Act::Drill => 0.42,
+            Act::Drill | Act::Duel(_) => 0.42,
             _ => 0.0,
         }
     }
@@ -241,13 +308,15 @@ impl State {
                 // Upright however the chest moves.
                 t.held = Quat::from_rotation_y(0.03);
             }
-            Act::Drill => {
-                let at = (self.clock / ROUND).rem_euclid(1.0) as f32;
-                let next = DRILL.iter().position(|k| k.0 > at).unwrap_or(7);
-                let (a, b) = (DRILL[next - 1], DRILL[next]);
-                let u = smooth(a.0, b.0, at);
-                let (right, left) = (a.1.lerp(b.1, u), a.2.lerp(b.2, u));
-                let on = a.3 + (b.3 - a.3) * u;
+            Act::Drill | Act::Duel(_) => {
+                let (right, left, on) = match self.act {
+                    Act::Duel(first) => {
+                        let (at, kind, strikes) = blow(self.clock, first);
+                        let k = kind as usize;
+                        along(if strikes { &STRIKES[k] } else { &PARRIES[k] }, at)
+                    }
+                    _ => along(&DRILL, (self.clock / ROUND).rem_euclid(1.0) as f32),
+                };
                 t.hands = [
                     hold(left, vec3(-0.1, 0.5, -0.9), palm(1.0, 0.5)),
                     hold(right, vec3(-0.9, -0.5, -0.1), palm(-1.0, -0.3)),

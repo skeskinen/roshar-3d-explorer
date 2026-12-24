@@ -3,7 +3,7 @@
 use anyhow::{Context, Result, bail};
 use glam::{DVec2, Vec2};
 use roshar_figure::{
-    Act, Look, State, Wish, beast::Beast, sheetwing::Sheetwing, tarnback::Tarnback,
+    Act, BLOW, Look, MEET, State, Wish, beast::Beast, sheetwing::Sheetwing, tarnback::Tarnback,
 };
 use roshar_gen::camera_ground_z as ground_z;
 use roshar_pack::WorldPack;
@@ -37,6 +37,7 @@ pub const STRIPS: &[&str] = &[
     "haul",
     "tarnbacks",
     "sheetwings",
+    "duel",
 ];
 
 /// Moments in a strip.
@@ -183,6 +184,47 @@ fn crowd(world: &WorldPack, aspect: f32, time: f32) -> ShotSpec {
     shot
 }
 
+/// Two rows of pairs: three blows as they are parried, and one of them from its start.
+fn duel(world: &WorldPack, aspect: f32, time: f32) -> ShotSpec {
+    let centre = level_ground(world, 8.0);
+    let front = DVec2::from_angle(FACING);
+    let along = front.perp();
+    let moments = [
+        (0.0, MEET as f64),
+        (2.0, MEET as f64),
+        (10.0, MEET as f64),
+        (2.0, 0.05),
+        (2.0, 0.24),
+        (2.0, 0.62),
+    ];
+    let mut figures = Vec::new();
+    for (k, (blow, share)) in moments.into_iter().enumerate() {
+        let (column, row) = ((k % 3) as f64 - 1.0, (k / 3) as f64);
+        let at = centre + along * (3.7 * column) - front * (3.0 * row);
+        for first in [true, false] {
+            let side = if first { -1.1 } else { 1.1 };
+            let yaw = along.to_angle() as f32 + if first { 0.0 } else { std::f32::consts::PI };
+            let mut state = State::standing(at + along * side, yaw, k as u32 * 2 + first as u32);
+            state.clock = (blow + share) * BLOW;
+            let folk = if first { Folk::East } else { Folk::West };
+            figures.push(Figure::new(Kind::Guard, folk, state).doing(Act::Duel(first)));
+        }
+    }
+    let mut shot = shot(
+        world,
+        ("strip", "strip.png", "Pairs who fight"),
+        centre,
+        6.0,
+        front,
+        (aspect, time),
+        figures,
+    );
+    let above = shot.view.eye + glam::DVec3::Z * 1.8;
+    let on = (centre - front * 1.5).extend(ground_z(world, centre) + 0.9);
+    shot.view = look_at_view(above, on, 40.0, aspect, time);
+    shot
+}
+
 /// Six that glide and beat their wings, from the side, below and above.
 fn sheetwings(world: &WorldPack, aspect: f32, time: f32) -> ShotSpec {
     let centre = level_ground(world, 8.0);
@@ -308,6 +350,9 @@ pub fn strip(world: &WorldPack, name: &str, aspect: f32, time: f32) -> Result<Sh
     if name == "crowd" {
         return Ok(crowd(world, aspect, time));
     }
+    if name == "duel" {
+        return Ok(duel(world, aspect, time));
+    }
     if name == "sheetwings" {
         return Ok(sheetwings(world, aspect, time));
     }
@@ -361,7 +406,7 @@ pub fn strip(world: &WorldPack, name: &str, aspect: f32, time: f32) -> Result<Sh
     };
     let kind = match act {
         Act::Sack | Act::Haul => Kind::Townsman,
-        Act::Post | Act::Drill => Kind::Guard,
+        Act::Post | Act::Drill | Act::Duel(_) => Kind::Guard,
         Act::Sit if name == "bench" => Kind::Guard,
         _ => Kind::Townswoman,
     };

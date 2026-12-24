@@ -279,6 +279,12 @@ impl Ears {
             let shot = self.shot(Sort::Giant, Level { gain, ..level });
             self.coming.push((way.length() / SOUND, shot));
         }
+        for way in &m.nearby.blows {
+            let gain = 0.45 * (0.6 + 0.6 * self.chance());
+            let level = Level::at(gain, 5.0, way.length(), right(m.view, way.truncate()));
+            let shot = self.shot(Sort::Clash, level);
+            self.coming.push((way.length() / SOUND, shot));
+        }
         for way in &m.nearby.cries {
             let level = Level::at(0.35, 25.0, way.length(), right(m.view, way.truncate()));
             let shot = self.shot(Sort::Cry, level);

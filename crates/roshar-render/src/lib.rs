@@ -325,8 +325,9 @@ pub struct Nearby {
     pub lightning: Vec<Vec3>,
     /// Where something heavy trod, and how large it is.
     pub treads: Vec<(Vec3, f32)>,
-    /// Where something called in the air.
+    /// Where something called in the air, and where shafts met in a fight.
     pub cries: Vec<Vec3>,
+    pub blows: Vec<Vec3>,
 }
 
 /// Per-frame LOD & rendering diagnostics.
@@ -717,6 +718,9 @@ impl Renderer {
                 .lightning(eye, FAR_M, (since.max(view.time - 0.5), view.time))
                 .collect(),
             fires: self.effects.fires(eye, 400.0).collect(),
+            blows: (self.crowd)
+                .blows(eye, (since.max(view.time - 0.5), view.time))
+                .collect(),
             cries: (self.flocks)
                 .cries(eye, (since.max(view.time - 0.5), view.time))
                 .collect(),

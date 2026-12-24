@@ -465,11 +465,26 @@ fn walks_without_high_steps() {
 #[test]
 fn acts_without_a_jump() {
     use Act::*;
-    const ALL: [Act; 9] = [Nothing, Talk, Browse, Basket, Sack, Post, Drill, Sit, Haul];
+    const ALL: [Act; 10] = [
+        Nothing,
+        Talk,
+        Browse,
+        Basket,
+        Sack,
+        Post,
+        Drill,
+        Duel(true),
+        Sit,
+        Haul,
+    ];
     for (k, act) in ALL.into_iter().enumerate() {
         for next in ALL {
             for v in [0.0, 1.3] {
-                if v > 0.0 && [act, next].iter().any(|a| matches!(a, Drill | Sit)) {
+                if v > 0.0
+                    && [act, next]
+                        .iter()
+                        .any(|a| matches!(a, Drill | Duel(_) | Sit))
+                {
                     continue;
                 }
                 let body = Body::default();
@@ -562,6 +577,56 @@ fn holds_a_spear() {
             } else {
                 along.z > 0.99
             });
+        }
+    }
+}
+
+/// The shafts of two who fight meet when one strikes and the other parries, and nobody is hit.
+#[test]
+fn blows_meet() {
+    let shaft = |p: &Pose| {
+        let held = p.joint(Joint::Held);
+        let end = |z: f32| p.origin + (held.pos + held.rot * Vec3::Z * z).as_dvec3();
+        (end(-1.2), end(1.1))
+    };
+    for n in 0..12 {
+        for (tall, small) in [(1.80, 1.68), (1.74, 1.74), (1.68, 1.80)] {
+            let fighter = |first: bool, height_m: f32, clock: f64| {
+                let at = DVec2::X * if first { 0.0 } else { 2.2 };
+                let yaw = if first { 0.0 } else { std::f32::consts::PI };
+                let mut s = State::standing(at, yaw, 1);
+                (s.act, s.clock) = (Act::Duel(first), clock);
+                let body = Body {
+                    height_m,
+                    ..Body::default()
+                };
+                pose(&s, &body, &|_| 0.0)
+            };
+            let (mut least, mut body) = (f64::MAX, f64::MAX);
+            for k in 0..70 {
+                let u = k as f64 / 70.0;
+                let clock = (n as f64 + u) * crate::act::BLOW;
+                let (a, b) = (fighter(true, tall, clock), fighter(false, small, clock));
+                let ((a0, a1), (b0, b1)) = (shaft(&a), shaft(&b));
+                let mut near = f64::MAX;
+                for i in 0..=60 {
+                    for j in 0..=60 {
+                        let p = a0.lerp(a1, i as f64 / 60.0);
+                        near = near.min(p.distance(b0.lerp(b1, j as f64 / 60.0)));
+                    }
+                }
+                if (u - crate::act::MEET as f64).abs() < 0.06 {
+                    least = least.min(near);
+                }
+                for (tip, other) in [(a1, &b), (b1, &a)] {
+                    for j in [Joint::Head, Joint::Chest, Joint::Pelvis] {
+                        let far = tip.distance(other.at(j));
+                        body = body.min(far);
+                    }
+                }
+            }
+            println!("blow {n} at {tall} and {small}: shafts {least:.3} apart, body {body:.2}");
+            assert!(least < 0.09 && body > 0.3);
         }
     }
 }

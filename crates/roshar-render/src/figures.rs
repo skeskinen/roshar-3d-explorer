@@ -447,7 +447,7 @@ impl Figure {
         self.looks.pieces |= match act {
             Act::Basket => 1 << piece::BASKET,
             Act::Sack => 1 << piece::SACK,
-            Act::Post | Act::Drill => 1 << piece::SPEAR,
+            Act::Post | Act::Drill | Act::Duel(_) => 1 << piece::SPEAR,
             _ => 0,
         };
         if act == Act::Sack {

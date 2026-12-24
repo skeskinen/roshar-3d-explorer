@@ -17,7 +17,7 @@ mod state;
 pub mod tarnback;
 mod tread;
 
-pub use act::Act;
+pub use act::{Act, BLOW, MEET};
 pub use follow::Follower;
 pub use gait::stride_length;
 pub use skeleton::{Body, JOINTS, Joint};

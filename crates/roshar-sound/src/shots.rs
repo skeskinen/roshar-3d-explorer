@@ -21,13 +21,15 @@ pub enum Sort {
     Giant,
     /// Of a flyer.
     Cry,
+    /// Shaft on shaft.
+    Clash,
     /// Thunder nearby and far away.
     Crack,
     Thunder,
 }
 
 impl Sort {
-    pub const COUNT: usize = 11;
+    pub const COUNT: usize = 12;
     pub const ALL: [Sort; Self::COUNT] = [
         Sort::Stone,
         Sort::Earth,
@@ -38,6 +40,7 @@ impl Sort {
         Sort::Glass,
         Sort::Giant,
         Sort::Cry,
+        Sort::Clash,
         Sort::Crack,
         Sort::Thunder,
     ];
@@ -156,6 +159,24 @@ pub fn shot(sort: Sort, form: u32) -> Sound {
             hoot(d, &mut s, 0.0, 1.0, hz, 0.42);
             hoot(d, &mut s, second, 0.6, hz * lower, 0.65);
             (s, 0.45)
+        }
+        Sort::Clash => {
+            // Hard wood, and now and then the heads ring.
+            let mut s = silence(0.7);
+            let hz = d.range(330.0, 460.0);
+            for (times, gain) in [(1.0, 0.8), (2.76, 0.55), (5.4, 0.25)] {
+                thump(&mut s, 0.0, gain, hz * times, 0.030 / times.sqrt());
+            }
+            knock(d, &mut s, 0.0, 1.1, 1_900.0, 0.006);
+            let (late, again) = (d.range(0.05, 0.12), d.range(0.1, 0.5));
+            knock(d, &mut s, late, again, 1_300.0, 0.010);
+            if form.is_multiple_of(2) {
+                let hz = d.range(1_900.0, 2_600.0);
+                for (times, gain) in [(1.0, 0.16), (1.53, 0.12), (2.31, 0.07)] {
+                    thump(&mut s, 0.0, gain, hz * times, 0.085);
+                }
+            }
+            (s, 0.55)
         }
         Sort::Crack => {
             let mut s = silence(7.0);
