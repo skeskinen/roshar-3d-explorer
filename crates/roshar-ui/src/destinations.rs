@@ -162,7 +162,7 @@ pub fn curated_destinations() -> Vec<Destination> {
         Destination {
             name: "The Shallow Crypts",
             region: "Frostlands",
-            blurb: "Snowy granite tundra & fortified southern port",
+            blurb: "Rough port with lanes cut into the rock",
             hotkey: None,
             kind: DestKind::FrostlandsCrypts,
         },
@@ -461,11 +461,10 @@ pub fn destination_view(world: &WorldPack, kind: DestKind, aspect: f32, time: f3
         DestKind::FrostlandsCrypts => {
             let p =
                 find_site(world, "shallow crypts").unwrap_or(DVec2::new(4_388_550.0, 443_600.0));
-            let gz = sample_ground(world, p);
-            let eye = safe_eye(world, p + DVec2::new(-240.0, -490.0), 82.0, 32.0);
+            let eye = safe_eye(world, p + DVec2::new(-120.0, -170.0), 46.0, 30.0);
             look_at(
                 eye,
-                DVec3::new(p.x + 40.0, p.y + 60.0, gz + 16.0),
+                DVec3::new(p.x + 70.0, p.y + 80.0, 6.0),
                 56.0,
                 aspect,
                 time,

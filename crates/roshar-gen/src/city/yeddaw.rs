@@ -11,29 +11,29 @@ const TEAL: Tint = [0.36, 0.92, 0.96];
 const STONE: Material = Material::PaleLimestone;
 
 /// A line with places on it by their distance from its start.
-struct Course<'a> {
+pub(super) struct Course<'a> {
     pts: &'a [Vec2],
     at: Vec<f32>,
 }
 
 impl<'a> Course<'a> {
-    fn new(pts: &'a [Vec2]) -> Self {
+    pub(super) fn new(pts: &'a [Vec2]) -> Self {
         let mut at = vec![0.0];
         for w in pts.windows(2) {
             at.push(at.last().unwrap() + w[0].distance(w[1]));
         }
         Self { pts, at }
     }
-    fn length(&self) -> f32 {
+    pub(super) fn length(&self) -> f32 {
         *self.at.last().unwrap()
     }
-    fn point(&self, s: f32) -> Vec2 {
+    pub(super) fn point(&self, s: f32) -> Vec2 {
         let i = (self.at.partition_point(|&a| a <= s)).clamp(1, self.pts.len() - 1);
         let t = (s - self.at[i - 1]) / (self.at[i] - self.at[i - 1]).max(1e-3);
         self.pts[i - 1].lerp(self.pts[i], t)
     }
     /// Direction, averaged over a few metres.
-    fn along(&self, s: f32) -> Vec2 {
+    pub(super) fn along(&self, s: f32) -> Vec2 {
         let (a, b) = ((s - 3.0).max(0.0), (s + 3.0).min(self.length()));
         (self.point(b) - self.point(a)).normalize_or(Vec2::X)
     }
@@ -41,14 +41,14 @@ impl<'a> Course<'a> {
 
 /// Lots by the cell they lie in.
 #[derive(Default)]
-struct Taken(std::collections::HashMap<(i32, i32), Vec<Lot>>);
+pub(super) struct Taken(std::collections::HashMap<(i32, i32), Vec<Lot>>);
 
 impl Taken {
     fn key(p: Vec2) -> (i32, i32) {
         let c = (p / 24.0).floor();
         (c.x as i32, c.y as i32)
     }
-    fn hits(&self, lot: &Lot) -> bool {
+    pub(super) fn hits(&self, lot: &Lot) -> bool {
         let (x, y) = Self::key(lot.c);
         (x - 1..=x + 1)
             .flat_map(|x| (y - 1..=y + 1).map(move |y| (x, y)))
@@ -56,7 +56,7 @@ impl Taken {
             .flatten()
             .any(|l| l.overlaps(lot))
     }
-    fn add(&mut self, lot: Lot) {
+    pub(super) fn add(&mut self, lot: Lot) {
         self.0.entry(Self::key(lot.c)).or_default().push(lot);
     }
 }

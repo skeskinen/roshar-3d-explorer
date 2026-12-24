@@ -13,6 +13,7 @@ use roshar_pack::{
     polygon_distance,
 };
 
+use crate::crypts_ground as sunk;
 use crate::geology::{EmitArea, geo_sample};
 use crate::kasitor_ground as crescent;
 use crate::kharbranth_ground as wedge;
@@ -45,6 +46,8 @@ const KHOLIN_BLUE: [f32; 3] = [0.10, 0.20, 0.62];
 const AZIMIR: &str = "Azimir";
 /// Stands on the terraces of `kharbranth_ground`.
 const KHARBRANTH: &str = "Kharbranth";
+/// Lies in the lanes of `crypts_ground`.
+const SHALLOW_CRYPTS: &str = "The Shallow Crypts";
 /// Stands on the tiers of `kasitor_ground`.
 const KASITOR: &str = "Kasitor";
 /// Stands on the terraces of `vedenar_ground`.
@@ -84,6 +87,7 @@ pub(crate) struct City {
 mod azimir;
 mod blade;
 mod camp;
+mod crypts;
 mod kasitor;
 mod kharbranth;
 mod parts;
@@ -126,6 +130,7 @@ impl City {
         let bells = plan.settlement == KHARBRANTH;
         let veden = plan.settlement == VEDENAR;
         let bay = plan.settlement == KASITOR;
+        let lanes = plan.settlement == SHALLOW_CRYPTS;
         let slots = plan.settlement == YEDDAW;
         let walls = distances(&plan.wall, min, size, GLACIS_M);
         for (i, d) in walls.into_iter().enumerate() {
@@ -141,6 +146,7 @@ impl City {
                 || bells && wedge::on_face(p)
                 || veden && terraced::on_face(p)
                 || bay && crescent::on_face(p)
+                || lanes && sunk::rock(p)
                 || slots && sunken::cut(p, 1.0).edge > 0.0
             {
                 city.raster[i] = CityGround::Outside;
@@ -408,6 +414,9 @@ impl<'a> Builder<'a> {
         }
         if self.city.plan.settlement == YEDDAW {
             self.yeddaw();
+        }
+        if self.city.plan.settlement == SHALLOW_CRYPTS {
+            self.crypts();
         }
         if self.city.plan.settlement == KASITOR {
             self.kasitor();

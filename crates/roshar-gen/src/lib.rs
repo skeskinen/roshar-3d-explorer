@@ -21,6 +21,7 @@ mod bridges;
 mod chasm_floor;
 mod city;
 pub mod cover;
+mod crypts_ground;
 mod geology;
 mod habitation;
 mod hydrology;

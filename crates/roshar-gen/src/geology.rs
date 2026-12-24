@@ -13,6 +13,7 @@ use roshar_pack::{
 
 use crate::base_terrain::{BaseSample, Surface};
 use crate::cover::{self, Tone, Zone};
+use crate::crypts_ground;
 use crate::kasitor_ground;
 use crate::kharbranth_ground;
 use crate::land::{Land, land, prior};
@@ -752,7 +753,6 @@ fn thaylen_bow(y: f32) -> f32 {
 const URITHIRU_CENTER: DVec2 = tower_ground::CENTER;
 pub(crate) const NARAK_CENTER: DVec2 = DVec2::new(4_501_504.0, 937_984.0);
 const AKINAH_CENTER: DVec2 = DVec2::new(419_060.0, 1_496_828.0);
-const SHALLOW_CRYPTS_CENTER: DVec2 = DVec2::new(4_388_550.0, 443_600.0);
 
 /// Compute the crest-signed east-vs-west Misted Mountains rain-shadow factor.
 ///
@@ -1315,6 +1315,26 @@ fn eval_hero_geomorphology(
         };
     }
 
+    // THE SHALLOW CRYPTS on their shelf over the harbour.
+    let rel = (xy - crypts_ground::CENTER).as_vec2();
+    if let Some(town) = crypts_ground::town(world.seed, rel, cell_size_m, base_h)
+        && town.weight > 0.001
+    {
+        let h = base_h + (town.height - base_h) * river_guard;
+        let is_water = h <= SEA_LEVEL_M;
+        return HeroGeoMod {
+            active: true,
+            height: h,
+            ground: is_water.then_some(Ground::Ocean),
+            wetness: if is_water { 1.0 } else { 0.0 },
+            shore_sdf_m: coastal_sdf(h),
+            is_water,
+            force_dry: false,
+            lait_shelter_boost: 0.0,
+            smooths: town.weight,
+        };
+    }
+
     // VEDENAR on its cliffs over the Tarat Sea.
     let rel = (xy - vedenar_ground::CENTER).as_vec2();
     if let Some(city) = vedenar_ground::terraces(world.seed, rel, cell_size_m, base_h)
@@ -1600,73 +1620,6 @@ fn eval_hero_geomorphology(
         }
     }
 
-    // 9. THE SHALLOW CRYPTS SOUTHERN FROSTLANDS HARBOR at (4_388_550, 443_600)
-    //    Clean southern ocean bay (local.y < -85 m -> -6..-16 m), dry fortified town shelf
-    //    (local.y >= -65 m -> >= +7..14 m, ZERO turquoise puddles under cobble!), rising northward
-    //    into wind-drifted snowy dark-granite Frostlands hills!
-    if (xy.x - SHALLOW_CRYPTS_CENTER.x).abs() < 2_050.0
-        && (xy.y - SHALLOW_CRYPTS_CENTER.y).abs() < 2_050.0
-    {
-        let rel = xy - SHALLOW_CRYPTS_CENTER;
-        let r = rel.length() as f32;
-        if r < 2_000.0 {
-            let nw = hero_footprint_weight(cell_size_m) * river_guard;
-            let blend = (1.0 - smoothstep(1_380.0, 1_980.0, r)) * nw;
-            if blend > 0.001 {
-                let x = rel.x as f32;
-                let y = rel.y as f32;
-
-                // Smooth southern bay aligned to dry quay bulkhead at y = -68 m (+8.5 m),
-                // sloping cleanly into -6.5..-16 m open ocean south of y = -95 m!
-                let headland_guard = smoothstep(125.0, 210.0, x) * smoothstep(-105.0, -45.0, y);
-                let bay_y = (1.0 - smoothstep(-145.0, -68.0, y)) * (1.0 - headland_guard * 0.85);
-                let bay_x = 1.0 - smoothstep(820.0, 1_220.0, x.abs());
-                let bay_w = bay_y * bay_x;
-
-                // Dry town plateau (+8..13 m) climbing into rugged snowy Frostlands granite bluffs north of y = +140 m!
-                let crag_n = ridged_fbm2(world.seed ^ 0x5C47_0011, xy * (1.0 / 320.0), 3, 2.0, 0.5);
-                let town_z = 8.5
-                    + smoothstep(-60.0, 150.0, y) * 6.5
-                    + smoothstep(135.0, 480.0, y) * (42.0 + 36.0 * crag_n)
-                    + smoothstep(260.0, 620.0, x.abs())
-                        * (28.0 + 24.0 * crag_n)
-                        * smoothstep(-60.0, 80.0, y)
-                    + relief(SHALLOW_CRYPTS_CENTER) * smoothstep(0.0, 400.0, y);
-                let bay_depth = -6.5 - 9.5 * smoothstep(-120.0, -360.0, y);
-                let target_z = town_z * (1.0 - bay_w) + bay_depth * bay_w;
-
-                let h = base_h * (1.0 - blend) + target_z * blend;
-                let is_water = h <= SEA_LEVEL_M;
-                let drift_n = fbm2(world.seed ^ 0x5C47_5A00, xy * (1.0 / 260.0), 2, 2.0, 0.5);
-                let ground = if is_water {
-                    Some(Ground::Ocean)
-                } else if (y > 165.0 || x.abs() > 310.0) && h > 18.0 {
-                    // Drape surrounding Frostlands hills smoothly in wind-drifted Snow & dark granite!
-                    if drift_n > -0.10 || h > 42.0 {
-                        Some(Ground::Snow)
-                    } else {
-                        Some(Ground::HighlandRock)
-                    }
-                } else if y > -75.0 && y <= 165.0 {
-                    Some(Ground::HighlandRock)
-                } else {
-                    None
-                };
-                return HeroGeoMod {
-                    active: true,
-                    height: h,
-                    ground,
-                    wetness: if is_water { 1.0 } else { 0.0 },
-                    shore_sdf_m: coastal_sdf(h),
-                    is_water,
-                    force_dry: false,
-                    lait_shelter_boost: 0.0,
-                    smooths: blend,
-                };
-            }
-        }
-    }
-
     // 14. POOLS on the floors of the chasms.
     if t.chasm > 0.9
         && cell_size_m < 6.0
@@ -1705,7 +1658,7 @@ fn near_coastal_hero(world: &WorldPack, xy: DVec2) -> bool {
             THAYLEN_CENTER,
             AKINAH_CENTER,
             kasitor_ground::CENTER,
-            SHALLOW_CRYPTS_CENTER,
+            crypts_ground::CENTER,
             vedenar_ground::CENTER,
         ]
         .iter()
@@ -2158,16 +2111,16 @@ pub fn scatter_boulders<F>(
 
                 // Special offshore / lake sea-stack formations (coarse LOD >= 9 tier only!):
                 // 1) Sea of Spears rock spires west of Rathalas (`x in 3_990..4_124 km, y in 1_150..1_282 km`)
-                // 2) Dramatic dark granite sea-stacks offshore of The Shallow Crypts (`local.y < -200 m`)
+                // 2) Dramatic dark granite sea-stacks offshore of The Shallow Crypts (`local.y < -560 m`)
                 // 3) Frostlands wet granite coastal sea-stacks (`ocean_w > 0.10, height in -4.5..0 m`)
                 if geo.is_water {
                     if min_lod == 9 && world.nations.len() >= 10 {
                         let in_sea_of_spears = (3_990_000.0..=4_124_000.0).contains(&wx)
                             && (1_150_000.0..=1_282_000.0).contains(&wy);
-                        let sc_dx = wx - SHALLOW_CRYPTS_CENTER.x;
-                        let sc_dy = wy - SHALLOW_CRYPTS_CENTER.y;
+                        let sc_dx = wx - crypts_ground::CENTER.x;
+                        let sc_dy = wy - crypts_ground::CENTER.y;
                         let in_shallow_crypts_bay =
-                            sc_dx.abs() < 780.0 && (-1_100.0..=-200.0).contains(&sc_dy);
+                            sc_dx.abs() < 780.0 && (-1_100.0..=-560.0).contains(&sc_dy);
                         let in_frost_coast = geo.biome == Biome::Frostlands
                             && geo.height > -4.5
                             && geo.macro_sample.ocean_w > 0.10;
@@ -2807,8 +2760,8 @@ mod tests {
         );
 
         // 11. The Shallow Crypts: dry harbor town (y >= -65), clean southern ocean bay (y < -100)!
-        let sc_town = geo_sample(&world, SHALLOW_CRYPTS_CENTER + DVec2::new(0.0, 20.0));
-        let sc_bay = geo_sample(&world, SHALLOW_CRYPTS_CENTER + DVec2::new(0.0, -240.0));
+        let sc_town = geo_sample(&world, crypts_ground::CENTER + DVec2::new(0.0, 20.0));
+        let sc_bay = geo_sample(&world, crypts_ground::CENTER + DVec2::new(0.0, -240.0));
         assert!(
             !sc_town.is_water && sc_town.height >= 6.0,
             "Shallow Crypts town must be dry >= 6 m, got z={}",

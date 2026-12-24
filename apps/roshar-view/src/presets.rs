@@ -1513,21 +1513,18 @@ fn preset_narak_plateaus(world: &WorldPack, aspect: f32, time: f32) -> ShotSpec 
 }
 
 fn preset_frostlands_crypts(world: &WorldPack, aspect: f32, time: f32) -> ShotSpec {
-    // Framed from SSW over the open southern bay past dark granite coastal sea-stacks,
-    // wooden piers, coastal lighthouse/watchtower, and snow-drifted Frostlands hills behind.
+    // From over the harbour across the quay to the vaults behind it.
     let center = find_spot(world, "crypts")
         .or_else(|| find_spot(world, "shallow"))
         .map(|s| s.center)
         .or_else(|| find_settlement(world, "shallow crypts").map(|s| s.pos))
         .unwrap_or(DVec2::new(4_388_550.0, 443_600.0));
-    let cz = ground_z(world, center);
-    let eye_xy = center + DVec2::new(-240.0, -490.0);
-    let eye = safe_eye(world, eye_xy, (cz + 68.0).max(82.0), 50.0);
-    let target = DVec3::new(center.x + 35.0, center.y + 40.0, cz + 18.0);
+    let eye = safe_eye(world, center + DVec2::new(-120.0, -170.0), 46.0, 30.0);
+    let target = DVec3::new(center.x + 70.0, center.y + 80.0, 6.0);
     ShotSpec {
         name: "frostlands_crypts",
         filename: "28_frostlands_crypts.png",
-        description: "SSW bay vista past dark granite sea-stacks, wooden piers, lighthouse, and snowy Frostlands hills",
+        description: "The Shallow Crypts from over their harbour: ships, the quay, and vaulted houses along lanes cut into the rock",
         view: look_at_view(eye, target, 56.0, aspect, time),
         weather: Weather::default(),
         figures: Vec::new(),

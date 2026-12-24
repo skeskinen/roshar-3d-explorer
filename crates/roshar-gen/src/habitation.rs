@@ -274,7 +274,6 @@ const STILT_CELL_M: f64 = 1_536.0;
 
 /// Canonical hero-city centers used for bespoke geomorphology-preserving habitation masks.
 const NARAK_CENTER: DVec2 = DVec2::new(4_501_504.0, 937_984.0);
-const SHALLOW_CRYPTS_CENTER: DVec2 = DVec2::new(4_388_550.0, 443_600.0);
 
 impl<'a> ZoneHabContext<'a> {
     /// Gather all canonical features + deterministic wilderness settlements whose
@@ -2672,7 +2671,6 @@ fn emit_city<F>(
     let is_capital = site.kind == SettlementKind::Capital;
     let is_town = site.kind == SettlementKind::Town;
     let is_narak = site.pos.distance_squared(NARAK_CENTER) < 5_000.0 * 5_000.0;
-    let is_shallow_crypts = site.pos.distance_squared(SHALLOW_CRYPTS_CENTER) < 5_000.0 * 5_000.0;
 
     // 1. Macro Citadel / Civic Center (visible from LOD 5..12!).
     let core_scale = if is_capital {
@@ -2871,9 +2869,8 @@ fn emit_city<F>(
     // 2. Concentric Perimeter Storm-Walls & Bastion Towers (visible from LOD 6..12!).
     //    Suppressed for sheltered/open-coast styles & bespoke hero spots (Kharbranth cliff-bowl,
     //    Reshi pavilions, Shinovar soil cities,
-    //    Narak 4-plateau chasms, Thaylen & Shallow Crypts authored harbor walls).
+    //    Narak 4-plateau chasms, Thaylen authored harbor walls).
     let emit_ring_wall = !(is_narak
-        || (is_shallow_crypts && has_hero_spot_core)
         || matches!(
             style,
             ArchStyle::Kharbranth | ArchStyle::Reshi | ArchStyle::Shin | ArchStyle::Purelake

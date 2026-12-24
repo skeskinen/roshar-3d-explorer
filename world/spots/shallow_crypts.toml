@@ -1,156 +1,230 @@
-# Hero Spot: THE SHALLOW CRYPTS (Southern Frostlands Coastal Port Town)
-# Canonical description (WoR Ch. 1, 11, 14, 17; map_of_the_southern_frostlands.jpg):
-# - Snapped to the rugged southern Frostlands coast at (4,388,550.0, 443,600.0)
-# - Fortified Harbormaster's Citadel & tall coastal beacon watchtower
-# - Low-slung cold-slate ice-rimed StormWedge warehouses & slave-trade market yards
-# - Heavy timber wharves jutting south into the frigid southern ocean cove
-# - Recessed northern cliff-crypt stone bunker entrances cut into the rocky coastal bluff
-# Note: `ground` omitted so southern ocean water & frostlands tundra snow drifts survive!
+# The Shallow Crypts: ships, smoke and the fires of the lights. The town is `world/cities/shallow_crypts.toml`.
 
 [[spots]]
 name = "The Shallow Crypts Harbor"
 center = [4388550.0, 443600.0]
-radius_m = 650.0
-clear_flora = true
+radius_m = 600.0
+clear_flora = false
 
-# ============================================================================
-# HARBORMASTER'S CITADEL & COASTAL BEACON WATCHTOWER
-# ============================================================================
+[[spots.ships]]
+pos = [-219, -94]
+yaw_deg = 270
+length_m = 34
+tint = [0.74, 0.68, 0.56]
 
-[[spots.solids]]
-pos = [85.0, 45.0, 18.0]
-half = [42.0, 32.0, 20.0]
-shape = "StormWedge"
-material = "DarkAshlar"
-tint = [0.64, 0.68, 0.74]
-min_lod = 5
+[[spots.ships]]
+pos = [-81, -89]
+yaw_deg = 270
+length_m = 34
+tint = [0.52, 0.34, 0.28]
 
-# Tall Southern Frostlands Coastal Watchtower (map_of_the_southern_frostlands.jpg)
-[[spots.solids]]
-pos = [165.0, -40.0, 32.0]
-half = [12.0, 10.0, 34.0]
-shape = "Cylinder"
-material = "DarkAshlar"
-tint = [0.68, 0.72, 0.78]
-min_lod = 5
+[[spots.ships]]
+pos = [-97, -86]
+yaw_deg = 90
+length_m = 24
+tint = [0.66, 0.6, 0.5]
 
-[[spots.solids]]
-pos = [165.0, -40.0, 70.0]
-half = [8.5, 8.5, 7.5]
-shape = "Dome"
-material = "StormlightGlass"
-tint = [0.76, 0.90, 1.00]
-min_lod = 5
+[[spots.ships]]
+pos = [39, -92]
+yaw_deg = 270
+length_m = 34
+tint = [0.74, 0.68, 0.56]
 
-# ============================================================================
-# LOW-SLUNG FROST-RIMED STONE WAREHOUSES & HARBOR FORTIFICATION WALL
-# ============================================================================
+[[spots.ships]]
+pos = [21, -93]
+yaw_deg = 90
+length_m = 34
+tint = [0.66, 0.6, 0.5]
 
-# Eastern Storm-Shielding Curtain Wall
-[[spots.solids]]
-pos = [210.0, 65.0, 11.0]
-half = [12.0, 165.0, 13.0]
-shape = "StormWedge"
-material = "DarkAshlar"
-tint = [0.62, 0.66, 0.72]
-min_lod = 5
+[[spots.ships]]
+pos = [177, -82]
+yaw_deg = 90
+length_m = 24
+tint = [0.52, 0.34, 0.28]
 
-[[spots.solids]]
-pos = [-55.0, 25.0, 10.0]
-half = [34.0, 20.0, 11.5]
-shape = "StormWedge"
-material = "DarkAshlar"
-tint = [0.66, 0.70, 0.76]
-min_lod = 6
+[[spots.ships]]
+pos = [161, -87]
+yaw_deg = 270
+length_m = 34
+tint = [0.58, 0.62, 0.62]
 
-[[spots.solids]]
-pos = [-135.0, 45.0, 9.5]
-half = [32.0, 18.0, 11.0]
-shape = "StormWedge"
-material = "FieldStone"
-tint = [0.68, 0.72, 0.76]
-min_lod = 6
+[[spots.ships]]
+pos = [291, -94]
+yaw_deg = 90
+length_m = 34
+tint = [0.58, 0.62, 0.62]
 
-[[spots.solids]]
-pos = [10.0, 115.0, 9.0]
-half = [30.0, 18.0, 10.5]
-shape = "StormWedge"
-material = "DarkAshlar"
-tint = [0.66, 0.70, 0.76]
-min_lod = 6
+[[spots.ships]]
+pos = [230, -250]
+yaw_deg = 200
+length_m = 38
+tint = [0.74, 0.68, 0.56]
 
-[[spots.solids]]
-pos = [-85.0, 125.0, 9.0]
-half = [28.0, 18.0, 10.5]
-shape = "StormWedge"
-material = "FieldStone"
-tint = [0.68, 0.72, 0.78]
-min_lod = 6
+[[spots.ships]]
+pos = [60, -330]
+yaw_deg = 15
+length_m = 32
+tint = [0.66, 0.6, 0.5]
 
-# ============================================================================
-# RECESSED NORTHERN CLIFF-CRYPT STONE BUNKER PORTALS (Namesake Crypts!)
-# ============================================================================
+[[spots.ships]]
+pos = [120, -620]
+yaw_deg = 60
+length_m = 40
+sails = true
+tint = [0.66, 0.6, 0.5]
 
-[[spots.solids]]
-pos = [-40.0, 210.0, 12.0]
-half = [38.0, 18.0, 14.0]
-shape = "Box"
-material = "DarkAshlar"
-tint = [0.54, 0.58, 0.64]
-min_lod = 6
+[[spots.ships]]
+pos = [-500, -900]
+yaw_deg = 75
+length_m = 44
+sails = true
+tint = [0.74, 0.68, 0.56]
 
-[[spots.solids]]
-pos = [65.0, 205.0, 12.0]
-half = [38.0, 18.0, 14.0]
-shape = "Box"
-material = "DarkAshlar"
-tint = [0.54, 0.58, 0.64]
-min_lod = 6
+[[spots.ships]]
+pos = [700, -1300]
+yaw_deg = 130
+length_m = 42
+sails = true
+tint = [0.58, 0.62, 0.62]
 
-# ============================================================================
-# STONE HARBOR QUAY BULKHEAD & HEAVY TIMBER WHARVES JUTTING SOUTH INTO THE COVE
-# Dry town shore sits at y >= -65 m; wharves extend deeply landward to y = -45 m
-# and jut south into the open southern bay (y = -205 m) with ZERO floating gap!
-# ============================================================================
+[[spots.effects]]
+kind = "fire"
+pos = [300.0, -440.0, 17.0]
+radius_m = 0.9
+height_m = 2.2
+strength = 0.9
 
-[[spots.solids]]
-pos = [0.0, -68.0, 3.0]
-half = [155.0, 16.0, 10.0]
-shape = "Box"
-material = "DarkAshlar"
-tint = [0.60, 0.64, 0.70]
-min_lod = 5
+[[spots.effects]]
+kind = "fire"
+pos = [441.0, 6.0, 20.6]
+radius_m = 1.1
+height_m = 2.6
+strength = 0.9
 
-[[spots.solids]]
-pos = [-90.0, -120.0, 4.5]
-half = [14.0, 82.0, 8.5]
-shape = "Box"
-material = "Timber"
-tint = [0.60, 0.52, 0.44]
-min_lod = 6
+[[spots.effects]]
+kind = "smoke"
+pos = [240.9, 299.3, 5.0]
+radius_m = 0.7
+height_m = 14
+strength = 0.43
+tint = [0.72, 0.72, 0.74]
 
-[[spots.solids]]
-pos = [0.0, -125.0, 4.5]
-half = [16.0, 88.0, 8.5]
-shape = "Box"
-material = "Timber"
-tint = [0.60, 0.52, 0.44]
-min_lod = 6
+[[spots.effects]]
+kind = "smoke"
+pos = [138.3, 232.2, 5.0]
+radius_m = 0.7
+height_m = 24
+strength = 0.32
+tint = [0.72, 0.72, 0.74]
 
-[[spots.solids]]
-pos = [85.0, -120.0, 4.5]
-half = [14.0, 82.0, 8.5]
-shape = "Box"
-material = "Timber"
-tint = [0.60, 0.52, 0.44]
-min_lod = 6
+[[spots.effects]]
+kind = "smoke"
+pos = [-137.8, 177.7, 5.0]
+radius_m = 0.7
+height_m = 14
+strength = 0.35
+tint = [0.72, 0.72, 0.74]
 
-# Jagged Eastern Cove Granite Breakwater
-[[spots.solids]]
-pos = [185.0, -165.0, 9.0]
-yaw_deg = -15.0
-half = [16.0, 115.0, 12.0]
-shape = "StormWedge"
-material = "DarkAshlar"
-tint = [0.58, 0.62, 0.68]
-min_lod = 5
+[[spots.effects]]
+kind = "smoke"
+pos = [95.1, 128.2, 5.0]
+radius_m = 0.7
+height_m = 14
+strength = 0.46
+tint = [0.72, 0.72, 0.74]
+
+[[spots.effects]]
+kind = "smoke"
+pos = [-212.9, 79.8, 5.0]
+radius_m = 0.7
+height_m = 14
+strength = 0.37
+tint = [0.72, 0.72, 0.74]
+
+[[spots.effects]]
+kind = "smoke"
+pos = [198.0, 137.5, 5.0]
+radius_m = 0.7
+height_m = 24
+strength = 0.41
+tint = [0.72, 0.72, 0.74]
+
+[[spots.effects]]
+kind = "smoke"
+pos = [60.1, 114.3, 5.0]
+radius_m = 0.7
+height_m = 18
+strength = 0.33
+tint = [0.72, 0.72, 0.74]
+
+[[spots.effects]]
+kind = "smoke"
+pos = [240.3, 232.3, 5.0]
+radius_m = 0.7
+height_m = 14
+strength = 0.28
+tint = [0.72, 0.72, 0.74]
+
+[[spots.effects]]
+kind = "smoke"
+pos = [-106.8, 23.1, 5.0]
+radius_m = 0.7
+height_m = 18
+strength = 0.45
+tint = [0.72, 0.72, 0.74]
+
+[[spots.effects]]
+kind = "smoke"
+pos = [-32.9, 211.0, 5.0]
+radius_m = 0.7
+height_m = 14
+strength = 0.36
+tint = [0.72, 0.72, 0.74]
+
+[[spots.effects]]
+kind = "smoke"
+pos = [2.9, 295.9, 5.0]
+radius_m = 0.7
+height_m = 14
+strength = 0.35
+tint = [0.72, 0.72, 0.74]
+
+[[spots.effects]]
+kind = "smoke"
+pos = [196.2, 52.6, 5.0]
+radius_m = 0.7
+height_m = 18
+strength = 0.5
+tint = [0.72, 0.72, 0.74]
+
+[[spots.effects]]
+kind = "smoke"
+pos = [-212.8, 95.5, 5.0]
+radius_m = 0.7
+height_m = 24
+strength = 0.33
+tint = [0.72, 0.72, 0.74]
+
+[[spots.effects]]
+kind = "smoke"
+pos = [-212.9, 79.0, 5.0]
+radius_m = 0.7
+height_m = 18
+strength = 0.5
+tint = [0.72, 0.72, 0.74]
+
+[[spots.effects]]
+kind = "smoke"
+pos = [400.6, 48.1, 5.0]
+radius_m = 0.7
+height_m = 14
+strength = 0.3
+tint = [0.72, 0.72, 0.74]
+
+[[spots.effects]]
+kind = "smoke"
+pos = [63.2, 22.7, 5.0]
+radius_m = 0.7
+height_m = 24
+strength = 0.33
+tint = [0.72, 0.72, 0.74]

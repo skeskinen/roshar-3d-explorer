@@ -1,0 +1,50 @@
+# The Shallow Crypts, a port on the southern edge of the Frostlands. From the books: sailors warn of it as a dangerous
+# place, though nothing about it looks remarkable; slaves are sold there to caravans that take them north to the
+# Shattered Plains (The Way of Kings, chapters 1 and 2; Words of Radiance, chapter 1). Ours is all that one can see: the
+# lanes cut into a shelf of rock, the vaulted houses along them, the yard, the harbour, the mole and its light. The
+# ground is `roshar_gen::crypts_ground`, the buildings are `roshar_gen::city::crypts`. Metres east and north of the
+# settlement.
+
+settlement = "The Shallow Crypts"
+
+# No wall; only the edge of the plan, clockwise.
+wall = [[-300, -66], [-300, 430], [-150, 520], [80, 560], [300, 520], [470, 430], [470, -66]]
+gates = [[82, 548]]
+
+[style]
+houses = [[0.70, 0.70, 0.68], [0.52, 0.56, 0.62], [0.86, 0.74, 0.56], [0.66, 0.46, 0.38], [0.56, 0.68, 0.66], [0.60, 0.52, 0.44]]
+roofs = [[0.50, 0.51, 0.52], [0.62, 0.52, 0.44], [0.40, 0.45, 0.50], [0.50, 0.56, 0.42], [0.66, 0.60, 0.54], [0.44, 0.38, 0.36]]
+roof_kinds = [1.0, 0.0, 0.0, 0.0]
+storeys = [1.0, 0.0, 0.0, 0.0]
+pitch = 0.6
+cloth = [[0.52, 0.22, 0.16], [0.70, 0.62, 0.46], [0.24, 0.34, 0.38], [0.58, 0.44, 0.20]]
+wall_height_m = 0.0
+wall_tint = [0.70, 0.70, 0.68]
+wall_rock = false
+banner = [0.30, 0.34, 0.38]
+farms = false
+
+[[piers]]
+from = [-210, -60]
+to = [-210, -122]
+half_m = 3.0
+
+[[piers]]
+from = [-90, -60]
+to = [-90, -138]
+half_m = 3.0
+
+[[piers]]
+from = [30, -60]
+to = [30, -150]
+half_m = 3.0
+
+[[piers]]
+from = [170, -60]
+to = [170, -144]
+half_m = 3.0
+
+[[piers]]
+from = [300, -60]
+to = [300, -130]
+half_m = 3.0

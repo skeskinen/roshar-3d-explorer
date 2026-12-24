@@ -211,7 +211,9 @@ Arriving at a place through an event shows the place as it was then.
     of the Triumvirate and houses against the rock (`city::rall`). It moved 26 km, into the mountains
   - [x] Kasitor: a round bay between two horns (`kasitor_ground`) and around it a city in three tiers of brick houses,
     with stands on the quay to watch the four pedestals in the water, a hall and a tower of the hour
-    (`city::kasitor`). Not on the list at first; the Shallow Crypts and Akinah are still crude
+    (`city::kasitor`). Not on the list at first
+  - [x] The Shallow Crypts: vaulted houses along lanes cut into a shelf of rock (`crypts_ground`), the yard where slaves
+    are sold, a quay and a mole with a light (`city::crypts`). Not on the list either; Akinah is still crude
 - [x] **5.3 Kholinar**: the four gates that had no road lead to the villages around the city, one of them over the
   river, and each windblade is one smooth solid (`city::blade`, shapes `Blade0` to `Blade3`).
 - [x] **5.4 The warcamps**: ten camps in craters whose rims are part of the terrain (`crater_rim` in `geology.rs`),
