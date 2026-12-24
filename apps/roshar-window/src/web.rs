@@ -139,10 +139,8 @@ struct Field {
     input: web_sys::HtmlInputElement,
     typed: Rc<RefCell<Option<String>>>,
     entered: Rc<Cell<bool>>,
-    _listens: (
-        Closure<dyn FnMut()>,
-        Closure<dyn FnMut(web_sys::KeyboardEvent)>,
-    ),
+    _types: Closure<dyn FnMut()>,
+    _enters: Closure<dyn FnMut(web_sys::KeyboardEvent)>,
 }
 
 impl Field {
@@ -177,7 +175,8 @@ impl Field {
             input,
             typed,
             entered,
-            _listens: (types, enters),
+            _types: types,
+            _enters: enters,
         })
     }
 }
