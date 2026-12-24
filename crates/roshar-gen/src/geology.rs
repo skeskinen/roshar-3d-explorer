@@ -13,6 +13,7 @@ use roshar_pack::{
 
 use crate::base_terrain::{BaseSample, Surface};
 use crate::cover::{self, Tone, Zone};
+use crate::kasitor_ground;
 use crate::kharbranth_ground;
 use crate::land::{Land, land, prior};
 use crate::noise::{
@@ -751,7 +752,6 @@ fn thaylen_bow(y: f32) -> f32 {
 const URITHIRU_CENTER: DVec2 = tower_ground::CENTER;
 pub(crate) const NARAK_CENTER: DVec2 = DVec2::new(4_501_504.0, 937_984.0);
 const AKINAH_CENTER: DVec2 = DVec2::new(419_060.0, 1_496_828.0);
-const KASITOR_CENTER: DVec2 = DVec2::new(1_272_050.0, 2_383_500.0);
 const SHALLOW_CRYPTS_CENTER: DVec2 = DVec2::new(4_388_550.0, 443_600.0);
 
 /// Compute the crest-signed east-vs-west Misted Mountains rain-shadow factor.
@@ -1200,7 +1200,7 @@ fn hero_footprint_weight(cell_size_m: f32) -> f32 {
 
 /// Evaluate canonical hero site geomorphology (Yeddaw Spiral Trenches, Kharbranth Cliff-Bowl,
 /// Thaylen City Bay & Stepped Mountain, Rathalas Rift Canyon, The Valley Horseshoe Canyon,
-/// Narak's 4 Chasm-Separated Plateaus, Akinah Northern Island, Kasitor NW Bay, and
+/// Narak's 4 Chasm-Separated Plateaus, Akinah Northern Island, Kasitor's bay, and
 /// The Shallow Crypts Southern Harbor).
 ///
 /// Strictly O(1) bounding-box culled so non-hero terrain pays zero cost, and Nyquist band-limited
@@ -1285,6 +1285,29 @@ fn eval_hero_geomorphology(
             ground: city.ground,
             wetness: if is_water { 1.0 } else { 0.0 },
             shore_sdf_m: city.water.clamp(-15.9, 16.0),
+            is_water,
+            force_dry: false,
+            lait_shelter_boost: 0.0,
+            smooths: city.weight,
+        };
+    }
+
+    // KASITOR around its bay.
+    let rel = (xy - kasitor_ground::CENTER).as_vec2();
+    if let Some(city) = kasitor_ground::crescent(rel, cell_size_m, base_h)
+        && city.weight > 0.001
+    {
+        let h = base_h + (city.height - base_h) * river_guard;
+        let is_water = h <= SEA_LEVEL_M;
+        return HeroGeoMod {
+            active: true,
+            height: h,
+            ground: match is_water {
+                true => Some(Ground::Ocean),
+                false => None,
+            },
+            wetness: if is_water { 1.0 } else { 0.0 },
+            shore_sdf_m: coastal_sdf(h),
             is_water,
             force_dry: false,
             lait_shelter_boost: 0.0,
@@ -1577,58 +1600,6 @@ fn eval_hero_geomorphology(
         }
     }
 
-    // 8. KASITOR NW HARBOR BAY & CUSICESH PEDESTAL CHANNEL at (1_272_050, 2_383_500)
-    //    Carves a clean NW-opening bay along nw_dist = (-x + y) * 0.7071 so all 4 golden Cusicesh
-    //    pedestals (nw_dist = 509..615 m) and both wooden quays (281..397 m) stand in open ocean
-    //    while the golden 4-story Iriali city stays cleanly dry SE of nw_dist <= 285 m!
-    if (xy.x - KASITOR_CENTER.x).abs() < 1_950.0 && (xy.y - KASITOR_CENTER.y).abs() < 1_950.0 {
-        let rel = xy - KASITOR_CENTER;
-        let r = rel.length() as f32;
-        if r < 1_900.0 {
-            let nw = hero_footprint_weight(cell_size_m) * river_guard;
-            let blend = (1.0 - smoothstep(1_320.0, 1_880.0, r)) * nw;
-            if blend > 0.001 {
-                const INV_SQRT2: f32 = std::f32::consts::FRAC_1_SQRT_2;
-                let nw_dist = (-rel.x as f32 + rel.y as f32) * INV_SQRT2;
-                let sw_ne = (rel.x as f32 + rel.y as f32) * INV_SQRT2;
-
-                // Wide open NW bay aligned to dry quay bulkhead at nw_dist = 243 m (+5.5 m),
-                // sloping smoothly across waterline (z = 0 at nw_dist ~ 274 m) to -14 m offshore!
-                let bay_nw = smoothstep(243.0, 345.0, nw_dist);
-                let bay_lat = 1.0 - smoothstep(780.0, 1_080.0, sw_ne.abs());
-                let bay_w = bay_nw * bay_lat;
-
-                // Terraced dry golden Iriali waterfront rising SE from +5.5 m at quay to +28 m upper city.
-                let dry_z = 5.5
-                    + smoothstep(243.0, -320.0, nw_dist) * 22.0
-                    + (base_h - 27.5).max(0.0) * smoothstep(100.0, -1_100.0, nw_dist);
-                let bay_depth = -7.5 - 6.5 * smoothstep(345.0, 680.0, nw_dist);
-                let target_z = dry_z * (1.0 - bay_w) + bay_depth * bay_w;
-
-                let h = base_h * (1.0 - blend) + target_z * blend;
-                let is_water = h <= SEA_LEVEL_M;
-                let ground = if is_water {
-                    Some(Ground::Ocean)
-                } else if nw_dist > 250.0 && h < 4.5 {
-                    Some(Ground::Sand)
-                } else {
-                    None
-                };
-                return HeroGeoMod {
-                    active: true,
-                    height: h,
-                    ground,
-                    wetness: if is_water { 1.0 } else { 0.0 },
-                    shore_sdf_m: coastal_sdf(h),
-                    is_water,
-                    force_dry: false,
-                    lait_shelter_boost: 0.0,
-                    smooths: blend,
-                };
-            }
-        }
-    }
-
     // 9. THE SHALLOW CRYPTS SOUTHERN FROSTLANDS HARBOR at (4_388_550, 443_600)
     //    Clean southern ocean bay (local.y < -85 m -> -6..-16 m), dry fortified town shelf
     //    (local.y >= -65 m -> >= +7..14 m, ZERO turquoise puddles under cobble!), rising northward
@@ -1733,7 +1704,7 @@ fn near_coastal_hero(world: &WorldPack, xy: DVec2) -> bool {
             KHARBRANTH_CENTER,
             THAYLEN_CENTER,
             AKINAH_CENTER,
-            KASITOR_CENTER,
+            kasitor_ground::CENTER,
             SHALLOW_CRYPTS_CENTER,
             vedenar_ground::CENTER,
         ]
@@ -2819,9 +2790,10 @@ mod tests {
             ak_spike.height
         );
 
-        // 10. Kasitor NW bay: golden city SE dry, all 4 Cusicesh pedestals in open ocean bay!
-        let kas_city = geo_sample(&world, KASITOR_CENTER + DVec2::new(65.0, -45.0));
-        let kas_ped = geo_sample(&world, KASITOR_CENTER + DVec2::new(-420.0, 340.0));
+        // 10. Kasitor is dry, the pedestals stand in its bay.
+        let kas = kasitor_ground::CENTER;
+        let kas_city = geo_sample(&world, kas + DVec2::new(65.0, -45.0));
+        let kas_ped = geo_sample(&world, kas + kasitor_ground::at(0.0, -150.0).as_dvec2());
         assert!(
             !kas_city.is_water && kas_city.height >= 5.0,
             "Kasitor city core must be dry >= 5 m, got z={}",

@@ -273,22 +273,8 @@ const HUT_CELL_M: f64 = 1_024.0;
 const STILT_CELL_M: f64 = 1_536.0;
 
 /// Canonical hero-city centers used for bespoke geomorphology-preserving habitation masks.
-const KASITOR_CENTER: DVec2 = DVec2::new(1_272_050.0, 2_383_500.0);
 const NARAK_CENTER: DVec2 = DVec2::new(4_501_504.0, 937_984.0);
 const SHALLOW_CRYPTS_CENTER: DVec2 = DVec2::new(4_388_550.0, 443_600.0);
-
-/// Returns true when `xy` falls inside Kasitor's carved NW Cusicesh harbor bay
-/// (seaward of the `d_nw = 243 m` stone quay bulkhead within `1,450 m` of Kasitor).
-#[inline]
-fn in_kasitor_nw_bay(xy: DVec2) -> bool {
-    let local = xy - KASITOR_CENTER;
-    if local.length_squared() > 1_450.0 * 1_450.0 {
-        return false;
-    }
-    let nw_proj =
-        local.x * -std::f64::consts::FRAC_1_SQRT_2 + local.y * std::f64::consts::FRAC_1_SQRT_2;
-    nw_proj > 245.0
-}
 
 impl<'a> ZoneHabContext<'a> {
     /// Gather all canonical features + deterministic wilderness settlements whose
@@ -1139,10 +1125,6 @@ pub fn apply_habitation_mod(xy: DVec2, geo: &GeoSample, ctx: &ZoneHabContext<'_>
             continue;
         }
         if geo.is_water || geo.ground.is_water() || geo.height < 2.2 {
-            continue;
-        }
-        // Keep Kasitor's NW harbor bay completely free of Cobble!
-        if in_kasitor_nw_bay(xy) {
             continue;
         }
 
@@ -2689,7 +2671,6 @@ fn emit_city<F>(
     let r = site.radius_m as f64;
     let is_capital = site.kind == SettlementKind::Capital;
     let is_town = site.kind == SettlementKind::Town;
-    let is_kasitor = site.pos.distance_squared(KASITOR_CENTER) < 5_000.0 * 5_000.0;
     let is_narak = site.pos.distance_squared(NARAK_CENTER) < 5_000.0 * 5_000.0;
     let is_shallow_crypts = site.pos.distance_squared(SHALLOW_CRYPTS_CENTER) < 5_000.0 * 5_000.0;
 
@@ -2890,9 +2871,8 @@ fn emit_city<F>(
     // 2. Concentric Perimeter Storm-Walls & Bastion Towers (visible from LOD 6..12!).
     //    Suppressed for sheltered/open-coast styles & bespoke hero spots (Kharbranth cliff-bowl,
     //    Reshi pavilions, Shinovar soil cities,
-    //    Kasitor open bay, Narak 4-plateau chasms, Thaylen & Shallow Crypts authored harbor walls).
-    let emit_ring_wall = !(is_kasitor
-        || is_narak
+    //    Narak 4-plateau chasms, Thaylen & Shallow Crypts authored harbor walls).
+    let emit_ring_wall = !(is_narak
         || (is_shallow_crypts && has_hero_spot_core)
         || matches!(
             style,
@@ -3087,10 +3067,6 @@ fn emit_city<F>(
                 continue;
             }
             if rel.x.abs() < 24.0 || rel.y.abs() < 24.0 {
-                continue;
-            }
-            // Kasitor: never spawn city buildings out in the carved NW Cusicesh harbor bay!
-            if is_kasitor && in_kasitor_nw_bay(wp) {
                 continue;
             }
             // Makabak Imperial Capital (Azimir): 8-ray star + orthogonal avenues!
@@ -5855,13 +5831,5 @@ mod tests {
                 "{style:?} must NOT emit Vorin StormWedge bunkers"
             );
         }
-
-        // 5. Kasitor NW harbor bay mask excludes waterward bay points and allows dry SE city.
-        assert!(in_kasitor_nw_bay(
-            KASITOR_CENTER + DVec2::new(-320.0, 420.0)
-        ));
-        assert!(!in_kasitor_nw_bay(
-            KASITOR_CENTER + DVec2::new(150.0, -150.0)
-        ));
     }
 }

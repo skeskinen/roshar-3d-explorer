@@ -1423,21 +1423,17 @@ fn preset_reshi_taina(world: &WorldPack, aspect: f32, time: f32) -> ShotSpec {
 }
 
 fn preset_iri_kasitor(world: &WorldPack, aspect: f32, time: f32) -> ShotSpec {
-    // Looking SE from over the carved NW bay past the 4 golden Cusicesh pedestals rising
-    // from open bay water toward the wooden pier and golden 4-story Iriali coastal skyline.
+    // From over the upper tier across the city to its bay, with the sun behind.
     let center = find_spot(world, "kasitor")
         .map(|s| s.center)
         .or_else(|| find_settlement(world, "kasitor").map(|s| s.pos))
         .unwrap_or(DVec2::new(1_272_050.0, 2_383_500.0));
-    let eye_xy = center + DVec2::new(-760.0, 580.0);
-    let eye = safe_eye(world, eye_xy, 108.0, 55.0);
-    let target_xy = center + DVec2::new(-180.0, 140.0);
-    let tz = ground_z(world, target_xy);
-    let target = DVec3::new(target_xy.x, target_xy.y, tz + 18.0);
+    let eye = safe_eye(world, center + DVec2::new(120.0, -470.0), 92.0, 55.0);
+    let target = DVec3::new(center.x - 210.0, center.y + 160.0, 4.0);
     ShotSpec {
         name: "iri_kasitor",
         filename: "24_iri_kasitor.png",
-        description: "NW Kasitor Bay past the 4 golden Cusicesh pedestals toward wooden piers and golden 4-story Iriali skyline",
+        description: "Kasitor from over its upper tier: the hall, the tower of the hour, and the bay between its horns",
         view: look_at_view(eye, target, 54.0, aspect, time),
         weather: Weather::default(),
         figures: Vec::new(),

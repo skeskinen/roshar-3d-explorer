@@ -209,6 +209,9 @@ Arriving at a place through an event shows the place as it was then.
   - [x] Rall Elorim: a floor under a roof of rock in the lee of a mountain (`rall_ground`; the roof is the shape
     `Overhang`), falls over its edge into a round reservoir with the temple over the Oathgate, five canals, the palace
     of the Triumvirate and houses against the rock (`city::rall`). It moved 26 km, into the mountains
+  - [x] Kasitor: a round bay between two horns (`kasitor_ground`) and around it a city in three tiers of brick houses,
+    with stands on the quay to watch the four pedestals in the water, a hall and a tower of the hour
+    (`city::kasitor`). Not on the list at first; the Shallow Crypts and Akinah are still crude
 - [x] **5.3 Kholinar**: the four gates that had no road lead to the villages around the city, one of them over the
   river, and each windblade is one smooth solid (`city::blade`, shapes `Blade0` to `Blade3`).
 - [x] **5.4 The warcamps**: ten camps in craters whose rims are part of the terrain (`crater_rim` in `geology.rs`),
@@ -294,8 +297,8 @@ sold): realistic and weathered, not cartoonish. Six pictures come with the fetch
   for two hands). An action only sets targets; `Follower` makes the way between any two of them. Hands close on what
   they hold and turn along it. Towns use them, and squads drill in the warcamps. People sit on benches, beside walls
   and in rings on the ground (`State::sat` and `seat`), and crews of fifteen run with a bridge on the road between
-  the warcamps (`traffic.rs`). In battles pairs fight (`Act::Duel`): one thrusts high, straight down on or low, the other parries,
-  the shafts meet and are heard, and both step to and fro together (`--strip duel`). Left: falling, flying.*
+  the warcamps (`traffic.rs`). In battles pairs fight (`Act::Duel`): one strikes high, from above or low, the other
+  parries, the shafts meet and are heard, and both step to and fro together (`--strip duel`). Left: falling, flying.*
 - [x] **6.9 Populate a place.** As a trial, people going about their day in Kholinar's market, and figures
   in the Battle of Kholinar. *Needs 6.7, 4.3.*
   *Done: `roshar_render::crowd` puts people in all towns, villages and camps within 230 m of the camera. They walk

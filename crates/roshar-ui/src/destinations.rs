@@ -433,11 +433,10 @@ pub fn destination_view(world: &WorldPack, kind: DestKind, aspect: f32, time: f3
         }
         DestKind::Kasitor => {
             let p = find_site(world, "kasitor").unwrap_or(DVec2::new(1_272_050.0, 2_383_500.0));
-            let gz = sample_ground(world, p);
-            let eye = safe_eye(world, p + DVec2::new(-760.0, 580.0), 108.0, 35.0);
+            let eye = safe_eye(world, p + DVec2::new(120.0, -470.0), 92.0, 35.0);
             look_at(
                 eye,
-                DVec3::new(p.x - 160.0, p.y + 135.0, gz + 20.0),
+                DVec3::new(p.x - 210.0, p.y + 160.0, 4.0),
                 56.0,
                 aspect,
                 time,
