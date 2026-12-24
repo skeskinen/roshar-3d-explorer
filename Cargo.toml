@@ -3,6 +3,7 @@ resolver = "2"
 members = [
     "crates/roshar-pack",
     "crates/roshar-lore",
+    "crates/roshar-figure",
     "crates/roshar-gen",
     "crates/roshar-render",
     "crates/roshar-ui",

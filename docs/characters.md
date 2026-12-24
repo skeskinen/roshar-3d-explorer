@@ -17,8 +17,8 @@ capture clips at run time.
 
 ## Skeleton
 
-About 20 joints, parents first: root (on the ground), pelvis, spine, chest, neck, head; on each side
-clavicle, upper arm, forearm, hand, thigh, shin, foot; and one joint for what is held.
+23 joints, parents first: root (on the ground), pelvis, spine, chest, neck, head; on each side
+clavicle, upper arm, forearm, hand, thigh, shin, foot, toes; and one joint for what is held.
 
 - Body frame: `x` forward, `y` left, `z` up, metres, origin on the ground under the figure.
 - Reference body 1.75 m tall with ordinary adult proportions (Drillis and Contini): hips at 0.53 of the
@@ -41,7 +41,8 @@ Blend directions as rotations, not by averaging vectors, or an elbow flips when 
 
 ## Walking and running
 
-- Use measured cycles: a walk at 1.4 m/s, a jog at 3.6 and a sprint at 9.5, each as about 16 samples per
+- The cycles in `gait.rs` are drawn by hand, because the open recordings below could not be reached when they
+  were made. Better: measured cycles, a walk at 1.4 m/s, a jog at 3.6 and a sprint at 9.5, each as 16 samples per
   stride of pelvis, trunk, arm and leg angles. Store lengths relative to leg length, so short and tall
   figures both look right. Open data to take them from:
   - walking: Van Criekinge et al. 2023, doi:10.1038/s41597-023-02767-y (CC0)

@@ -1,0 +1,7 @@
+[package]
+name = "roshar-figure"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+glam.workspace = true

@@ -1,0 +1,444 @@
+//! Movement is measured: still pictures hide what is wrong with it.
+
+use glam::{DVec2, DVec3, Vec2, Vec3, dvec2};
+
+use crate::skeleton::{ANKLE, BALL, HEEL};
+use crate::*;
+
+const DT: f32 = 1.0 / 60.0;
+
+type Ground = fn(DVec2) -> f32;
+
+const GROUNDS: [(&str, Ground); 6] = [
+    ("flat", |_| 0.0),
+    ("up", |p| 0.30 * p.x as f32),
+    ("down", |p| -0.30 * p.x as f32),
+    ("across", |p| 0.22 * p.y as f32),
+    ("stairs", |p| 0.17 * (p.x / 0.32).floor() as f32),
+    ("rough", |p| {
+        (0.10 * (p.x * 1.3).sin() * (p.y * 1.1 + 0.4).cos() + 0.03 * (p.x * 3.1 + p.y * 2.3).sin())
+            as f32
+    }),
+];
+
+/// The worst of everything over some seconds of movement.
+#[derive(Debug, Default)]
+struct Worst {
+    /// Way a foot slides during one stand, and its distance from the ground, above and below.
+    slide: f32,
+    hover: f32,
+    sink: f32,
+    /// How far a foot dips into the ground on its way through the air.
+    trip: f32,
+    /// Least and greatest bend of knees and elbows, radians.
+    knee: (f32, f32),
+    elbow: (f32, f32),
+    /// Elbows bend the forearm forward and up.
+    elbows_back: bool,
+    /// Jolts: change of a joint's way from frame to frame, against the hips, and of its turning.
+    jolt: f32,
+    spin: f32,
+    /// Jolt of the head in the world.
+    head: f32,
+    /// Closest that a wrist comes to the middle of the trunk, and one foot to the other.
+    wrist: f32,
+    feet: f32,
+    at: [f32; 6],
+}
+
+fn bend(p: &Pose, a: Joint, b: Joint, fold: f32) -> f32 {
+    let (a, b) = (p.joint(a).rot, p.joint(b).rot);
+    let d = (a.inverse() * b) * Vec3::NEG_Z;
+    (fold * -d.x).atan2(-d.z)
+}
+
+fn apart(a: [DVec3; 2], b: [DVec3; 2]) -> f32 {
+    let mut least = f64::MAX;
+    for i in 0..=8 {
+        for j in 0..=8 {
+            let (p, q) = (
+                a[0].lerp(a[1], i as f64 / 8.0),
+                b[0].lerp(b[1], j as f64 / 8.0),
+            );
+            least = least.min(p.distance(q));
+        }
+    }
+    least as f32
+}
+
+/// Follow a figure for some seconds while `wish` says what it is to do.
+fn measure(
+    body: &Body,
+    ground: Ground,
+    mut s: State,
+    time: f32,
+    dt: f32,
+    wish: impl Fn(f32) -> Wish,
+) -> Worst {
+    let mut w = Worst {
+        knee: (9.0, -9.0),
+        elbow: (9.0, -9.0),
+        wrist: 9.0,
+        feet: 9.0,
+        elbows_back: true,
+        ..Worst::default()
+    };
+    let scale = body.scale();
+    let mut f = Follower::default();
+    let mut last: Vec<Pose> = Vec::new();
+    let mut slid = [0.0f32; 2];
+    let mut stood = [false; 2];
+    for k in 0..(time / dt) as usize {
+        let t = k as f32 * dt;
+        s.advance(body, &wish(t), &ground, dt);
+        let p = f.follow(&s, body, &ground, dt);
+        assert!(
+            p.joints
+                .iter()
+                .all(|j| j.pos.is_finite() && j.rot.is_normalized())
+        );
+        let soles = [(Joint::FootL, 0), (Joint::FootR, 1)].map(|(j, side)| {
+            let foot = p.joint(j);
+            let spot = |x: f32| p.at(j) + (foot.rot * Vec3::new(x, 0.0, -ANKLE) * scale).as_dvec3();
+            let (heel, ball) = (spot(HEEL), spot(BALL));
+            let over = [heel, ball].map(|q| (q.z - ground(q.truncate()) as f64) as f32);
+            let low = over[0].min(over[1]);
+            let stands = f.stands(side);
+            if stands {
+                if low > w.hover {
+                    (w.hover, w.at[0]) = (low, t);
+                }
+                w.sink = w.sink.max(-low);
+            } else {
+                w.trip = w.trip.max(-low);
+            }
+            (heel, ball, stands)
+        });
+        if let Some(q) = last.last() {
+            for (k, j) in [Joint::FootL, Joint::FootR].into_iter().enumerate() {
+                let foot = q.joint(j);
+                let old =
+                    |x: f32| q.at(j) + (foot.rot * Vec3::new(x, 0.0, -ANKLE) * scale).as_dvec3();
+                if soles[k].2 && stood[k] {
+                    let way = old(HEEL)
+                        .distance(soles[k].0)
+                        .min(old(BALL).distance(soles[k].1));
+                    slid[k] += way as f32;
+                } else {
+                    slid[k] = 0.0;
+                }
+                if slid[k] > w.slide {
+                    (w.slide, w.at[1]) = (slid[k], t);
+                }
+                stood[k] = soles[k].2;
+            }
+        }
+        w.feet = w
+            .feet
+            .min(apart([soles[0].0, soles[0].1], [soles[1].0, soles[1].1]));
+        for (a, b, fold) in [
+            (Joint::ThighL, Joint::ShinL, 1.0),
+            (Joint::ThighR, Joint::ShinR, 1.0),
+        ] {
+            let x = bend(&p, a, b, fold);
+            w.knee = (w.knee.0.min(x), w.knee.1.max(x));
+        }
+        for (a, b, c) in [
+            (Joint::UpperArmL, Joint::ForearmL, Joint::HandL),
+            (Joint::UpperArmR, Joint::ForearmR, Joint::HandR),
+        ] {
+            let (upper, fore) = (p.at(b) - p.at(a), p.at(c) - p.at(b));
+            let hinge = upper.cross(fore).as_vec3();
+            w.elbows_back &= hinge.dot(p.joint(Joint::Chest).rot * Vec3::Y) < 0.0;
+            let x = bend(&p, a, b, -1.0);
+            w.elbow = (w.elbow.0.min(x), w.elbow.1.max(x));
+        }
+        let trunk = [p.at(Joint::Pelvis), p.at(Joint::Neck)];
+        for j in [Joint::HandL, Joint::HandR] {
+            w.wrist = w.wrist.min(apart([p.at(j), p.at(j)], trunk));
+        }
+        if let [.., a, b] = &last[..] {
+            for j in Joint::ALL {
+                let rel = |p: &Pose| (p.at(j) - p.at(Joint::Pelvis)).as_vec3();
+                let jolt = (rel(&p) - rel(b) * 2.0 + rel(a)).length();
+                if jolt > w.jolt {
+                    (w.jolt, w.at[2], w.at[3]) = (jolt, t, j as u8 as f32);
+                }
+                let turn = |p: &Pose, q: &Pose| {
+                    let d = p.joint(j).rot * q.joint(j).rot.inverse();
+                    if d.w < 0.0 {
+                        (-d).to_scaled_axis()
+                    } else {
+                        d.to_scaled_axis()
+                    }
+                };
+                let spin = (turn(&p, b) - turn(b, a)).length();
+                if spin > w.spin {
+                    (w.spin, w.at[4], w.at[5]) = (spin, t, j as u8 as f32);
+                }
+            }
+            let h = Joint::Head;
+            w.head = w
+                .head
+                .max((p.at(h) - b.at(h) * 2.0 + a.at(h)).length() as f32);
+        }
+        last.push(p);
+    }
+    w
+}
+
+fn east(speed: f32) -> Wish {
+    Wish {
+        velocity: Vec2::X * speed,
+        ..Wish::default()
+    }
+}
+
+fn show(w: &Worst) -> String {
+    let mm = |x: f32| (x * 1e3).round();
+    let deg = |x: (f32, f32)| (x.0.to_degrees().round(), x.1.to_degrees().round());
+    format!(
+        "slide {} hover {} sink {} trip {} mm, knee {:?} elbow {:?}, jolt {} head {} mm, spin {:.0}, wrist {} feet {} mm, at {:?}",
+        mm(w.slide),
+        mm(w.hover),
+        mm(w.sink),
+        mm(w.trip),
+        deg(w.knee),
+        deg(w.elbow),
+        mm(w.jolt),
+        mm(w.head),
+        w.spin.to_degrees(),
+        mm(w.wrist),
+        mm(w.feet),
+        w.at
+    )
+}
+
+/// What holds for all movement on any ground.
+fn check(what: &str, w: &Worst, scale: f32) {
+    // Over a whole stand. In the frame where the weight goes from heel to ball neither is quite still.
+    let ok = w.slide < 0.007
+        && w.hover < 0.02
+        && w.sink < 0.02
+        && w.knee.0 > -0.01
+        && w.knee.1 < 151f32.to_radians()
+        && w.elbow.0 > 0.0
+        && w.elbow.1 < 151f32.to_radians()
+        && w.elbows_back
+        && w.wrist > 0.11 * scale
+        && w.feet > 0.04 * scale;
+    assert!(ok, "{what}: {}", show(w));
+}
+
+const SPEEDS: [f32; 10] = [0.0, 0.3, 0.8, 1.4, 2.0, 2.6, 3.6, 5.0, 7.0, 9.5];
+
+/// Steady movement is without a jolt too: the head goes evenly, and nothing jumps against the hips.
+#[test]
+fn walks_and_runs_on_slopes_without_sliding() {
+    let mut bad = Vec::new();
+    for (height, build) in [(1.75, 1.0), (1.1, 0.85), (2.1, 1.25)] {
+        let body = Body {
+            height_m: height,
+            build,
+            ..Body::default()
+        };
+        for (name, ground) in GROUNDS.into_iter().filter(|g| g.0 != "stairs") {
+            for v in SPEEDS {
+                if v > 5.5 && ["up", "down"].contains(&name) {
+                    // `advance` does not let it go that fast there.
+                    continue;
+                }
+                let v = v * body.scale().sqrt();
+                let s = State::going(dvec2(0.1, 0.0), 0.0, v, 0.0, 3);
+                let w = measure(&body, ground, s, 4.0, DT, |_| east(v));
+                let what = format!("{height} m, {name}, {v} m/s");
+                check(&what, &w, body.scale());
+                // On rough ground no two steps are alike, less so the shorter the legs.
+                let head = if name == "rough" { 0.028 } else { 0.018 };
+                let calm =
+                    w.head < head && w.trip < 0.01 && w.jolt < 0.16 * body.scale() + 0.02 * v;
+                if !calm {
+                    bad.push(format!("{what}: {}", show(&w)));
+                }
+            }
+        }
+    }
+    assert!(bad.is_empty(), "{bad:#?}");
+}
+
+#[test]
+fn climbs_steps() {
+    let body = Body::default();
+    for v in [0.8, 1.4, 2.0, 3.6] {
+        for way in [1.0, -1.0] {
+            let s = State::going(
+                dvec2(0.1, 0.0),
+                if way > 0.0 { 0.0 } else { std::f32::consts::PI },
+                v,
+                0.0,
+                3,
+            );
+            let wish = Wish {
+                yaw: s.yaw,
+                velocity: s.velocity,
+                ..Wish::default()
+            };
+            let w = measure(&body, GROUNDS[4].1, s, 4.0, DT, |_| wish);
+            let what = format!("steps, {} m/s", v * way);
+            check(&what, &w, 1.0);
+            assert!(w.trip < 0.08 && w.head < 0.15, "{what}: {}", show(&w));
+        }
+    }
+}
+
+#[test]
+fn changes_without_a_jump() {
+    fn turn(yaw: f32, v: f32) -> Wish {
+        Wish {
+            yaw,
+            velocity: Vec2::from_angle(yaw) * v,
+            ..Wish::default()
+        }
+    }
+    fn face(velocity: Vec2) -> Wish {
+        Wish {
+            velocity,
+            ..Wish::default()
+        }
+    }
+    type Say = fn(f32) -> Wish;
+    // Each with the most the head may jolt, metres from frame to frame.
+    let says: [(&str, f32, Say); 9] = [
+        ("start and stop", 0.03, |t| {
+            east(if t > 0.5 && t < 3.0 { 1.4 } else { 0.0 })
+        }),
+        ("run and stop", 0.05, |t| {
+            east(if t > 0.5 && t < 3.0 { 6.0 } else { 0.0 })
+        }),
+        ("gears", 0.05, |t| {
+            east([0.0, 1.4, 3.6, 9.5, 2.0, 0.5, 0.0][(t as usize).min(6)])
+        }),
+        ("turn on the spot", 0.01, |t| {
+            turn(if t > 0.5 { 2.8 } else { 0.0 }, 0.0)
+        }),
+        ("bend", 0.03, |t| turn((t - 1.0).clamp(0.0, 3.0), 2.0)),
+        ("back", 0.05, |t| {
+            face(Vec2::X * if t < 2.0 { 1.2 } else { -1.0 })
+        }),
+        ("side", 0.01, |_| face(Vec2::Y * 0.9)),
+        ("turn back", 0.06, |t| {
+            if t < 2.0 {
+                turn(0.0, 1.4)
+            } else {
+                turn(3.1, 1.4)
+            }
+        }),
+        ("turn back running", 0.17, |t| {
+            if t < 2.0 {
+                turn(0.0, 3.6)
+            } else {
+                turn(3.1, 3.6)
+            }
+        }),
+    ];
+    for (what, head, say) in says {
+        for (ground, rough) in [(GROUNDS[0].1, false), (GROUNDS[5].1, true)] {
+            for dt in [DT, 2.0 * DT] {
+                let s = State::standing(DVec2::ZERO, 0.0, 5);
+                let w = measure(&Body::default(), ground, s, 7.0, dt, say);
+                let what = format!("{what}, rough {rough}, {dt:.3} s");
+                // The body turns over a foot that is coming down; it may roll a little further then.
+                let slide = if what.contains("back") || dt > DT {
+                    w.slide - 0.03
+                } else {
+                    w.slide - 0.005
+                };
+                check(&what, &Worst { slide, ..w }, 1.0);
+                // Twice the time between frames, four times the change of the way.
+                let share = (dt / DT).powi(2);
+                assert!(
+                    w.head < head * share && w.jolt < 0.32 * share,
+                    "{what}: {}",
+                    show(&w)
+                );
+            }
+        }
+    }
+}
+
+/// Having stopped, both feet stand side by side, and stay there.
+#[test]
+fn comes_to_rest() {
+    for v in [0.5, 1.4, 5.0] {
+        for stop in 0..8 {
+            let body = Body::default();
+            let mut s = State::standing(DVec2::ZERO, 0.0, 7);
+            let mut f = Follower::default();
+            let mut feet = [[DVec3::ZERO; 2]; 2];
+            for k in 0..420 {
+                let t = k as f32 * DT;
+                s.advance(
+                    &body,
+                    &east(if t < 1.5 + 0.1 * stop as f32 { v } else { 0.0 }),
+                    &|_| 0.0,
+                    DT,
+                );
+                let p = f.follow(&s, &body, &|_| 0.0, DT);
+                if k >= 418 {
+                    feet[k - 418] = [p.at(Joint::FootL), p.at(Joint::FootR)];
+                }
+            }
+            assert_eq!(s.velocity, Vec2::ZERO);
+            let [l, r] = feet[1];
+            assert!((0..2).all(|k| feet[0][k].distance(feet[1][k]) < 1e-4));
+            assert!(
+                (l.x - r.x).abs() < 0.07 && l.y - r.y > 0.12,
+                "{v} {stop}: {l} {r}"
+            );
+        }
+    }
+}
+
+/// Crowds have no follower: a state alone gives the pose, always the same one, and near that of the follower.
+#[test]
+fn the_same_state_gives_the_same_pose() {
+    let body = Body::default();
+    let ground = GROUNDS[5].1;
+    for v in SPEEDS {
+        let mut s = State::going(DVec2::ZERO, 0.4, v, 0.0, 11);
+        let wish = Wish {
+            yaw: 0.4,
+            velocity: s.velocity,
+            ..Wish::default()
+        };
+        let mut f = Follower::default();
+        for k in 0..240 {
+            s.advance(&body, &wish, &ground, DT);
+            let (p, q) = (pose(&s, &body, &ground), f.follow(&s, &body, &ground, DT));
+            assert_eq!(p, pose(&s.clone(), &body, &ground));
+            for j in [Joint::FootL, Joint::FootR] {
+                let off = p.at(j).distance(q.at(j));
+                assert!(off < 0.13, "{v} m/s, frame {k}: {j:?} off by {off:.3} m");
+            }
+        }
+    }
+}
+
+/// Looks where it is told, within what a neck can do.
+#[test]
+fn looks_at_things() {
+    let body = Body::default();
+    for a in 0..16 {
+        let a = a as f64 * 0.39 - 3.0;
+        let mut s = State::standing(DVec2::ZERO, 0.0, 1);
+        s.look = Look::At(dvec2(a.cos() * 4.0, a.sin() * 4.0).extend(1.6));
+        let p = pose(&s, &body, &|_| 0.0);
+        let face = p.joint(Joint::Head).rot * Vec3::X;
+        let turned = face.truncate().to_angle();
+        let want = a as f32;
+        if want.abs() < 1.2 {
+            assert!((turned - want).abs() < 0.08, "{turned} for {want}");
+        }
+        assert!(turned.abs() < 1.45);
+    }
+}

@@ -1698,6 +1698,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "roshar-figure"
+version = "0.1.0"
+dependencies = [
+ "glam",
+]
+
+[[package]]
 name = "roshar-gen"
 version = "0.1.0"
 dependencies = [

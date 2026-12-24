@@ -234,9 +234,13 @@ The look follows the VR game *The Way of Kings: Escape the Shattered Plains* (Ar
 sold): realistic and weathered, not cartoonish. Six pictures come with the fetch script, in
 `references/way-of-kings-vr/`. Take the direction from them, not the designs line by line.
 
-- [ ] **6.1 Skeleton and movement.** A new crate, `crates/roshar-figure`, with no rendering in it: the
+- [x] **6.1 Skeleton and movement.** A new crate, `crates/roshar-figure`, with no rendering in it: the
   skeleton, pose solving, standing, walking, jogging and sprinting on uneven ground, and smooth changes
   between them. Include the measured tests from docs/characters.md.
+  *Done.* `State::advance` goes on in time, `pose` gives the joints of a state, a `Follower` keeps the feet
+  of a near figure planted. The gait cycles are drawn by hand and could be replaced by the open recordings
+  named in docs/characters.md, whose sites were blocked. Known: running up or down steps, or turning round
+  at a run, still jolts the body by up to 15 cm in a frame, because the legs run out of reach.
 - [ ] **6.2 Drawing figures.** One skinned mesh per kind of body, instanced, with levels of detail and
   shadows. Aim for a few near figures in full detail and hundreds far away. Add a `lineup` preset with
   every character side by side, and strips of pictures through each movement. *Needs 6.1.*
