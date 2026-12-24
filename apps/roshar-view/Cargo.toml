@@ -13,5 +13,6 @@ roshar-figure = { path = "../../crates/roshar-figure" }
 roshar-gen = { path = "../../crates/roshar-gen" }
 roshar-pack = { path = "../../crates/roshar-pack" }
 roshar-render = { path = "../../crates/roshar-render" }
+roshar-sound = { path = "../../crates/roshar-sound" }
 roshar-ui = { path = "../../crates/roshar-ui" }
 wgpu.workspace = true

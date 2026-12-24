@@ -1,0 +1,4 @@
+[package]
+name = "roshar-sound"
+version.workspace = true
+edition.workspace = true

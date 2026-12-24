@@ -1,7 +1,7 @@
 //! What the explorer remembers from one start to the next.
 
 use roshar_pack::WorldPack;
-use roshar_ui::Explorer;
+use roshar_ui::{Explorer, Volume};
 use serde::{Deserialize, Serialize};
 
 use crate::platform;
@@ -13,6 +13,8 @@ pub struct Settings {
     pub welcomed: bool,
     /// Ids of the tags whose events are hidden.
     pub hidden: Vec<String>,
+    /// The sound: `low` or `off`, or on.
+    pub sound: String,
 }
 
 impl Settings {
@@ -34,6 +36,20 @@ impl Settings {
         Self {
             welcomed: !explorer.hud.welcome_open(),
             hidden: hidden.map(|&t| tags[t as usize].id.clone()).collect(),
+            sound: match explorer.volume {
+                Volume::Full => "",
+                Volume::Low => "low",
+                Volume::Off => "off",
+            }
+            .into(),
+        }
+    }
+
+    pub fn volume(&self) -> Volume {
+        match self.sound.as_str() {
+            "low" => Volume::Low,
+            "off" => Volume::Off,
+            _ => Volume::Full,
         }
     }
 
@@ -55,11 +71,12 @@ mod tests {
         let settings = Settings {
             welcomed: true,
             hidden: vec!["row".into(), "history".into()],
+            sound: "low".into(),
         };
         let text = toml::to_string(&settings).unwrap();
         assert_eq!(toml::from_str::<Settings>(&text).unwrap(), settings);
         // Older and newer files are read as far as they are known.
         let old: Settings = toml::from_str("welcomed = true\nlanguage = \"fi\"").unwrap();
-        assert!(old.welcomed && old.hidden.is_empty());
+        assert!(old.welcomed && old.hidden.is_empty() && old.volume() == Volume::Full);
     }
 }

@@ -84,6 +84,11 @@ fn flash(seed: f32, time: f32) -> f32 {
     (1.0 - age / 0.13).max(0.0).sqrt()
 }
 
+/// How many flashes there were until `time`.
+fn flashes(seed: f32, time: f32) -> f32 {
+    (time / (1.7 + 1.9 * seed) + seed).floor()
+}
+
 fn density(e: &Effect) -> f32 {
     e.strength
         * match e.kind {
@@ -190,6 +195,29 @@ impl EffectRenderer {
     }
 
     /// Particles of the current frame.
+    /// Fires within `reach` of `eye`: the way there and how wide they are.
+    pub fn fires(&self, eye: DVec3, reach: f64) -> impl Iterator<Item = (Vec3, f32)> {
+        self.near(eye, reach, EffectKind::Fire)
+            .map(move |p| ((p.at - eye).as_vec3(), p.effect.radius_m))
+    }
+
+    /// The ways to lightning that flashed after one time and until another.
+    pub fn lightning(
+        &self,
+        eye: DVec3,
+        reach: f64,
+        (from, to): (f32, f32),
+    ) -> impl Iterator<Item = Vec3> {
+        self.near(eye, reach, EffectKind::Lightning)
+            .filter(move |p| flashes(p.seed, to) > flashes(p.seed, from))
+            .map(move |p| (p.at - eye).as_vec3())
+    }
+
+    fn near(&self, eye: DVec3, reach: f64, kind: EffectKind) -> impl Iterator<Item = &Placed> {
+        let near = move |p: &&Placed| p.effect.kind == kind && p.at.distance(eye) < reach;
+        self.placed.iter().filter(near)
+    }
+
     pub fn count(&self) -> usize {
         self.particles.len()
     }

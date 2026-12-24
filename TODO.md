@@ -319,4 +319,11 @@ sold): realistic and weathered, not cartoonish. Six pictures come with the fetch
   moves them and the camera, its tests wander through nine places and climb stairs. A step costs about 15 µs. People go
   around them. Left: houses have no inside, other people and beasts can be walked through, and the townspeople still
   keep to the terrain; `obstacles` could carry them too. The desktop window itself has not been tried by hand.*
-- [ ] **7.3 Sound**: wind, storms, water, cities.
+- [x] **7.3 Sound**: wind, storms, water, cities.
+  *Done: everything is made from noise and sines at the start (`crates/roshar-sound`, 12 voices that go on and 9 sorts of
+  sounds heard once), so there are no recordings and no licences. `roshar-ui/src/hearing.rs` decides what is heard
+  where: wind, howling chasms and peaks, storm, rain and thunder, surf, rivers, waterfalls, leaves, people, fires, the
+  beads and stillness of Shadesmar, and steps on eight kinds of ground. N or the word under the small map turns it low, off and on;
+  that is remembered. A page starts it with the first click. `roshar-view --input ... --sound file.wav` writes down
+  what would be heard. Nobody has listened to it yet: it was checked by its spectra, loudness and tests only, so the
+  first thing to do is to listen and say what sounds wrong. Left: steps of other people, animals, bells, music.*

@@ -8,12 +8,14 @@ use std::{collections::HashSet, sync::Arc};
 use glam::{DVec2, DVec3, Vec2};
 use roshar_pack::{SceneArea, WorldPack};
 use roshar_render::{
-    FrameStats, Storm, View, Weather, figure::Pose, figures::Figure, obstacles::Obstacles,
+    FrameStats, Nearby, Storm, View, Weather, figure::Pose, figures::Figure, obstacles::Obstacles,
 };
+use roshar_sound::{Levels, Shot};
 
 use crate::{
     destinations::{Destination, destination_view, look_at},
     flight::Flight,
+    hearing::{Ears, Moment, Volume},
     hud::{ExplorerHud, Filter, HudAction, HudSnapshot, Sheet},
     input::{Key, Step},
     labels::Camera,
@@ -97,6 +99,7 @@ pub struct Explorer {
     pub open_urls: Vec<String>,
     /// Text for the clipboard, until the program takes it.
     pub copied: Option<String>,
+    pub volume: Volume,
     /// The page that this runs in. What is copied is then a link to it, not a command.
     pub page: Option<String>,
 
@@ -117,6 +120,7 @@ pub struct Explorer {
     walker: Option<Walker>,
     sets_foot: Option<DVec3>,
     cursor_px: Option<(f32, f32)>,
+    ears: Ears,
 }
 
 impl Explorer {
@@ -151,6 +155,7 @@ impl Explorer {
             last_stats: FrameStats::default(),
             open_urls: Vec::new(),
             copied: None,
+            volume: Volume::default(),
             page: None,
             velocity: DVec3::ZERO,
             speed_dial: 1.0,
@@ -166,6 +171,7 @@ impl Explorer {
             walker: None,
             sets_foot: None,
             cursor_px: None,
+            ears: Ears::default(),
         }
     }
 
@@ -189,6 +195,7 @@ impl Explorer {
             cursor_px: self.cursor_px,
             active_dest: self.active_dest,
             walks: self.walker.is_some(),
+            volume: self.volume,
         };
         self.hud
             .layout(&self.world, self.size.0, self.size.1, &snap);
@@ -382,6 +389,7 @@ impl Explorer {
             Key::Char('x') => self.apply_action(HudAction::ToggleRealm),
             Key::Char('h') if !self.realm.shadesmar => self.apply_action(HudAction::CycleWeather),
             Key::Space if let Some(walker) = &mut self.walker => walker.leap(),
+            Key::Char('n') => self.apply_action(HudAction::NextVolume),
             Key::Char('v') => self.apply_action(HudAction::ToggleWalk),
             Key::Char('g') => self.apply_action(HudAction::ToggleOrbitGround),
             Key::Char('[' | '-') => self.apply_action(HudAction::SpeedDown),
@@ -411,6 +419,11 @@ impl Explorer {
 
     /// Replay scripted input. The interface is laid out before each step, as the user would see it.
     pub fn run(&mut self, steps: &[Step]) {
+        self.run_with(steps, &mut |_, _| {});
+    }
+
+    /// The same, and call `each` after every moment with the seconds that it took.
+    pub fn run_with(&mut self, steps: &[Step], each: &mut dyn FnMut(&mut Self, f64)) {
         const DT: f64 = 1.0 / 60.0;
         for step in steps {
             self.layout(None);
@@ -431,7 +444,7 @@ impl Explorer {
                 }
                 Step::Wheel(lines) => {
                     self.wheel(lines);
-                    self.pass(DT, DT);
+                    self.pass(DT, DT, each);
                 }
                 Step::Key(key) => {
                     self.key_pressed(key, false);
@@ -439,21 +452,22 @@ impl Explorer {
                 }
                 Step::Hold(key, seconds) => {
                     self.key_pressed(key, false);
-                    self.pass(seconds, DT);
+                    self.pass(seconds, DT, each);
                     self.key_released(key);
                 }
-                Step::Wait(seconds) => self.pass(seconds, DT),
+                Step::Wait(seconds) => self.pass(seconds, DT, each),
             }
         }
     }
 
     /// Let time pass without a renderer.
-    fn pass(&mut self, seconds: f64, dt: f64) {
+    fn pass(&mut self, seconds: f64, dt: f64, each: &mut dyn FnMut(&mut Self, f64)) {
         for _ in 0..(seconds / dt).round() as usize {
             self.update_camera(dt);
             if let Some((mid, there)) = self.wants_place() {
                 self.give_place(Obstacles::build(&self.world, mid, there));
             }
+            each(self, dt);
         }
     }
 
@@ -480,6 +494,30 @@ impl Explorer {
                 self.hud.notify("There is no room to stand here");
             }
         }
+    }
+
+    /// The time since which `Renderer::nearby` is to look for lightning.
+    pub fn heard_until(&self) -> f32 {
+        self.ears.since()
+    }
+
+    /// What there is to hear, `dt` seconds after the last time.
+    pub fn listen(&mut self, nearby: &Nearby, dt: f64) -> (Levels, Vec<Shot>) {
+        let weather = self.weather();
+        let moment = Moment {
+            world: &self.world,
+            view: &self.view,
+            weather: &weather,
+            realm: self.realm.share,
+            altitude: self.altitude_above_terrain(),
+            nearby,
+        };
+        if let Some(walker) = &mut self.walker {
+            for step in walker.steps.drain(..) {
+                self.ears.step(&moment, step);
+            }
+        }
+        self.ears.listen(&moment, dt)
     }
 
     /// The person on foot, to be drawn with `Renderer::set_walker`.
@@ -946,6 +984,12 @@ impl Explorer {
                 }
                 self.velocity = DVec3::ZERO;
             }
+            HudAction::NextVolume => {
+                self.volume = self.volume.next();
+                if !self.hud.visible || self.hud.minimap_rect.w == 0.0 {
+                    self.hud.notify(self.volume.label());
+                }
+            }
             HudAction::ToggleHud => {
                 self.hud.visible = !self.hud.visible;
             }
@@ -1162,7 +1206,17 @@ mod tests {
         app.run(&steps("key:v wait:7"));
         assert!(app.walker.is_some() && app.altitude_above_terrain() < 4.0);
         let before = app.view.eye;
-        app.run(&steps("hold:w:3 key:space wait:1.5"));
+        let (mut shots, mut loudest) = (Vec::new(), 0.0f32);
+        app.run_with(&steps("hold:w:3 key:space wait:1.5"), &mut |app, dt| {
+            let (levels, new) = app.listen(&Nearby::default(), dt);
+            loudest = levels.0.iter().fold(loudest, |l, v| l.max(v.gain));
+            shots.extend(new);
+        });
+        // About two steps a second, and something in the air.
+        assert!((5..11).contains(&shots.len()), "{}", shots.len());
+        assert!(loudest > 0.05);
+        app.run(&steps("key:n key:n"));
+        assert_eq!(app.volume, Volume::Off);
         let way = (app.view.eye - before).length();
         assert!((3.0..6.0).contains(&way), "{way}");
         // Into the eyes and out again.

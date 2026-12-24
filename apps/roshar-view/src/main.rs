@@ -21,7 +21,8 @@ use std::{
 use anyhow::{Context, Result, bail};
 use clap::Parser;
 use image::RgbaImage;
-use roshar_render::{FrameStats, Weather, lod::TerrainConfig};
+use roshar_render::{FrameStats, Nearby, Weather, lod::TerrainConfig};
+use roshar_sound::{Mixer, Voice, wav};
 use roshar_ui::{
     Explorer, Realm, Step, WeatherMode, parse_steps,
     places::{PICTURE_SIZE, close_view},
@@ -131,6 +132,10 @@ struct Args {
           conflicts_with_all = ["bench_fly", "bench_layers", "sequence"])]
     input: Option<Script>,
 
+    /// What is heard during `--input`, as a WAV file.
+    #[arg(long, value_name = "FILE", requires = "input")]
+    sound: Option<PathBuf>,
+
     /// Size of the interface, as on a screen with this many physical pixels per pixel.
     #[arg(long, default_value_t = 1.0, value_parser = ui_scale)]
     ui_scale: f32,
@@ -194,6 +199,60 @@ fn custom(view: roshar_render::View) -> ShotSpec {
         weather: Weather::default(),
         figures: Vec::new(),
     }
+}
+
+/// Replay the input and write down what is heard meanwhile.
+fn record(
+    explorer: &mut Explorer,
+    gpu: &mut HeadlessGpu,
+    steps: &[Step],
+    file: &Path,
+) -> Result<()> {
+    const RATE: u32 = 48_000;
+    /// Moments between looks at people, fires and the like.
+    const EVERY: usize = 6;
+    let mut mixer = Mixer::new(RATE);
+    mixer.loud = explorer.volume.share();
+    let (mut samples, mut moments) = (Vec::new(), 0usize);
+    let mut nearby = Nearby::default();
+    let mut last = Vec::new();
+    explorer.run_with(steps, &mut |explorer, dt| {
+        explorer.view.time += dt as f32;
+        if moments.is_multiple_of(EVERY) {
+            nearby = gpu.nearby(explorer);
+        } else {
+            nearby.lightning.clear();
+        }
+        let (levels, shots) = explorer.listen(&nearby, dt);
+        mixer.set(levels);
+        for shot in shots {
+            println!(
+                "{:7.2} s: {:?} {:.2}",
+                moments as f64 * dt,
+                shot.sort,
+                shot.level.gain
+            );
+            mixer.play(&shot);
+        }
+        let loud = |v: &Voice| levels[*v].gain > 0.02;
+        let heard: Vec<_> = Voice::ALL.into_iter().filter(loud).collect();
+        if heard != last {
+            println!("{:7.2} s: {heard:?}", moments as f64 * dt);
+            last = heard;
+        }
+        moments += 1;
+        let have = samples.len();
+        let frames = (moments as f64 * dt * RATE as f64).round() as usize;
+        samples.resize(frames * 2, 0.0);
+        mixer.fill(&mut samples[have..]);
+    });
+    std::fs::write(file, wav(RATE, &samples))?;
+    println!(
+        "Wrote {:.1} s of sound to {}",
+        samples.len() as f64 / 2.0 / RATE as f64,
+        file.display()
+    );
+    Ok(())
 }
 
 #[derive(Clone, Debug)]
@@ -491,7 +550,10 @@ fn main() -> Result<()> {
                 bail!("there is no scene '{id}' in world/scenes");
             }
             if let Some(Script(steps)) = &args.input {
-                explorer.run(steps);
+                match &args.sound {
+                    Some(file) => record(&mut explorer, &mut gpu, steps, file)?,
+                    None => explorer.run(steps),
+                }
             }
             for url in &explorer.open_urls {
                 println!("Would open {url} in the browser");

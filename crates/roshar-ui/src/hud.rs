@@ -22,6 +22,7 @@ use crate::{
     areas,
     destinations::{Destination, curated_destinations},
     geo,
+    hearing::Volume,
     labels::{Camera, Labels, Showing},
     measure::{self, Point, Ruler},
     painter::{Color, Painter, Rect, Style, wrap},
@@ -86,6 +87,8 @@ events of a book or person, or shows them on a line of their own.
 
 X takes you to Shadesmar and back: what is land here is a sea of glass beads there, and water is \
 solid ground. The flames are the souls of the people in this world's towns.
+
+N makes the sound low, switches it off and on again.
 
 G switches between the ground and a view from above, H brings a highstorm and \
 then the Everstorm, and F1 hides the interface.
@@ -176,6 +179,8 @@ pub enum HudAction {
     ToggleOrbitGround,
     /// Explore on foot, or end that.
     ToggleWalk,
+    /// Sound on, low or off.
+    NextVolume,
     ToggleHud,
     OpenUrl(String),
     /// Open an entry of the lore and show where it is.
@@ -244,6 +249,7 @@ pub struct HudSnapshot<'a> {
     pub active_dest: Option<usize>,
     /// On foot.
     pub walks: bool,
+    pub volume: Volume,
 }
 
 /// A scrolling area: where it is, how far it is scrolled and how much there is to see.
@@ -321,7 +327,7 @@ pub struct ExplorerHud {
     hits: Vec<(Rect, HudAction)>,
     /// Everything the pointer can't reach the landscape through.
     panels: Vec<Rect>,
-    minimap_rect: Rect,
+    pub(crate) minimap_rect: Rect,
     pointer: (f32, f32),
     /// Made from the world when first drawn: of the physical world, and of Shadesmar.
     labels: [Option<Labels>; 2],
@@ -817,7 +823,7 @@ impl ExplorerHud {
             self.timeline_height(),
         );
         let raised = self.timeline_open && under;
-        let map = self.minimap(w, if raised { line.y + 6.0 } else { h }, world, snap.view);
+        let map = self.minimap(w, if raised { line.y + 6.0 } else { h }, world, snap);
         // Down to where the drawers may reach.
         let floor = if self.timeline_open {
             line.y - 8.0
@@ -1757,7 +1763,8 @@ impl ExplorerHud {
         self.paint.rounded(thumb, 2.0, SOFT);
     }
 
-    fn minimap(&mut self, w: f32, h: f32, world: &WorldPack, view: &View) -> Rect {
+    fn minimap(&mut self, w: f32, h: f32, world: &WorldPack, snap: &HudSnapshot<'_>) -> Rect {
+        let view = snap.view;
         let mw = minimap_width(w);
         let mh = mw * (WORLD_HEIGHT_M / WORLD_WIDTH_M) as f32;
         let r = Rect::new(
@@ -1814,9 +1821,23 @@ impl ExplorerHud {
                 _ => format!("Go to {nation}"),
             }
         } else {
-            "Click the map to travel there".into()
+            "Click the map to go there".into()
         };
-        let footer = SMALL.fit(&footer, mw - 8.0);
+        let sound = snap.volume.label();
+        let wide = SMALL.width(sound) + 12.0;
+        let switch = Rect::new(r.x + r.w - wide - 4.0, m.y + m.h + 4.0, wide, 20.0);
+        if switch.contains(self.pointer) {
+            self.paint.rounded(switch, RADIUS, HOVERED);
+        }
+        let ink = if snap.volume == Volume::Off {
+            SOFT
+        } else {
+            STORMLIGHT
+        };
+        self.paint
+            .text(switch.x + 6.0, m.y + m.h + 18.0, &SMALL.color(ink), sound);
+        self.hits.push((switch, HudAction::NextVolume));
+        let footer = SMALL.fit(&footer, mw - wide - 10.0);
         self.paint
             .text(r.x + 10.0, m.y + m.h + 18.0, &SMALL.color(INK), &footer);
         r

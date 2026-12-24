@@ -376,6 +376,11 @@ pub(crate) struct Step {
 }
 
 impl State {
+    /// How many steps it has taken: each time this grows, a foot comes down.
+    pub fn footfalls(&self) -> i64 {
+        self.step(0).count + self.step(1).count
+    }
+
     pub(crate) fn step(&self, k: usize) -> Step {
         let s = self.stride + 0.5 * k as f64;
         Step {

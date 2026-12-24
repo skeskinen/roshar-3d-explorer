@@ -11,7 +11,8 @@ Whole-continent 3D simulation and procedural world engine for Roshar (from *The 
   - `crates/roshar-gen` — Deterministic 3-layer procedural world generator shared by both offline pack builds and runtime LOD streaming (`geology` → `biology` → `habitation` + `world_pack`). `city` builds planned cities, `tower` Urithiru. `shadesmar` is the same terrain turned into the other world, for the CPU and as WGSL; `beyond` builds what stands only there.
   - `crates/roshar-render` — Device-independent `wgpu` renderer (`lod`, `terrain`, `solids`, `flora`, `water`, `sky`, `effects` for smoke, fire and glows, WGSL shaders) plus load-time procedural array textures (`textures/`) and procedural 3D meshes (`meshes/`).
   - `crates/roshar-figure` — People: skeleton, gait and pose solving, without drawing. `State` → `pose`, or a `Follower` that keeps feet planted ([docs/characters.md](docs/characters.md)). Its tests measure the movement; look at it as strips too. `roshar-render/src/figures` has their meshes and draws them; `crowd` lets them walk about in towns.
-  - `crates/roshar-ui` — The explorer without a window: camera, flight, walking (`walk`), input, HUD layout (`Explorer`) and its drawing (`HudRenderer`). Text comes from a distance field atlas that `text.rs` makes from `fonts/` (Open Font License); draw it with `painter.rs`, which also wraps, clips and finds links. Both apps use it, so interface work can be seen in `roshar-view --input` pictures.
+  - `crates/roshar-sound` — All sounds, made at the start: `voice`s that go on, `shot`s heard once, and the `Mixer`. `cargo run --release -p roshar-sound --example listen DIR` writes them as files.
+  - `crates/roshar-ui` — The explorer without a window: camera, flight, walking (`walk`), what is heard where (`hearing`), input, HUD layout (`Explorer`) and its drawing (`HudRenderer`). Text comes from a distance field atlas that `text.rs` makes from `fonts/` (Open Font License); draw it with `painter.rs`, which also wraps, clips and finds links. Both apps use it, so interface work can be seen in `roshar-view --input` pictures.
   - `tools/roshar-build` — Pack compiler CLI that compiles `world/` into `world/build/roshar.world` and optional continent survey PNGs (`elevation`, `regions`, `cover`, `population`, `storm`).
   - `apps/roshar-view` — Headless offscreen `wgpu` screenshot and LOD-budget auditing CLI (`--all-presets` or arbitrary `--eye`/`--yaw`/`--pitch`, `--highstorm`).
   - `apps/roshar-window` — Interactive `winit` + `wgpu` orbital-to-ground explorer, on the desktop (`native.rs`) and in a browser (`web.rs`, page made by `tools/web/build.py`). Check the latter with `node tools/web/check.js out.png [--webgpu]`.
@@ -85,6 +86,9 @@ cargo run --release -p roshar-view -- --preset orbital_roshar --input "key:m cli
 
 # On foot: v sets someone down where the view looks, w walks, shift runs, a click walks there
 cargo run --release -p roshar-view -- --preset kholinar --input "key:v wait:6 hold:w:5" --out ./tmp/walk.png
+
+# What is heard meanwhile, as a file; it also prints which sounds there are and when
+cargo run --release -p roshar-view -- --preset kholinar --input "key:v wait:6 hold:w:5" --sound ./tmp/walk.wav --out ./tmp/walk.png
 
 # With a place, event, person or group open, by its id in world/lore; --welcome shows the first start
 cargo run --release -p roshar-view -- --preset orbital_roshar --open events/boots --out ./tmp/boots.png

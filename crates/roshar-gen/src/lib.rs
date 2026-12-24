@@ -107,6 +107,36 @@ pub fn dry_ground(world: &WorldPack, xy: DVec2) -> Option<f32> {
     (!geo.is_water && z.is_finite() && z > roshar_pack::SEA_LEVEL_M + 0.2).then_some(z)
 }
 
+/// What there is at one point of the ground, with everything that people made of it.
+#[derive(Clone, Copy, Debug)]
+pub struct Site {
+    pub height: f32,
+    pub ground: roshar_pack::Ground,
+    /// `0..1`, how much grows there.
+    pub canopy: f32,
+    /// Distance to the sea or a lake, negative in it.
+    pub shore_m: f32,
+    /// `0..1` inside a chasm.
+    pub chasm: f32,
+    /// `0..1` out of the wind.
+    pub sheltered: f32,
+}
+
+pub fn site(world: &WorldPack, xy: DVec2) -> Site {
+    let geo = geology::geo_sample(world, xy);
+    let ctx = habitation::ZoneHabContext::for_bounds(world, xy, xy, true);
+    let hab = habitation::apply_habitation_mod(xy, &geo, &ctx);
+    let canopy = biology::compute_canopy(world.seed, xy, &geo, hab.ground, hab.cleared, 0.5);
+    Site {
+        height: hab.height,
+        ground: hab.ground,
+        canopy: canopy as f32 / 255.0,
+        shore_m: geo.shore_m,
+        chasm: geo.chasm,
+        sheltered: geo.leeward.max(geo.lait_shelter),
+    }
+}
+
 /// What someone on foot stands on at `xy`: its height, and whether water or beads are too deep there to wade.
 pub fn footing(world: &WorldPack, xy: DVec2, shadesmar: bool) -> (f32, bool) {
     /// As deep as people go in, and how far they sink in where the ground is drawn at the surface.

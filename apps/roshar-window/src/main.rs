@@ -17,6 +17,7 @@
 //! - `G`: toggle between scenic ground altitude and regional/orbital overview
 //! - `X`: to Shadesmar and back
 //! - `H`: cycle weather (Clear -> Approaching Highstorm -> Highstorm Impact)
+//! - `V`: on foot and back into the air, `N`: sound on, low or off
 //! - `F1`: toggle Explorer HUD (clean screenshot mode)
 //! - `T`: timeline (arrow keys, `Home`, `End`), `K`: calendar, `L`: layers, `R`: measure
 //! - `P`: print current camera pose + `FrameStats`, and copy a command that shows this view
@@ -31,6 +32,8 @@ mod camera;
 #[cfg_attr(not(target_arch = "wasm32"), path = "native.rs")]
 mod platform;
 mod settings;
+#[cfg(not(target_arch = "wasm32"))]
+mod speaker;
 
 use std::{path::PathBuf, sync::Arc};
 

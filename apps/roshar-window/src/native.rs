@@ -2,6 +2,7 @@
 
 use std::{env, fs, path::PathBuf};
 
+pub use crate::speaker::Speaker;
 use roshar_pack::WorldPack;
 use roshar_render::{Renderer, WorldMaps};
 use winit::{

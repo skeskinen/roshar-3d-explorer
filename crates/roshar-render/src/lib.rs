@@ -309,6 +309,19 @@ impl Weather {
     }
 }
 
+/// What there is to hear around someone, apart from the land itself. Ways lead from the listener.
+#[derive(Clone, Debug, Default)]
+pub struct Nearby {
+    /// How many people, each counting less the further away they are, and where most of them are.
+    pub people: f32,
+    pub towards: Vec2,
+    /// The loudest waterfall and its height.
+    pub fall: Option<(Vec3, f32)>,
+    /// Fires and how wide they are.
+    pub fires: Vec<(Vec3, f32)>,
+    pub lightning: Vec<Vec3>,
+}
+
 /// Per-frame LOD & rendering diagnostics.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct FrameStats {
@@ -675,6 +688,35 @@ impl Renderer {
     pub fn set_walker(&mut self, walker: Option<(figures::Figure, roshar_figure::Pose)>) {
         self.crowd.guest = walker.map(|(f, _)| f.state.pos);
         self.figures.set_posed(walker);
+    }
+
+    /// What is near the camera and makes a sound, with the lightning since a time until that of the view.
+    pub fn nearby(&self, view: &View, since: f32) -> Nearby {
+        const FAR_M: f64 = 8_000.0;
+        if self.realm > 0.5 {
+            return Nearby::default();
+        }
+        let eye = view.eye;
+        let mut near = Nearby {
+            fall: self.falls.loudest(eye),
+            lightning: (self.effects)
+                // Nothing late, if nobody listened for a while.
+                .lightning(eye, FAR_M, (since.max(view.time - 0.5), view.time))
+                .collect(),
+            fires: self.effects.fires(eye, 400.0).collect(),
+            ..Nearby::default()
+        };
+        for f in self.guests.iter().chain(&self.crowd.figures) {
+            if f.beast.is_some() || f.thing.is_some() {
+                continue;
+            }
+            // Only the way along the ground: they are there because that is near.
+            let way = (f.state.pos - eye.truncate()).as_vec2();
+            let share = 1.0 / (1.0 + way.length_squared() / 64.0);
+            near.people += share;
+            near.towards += way.normalize_or_zero() * share;
+        }
+        near
     }
 
     /// What someone on foot at `mid` can walk on and run into, once all of that is loaded.

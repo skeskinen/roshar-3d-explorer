@@ -20,7 +20,7 @@ use winit::{
 
 use crate::{
     Cli,
-    platform::{self, Clipboard, Crew},
+    platform::{self, Clipboard, Crew, Speaker},
     settings::Settings,
 };
 
@@ -167,6 +167,7 @@ pub struct App {
     explorer: Explorer,
     settings: Settings,
     clipboard: Clipboard,
+    speaker: Speaker,
     crew: Crew,
     terrain: TerrainConfig,
     window: Option<Arc<Window>>,
@@ -194,6 +195,7 @@ impl App {
         let size = (cli.width, cli.height);
         let mut explorer = Explorer::start(world, view, size, Realm::of(cli.shadesmar));
         explorer.page = platform::page();
+        explorer.volume = settings.volume();
         explorer.hud.filter.hidden = settings.hidden_tags(&explorer.world);
         if let Some(id) = &cli.open
             && !explorer.open(id, view.is_some())
@@ -214,6 +216,7 @@ impl App {
             explorer,
             settings,
             clipboard: Clipboard::default(),
+            speaker: Speaker::new(&crew),
             crew,
             terrain,
             window: None,
@@ -377,6 +380,15 @@ impl App {
             gpu.config.height,
         );
 
+        let share = explorer.volume.share();
+        let (levels, shots) = if share > 0.0 {
+            let nearby = (gpu.renderer).nearby(&explorer.view, explorer.heard_until());
+            explorer.listen(&nearby, dt)
+        } else {
+            Default::default()
+        };
+        self.speaker.play(&levels, shots, share);
+
         explorer.layout(Some(self.fps_smooth));
         gpu.hud.prepare(&gpu.queue, &explorer.hud);
 
@@ -452,6 +464,14 @@ impl ApplicationHandler for App {
         _window_id: WindowId,
         event: WindowEvent,
     ) {
+        if matches!(
+            event,
+            WindowEvent::MouseInput { .. }
+                | WindowEvent::KeyboardInput { .. }
+                | WindowEvent::Touch(_)
+        ) {
+            self.speaker.wake();
+        }
         match event {
             WindowEvent::CloseRequested => event_loop.exit(),
             WindowEvent::Resized(size) => {

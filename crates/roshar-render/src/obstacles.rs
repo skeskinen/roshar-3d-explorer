@@ -7,7 +7,7 @@ use std::sync::{Arc, OnceLock};
 
 use glam::{DVec2, DVec3, IVec2, Mat3, Vec2, Vec3};
 use roshar_gen::{CellId, THERE, generate_object_cell};
-use roshar_pack::{Shape, WorldPack};
+use roshar_pack::{Material, Shape, WorldPack};
 
 use crate::{
     meshes::build_solid_geometry,
@@ -34,6 +34,7 @@ const FLAT: f32 = 0.64;
 struct Triangle {
     corners: [Vec3; 3],
     normal: Vec3,
+    material: Material,
 }
 
 /// The solids and trees around a place. Positions given and returned are in the world.
@@ -105,7 +106,7 @@ impl Obstacles {
                 let turn = Mat3::from_quat(b.rot);
                 let round = b.shape == Shape::Cylinder;
                 for t in &shapes()[b.shape as usize] {
-                    all.add(t.map(|p| {
+                    let corners = t.map(|p| {
                         let wide = if round {
                             // From the radius at the foot to the one at the top.
                             let up = (p.z * 0.5 + 0.5).clamp(0.0, 1.0);
@@ -114,7 +115,8 @@ impl Obstacles {
                             b.half.truncate()
                         };
                         pos + turn * (p * wide.extend(b.half.z))
-                    }));
+                    });
+                    all.add(corners, b.material);
                 }
             }
             for p in &c.plants {
@@ -126,7 +128,7 @@ impl Obstacles {
         all
     }
 
-    fn add(&mut self, corners: [Vec3; 3]) {
+    fn add(&mut self, corners: [Vec3; 3], material: Material) {
         let [a, b, c] = corners;
         let normal = (b - a).cross(c - a).normalize_or_zero();
         let square = |p: Vec2| (p / SQUARE_M).floor().as_ivec2() + SIDE / 2;
@@ -136,7 +138,11 @@ impl Obstacles {
             return;
         }
         let index = self.triangles.len() as u32;
-        self.triangles.push(Triangle { corners, normal });
+        self.triangles.push(Triangle {
+            corners,
+            normal,
+            material,
+        });
         for y in lo.y..=hi.y {
             for x in lo.x..=hi.x {
                 self.squares[(x + SIDE * y) as usize].push(index);
@@ -154,8 +160,8 @@ impl Obstacles {
         for k in 0..N {
             let (a, b) = (ring(k, -0.5), ring(k + 1, -0.5));
             let (c, d) = (ring(k + 1, 3.0), ring(k, 3.0));
-            self.add([a, b, c]);
-            self.add([a, c, d]);
+            self.add([a, b, c], Material::Timber);
+            self.add([a, c, d], Material::Timber);
         }
     }
 
@@ -178,13 +184,18 @@ impl Obstacles {
 
     /// The highest that one can stand on at `xy` without being higher than `top`.
     pub fn floor(&self, xy: DVec2, top: f64) -> Option<f64> {
+        self.floor_of(xy, top).map(|f| f.0)
+    }
+
+    /// The same with what it is made of.
+    pub fn floor_of(&self, xy: DVec2, top: f64) -> Option<(f64, Material)> {
         let p = (xy - self.mid).as_vec2();
         (self.near(p, p))
             .filter(|t| t.normal.z >= FLAT)
-            .filter_map(|t| t.height(p))
-            .filter(|z| *z <= top as f32)
-            .max_by(f32::total_cmp)
-            .map(f64::from)
+            .filter_map(|t| Some((t.height(p)?, t.material)))
+            .filter(|(z, _)| *z <= top as f32)
+            .max_by(|a, b| a.0.total_cmp(&b.0))
+            .map(|(z, material)| (z as f64, material))
     }
 
     /// The lowest that is over the head of someone at `xy`, from below or from inside.
@@ -346,7 +357,7 @@ mod tests {
     fn block(o: &mut Obstacles, lo: Vec3, hi: Vec3) {
         let (mid, half) = ((lo + hi) * 0.5, (hi - lo) * 0.5);
         for t in &shapes()[Shape::Box as usize] {
-            o.add(t.map(|p| mid + p * half));
+            o.add(t.map(|p| mid + p * half), Material::FieldStone);
         }
     }
 

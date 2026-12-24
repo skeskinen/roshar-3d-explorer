@@ -2,7 +2,7 @@
 //! billboards of spray at their feet.
 
 use bytemuck::{Pod, Zeroable};
-use glam::Vec3;
+use glam::{DVec3, Vec3};
 use roshar_gen::Waterfall;
 use roshar_pack::WorldPack;
 
@@ -50,6 +50,18 @@ pub struct FallRenderer {
 }
 
 impl FallRenderer {
+    /// The way to the waterfall that sounds loudest at `eye`, and its height.
+    pub fn loudest(&self, eye: DVec3) -> Option<(Vec3, f32)> {
+        let falls = self.falls.iter().filter(|f| f.drop_m > 1.0);
+        let ways = falls.map(|f| {
+            // To the foot, where it strikes.
+            let foot = f.anchor + (f.mist.first()).map_or(DVec3::ZERO, |m| m.0.as_dvec3());
+            ((foot - eye).as_vec3(), f.drop_m)
+        });
+        ways.filter(|(way, _)| way.length() < 12_000.0)
+            .min_by(|a, b| (a.0.length() / a.1).total_cmp(&(b.0.length() / b.1)))
+    }
+
     pub fn new(
         device: &wgpu::Device,
         format: wgpu::TextureFormat,

@@ -54,7 +54,7 @@ const STEPS: [Step; 5] = [
         title: "And there is more",
         text: "Layers lays the borders of nations, the Silver Kingdoms, the war or the Oathgates over \
                the map and measures distances. Shadesmar takes you to the other world, where the land is a sea of beads. H \
-               brings a highstorm.\n\n\
+               brings a highstorm, and N switches the sound off.\n\n\
                Help lists all keys, says who made what, and has this tour again.",
         shows: &[
             HudAction::ToggleLayers,

@@ -10,8 +10,8 @@ use std::{collections::HashMap, sync::Arc};
 use anyhow::{Context, Result};
 use roshar_pack::WorldPack;
 use roshar_render::{
-    DEPTH_CLEAR, DEPTH_FORMAT, FrameStats, Renderer, SAMPLE_COUNT, View, Weather, figures::Figure,
-    lod::TerrainConfig,
+    DEPTH_CLEAR, DEPTH_FORMAT, FrameStats, Nearby, Renderer, SAMPLE_COUNT, View, Weather,
+    figures::Figure, lod::TerrainConfig,
 };
 use roshar_ui::{Explorer, HudRenderer};
 
@@ -188,6 +188,28 @@ impl HeadlessGpu {
         self.renderer.set_weather(weather);
         self.renderer.settle();
         self.render_interactive(view, width, height)
+    }
+
+    /// What is around the explorer to be heard, with everything loaded.
+    pub fn nearby(&mut self, explorer: &Explorer) -> Nearby {
+        self.set_realm(explorer.realm.share);
+        self.set_world(&explorer.world);
+        self.renderer.set_walker(explorer.walker());
+        self.renderer.set_weather(explorer.weather());
+        self.renderer.settle();
+        let mut encoder = self.device.create_command_encoder(&Default::default());
+        let (width, height) = explorer.size;
+        let view = &explorer.view;
+        (self.renderer).prepare_uploads(
+            &self.device,
+            &self.queue,
+            &mut encoder,
+            view,
+            width,
+            height,
+        );
+        self.queue.submit(Some(encoder.finish()));
+        self.renderer.nearby(view, explorer.heard_until())
     }
 
     /// `render` the explorer's view with its interface on top, as the window shows it.

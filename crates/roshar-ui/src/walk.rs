@@ -3,7 +3,7 @@
 use std::{cell::RefCell, collections::HashMap, sync::Arc};
 
 use glam::{DVec2, DVec3, Vec2};
-use roshar_pack::WorldPack;
+use roshar_pack::{Material, WorldPack};
 use roshar_render::{
     View,
     figure::{Act, Follower, Pose, State, Wish},
@@ -91,6 +91,16 @@ pub struct Walker {
     footing: RefCell<Footing>,
     /// How far it went in the last moment, m/s.
     pub speed: f64,
+    /// Feet that came down since these were last taken: the place, what is there, and how hard, 1 in walking.
+    pub steps: Vec<(DVec3, Floor, f32)>,
+}
+
+/// What a foot comes down on.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Floor {
+    Ground,
+    Water,
+    Of(Material),
 }
 
 impl Walker {
@@ -155,6 +165,7 @@ impl Walker {
             place: Some(place),
             footing,
             speed: 0.0,
+            steps: Vec::new(),
         })
     }
 
@@ -353,16 +364,21 @@ impl Walker {
         }
 
         let floor = self.support(world, state.pos, top);
+        let fell = -self.rise;
         if self.in_air {
             self.rise -= GRAVITY * dt;
             self.z += self.rise * dt;
             if self.z <= floor && self.rise <= 0.0 {
                 (self.z, self.rise, self.in_air) = (floor, 0.0, false);
+                self.steps(world, state.pos, 1.0 + (fell as f32 / 4.0).min(1.5));
             }
         } else if floor < self.z - STEP_M {
             (self.in_air, self.rise) = (true, 0.0);
         } else {
             self.z = floor;
+            if state.footfalls() != before.footfalls() {
+                self.steps(world, state.pos, 0.75 + 0.2 * self.speed.min(5.0) as f32);
+            }
         }
         state.rise = self.rise as f32;
         self.figure.state = state;
@@ -386,6 +402,22 @@ impl Walker {
         self.level += (self.z - self.level) * (1.0 - (-near * dt).exp());
         self.level = self.level.clamp(self.z - 1.0, self.z + 1.0);
         self.look(world, view, dt);
+    }
+
+    /// A foot comes down, this hard.
+    fn steps(&mut self, world: &WorldPack, xy: DVec2, hard: f32) {
+        /// More than anybody forgets to take.
+        const MOST: usize = 8;
+        let ground = self.ground(world, xy).0;
+        let on = (self.place.as_ref()).and_then(|p| p.floor_of(xy, self.z + 0.05));
+        let floor = match on {
+            Some((z, material)) if z > ground + 0.01 => Floor::Of(material),
+            _ if ground < roshar_pack::SEA_LEVEL_M as f64 - 0.05 && !self.there => Floor::Water,
+            _ => Floor::Ground,
+        };
+        if self.steps.len() < MOST {
+            self.steps.push((xy.extend(self.z), floor, hard));
+        }
     }
 
     /// Put the camera behind the figure, where nothing is between them.

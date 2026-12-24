@@ -6,6 +6,7 @@ pub mod explorer;
 pub mod flight;
 pub mod geo;
 pub mod gpu;
+mod hearing;
 pub mod hud;
 pub mod input;
 pub mod labels;
@@ -21,6 +22,7 @@ mod walk;
 
 pub use explorer::{Explorer, WeatherMode};
 pub use gpu::HudRenderer;
+pub use hearing::Volume;
 pub use input::{Key, Step, parse_steps};
 pub use realm::Realm;
 
