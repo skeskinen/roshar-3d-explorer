@@ -32,7 +32,7 @@ pub const ZONE_MAGIC: [u8; 4] = *b"RSHZ";
 /// 14: portable bridges.
 /// 15: warcamps.
 /// 16: cities that burnt down.
-pub const PACK_VERSION: u32 = 18;
+pub const PACK_VERSION: u32 = 19;
 /// Zone packs dropped their object lists in version 3; world packs are unaffected.
 pub const ZONE_VERSION: u32 = 3;
 
@@ -232,6 +232,12 @@ impl Writer {
         self.u8(s.wall_rock as u8);
         self.u8(s.farms as u8);
         self.f32(s.burnt);
+        for v in [s.plot_m[0], s.plot_m[1], s.depth_m, s.bronze_domes] {
+            self.f32(v);
+        }
+        self.u8(s.front as u8);
+        self.u32(s.cloth.len() as u32);
+        s.cloth.iter().for_each(|&c| self.vec3(c.into()));
     }
     fn write_patch(&mut self, p: &Patch) {
         self.write_shape(&p.shape);
@@ -613,6 +619,13 @@ impl<'a> Reader<'a> {
         style.wall_rock = self.u8()? != 0;
         style.farms = self.u8()? != 0;
         style.burnt = self.f32()?;
+        style.plot_m = [self.f32()?, self.f32()?];
+        (style.depth_m, style.bronze_domes) = (self.f32()?, self.f32()?);
+        let front = Material::from_u8(self.u8()?);
+        style.front = front.ok_or_else(|| DecodeError("bad material".into()))?;
+        for _ in 0..self.u32()? {
+            style.cloth.push(self.vec3()?.to_array());
+        }
         Ok(CityPlan {
             settlement,
             center,

@@ -58,7 +58,7 @@ fn solid_local_pos_and_normal(v: SolidVert, inst: SolidInst) -> array<vec3<f32>,
 // Material and texture coordinates. Facades and strata are laid out in metres.
 fn surface_of(v: SolidVert, inst: SolidInst, mat: f32, rel_z: f32) -> vec3<f32> {
     let half = inst.half_uv.xyz;
-    if mat == 10.0 {
+    if mat == 10.0 || mat == 15.0 {
         if abs(v.normal.z) > 0.5 {
             return vec3<f32>(v.position.xy * half.xy * 0.25, 0.0);
         }
@@ -234,12 +234,12 @@ fn rooms(uv: vec2<f32>, soft: f32, tint: vec3<f32>) -> vec3<f32> {
 @fragment
 fn fs_main(in: SolidOut) -> @location(0) vec4<f32> {
     let n = normalize(in.normal);
-    let mat = u32(clamp(round(in.mat_emissive.x), 0.0, 14.0));
+    let mat = u32(clamp(round(in.mat_emissive.x), 0.0, 15.0));
     let uv_dx = dpdx(in.uv);
     let uv_dy = dpdy(in.uv);
     let uv_px = max(abs(uv_dx.x) + abs(uv_dy.x), abs(uv_dx.y) + abs(uv_dy.y));
     var uv = in.uv;
-    if mat == 10u {
+    if mat == 10u || mat == 15u {
         // Only the lowest storey has doors: above the fourth, those with windows repeat.
         let storey = floor((1.0 - uv.y) * 4.0);
         uv.y += 0.75 * max(floor((storey - 1.0) / 3.0), 0.0);
@@ -280,7 +280,7 @@ fn fs_main(in: SolidOut) -> @location(0) vec4<f32> {
     var colour = lit_colour(albedo, n, sun, occ) + albedo * fire_light(in.rel_pos, n);
 
     let night = frame.realm.w;
-    if mat == 10u && night > 0.01 {
+    if (mat == 10u || mat == 15u) && night > 0.01 {
         colour += lamps(uv, in.uv.y, uv_px * 4.0) * night * 1.15;
     }
 

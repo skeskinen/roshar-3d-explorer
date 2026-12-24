@@ -185,7 +185,9 @@ Arriving at a place through an event shows the place as it was then.
   has a `[style]` for its houses; `wall_ends`, `[[terraces]]`, `[[stairs]]`, `[[piers]]` and `[[grounds]]`
   do the rest, see `world/cities/thaylen_city.toml`. Landmarks go into the spot, ships are `[[spots.ships]]`.
   - [x] Thaylen City: tiers around the harbour, docks, wall, temple square, palace, mountain behind it
-  - [ ] Azimir
+  - [x] Azimir: eight avenues around the Bronze Palace, the dome over the Oathgate with a hall to walk into, and the
+    Grand Market (`city::azimir`; parts for the next cities in `city::parts`). New: shapes `Bulb` and `Cupola`,
+    material `Lattice`, and `front`, `plot_m`, `depth_m`, `bronze_domes` and `cloth` in a `[style]`
   - [ ] Kharbranth
   - [ ] Vedenar
   - [x] Rathalas: rows of houses on the ledges of a cleft (`roshar_gen::rift` is its shape, for the terrain and for

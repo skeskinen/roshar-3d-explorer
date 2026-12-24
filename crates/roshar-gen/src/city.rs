@@ -36,6 +36,8 @@ const KHOLINAR: &str = "Kholinar";
 /// Stands on the ledges of `rift`.
 const RATHALAS: &str = "Rathalas (The Rift)";
 const KHOLIN_BLUE: [f32; 3] = [0.10, 0.20, 0.62];
+/// Its palace, the dome over its Oathgate and its market are built here too.
+const AZIMIR: &str = "Azimir";
 const PALE: [f32; 3] = [0.94, 0.92, 0.88];
 
 /// Ground of a city at one place.
@@ -64,7 +66,9 @@ pub(crate) struct City {
     built: OnceLock<Built>,
 }
 
+mod azimir;
 mod camp;
+mod parts;
 mod rift;
 
 #[derive(Default)]
@@ -305,6 +309,9 @@ impl<'a> Builder<'a> {
             self.palace();
             self.monastery();
             self.squares();
+        }
+        if self.city.plan.settlement == AZIMIR {
+            self.azimir();
         }
         if self.city.plan.settlement == RATHALAS {
             self.rift();
@@ -563,6 +570,11 @@ impl<'a> Builder<'a> {
         self.column(p, z0, z1, (r * 1.08, r), Material::CremStone, tint, 4);
         let crown = (r + 0.7, r + 0.7);
         self.column(p, z1, z1 + 1.5, crown, Material::CremStone, tint, 6);
+        if self.city.plan.style.front == Material::Lattice {
+            let bronze = Material::Bronze;
+            self.bulb(p, z1 + 1.5, r, r * 1.7, bronze, parts::BRONZE, 5);
+            return;
+        }
         self.column(
             p,
             z1 + 1.5,
@@ -684,7 +696,8 @@ impl<'a> Builder<'a> {
                 .collect();
             let area = 0.5 * sides.iter().map(|(a, b)| a.perp_dot(*b)).sum::<f32>();
             let round = sides.iter().map(|(a, b)| a.distance(*b)).sum::<f32>();
-            let depth = (1.8 * area / round).clamp(5.5, 10.5);
+            let [least, most] = self.city.plan.style.plot_m;
+            let depth = (1.8 * area / round).clamp(5.5, self.city.plan.style.depth_m);
             let fits = |lot: &Lot, lots: &[Lot]| {
                 (lot.corners().iter()).all(|&p| polygon_distance(block, p) < 0.45)
                     && !lots.iter().any(|o| o.overlaps(lot))
@@ -696,7 +709,7 @@ impl<'a> Builder<'a> {
                 let mut s = 0.0;
                 'row: while s < len - 4.5 {
                     let mut dice = Dice::at(self.world, a + x * s, 0x4B01);
-                    let wide = dice.range(6.2, 11.0);
+                    let wide = dice.range(least, most);
                     for w in [wide, 5.4] {
                         for d in [depth, depth * 0.7] {
                             let lot = Lot {
@@ -840,7 +853,7 @@ impl<'a> Builder<'a> {
                 8,
             );
         }
-        self.block(lot, floor, eaves, Shape::Box, Material::Facade, wall, 8);
+        self.block(lot, floor, eaves, Shape::Box, style.front, wall, 8);
         let over = |by: f32| Lot {
             half: lot.half + by,
             ..lot
@@ -935,16 +948,18 @@ impl<'a> Builder<'a> {
                     half: Vec2::splat(narrow * 0.85),
                     ..lot
                 };
-                self.block(
-                    dome,
-                    eaves + 0.4,
-                    eaves + narrow * 1.5,
-                    Shape::Dome,
-                    Material::PaleLimestone,
-                    wall,
-                    8,
-                );
+                let bronze = kind.fract() * 1e3 % 1.0 < style.bronze_domes;
+                let (m, tint) = match bronze {
+                    true => (Material::Bronze, [0.92, 0.76, 0.44]),
+                    false => (Material::PaleLimestone, wall),
+                };
+                let top = eaves + narrow * 1.5;
+                self.block(dome, eaves + 0.4, top, Shape::Dome, m, tint, 8);
             }
+        }
+        if !style.cloth.is_empty() {
+            self.awnings(&lot, floor, eaves, dice);
+            return;
         }
         if dice.unit() < 0.45 {
             let chimney = Lot {

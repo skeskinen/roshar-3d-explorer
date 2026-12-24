@@ -150,7 +150,7 @@ fn ruin_part(s: &mut Solid, xy: DVec2, share: f32, out: &mut Vec<Solid>) -> bool
     if hut || chimney {
         return false;
     }
-    let house = s.material == Material::Facade;
+    let house = matches!(s.material, Material::Facade | Material::Lattice);
     let flat = s.shape == Shape::Box && s.material == Material::CremStone;
     let pitched = matches!(s.shape, Shape::GableRoof | Shape::HipRoof | Shape::Dome);
     let roof = s.min_lod == 8 && (flat || pitched);
@@ -202,7 +202,6 @@ fn ruin_part(s: &mut Solid, xy: DVec2, share: f32, out: &mut Vec<Solid>) -> bool
                 pos,
                 half: size,
                 shape: Shape::Box,
-                material: Material::Facade,
                 tint,
                 ..*s
             });

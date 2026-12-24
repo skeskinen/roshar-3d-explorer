@@ -355,6 +355,86 @@ fn surface_texel(material: Material, u: f32, v: f32) -> Rgb {
             }
         }
 
+        // 15: The same bays and storeys in plaster, with lattices in pointed windows
+        Material::Lattice => {
+            let (bay, row) = ((u * 4.0).floor(), (v * 4.0).floor());
+            let x = (u * 4.0).fract() - 0.5;
+            let up = 1.0 - (v * 4.0).fract();
+            let door = row == 3.0 && bay as i32 % 2 == 0;
+            let own = |salt| own_unit(seed, bay + row * 4.0, salt);
+            let grit = grit_raw() - 0.5;
+            let streak = stretched_fbm(u, v, [26, 4], 3, seed ^ 0xf09);
+            let plaster = scaled(
+                mix(
+                    rgb(206, 194, 172),
+                    rgb(232, 222, 202),
+                    0.6 * fine() + 0.4 * broad(),
+                ),
+                (1.0 + 0.09 * grit) * (1.0 - 0.16 * step(0.55, 0.85, streak)),
+            );
+            let (deep, warm) = (rgb(46, 104, 116), rgb(170, 84, 52));
+            // A band of diamonds under a ledge, on every other floor.
+            let frieze = |across: f32, along: f32| {
+                let d = ((across - 0.5).abs() * 2.0) + ((along.rem_euclid(1.0) - 0.5).abs() * 2.0);
+                let star = 1.0 - step(0.42, 0.50, d);
+                let rim = 1.0 - step(0.06, 0.12, (d - 0.78).abs());
+                mix(mix(deep, warm, star), rgb(236, 224, 196), rim)
+            };
+            let ledge = step(0.955, 0.965, up);
+            let shade = step(0.90, 0.955, up) * (1.0 - ledge);
+            let banded = row as i32 % 2 == 0 && (0.82..0.93).contains(&up);
+            let wall = if banded {
+                frieze((up - 0.82) / 0.11, u * 32.0)
+            } else {
+                scaled(plaster, 1.0 + 0.10 * ledge - 0.22 * shade)
+            };
+            let (lo, spring, half) = if door {
+                (0.03, 0.46, 0.17)
+            } else {
+                (0.30, 0.52, 0.13)
+            };
+            // Two arcs that meet in a point: distance out of the opening.
+            let out = if up > spring {
+                (x.abs() + half * 0.55).hypot(up - spring) - half * 1.55
+            } else {
+                (x.abs() - half).max(lo - up)
+            };
+            let panel = x.abs() < half + 0.075 && up > lo - 0.02 && up < spring + 0.27;
+            if out < 0.0 {
+                if door {
+                    let stud = seam_line(x * 12.0, 1.0, 0.14).max(seam_line(up * 12.0, 1.0, 0.10));
+                    let leaf = mix(
+                        rgb(82, 52, 32),
+                        rgb(140, 94, 56),
+                        timber_grain(v, u, seed ^ 5),
+                    );
+                    let split = 1.0 - step(0.006, 0.014, x.abs());
+                    scaled(leaf, 1.0 - 0.4 * stud.max(split))
+                } else {
+                    // Crossing laths before a dark room.
+                    let (a, b) = ((x + up) * 26.0, (x - up) * 26.0);
+                    let lath = seam_line(a, 1.0, 0.42).max(seam_line(b, 1.0, 0.42));
+                    let rail = 1.0 - step(0.006, 0.014, (up - spring).abs());
+                    let wood = scaled(rgb(128, 88, 54), 0.85 + 0.3 * own(9));
+                    mix(rgb(30, 28, 32), wood, (lath * 0.85).max(rail))
+                }
+            } else if out < 0.022 {
+                rgb(238, 226, 200)
+            } else if panel && (own(17) < 0.55 || door) {
+                let edge = (x.abs() - half - 0.055).max(up - spring - 0.25);
+                if edge > 0.0 {
+                    rgb(236, 224, 196)
+                } else if up > spring {
+                    let vine = fbm(u, v, 40, 2, seed ^ 0xf21);
+                    mix(deep, rgb(226, 208, 168), step(0.50, 0.58, vine))
+                } else {
+                    scaled(plaster, 1.06)
+                }
+            } else {
+                wall
+            }
+        }
+
         // 11: Layers of red, orange and white rock
         Material::Strata => {
             const BANDS: usize = 24;

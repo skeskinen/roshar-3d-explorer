@@ -31,6 +31,8 @@ pub(super) fn append_shape(b: &mut SolidBuilder, shape: Shape) {
         Shape::Quarter => build_quarter(b),
         Shape::Pane => build_pane(b),
         Shape::Balustrade => build_balustrade(b),
+        Shape::Bulb => build_turned(b, &BULB, 12.0, 0.022),
+        Shape::Cupola => build_turned(b, &CUPOLA, 24.0, 0.010),
     }
 }
 
@@ -1024,6 +1026,72 @@ fn build_pane(b: &mut SolidBuilder) {
         ),
     ] {
         b.push_quad(q, n, uvs);
+    }
+}
+
+/// Height and radius from foot to tip.
+const BULB: [(f32, f32); 15] = [
+    (-1.0, 0.86),
+    (-0.88, 0.93),
+    (-0.74, 0.98),
+    (-0.58, 1.0),
+    (-0.42, 0.985),
+    (-0.26, 0.94),
+    (-0.10, 0.86),
+    (0.06, 0.745),
+    (0.20, 0.60),
+    (0.33, 0.435),
+    (0.44, 0.285),
+    (0.55, 0.165),
+    (0.68, 0.08),
+    (0.84, 0.032),
+    (1.0, 0.0),
+];
+const CUPOLA: [(f32, f32); 13] = [
+    (-1.0, 1.0),
+    (-0.74, 0.9914),
+    (-0.4824, 0.9659),
+    (-0.2346, 0.9239),
+    (0.0, 0.866),
+    (0.2176, 0.7934),
+    (0.4142, 0.707),
+    (0.5867, 0.6088),
+    (0.7321, 0.5),
+    (0.8478, 0.3827),
+    (0.9319, 0.2588),
+    (0.9829, 0.1305),
+    (1.0, 0.0),
+];
+
+/// 18 and 19: Domes with raised ribs.
+fn build_turned(b: &mut SolidBuilder, profile: &[(f32, f32)], ribs: f32, deep: f32) {
+    const SEG: usize = 96;
+    let at = |i: usize, ring: usize| {
+        let a = i as f32 / SEG as f32 * TAU;
+        // Narrow ridges with wide fields between them.
+        let ridge = (a * ribs).cos().max(0.0).powi(6);
+        let r = profile[ring].1 * (1.0 + deep * (ridge * 2.0 - 1.0));
+        Vec3::new(a.cos() * r, a.sin() * r, profile[ring].0)
+    };
+    let normal = |i: usize, ring: usize| {
+        let round = at((i + 1) % SEG, ring) - at((i + SEG - 1) % SEG, ring);
+        let up = at(i % SEG, (ring + 1).min(profile.len() - 1)) - at(i % SEG, ring.max(1) - 1);
+        if ring + 1 == profile.len() {
+            Vec3::Z
+        } else {
+            round.cross(up).normalize_or(Vec3::Z)
+        }
+    };
+    let last = (profile.len() - 1) as f32;
+    for ring in 0..profile.len() - 1 {
+        for i in 0..SEG {
+            let q = [(i, ring), (i + 1, ring), (i + 1, ring + 1), (i, ring + 1)];
+            b.push_smooth_quad(
+                q.map(|(i, r)| at(i % SEG, r)),
+                q.map(|(i, r)| normal(i % SEG, r)),
+                q.map(|(i, r)| Vec2::new(i as f32 / SEG as f32 * 4.0, 1.0 - r as f32 / last)),
+            );
+        }
     }
 }
 

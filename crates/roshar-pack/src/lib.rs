@@ -345,10 +345,12 @@ pub enum Material {
     /// Wall inside Urithiru: doors below and windows above under round arches, warm in the light of
     /// lamps. Laid out in metres.
     Cloister = 14,
+    /// As `Facade`, for the dry west: plaster, pointed windows with lattices, and bands of tiles.
+    Lattice = 15,
 }
 
 impl Material {
-    pub const COUNT: usize = 15;
+    pub const COUNT: usize = 16;
     pub const ALL: [Material; Self::COUNT] = [
         Material::CremStone,
         Material::DarkAshlar,
@@ -365,6 +367,7 @@ impl Material {
         Material::Glass,
         Material::Crop,
         Material::Cloister,
+        Material::Lattice,
     ];
 
     pub fn from_u8(v: u8) -> Option<Self> {
@@ -413,10 +416,14 @@ pub enum Shape {
     Pane = 16,
     /// Railing along x on twelve posts.
     Balustrade = 17,
+    /// Smooth dome that swells over its foot and runs out into a tip, with twelve ribs.
+    Bulb = 18,
+    /// Smooth half of an ellipsoid with twenty-four ribs.
+    Cupola = 19,
 }
 
 impl Shape {
-    pub const COUNT: usize = 18;
+    pub const COUNT: usize = 20;
     pub const ALL: [Shape; Self::COUNT] = [
         Shape::Box,
         Shape::Cylinder,
@@ -436,6 +443,8 @@ impl Shape {
         Shape::Quarter,
         Shape::Pane,
         Shape::Balustrade,
+        Shape::Bulb,
+        Shape::Cupola,
     ];
 
     pub fn from_u8(v: u8) -> Option<Self> {
@@ -800,6 +809,15 @@ pub struct CityStyle {
     pub farms: bool,
     /// Share of the houses that burnt out and were never rebuilt.
     pub burnt: f32,
+    /// Least and greatest width of a house, and how deep it may be.
+    pub plot_m: [f32; 2],
+    pub depth_m: f32,
+    /// Share of the domes on houses that are bronze.
+    pub bronze_domes: f32,
+    /// `Material::Facade` or `Lattice`.
+    pub front: Material,
+    /// Colours of the awnings before houses and on flat roofs; none without any.
+    pub cloth: Vec<[f32; 3]>,
 }
 
 impl Default for CityStyle {
@@ -833,6 +851,11 @@ impl Default for CityStyle {
             banner: [0.10, 0.20, 0.62],
             farms: true,
             burnt: 0.0,
+            plot_m: [6.2, 11.0],
+            depth_m: 10.5,
+            bronze_domes: 0.0,
+            front: Material::Facade,
+            cloth: Vec::new(),
         }
     }
 }
