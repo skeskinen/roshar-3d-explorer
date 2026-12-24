@@ -1,0 +1,213 @@
+//! People to look at: all of them side by side, and one of them at moments of a movement.
+
+use anyhow::{Context, Result, bail};
+use glam::{DVec2, Vec2};
+use roshar_figure::{Look, State, Wish};
+use roshar_gen::camera_ground_z as ground_z;
+use roshar_pack::WorldPack;
+use roshar_render::{Weather, figures::Figure};
+
+use crate::presets::{ShotSpec, look_at_view};
+
+pub const STRIPS: &[&str] = &[
+    "crowd", "stand", "walk", "run", "start", "stop", "turn", "back", "side",
+];
+
+/// Moments in a strip.
+const MOMENTS: usize = 9;
+
+/// Level open ground, free of what grows and stands there: the middle of a stretch `half` metres to each side.
+fn level_ground(world: &WorldPack, half: f64) -> DVec2 {
+    // The plain south of Kholinar, away from the roads.
+    let around = (world.settlements.iter())
+        .find(|s| s.name == "Kholinar")
+        .map_or(DVec2::new(1_615_000.0, 2_634_000.0), |s| {
+            s.pos + DVec2::new(3_000.0, -14_000.0)
+        });
+    let rough = |at: DVec2| {
+        let mut span = (f32::MAX, f32::MIN);
+        for i in -4..=4 {
+            for j in -2..=2 {
+                let p = at + DVec2::new(i as f64, j as f64) * half / 4.0;
+                let z = roshar_gen::sample_height(world, p);
+                span = (span.0.min(z), span.1.max(z));
+            }
+        }
+        span.1 - span.0
+    };
+    let places = (0..900).map(|k| {
+        let (r, a) = ((k as f64).sqrt() * 60.0, k as f64 * 2.399_963);
+        (around + DVec2::from_angle(a) * r).round()
+    });
+    let best = places.min_by(|a, b| rough(*a).total_cmp(&rough(*b)));
+    best.unwrap_or(around)
+}
+
+/// Where people face in these pictures: a little aside from the sun.
+const FACING: f64 = -0.95;
+
+fn shot(
+    world: &WorldPack,
+    (name, filename, description): (&'static str, &'static str, &'static str),
+    centre: DVec2,
+    half: f64,
+    from: DVec2,
+    (aspect, time): (f32, f32),
+    figures: Vec<Figure>,
+) -> ShotSpec {
+    const FOV: f32 = 24.0;
+    let across = (FOV as f64 * 0.5).to_radians().tan() * aspect as f64;
+    let away = (half / across).max(1.25 / (FOV as f64 * 0.5).to_radians().tan());
+    let z = ground_z(world, centre);
+    let xy = centre + from * away;
+    let eye = xy.extend((z + 1.45).max(ground_z(world, xy) + 0.6));
+    ShotSpec {
+        name,
+        filename,
+        description,
+        view: look_at_view(eye, centre.extend(z + 0.92), FOV, aspect, time),
+        weather: Weather::default(),
+        figures,
+    }
+}
+
+/// Everyone side by side.
+pub fn lineup(world: &WorldPack, aspect: f32, time: f32) -> ShotSpec {
+    const COUNT: usize = 8;
+    const APART: f64 = 0.95;
+    let centre = level_ground(world, 6.0);
+    let front = DVec2::from_angle(FACING);
+    let figures = (0..COUNT)
+        .map(|i| {
+            let aside = (i as f64 - (COUNT - 1) as f64 * 0.5) * APART;
+            // Not all quite straight ahead.
+            let yaw = FACING + ((i * 5 % 7) as f64 - 3.0) * 0.07;
+            let mut state =
+                State::standing(centre + front.perp() * aside, yaw as f32, 3 + i as u32);
+            state.clock = i as f64 * 1.7;
+            Figure::townsman(state)
+        })
+        .collect();
+    shot(
+        world,
+        ("lineup", "39_lineup.png", "Everyone there is, side by side"),
+        centre,
+        COUNT as f64 * APART * 0.5 + 0.35,
+        front,
+        (aspect, time),
+        figures,
+    )
+}
+
+/// Hundreds that walk and stand about, near and far.
+fn crowd(world: &WorldPack, aspect: f32, time: f32) -> ShotSpec {
+    const COUNT: u32 = 600;
+    let centre = level_ground(world, 8.0);
+    let front = DVec2::from_angle(FACING);
+    let figures = (0..COUNT)
+        .map(|k| {
+            // Evenly over the plain behind the middle of the picture.
+            let (deep, wide) = (
+                (k as f64 * 0.754_877_7).fract(),
+                (k as f64 * 0.569_840_3).fract(),
+            );
+            let deep = 150.0 * deep * deep - 4.0;
+            let wide = (wide - 0.5) * (16.0 + deep * 1.1);
+            let pos = centre - front * deep + front.perp() * wide;
+            let yaw = k as f32 * 2.4;
+            Figure::townsman(if k % 3 == 0 {
+                State::standing(pos, yaw, k)
+            } else {
+                State::going(pos, yaw, 1.0 + 0.1 * (k % 7) as f32, k as f64 * 0.37, k)
+            })
+        })
+        .collect();
+    let mut shot = shot(
+        world,
+        ("strip", "strip.png", "Hundreds of figures, near and far"),
+        centre,
+        6.0,
+        front,
+        (aspect, time),
+        figures,
+    );
+    // From above, to see past the first ones.
+    let above = shot.view.eye + glam::DVec3::Z * 7.0;
+    let on = (centre - front * 22.0).extend(ground_z(world, centre));
+    shot.view = look_at_view(above, on, 34.0, aspect, time);
+    shot
+}
+
+/// One figure at moments of a movement, from its left to its right in the picture, seen from its side.
+pub fn strip(world: &WorldPack, name: &str, aspect: f32, time: f32) -> Result<ShotSpec> {
+    if name == "crowd" {
+        return Ok(crowd(world, aspect, time));
+    }
+    const APART: f64 = 1.35;
+    const DT: f32 = 1.0 / 60.0;
+    let i = (STRIPS.iter().position(|s| *s == name))
+        .with_context(|| format!("no strip '{name}'; there are {}", STRIPS.join(", ")))?;
+    let name = STRIPS[i];
+    let centre = level_ground(world, 8.0);
+    let ground = |p: DVec2| roshar_gen::sample_height(world, p);
+    let front = DVec2::from_angle(FACING);
+    // To the right in the picture.
+    let right = front.perp();
+    let (ahead, facing) = (right.as_vec2(), right.to_angle() as f32);
+    let toward = front.to_angle() as f32;
+
+    // How it goes before, what it wishes for, and the time between moments.
+    let (before, wish, yaw, step) = match name {
+        "stand" => (Vec2::ZERO, Vec2::ZERO, toward, 0.7),
+        "walk" => (ahead * 1.35, ahead * 1.35, facing, 0.13),
+        "run" => (ahead * 5.0, ahead * 5.0, facing, 0.085),
+        "start" => (Vec2::ZERO, ahead * 4.5, facing, 0.15),
+        "stop" => (ahead * 4.5, Vec2::ZERO, facing, 0.17),
+        "turn" => (Vec2::ZERO, Vec2::ZERO, facing + 3.0, 0.17),
+        "back" => (ahead * -1.0, ahead * -1.0, facing, 0.15),
+        "side" => (ahead * 1.0, ahead * 1.0, toward, 0.13),
+        _ => bail!("strip '{name}' has no movement"),
+    };
+    let mut someone = Figure::townsman(State::standing(
+        centre,
+        if name == "turn" { facing } else { yaw },
+        5,
+    ));
+    let look = Look::Ahead;
+    if before != Vec2::ZERO {
+        let wish = Wish {
+            velocity: before,
+            yaw,
+            look,
+        };
+        for _ in 0..240 {
+            someone.state.advance(&someone.body, &wish, &ground, DT);
+        }
+    }
+    let wish = Wish {
+        velocity: wish,
+        yaw,
+        look,
+    };
+    let figures = (0..MOMENTS)
+        .map(|k| {
+            if k > 0 {
+                for _ in 0..(step / DT).round() as u32 {
+                    someone.state.advance(&someone.body, &wish, &ground, DT);
+                }
+            }
+            let mut copy = someone;
+            copy.state.pos = centre + right * (k as f64 - (MOMENTS - 1) as f64 * 0.5) * APART;
+            copy
+        })
+        .collect();
+    Ok(shot(
+        world,
+        ("strip", "strip.png", "One figure at moments of a movement"),
+        centre,
+        MOMENTS as f64 * APART * 0.5 + 0.2,
+        front,
+        (aspect, time),
+        figures,
+    ))
+}

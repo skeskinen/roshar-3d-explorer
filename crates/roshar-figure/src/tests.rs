@@ -442,3 +442,21 @@ fn looks_at_things() {
         assert!(turned.abs() < 1.45);
     }
 }
+
+/// A walker's foot clears flat ground by little: high in the middle of its way with the heel up, low before it lands.
+#[test]
+fn walks_without_high_steps() {
+    let body = Body::default();
+    for k in 0..32 {
+        let phase = k as f64 / 32.0;
+        let s = State::going(DVec2::ZERO, 0.0, 1.35, phase, 5);
+        let p = pose(&s, &body, &|_| 0.0);
+        let thigh = (p.at(Joint::ShinL) - p.at(Joint::ThighL)).as_vec3();
+        let (lean, ankle) = (thigh.x.atan2(-thigh.z).to_degrees(), p.at(Joint::FootL).z);
+        assert!(
+            lean < 50.0 && ankle < 0.28,
+            "{phase}: {lean} degrees, {ankle} m"
+        );
+        assert!(phase < 0.9 || ankle < 0.15, "{phase}: ankle at {ankle} m");
+    }
+}

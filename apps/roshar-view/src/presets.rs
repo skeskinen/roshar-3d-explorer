@@ -13,7 +13,9 @@ use roshar_pack::{
     REGION_ROWS, REGION_SIZE_M, Settlement, SettlementKind, Shape, SpotOverride, WORLD_HEIGHT_M,
     WORLD_WIDTH_M, WorldPack,
 };
-use roshar_render::{View, Weather};
+use roshar_render::{View, Weather, figures::Figure};
+
+use crate::people;
 
 #[derive(Clone, Debug)]
 pub struct ShotSpec {
@@ -22,6 +24,7 @@ pub struct ShotSpec {
     pub description: &'static str,
     pub view: View,
     pub weather: Weather,
+    pub figures: Vec<Figure>,
 }
 
 pub const PRESET_NAMES: &[&str] = &[
@@ -63,6 +66,7 @@ pub const PRESET_NAMES: &[&str] = &[
     "rall_elorim",
     "chasm_floor",
     "valley_trail",
+    "lineup",
 ];
 
 pub fn all_presets(world: &WorldPack, aspect: f32, time: f32) -> Vec<ShotSpec> {
@@ -122,6 +126,7 @@ pub fn build_preset(world: &WorldPack, name: &str, aspect: f32, time: f32) -> Re
             Ok(preset_thaylen_city_bay(world, aspect, time))
         }
         "valley_trail" => Ok(preset_valley_trail(world, aspect, time)),
+        "lineup" => Ok(people::lineup(world, aspect, time)),
         "chasm_floor" => preset_chasm_floor(world, aspect, time),
         "rall_elorim" => Ok(preset_rall_elorim(world, aspect, time)),
         "yeddaw_trenches" | "yeddaw" => Ok(preset_yeddaw_trenches(world, aspect, time)),
@@ -273,6 +278,7 @@ fn preset_terrain(world: &WorldPack, name: &str, aspect: f32, time: f32) -> Shot
         description,
         view: look_at_view(at(eye), at(target), fov, aspect, time),
         weather: Weather::default(),
+        figures: Vec::new(),
     }
 }
 
@@ -302,6 +308,7 @@ fn preset_orbital(aspect: f32, time: f32) -> ShotSpec {
         description: "Super high orbital view (~3,250 km) showing all 240 regions of Roshar",
         view: look_at_view(eye, center, 54.0, aspect, time),
         weather: Weather::default(),
+        figures: Vec::new(),
     }
 }
 
@@ -322,6 +329,7 @@ fn preset_regional_east(world: &WorldPack, aspect: f32, time: f32) -> ShotSpec {
         description: "High regional view (~480 km) over eastern Roshar, Alethkar, and Shattered Plains",
         view: look_at_view(eye, target, 58.0, aspect, time),
         weather: Weather::default(),
+        figures: Vec::new(),
     }
 }
 
@@ -354,6 +362,7 @@ fn preset_shattered_plains_high(world: &WorldPack, aspect: f32, time: f32) -> Sh
         description: "~35 km altitude over Shattered Plains & Alethi Warcamps",
         view: look_at_view(eye, target, 54.0, aspect, time),
         weather: Weather::default(),
+        figures: Vec::new(),
     }
 }
 
@@ -376,6 +385,7 @@ fn preset_shattered_plains_chasm(world: &WorldPack, aspect: f32, time: f32) -> S
         description: "~250 m low flyover of Shattered Plains plateaus, chasms, and rockbuds",
         view: look_at_view(eye, target, 58.0, aspect, time),
         weather: Weather::default(),
+        figures: Vec::new(),
     }
 }
 
@@ -393,6 +403,7 @@ fn preset_alethi_warcamp(world: &WorldPack, aspect: f32, time: f32) -> ShotSpec 
         description: "Over the gate of a warcamp in its crater",
         view: look_at_view(eye, target, 58.0, aspect, time),
         weather: Weather::default(),
+        figures: Vec::new(),
     }
 }
 
@@ -410,6 +421,7 @@ fn preset_urithiru(world: &WorldPack, aspect: f32, time: f32) -> ShotSpec {
         description: "Urithiru over its plaza: ten tiers, ten Oathgates, and the ridges behind",
         view: look_at_view(eye, target, 50.0, aspect, time),
         weather: Weather::default(),
+        figures: Vec::new(),
     }
 }
 
@@ -435,6 +447,7 @@ fn preset_kholinar(world: &WorldPack, aspect: f32, time: f32) -> ShotSpec {
             time,
         ),
         weather: Weather::default(),
+        figures: Vec::new(),
     }
 }
 
@@ -458,6 +471,7 @@ fn preset_impossible_falls(world: &WorldPack, aspect: f32, time: f32) -> Result<
             time,
         ),
         weather: Weather::default(),
+        figures: Vec::new(),
     })
 }
 
@@ -487,6 +501,7 @@ fn preset_purelake(world: &WorldPack, aspect: f32, time: f32) -> ShotSpec {
             time,
         ),
         weather: Weather::default(),
+        figures: Vec::new(),
     }
 }
 
@@ -510,6 +525,7 @@ fn preset_shinovar(world: &WorldPack, aspect: f32, time: f32) -> ShotSpec {
         description: "Lush green Shinovar valley, Ayabiza clay-and-timber cottages, wooden market square, and ShinOak orchards",
         view: look_at_view(eye, target, 56.0, aspect, time),
         weather: Weather::default(),
+        figures: Vec::new(),
     }
 }
 
@@ -560,6 +576,7 @@ fn preset_wilderness_shepherd_hut(world: &WorldPack, aspect: f32, time: f32) -> 
             time,
         ),
         weather: Weather::default(),
+        figures: Vec::new(),
     }
 }
 
@@ -584,6 +601,7 @@ fn preset_highstorm(world: &WorldPack, aspect: f32, time: f32) -> ShotSpec {
         description: "Approaching Highstorm stormwall with lightning over eastern Roshar",
         view,
         weather: Weather::highstorm(),
+        figures: Vec::new(),
     }
 }
 
@@ -749,6 +767,7 @@ fn preset_closeup_chasm_rim(world: &WorldPack, aspect: f32, time: f32) -> ShotSp
         description: "~10 m Shattered Plains plateau rim looking across a sheer 50 m chasm & bridge",
         view: look_at_view(eye, target, 58.0, aspect, time),
         weather: Weather::default(),
+        figures: Vec::new(),
     }
 }
 
@@ -934,6 +953,7 @@ fn preset_closeup_shinovar_forest(world: &WorldPack, aspect: f32, time: f32) -> 
         description: "~4.5 m Shinovar sunlit grass glade looking into dense ShinOak & ShinPine forest",
         view: look_at_view(eye, target, 56.0, aspect, time),
         weather: Weather::default(),
+        figures: Vec::new(),
     }
 }
 
@@ -1039,6 +1059,7 @@ fn preset_river_valley_lait(world: &WorldPack, aspect: f32, time: f32) -> ShotSp
         description: "Storm-sheltered Alethi river valley lait with eastern cliff, creek, farms, and village",
         view: look_at_view(eye, target, 56.0, aspect, time),
         weather: Weather::default(),
+        figures: Vec::new(),
     }
 }
 
@@ -1105,6 +1126,7 @@ fn preset_horneater_peaks(world: &WorldPack, aspect: f32, time: f32) -> ShotSpec
         description: "Horneater Peaks volcanic caldera with steaming emerald geothermal pools and snow peaks",
         view: look_at_view(eye, target, 60.0, aspect, time),
         weather: Weather::default(),
+        figures: Vec::new(),
     }
 }
 
@@ -1134,6 +1156,7 @@ fn preset_highstorm_warcamp(world: &WorldPack, aspect: f32, time: f32) -> ShotSp
         description: "Highstorm Stormwall Impact over the Alethi Warcamp looking east into the boiling wall",
         view,
         weather: Weather::highstorm_impact(),
+        figures: Vec::new(),
     }
 }
 
@@ -1188,6 +1211,7 @@ fn preset_river_confluence(world: &WorldPack, aspect: f32, time: f32) -> ShotSpe
         description: "Verified Strahler river tributary confluence with smooth SDF shorelines and wet banks",
         view: look_at_view(eye, target, 56.0, aspect, time),
         weather: Weather::default(),
+        figures: Vec::new(),
     }
 }
 
@@ -1211,6 +1235,7 @@ fn preset_kharbranth_port(world: &WorldPack, aspect: f32, time: f32) -> ShotSpec
         description: "Kharbranth from over its harbour: painted houses on terraces between cliffs, the white Conclave at the top",
         view: look_at_view(eye, target, 56.0, aspect, time),
         weather: Weather::default(),
+        figures: Vec::new(),
     }
 }
 
@@ -1233,6 +1258,7 @@ fn preset_thaylen_city_bay(world: &WorldPack, aspect: f32, time: f32) -> ShotSpe
         description: "West-bay view across Thaylen harbor toward the City Wall, Ancient Ward, stepped Loft Wards, and Herald Temples",
         view: look_at_view(eye, target, 56.0, aspect, time),
         weather: Weather::default(),
+        figures: Vec::new(),
     }
 }
 
@@ -1252,6 +1278,7 @@ fn preset_yeddaw_trenches(world: &WorldPack, aspect: f32, time: f32) -> ShotSpec
         description: "Over the slots of Yeddaw, with fields between them, towards the Grand Indicium",
         view: look_at_view(eye, target, 58.0, aspect, time),
         weather: Weather::default(),
+        figures: Vec::new(),
     }
 }
 
@@ -1267,6 +1294,7 @@ fn preset_chasm_floor(world: &WorldPack, aspect: f32, time: f32) -> Result<ShotS
         description: "On the floor of a chasm in the Shattered Plains",
         view: look_at_view(eye, target, 62.0, aspect, time),
         weather: Weather::default(),
+        figures: Vec::new(),
     })
 }
 
@@ -1284,6 +1312,7 @@ fn preset_rall_elorim(world: &WorldPack, aspect: f32, time: f32) -> ShotSpec {
         description: "Rall Elorim under its roof of rock, with the falls and the temple in the reservoir",
         view: look_at_view(eye, target, 56.0, aspect, time),
         weather: Weather::default(),
+        figures: Vec::new(),
     }
 }
 
@@ -1305,6 +1334,7 @@ fn preset_azimir_oathgate_dome(world: &WorldPack, aspect: f32, time: f32) -> Sho
         description: "Framing the 200 m 12-buttressed Oathgate Dome of Azimir and curved Bronze Palace",
         view: look_at_view(eye, target, 54.0, aspect, time),
         weather: Weather::default(),
+        figures: Vec::new(),
     }
 }
 
@@ -1340,6 +1370,7 @@ fn preset_akinah_rosette(world: &WorldPack, aspect: f32, time: f32) -> ShotSpec 
         description: "Approaching northern Aimia's 40-ft spearhead spike ring, southern harbor gap, and 10-petaled roofless ruin rosette",
         view: look_at_view(eye, target, 56.0, aspect, time),
         weather: overcast,
+        figures: Vec::new(),
     }
 }
 
@@ -1365,6 +1396,7 @@ fn preset_reshi_taina(world: &WorldPack, aspect: f32, time: f32) -> ShotSpec {
         description: "Relu-na living carapace-ridged Tai-na greatshell island in turquoise Reshi shallows",
         view: look_at_view(eye, target, 56.0, aspect, time),
         weather: Weather::default(),
+        figures: Vec::new(),
     }
 }
 
@@ -1386,6 +1418,7 @@ fn preset_iri_kasitor(world: &WorldPack, aspect: f32, time: f32) -> ShotSpec {
         description: "NW Kasitor Bay past the 4 golden Cusicesh pedestals toward wooden piers and golden 4-story Iriali skyline",
         view: look_at_view(eye, target, 54.0, aspect, time),
         weather: Weather::default(),
+        figures: Vec::new(),
     }
 }
 
@@ -1401,6 +1434,7 @@ fn preset_rathalas_rift(world: &WorldPack, aspect: f32, time: f32) -> ShotSpec {
         description: "From above the Sea of Spears into the Rift, with the ruins of Rathalas on its ledges",
         view: look_at_view(eye, target, 58.0, aspect, time),
         weather: Weather::default(),
+        figures: Vec::new(),
     }
 }
 
@@ -1413,6 +1447,7 @@ fn preset_nightwatcher_valley(aspect: f32, time: f32) -> ShotSpec {
         description: "The Valley of the Nightwatcher: a hollow full of forest with cliffs all around",
         view: look_at_view(eye, target, 58.0, aspect, time),
         weather: Weather::default(),
+        figures: Vec::new(),
     }
 }
 
@@ -1432,6 +1467,7 @@ fn preset_valley_trail(world: &WorldPack, aspect: f32, time: f32) -> ShotSpec {
             time,
         ),
         weather: Weather::default(),
+        figures: Vec::new(),
     }
 }
 
@@ -1454,6 +1490,7 @@ fn preset_narak_plateaus(world: &WorldPack, aspect: f32, time: f32) -> ShotSpec 
         description: "Elevated oblique view of Narak's 4 chasm-separated bridged plateaus and circular Oathgate",
         view: look_at_view(eye, target, 54.0, aspect, time),
         weather: Weather::default(),
+        figures: Vec::new(),
     }
 }
 
@@ -1475,6 +1512,7 @@ fn preset_frostlands_crypts(world: &WorldPack, aspect: f32, time: f32) -> ShotSp
         description: "SSW bay vista past dark granite sea-stacks, wooden piers, lighthouse, and snowy Frostlands hills",
         view: look_at_view(eye, target, 56.0, aspect, time),
         weather: Weather::default(),
+        figures: Vec::new(),
     }
 }
 
@@ -1484,7 +1522,7 @@ mod tests {
 
     #[test]
     fn all_presets_have_unique_sequential_filenames_and_safe_views() {
-        assert_eq!(PRESET_NAMES.len(), 38);
+        assert_eq!(PRESET_NAMES.len(), 39);
         let path = std::path::Path::new("../../world/build/roshar.world");
         if !path.exists() {
             return;

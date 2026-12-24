@@ -76,7 +76,8 @@ it reaches for. Write keys by hand, look at strips of pictures, and correct them
 
 ## Drawing
 
-- One mesh per kind of body, each vertex carried by one or two joints, drawn instanced.
+- One mesh per kind of body, each vertex carried by up to three joints, drawn instanced. It is made at load from
+  solid shapes on the joints that flow into each other: `crates/roshar-render/src/figures`.
 - Each figure is a row in a small float texture: three texels per joint for its matrix, relative to the
   camera, then colours and what it wears. The vertex shader reads the row. This works in WebGL2, where
   storage buffers don't exist.

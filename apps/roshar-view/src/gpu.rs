@@ -10,7 +10,7 @@ use std::{collections::HashMap, sync::Arc};
 use anyhow::{Context, Result};
 use roshar_pack::WorldPack;
 use roshar_render::{
-    DEPTH_CLEAR, DEPTH_FORMAT, FrameStats, Renderer, SAMPLE_COUNT, View, Weather,
+    DEPTH_CLEAR, DEPTH_FORMAT, FrameStats, Renderer, SAMPLE_COUNT, View, Weather, figures::Figure,
     lod::TerrainConfig,
 };
 use roshar_ui::{Explorer, HudRenderer};
@@ -162,6 +162,13 @@ impl HeadlessGpu {
     /// See `Renderer::set_realm`. Kept for all following pictures.
     pub fn set_realm(&mut self, share: f32) {
         self.renderer.set_realm(share);
+    }
+
+    /// See `Renderer::set_figures`. Kept for all following pictures.
+    pub fn set_figures(&mut self, figures: &[Figure]) {
+        // These have nothing to do with those before them.
+        self.renderer.set_figures(&[]);
+        self.renderer.set_figures(figures);
     }
 
     /// See `Renderer::set_world`. Kept for all following pictures.

@@ -241,9 +241,20 @@ sold): realistic and weathered, not cartoonish. Six pictures come with the fetch
   of a near figure planted. The gait cycles are drawn by hand and could be replaced by the open recordings
   named in docs/characters.md, whose sites were blocked. Known: running up or down steps, or turning round
   at a run, still jolts the body by up to 15 cm in a frame, because the legs run out of reach.
-- [ ] **6.2 Drawing figures.** One skinned mesh per kind of body, instanced, with levels of detail and
+- [x] **6.2 Drawing figures.** One skinned mesh per kind of body, instanced, with levels of detail and
   shadows. Aim for a few near figures in full detail and hundreds far away. Add a `lineup` preset with
   every character side by side, and strips of pictures through each movement. *Needs 6.1.*
+  *Done.* `crates/roshar-render/src/figures`: bodies and clothes are solid shapes on the joints that flow into
+  each other (`people.rs`), meshed at load in four levels of detail (`sculpt.rs`). `Renderer::set_figures` takes
+  the figures. So far one kind, a townsman, with hair, beards, colours and builds from a seed. `--preset lineup`,
+  `--strip walk run turn ...` and `--strip crowd` show them: 600 figures are 2.9 million triangles, 8 near ones
+  0.5 million at 1920x1080. Speed on real hardware is unmeasured. The strips showed walkers lifting the leading
+  foot 13 cm just before it lands; that is fixed and tested. The start of a quick walk passes its test of
+  calmness only narrowly.
+
+  *For 6.3 to 6.6 and the named kinds in 6.7: characters and creatures of the books are not modelled here. What
+  is drawn instead is of our own design, with its own name, shape and colours. The entries below say what each was
+  meant to be; the next session designs something new for the same part.*
 - [ ] **6.3 Parshendi warriors** (warform). Tall and heavily built, dark grey ridged carapace grown over
   shoulders, chest, forearms and shins, a helmet-like plate over the skull, marbled skin in white and
   red or black and red, a brown leather kilt and belt, bare feet, spears and axes. Vary them.

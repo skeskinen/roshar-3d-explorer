@@ -8,6 +8,7 @@ mod bench;
 #[path = "../../camera.rs"]
 mod camera;
 mod gpu;
+mod people;
 mod presets;
 mod sequence;
 
@@ -91,6 +92,12 @@ struct Args {
     #[arg(long, value_name = "VIEW", num_args = 1.., requires = "out_dir",
           conflicts_with_all = ["all_presets", "preset", "eye", "open", "scene", "bench_fly", "bench_layers", "sequence"])]
     views: Vec<String>,
+
+    /// One figure at moments of a movement, side by side: `stand`, `walk`, `run`, `start`, `stop`, `turn`, `back`,
+    /// `side`; or a `crowd`. Several go to `--out-dir` as 1.png, 2.png and so on.
+    #[arg(long, value_name = "MOVEMENT", num_args = 1.., requires = "out_dir",
+          conflicts_with_all = ["all_presets", "preset", "eye", "views", "open", "scene", "bench_fly", "bench_layers", "sequence"])]
+    strip: Vec<String>,
 
     /// Draw the explorer's interface over the picture, as `roshar-window` shows it.
     #[arg(long, conflicts_with_all = ["bench_fly", "bench_layers", "sequence"])]
@@ -185,6 +192,7 @@ fn custom(view: roshar_render::View) -> ShotSpec {
         description: "Custom camera view",
         view,
         weather: Weather::default(),
+        figures: Vec::new(),
     }
 }
 
@@ -221,7 +229,7 @@ fn print_stats(spec: &ShotSpec, out_path: &Path, elapsed_ms: f64, stats: &FrameS
         "[{}] {} -> {} ({elapsed_ms:.1} ms)\n  \
          eye=({:.1}, {:.1}, {:.1}) yaw={:.1}° pitch={:.1}° fov={:.1}°\n  \
          FrameStats {{ lod0_regions_drawn: {}, detail_nodes_drawn: {}, max_lod_active: {}, \
-         terrain_triangles: {}, solid_instances: {}, flora_instances: {}, particles: {}, cached_zones: {}/{}, \
+         terrain_triangles: {}, solid_instances: {}, flora_instances: {}, figures: {} ({} triangles), particles: {}, cached_zones: {}/{}, \
          tiles: {}/{} exact, texel_px: {:.2} }}",
         spec.name,
         spec.description,
@@ -238,6 +246,8 @@ fn print_stats(spec: &ShotSpec, out_path: &Path, elapsed_ms: f64, stats: &FrameS
         stats.terrain_triangles,
         stats.solid_instances,
         stats.flora_instances,
+        stats.figures,
+        stats.figure_triangles,
         stats.particles,
         stats.cached_zones,
         stats.terrain_slots,
@@ -383,6 +393,15 @@ fn main() -> Result<()> {
                 (spec, path)
             })
             .collect()
+    } else if !args.strip.is_empty() {
+        let out_dir = args.out_dir.clone().unwrap_or_default();
+        let mut shots = Vec::new();
+        for (i, name) in args.strip.iter().enumerate() {
+            let mut spec = people::strip(&world, name, aspect, args.time)?;
+            spec.weather = storm.unwrap_or(spec.weather);
+            shots.push((spec, out_dir.join(format!("{}.png", i + 1))));
+        }
+        shots
     } else if !args.views.is_empty() {
         let out_dir = args.out_dir.clone().unwrap_or_default();
         let mut shots = Vec::new();
@@ -445,6 +464,7 @@ fn main() -> Result<()> {
     let shot_count = shots.len();
     for (mut spec, out_path) in shots {
         let t_shot = Instant::now();
+        gpu.set_figures(&spec.figures);
         let with_hud = args.ui || args.welcome || args.input.is_some() || args.open.is_some();
         let (pixels, stats) = if with_hud || args.scene.is_some() {
             let size = (args.width, args.height);

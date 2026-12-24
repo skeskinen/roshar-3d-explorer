@@ -9,6 +9,7 @@ clap.workspace = true
 glam.workspace = true
 image.workspace = true
 pollster.workspace = true
+roshar-figure = { path = "../../crates/roshar-figure" }
 roshar-gen = { path = "../../crates/roshar-gen" }
 roshar-pack = { path = "../../crates/roshar-pack" }
 roshar-render = { path = "../../crates/roshar-render" }

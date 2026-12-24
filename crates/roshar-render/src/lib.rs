@@ -12,6 +12,7 @@ mod atlas;
 mod bake;
 mod effects;
 mod falls;
+pub mod figures;
 pub mod flora;
 pub mod lod;
 pub mod meshes;
@@ -32,6 +33,7 @@ use roshar_pack::{SceneLight, SceneSky, WORLD_HEIGHT_M, WORLD_WIDTH_M, WorldPack
 use crate::{
     effects::EffectRenderer,
     falls::FallRenderer,
+    figures::{Figure, FigureRenderer},
     flora::FloraRenderer,
     lod::{Frustum, LodManager, Mode, Realm, TerrainConfig},
     meshes::MeshLibrary,
@@ -308,6 +310,9 @@ pub struct FrameStats {
     pub shadow_cascades: usize,
     pub solid_instances: usize,
     pub flora_instances: usize,
+    /// People, and their triangles.
+    pub figures: usize,
+    pub figure_triangles: usize,
     /// Of smoke, fire and the like.
     pub particles: usize,
     /// Terrain tiles in video memory, and how many fit.
@@ -391,6 +396,7 @@ pub struct Renderer {
     terrain: TerrainRenderer,
     solids: SolidRenderer,
     flora: FloraRenderer,
+    figures: FigureRenderer,
     settled_next: bool,
     detail_eye: Option<DVec3>,
 }
@@ -564,6 +570,8 @@ impl Renderer {
         let solids = SolidRenderer::new(device, format, &frame_bgl, &shadow_frame_bgl, &textures);
         let flora = FloraRenderer::new(device, format, &frame_bgl, &shadow_frame_bgl, &textures);
 
+        let figures = FigureRenderer::new(device, format, &frame_bgl, &shadow_frame_bgl);
+
         Self {
             world,
             weather: Weather::default(),
@@ -587,6 +595,7 @@ impl Renderer {
             terrain,
             solids,
             flora,
+            figures,
             settled_next: false,
             detail_eye: None,
         }
@@ -620,7 +629,13 @@ impl Renderer {
             self.lod.set_world(world.clone(), &changed);
             self.objects.set_world(world.clone(), &changed);
             self.effects.set_world(world);
+            self.figures.set_world();
         }
+    }
+
+    /// People to show, from now on. One that keeps its place in the list is followed from frame to frame.
+    pub fn set_figures(&mut self, figures: &[Figure]) {
+        self.figures.set(figures);
     }
 
     pub fn weather(&self) -> Weather {
@@ -681,6 +696,8 @@ impl Renderer {
             self.solids
                 .draw_shadow(&mut pass, &self.shadow_frame_bgs[layer], &self.meshes);
             if layer == 0 {
+                self.figures
+                    .draw_shadow(&mut pass, &self.shadow_frame_bgs[layer]);
                 self.flora
                     .draw_shadow(&mut pass, &self.shadow_frame_bgs[layer], &self.meshes);
             }
@@ -795,6 +812,15 @@ impl Renderer {
             );
         }
         let (solid_instances, flora_instances) = self.instance_counts;
+        let figures = self.figures.prepare(
+            device,
+            queue,
+            &self.world,
+            &view,
+            &frustum,
+            focal_px as f32,
+            if shadows_active { c0_end } else { 0.0 },
+        );
         self.water.prepare(queue, &view);
         self.falls.prepare(queue, &view, &frustum);
         let lights = self
@@ -891,6 +917,8 @@ impl Renderer {
             shadow_cascades: if shadows_active { cascades.len() } else { 0 },
             solid_instances,
             flora_instances,
+            figures,
+            figure_triangles: self.figures.triangles,
             particles: self.effects.count(),
             cached_zones: self.lod.loaded(),
             terrain_slots: self.lod.atlas.slots,
@@ -915,7 +943,7 @@ impl Renderer {
         self.draw_layers(pass, Self::ALL_LAYERS);
     }
 
-    /// Bit per layer in `draw_layers`: terrain, solids, flora, water, sky, effects.
+    /// Bit per layer in `draw_layers`: terrain, solids and people, flora, water, sky, effects.
     pub const ALL_LAYERS: u8 = 0b11_1111;
 
     /// `draw` restricted to a layer mask, so profiling can attribute GPU cost.
@@ -926,6 +954,7 @@ impl Renderer {
         }
         if mask & 2 != 0 {
             self.solids.draw(pass, &self.frame_bg, &self.meshes);
+            self.figures.draw(pass, &self.frame_bg);
         }
         if mask & 4 != 0 {
             self.flora.draw(pass, &self.frame_bg, &self.meshes);

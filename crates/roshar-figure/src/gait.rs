@@ -3,7 +3,7 @@
 //! The joint angles are our own, drawn after the general shape such curves have in textbooks. They are not measured;
 //! tables made from open recordings can take their place (see `docs/characters.md`).
 
-use std::f32::consts::TAU;
+use std::f32::consts::{PI, TAU};
 use std::sync::OnceLock;
 
 use glam::{Vec2, Vec3};
@@ -313,6 +313,23 @@ pub(crate) fn tipped(pitch: f32) -> Vec2 {
     pivot + Vec2::from_angle(pitch).rotate(Vec2::new(0.0, ANKLE) - pivot)
 }
 
+/// Points under the foot that must not go into the ground, in its frame from the ankle: heel, ball and the tip of the
+/// toes, which are bent up by `toes`.
+pub(crate) fn sole(toes: f32) -> [Vec2; 3] {
+    let ball = Vec2::new(BALL, -ANKLE);
+    [
+        Vec2::new(HEEL, -ANKLE),
+        ball,
+        ball + 0.065 * Vec2::from_angle(toes),
+    ]
+}
+
+/// How far the toes are still bent after they have pushed off, at a share `u` of the way through the air.
+pub(crate) fn unbent(u: f32) -> f32 {
+    let t = (u / 0.65).min(1.0);
+    1.0 - t * t * (3.0 - 2.0 * t)
+}
+
 /// Samples of the way of a foot through the air.
 const N: usize = 33;
 
@@ -378,7 +395,35 @@ fn air(k: usize) -> Air {
             + (p1 - q1) * (3.0 * u2 - 2.0 * u3)
             + (v1 - w1) * (u3 - u2);
         let line = p0 + (p1 - p0) * u;
-        Vec3::new(bent.x - line.x, bent.y - line.y, bent.z)
+        (bent, line)
+    };
+    // Bent like this the toes would drag, so the foot goes higher, most at the moment where that takes the least.
+    let hill = |u: f32, top: f32| (PI * u.powf(0.5f32.ln() / top.ln())).sin().powi(2);
+    let lack: Vec<(f32, f32)> = (3..N - 4)
+        .map(|i| {
+            let u = i as f32 / (N - 1) as f32;
+            let foot = sample(i).0;
+            let low = sole(-g.stand_pitch(1.0) * unbent(u))
+                .map(|p| foot.y + Vec2::from_angle(foot.z).rotate(p).y)
+                .into_iter()
+                .fold(f32::MAX, f32::min);
+            (u, 0.05 * u * (1.0 - u) - low)
+        })
+        .collect();
+    let (higher, top) = (6..=15)
+        .map(|k| {
+            let top = k as f32 * 0.05;
+            let of = |l: &(f32, f32)| l.1 / hill(l.0, top).max(0.25);
+            (lack.iter().map(of).fold(0.0, f32::max), top)
+        })
+        .min_by(|a, b| a.0.total_cmp(&b.0))
+        .unwrap();
+    // A runner's foot rises at once, or the leg behind would hold the hips back: `State::raise` sees to that.
+    let higher = if k == 0 { higher } else { 0.0 };
+    let sample = |i: usize| {
+        let (bent, line) = sample(i);
+        let up = higher * hill(i as f32 / (N - 1) as f32, top);
+        Vec3::new(bent.x - line.x, bent.y - line.y + up, bent.z)
     };
     // How the strays change at the ends, over two samples.
     let way = p1 - p0;

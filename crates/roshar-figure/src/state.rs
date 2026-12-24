@@ -4,8 +4,8 @@ use std::f32::consts::TAU;
 
 use glam::{DVec2, DVec3, Quat, Vec2, Vec2Swizzles, Vec3};
 
-use crate::gait::{Gait, flight, gait, tipped};
-use crate::skeleton::{ANKLE, BALL, Body, HEEL, Joint, THIGH};
+use crate::gait::{Gait, flight, gait, sole, tipped, unbent};
+use crate::skeleton::{BALL, Body, HEEL, Joint, THIGH};
 use crate::solve::{Hold, Targets};
 
 /// Where a figure looks.
@@ -380,8 +380,8 @@ impl State {
             ankle,
             on,
             pitch: stray.z * forth,
-            toes: (-push).max(0.0) * (1.0 - smooth(0.0, 0.45, u)),
-            weight: (1.0 - smooth(0.0, 0.3, u)).max(smooth(0.88, 1.0, u)),
+            toes: (-push).max(0.0) * unbent(u),
+            weight: (1.0 - smooth(0.0, 0.3, u)).max(smooth(0.86, 1.0, u)),
             ground: from.at.z + (to.at.z - from.at.z) * t as f64,
             lands: b - (self.goes() * left).as_dvec3(),
             soon: smooth(0.15, 0.6, u),
@@ -399,11 +399,13 @@ impl State {
     ) -> Vec2 {
         let s = body.scale();
         let mut raise = Vec2::ZERO;
+        // A runner's toes count as straight, which lifts the foot as soon as it has pushed off.
+        let walks = 1.0 - smooth(1.7, 2.8, self.velocity.length() / s.sqrt());
         for k in 1..24 {
             let u = k as f32 / 24.0;
             let f = self.fly(g, u, from, to, Vec2::ZERO, body);
-            let lack = [HEEL, BALL, 0.19].map(|x| {
-                let p = f.ankle + (f.rot() * Vec3::new(x, 0.0, -ANKLE) * s).as_dvec3();
+            let lack = sole(f.toes * walks).map(|p| {
+                let p = f.ankle + (f.rot() * Vec3::new(p.x, 0.0, p.y) * s).as_dvec3();
                 (ground(p.truncate()) as f64 - p.z) as f32 + 0.014 * s * (4.0 * u * (1.0 - u))
             });
             let lack = lack.into_iter().fold(0.0, f32::max) / over(u).max(0.5);
