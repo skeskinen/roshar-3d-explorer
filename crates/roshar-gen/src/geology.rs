@@ -2351,6 +2351,13 @@ pub fn scatter_boulders<F>(
                     (ry, rz, yaw)
                 };
 
+                // All are one shape, which lies on any of its sides.
+                let turned = splitmix64(h5 ^ 0x51DE);
+                let quarter = |k: u64| (k & 3) as f32 * std::f32::consts::FRAC_PI_2;
+                let lying = Quat::from_rotation_x(quarter(turned))
+                    * Quat::from_rotation_y(quarter(turned >> 2))
+                    * Quat::from_rotation_z(quarter(turned >> 4));
+
                 let (material, tint) = if is_herdaz {
                     if (h4 & 1) == 0 {
                         (Material::DarkAshlar, [0.54, 0.56, 0.58])
@@ -2384,10 +2391,10 @@ pub fn scatter_boulders<F>(
                     pos: Vec3::new(
                         (wx - origin.x) as f32,
                         (wy - origin.y) as f32,
-                        z + rz * 0.45,
+                        z + rz * 0.36,
                     ),
-                    rot: Quat::from_rotation_z(yaw),
-                    half: Vec3::new(rx, ry, rz),
+                    rot: Quat::from_rotation_z(yaw) * lying,
+                    half: (lying.inverse() * Vec3::new(rx, ry, rz)).abs(),
                     shape: Shape::Rock,
                     material,
                     tint,

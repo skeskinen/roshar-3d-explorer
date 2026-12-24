@@ -12,13 +12,16 @@ use crate::{
     DEPTH_FORMAT, SAMPLE_COUNT, View,
     crowd::Block,
     lod::Frustum,
-    meshes::{MeshLibrary, SolidVertex},
+    meshes::{MeshLibrary, NEAR_ROCK, SOLID_MESHES, SolidVertex},
     objects::{DrawCell, distance_fade, sphere_visible},
     textures::TextureSet,
 };
 
 const COMMON_WGSL: &str = include_str!("shaders/common.wgsl");
 const SOLID_WGSL: &str = include_str!("shaders/solid.wgsl");
+
+/// In place of a material: the layer after theirs, see `surfaces::boulder`.
+const BOULDER: f32 = Material::COUNT as f32;
 
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Pod, Zeroable)]
@@ -38,7 +41,8 @@ pub(crate) struct ReadySolid {
     range_m: f32,
     shape: u16,
     shrinks: u16,
-    unused: u32,
+    /// How far below its centre the ground is, for what shrinks.
+    sinks: f32,
 }
 
 impl ReadySolid {
@@ -53,7 +57,7 @@ impl ReadySolid {
             range_m: c.range_m,
             shape: s.shape as u16,
             shrinks: roshar_gen::solid_shrinks_with_distance(s) as u16,
-            unused: 0,
+            sinks: 0.36 * ((s.rot.normalize().inverse() * Vec3::Z).abs()).dot(s.half),
         }
     }
 
@@ -69,7 +73,10 @@ impl ReadySolid {
             rot: Quat::from_array(self.inst.rot),
             half: Vec4::from_array(self.inst.half_uv).truncate(),
             shape: Shape::ALL[self.shape as usize],
-            material: Material::ALL[(material as usize).min(Material::COUNT - 1)],
+            material: match material as f32 == BOULDER {
+                true => Material::FieldStone,
+                false => Material::ALL[(material as usize).min(Material::COUNT - 1)],
+            },
         }
     }
 }
@@ -93,9 +100,9 @@ pub struct SolidRenderer {
     surface_bg: wgpu::BindGroup,
     inst_buf: wgpu::Buffer,
     inst_cap: usize,
-    buckets: [Vec<SolidInst>; Shape::COUNT],
+    buckets: [Vec<SolidInst>; SOLID_MESHES],
     flat: Vec<SolidInst>,
-    shape_ranges: [Range<u32>; Shape::COUNT],
+    shape_ranges: [Range<u32>; SOLID_MESHES],
     total_instances: usize,
 }
 
@@ -253,7 +260,7 @@ impl SolidRenderer {
             surface_bg,
             inst_buf,
             inst_cap,
-            buckets: Default::default(),
+            buckets: std::array::from_fn(|_| Vec::new()),
             flat: Vec::new(),
             shape_ranges: std::array::from_fn(|_| 0..0),
             total_instances: 0,
@@ -321,10 +328,13 @@ impl SolidRenderer {
                 if s.shrinks > 0 {
                     let fade = distance_fade(dist * scale, s.range_m);
                     // Sink the centre along with the size so the stone stays on the ground.
-                    inst.pos_mat[2] -= inst.half_uv[2] * 0.45 * (1.0 - fade);
+                    inst.pos_mat[2] -= s.sinks * (1.0 - fade);
                     inst.half_uv[..3].iter_mut().for_each(|h| *h *= fade);
                 }
-                buckets[s.shape as usize].push(inst);
+                let near = s.shape == Shape::Rock as u16
+                    && s.inst.pos_mat[3] % 64.0 == BOULDER
+                    && dist * scale < s.radius * 14.0;
+                buckets[if near { NEAR_ROCK } else { s.shape as usize }].push(inst);
             }
         }
 
@@ -427,7 +437,7 @@ impl SolidRenderer {
 }
 
 fn push_landmark(
-    buckets: &mut [Vec<SolidInst>; Shape::COUNT],
+    buckets: &mut [Vec<SolidInst>; SOLID_MESHES],
     s: &Solid,
     world_pos: DVec3,
     eye: DVec3,
@@ -457,7 +467,15 @@ impl SolidInst {
             0.0
         };
         let q = s.rot.normalize();
-        let mat_packed = s.material as u8 as f32
+        // Masonry on a boulder would look like a wall: it is stone of the same colour.
+        let whole = match (s.shape, s.material) {
+            (Shape::Rock, Material::CremStone) => Some(Vec3::new(0.42, 0.37, 0.29)),
+            (Shape::Rock, Material::DarkAshlar) => Some(Vec3::new(0.10, 0.10, 0.105)),
+            (Shape::Rock, Material::FieldStone) => Some(Vec3::new(0.27, 0.245, 0.205)),
+            _ => None,
+        };
+        let tint = Vec3::from(s.tint) * whole.unwrap_or(Vec3::ONE);
+        let mat_packed = whole.map_or(s.material as u8 as f32, |_| BOULDER)
             + if s.shape == Shape::Cylinder {
                 64.0
             } else {
@@ -477,7 +495,7 @@ impl SolidInst {
                     uv_scale
                 },
             ],
-            tint_emissive: [s.tint[0], s.tint[1], s.tint[2], emissive],
+            tint_emissive: [tint.x, tint.y, tint.z, emissive],
         }
     }
 }

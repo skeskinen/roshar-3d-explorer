@@ -29,6 +29,8 @@ struct SolidOut {
     @location(2) uv: vec2<f32>,
     @location(3) tint: vec3<f32>,
     @location(4) @interpolate(flat) mat_emissive: vec2<f32>,
+    // Of a boulder: metres from its middle, moved by a number of its own.
+    @location(5) local: vec3<f32>,
 }
 
 // A material's number has 64 added for a cylinder, and 128 for what stands in Shadesmar.
@@ -162,6 +164,7 @@ fn vs_main(v: SolidVert, inst: SolidInst) -> SolidOut {
         soul.uv = vec2<f32>(v.position.x, v.position.z * 0.5 + 0.5);
         soul.tint = vec3<f32>(0.0);
         soul.mat_emissive = vec2<f32>(-1.0, 0.0);
+        soul.local = vec3<f32>(0.0);
         return soul;
     }
     let pn = solid_local_pos_and_normal(v, inst);
@@ -173,6 +176,8 @@ fn vs_main(v: SolidVert, inst: SolidInst) -> SolidOut {
     out.clip = rel_clip(rel_pos);
     out.rel_pos = rel_pos;
     out.normal = world_n;
+    let own = fract(inst.half_uv.x * vec3<f32>(7.31, 3.17, 5.71)) * 8.0;
+    out.local = rel_pos - inst.pos_mat.xyz + own;
     let surface = surface_of(v, inst, mat_f, rel_pos.z);
     out.uv = surface.xy;
     out.tint = inst.tint_emissive.rgb;
@@ -250,10 +255,28 @@ fn rooms(uv: vec2<f32>, soft: f32, tint: vec3<f32>) -> vec3<f32> {
     return lamplight(warm, tint) * lit * mix(0.3 * some, open, near);
 }
 
+// How bright the stone of a boulder is, and its normal. The texture lies over it from three sides.
+fn boulder(at: vec3<f32>, dx: vec3<f32>, dy: vec3<f32>, n: vec3<f32>) -> vec4<f32> {
+    let p = at / 2.6;
+    let px = dx / 2.6;
+    let py = dy / 2.6;
+    var w = pow(abs(n), vec3<f32>(5.0));
+    w /= w.x + w.y + w.z;
+    let a = textureSampleGrad(surface_array, material_sampler, p.yz, 17u, px.yz, py.yz).rgb;
+    let b = textureSampleGrad(surface_array, material_sampler, p.xz + 0.37, 17u, px.xz, py.xz).rgb;
+    let c = textureSampleGrad(surface_array, material_sampler, p.xy + 0.71, 17u, px.xy, py.xy).rgb;
+    let lean = vec3<f32>(0.0, a.gb - 0.5) * w.x + vec3<f32>(b.g - 0.5, 0.0, b.b - 0.5) * w.y
+        + vec3<f32>(c.gb - 0.5, 0.0) * w.z;
+    let tone = a.r * w.x + b.r * w.y + c.r * w.z;
+    return vec4<f32>(normalize(n + lean * 2.0), tone);
+}
+
 @fragment
 fn fs_main(in: SolidOut) -> @location(0) vec4<f32> {
-    let n = normalize(in.normal);
-    let mat = u32(clamp(round(in.mat_emissive.x), 0.0, 16.0));
+    var n = normalize(in.normal);
+    let mat = u32(clamp(round(in.mat_emissive.x), 0.0, 17.0));
+    let local_dx = dpdx(in.local);
+    let local_dy = dpdy(in.local);
     let uv_dx = dpdx(in.uv);
     let uv_dy = dpdy(in.uv);
     let uv_px = max(abs(uv_dx.x) + abs(uv_dy.x), abs(uv_dx.y) + abs(uv_dy.y));
@@ -263,7 +286,20 @@ fn fs_main(in: SolidOut) -> @location(0) vec4<f32> {
         let storey = floor((1.0 - uv.y) * 4.0);
         uv.y += 0.75 * max(floor((storey - 1.0) / 3.0), 0.0);
     }
-    let tex = textureSampleGrad(surface_array, material_sampler, uv, mat, uv_dx, uv_dy).rgb;
+    var tex = vec3<f32>(1.0);
+    if mat == 17u {
+        let stone = boulder(in.local, local_dx, local_dy, n);
+        // Level layers, which show on its sides.
+        let layers = noise2(vec2<f32>(in.local.z * 5.0, in.local.x * 0.25 + in.local.y * 0.2)) - 0.5;
+        let tone = stone.w + layers * 0.22 * (1.0 - n.z * n.z);
+        // Crem lies on top, dark dirt in the hollows.
+        let dust = smoothstep(0.55, 0.95, stone.z) * smoothstep(0.25, 0.6, tone);
+        tex = mix(vec3<f32>(0.42, 0.40, 0.38), vec3<f32>(1.45, 1.46, 1.48), clamp(tone, 0.0, 1.0));
+        tex = mix(tex, vec3<f32>(1.38, 1.30, 1.16), dust * 0.6);
+        n = stone.xyz;
+    } else {
+        tex = textureSampleGrad(surface_array, material_sampler, uv, mat, uv_dx, uv_dy).rgb;
+    }
     let storm = frame.wind_time_storm.w;
     let time = frame.wind_time_storm.z;
     if in.mat_emissive.x < -0.5 {

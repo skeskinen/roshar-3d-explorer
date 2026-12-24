@@ -16,7 +16,7 @@ pub(super) fn append_shape(b: &mut SolidBuilder, shape: Shape) {
     match shape {
         Shape::Box => build_box(b),
         Shape::Cylinder => build_cylinder(b),
-        Shape::Rock => build_rock(b),
+        Shape::Rock => build_rock(b, 2),
         Shape::StormWedge => build_storm_wedge(b),
         Shape::Dome => build_dome(b),
         Shape::GableHouse => build_gable_house(b),
@@ -291,9 +291,42 @@ fn build_cylinder(b: &mut SolidBuilder) {
     b.push_frustum(-1.0, 1.0, 1.0, 1.0, 16, true, true, 2.0);
 }
 
-/// 2: Subdivided icosphere displaced by multi-octave 3D noise + cleavage planes
-/// for angular Roshar cremstone boulders.
-fn build_rock(b: &mut SolidBuilder) {
+/// Faces along which the stone broke: their direction and distance from the middle.
+const BROKEN: [(Vec3, f32); 11] = [
+    (Vec3::new(0.62, 0.35, 0.70), 0.72),
+    (Vec3::new(-0.74, 0.42, 0.52), 0.78),
+    (Vec3::new(0.12, -0.70, 0.70), 0.80),
+    (Vec3::new(-0.22, -0.15, -0.96), 0.66),
+    (Vec3::new(0.93, -0.30, 0.20), 0.84),
+    (Vec3::new(-0.50, -0.80, -0.30), 0.74),
+    (Vec3::new(0.20, 0.95, -0.22), 0.80),
+    (Vec3::new(-0.97, -0.15, 0.10), 0.86),
+    (Vec3::new(-0.15, 0.10, 0.98), 0.70),
+    (Vec3::new(0.60, 0.45, -0.66), 0.78),
+    (Vec3::new(0.55, -0.62, -0.56), 0.88),
+];
+
+/// The surface of a boulder in a direction: a ball that lost its sides, its edges worn round.
+fn rock_at(dir: Vec3) -> Vec3 {
+    let mut r = 1.0_f32;
+    for (face, d) in BROKEN {
+        let along = dir.dot(face.normalize());
+        if along > 0.15 {
+            let cut = d / along;
+            // How round the edge is.
+            let k = 0.09;
+            let h = (0.5 + 0.5 * (cut - r) / k).clamp(0.0, 1.0);
+            r = cut * (1.0 - h) + r * h - k * h * (1.0 - h);
+        }
+    }
+    let lumps = noise3d(dir * 2.3 + Vec3::new(3.1, 1.7, 5.3)) - 0.5;
+    let dents = noise3d(dir * 5.9 + Vec3::new(11.3, 7.9, 2.4)) - 0.5;
+    dir * (r * (1.0 + 0.16 * lumps + 0.07 * dents))
+}
+
+/// 2: A boulder; `splits` says how finely the ball it is made of is divided. Its normals are those of
+/// the true surface, so that a coarse one looks like a fine one.
+pub(super) fn build_rock(b: &mut SolidBuilder, splits: usize) {
     let phi = (1.0 + 5.0_f32.sqrt()) * 0.5;
     let mut verts: Vec<Vec3> = vec![
         Vec3::new(-1.0, phi, 0.0),
@@ -336,8 +369,7 @@ fn build_rock(b: &mut SolidBuilder) {
         [9, 8, 1],
     ];
 
-    // Two levels of subdivision -> 320 triangles, compact and faceted.
-    for _ in 0..2 {
+    for _ in 0..splits {
         let mut mid_cache: HashMap<(usize, usize), usize> = HashMap::new();
         let mut midpoint = |a: usize, c: usize, vs: &mut Vec<Vec3>| -> usize {
             let key = if a < c { (a, c) } else { (c, a) };
@@ -362,77 +394,34 @@ fn build_rock(b: &mut SolidBuilder) {
         tris = next;
     }
 
-    // Cleavage planes (fractured rock) + multi-octave 3D noise + slight strata step.
-    let planes: [(Vec3, f32); 4] = [
-        (Vec3::new(0.62, 0.35, 0.70).normalize(), 0.80),
-        (Vec3::new(-0.74, 0.42, 0.52).normalize(), 0.78),
-        (Vec3::new(0.18, -0.84, 0.51).normalize(), 0.82),
-        (Vec3::new(-0.22, -0.15, -0.96).normalize(), 0.76),
-    ];
-
-    let displaced: Vec<Vec3> = verts
-        .iter()
+    // The same for every fineness: the furthest point of the surface along any axis, about.
+    let scale = 0.98 / 0.95;
+    let pts: Vec<Vec3> = verts.iter().map(|&dir| rock_at(dir) * scale).collect();
+    let normals: Vec<Vec3> = (verts.iter())
         .map(|&dir| {
-            let n1 = noise3d(dir * 2.1 + Vec3::new(3.1, 1.7, 5.3));
-            let n2 = noise3d(dir * 4.5 + Vec3::new(11.3, 7.9, 2.4));
-            let n3 = noise3d(dir * 8.7 + Vec3::new(4.2, 13.1, 9.6));
-            let fbm = n1 * 0.58 + n2 * 0.28 + n3 * 0.14;
-            // Subtle horizontal sedimentary stratification characteristic of Roshar cremstone
-            let strata = (dir.z * 9.0).sin() * 0.035;
-            let mut r = 0.74 + 0.36 * fbm + strata;
-            for (pn, d) in planes {
-                let proj = dir.dot(pn);
-                if proj > 0.2 {
-                    let cut = d / proj;
-                    // Smooth minimum blend toward cleavage plane
-                    let k = 0.12;
-                    let h = (0.5 + 0.5 * (cut - r) / k).clamp(0.0, 1.0);
-                    r = cut * (1.0 - h) + r * h - k * h * (1.0 - h);
-                }
-            }
-            dir * r
+            let (side, up) = dir.any_orthonormal_pair();
+            let slope = |t: Vec3| {
+                rock_at((dir + t * 0.05).normalize()) - rock_at((dir - t * 0.05).normalize())
+            };
+            slope(side).cross(slope(up)).normalize_or(dir)
         })
         .collect();
 
-    // Normalize to fit cleanly inside [-1..1]^3 while keeping natural boulder proportions.
-    let max_coord = displaced
-        .iter()
-        .fold(0.0f32, |m, p| m.max(p.abs().max_element()))
-        .max(1e-4);
-    let scale = 0.98 / max_coord;
-    let pts: Vec<Vec3> = displaced.into_iter().map(|p| p * scale).collect();
-
-    // Compute smooth normals per vertex, then blend 65% flat face normal + 35% smooth
-    // for crisp faceted cremstone lighting.
-    let mut smooth = vec![Vec3::ZERO; pts.len()];
-    for &[i0, i1, i2] in &tris {
-        let fnrm = (pts[i1] - pts[i0]).cross(pts[i2] - pts[i0]);
-        smooth[i0] += fnrm;
-        smooth[i1] += fnrm;
-        smooth[i2] += fnrm;
-    }
-    for n in &mut smooth {
-        *n = n.normalize_or(Vec3::Z);
-    }
-
     let from = b.indices.len();
-    for &[i0, i1, i2] in &tris {
-        let p0 = pts[i0];
-        let p1 = pts[i1];
-        let p2 = pts[i2];
-        let mut face_n = (p1 - p0).cross(p2 - p0).normalize_or(Vec3::Z);
-        if face_n.dot(p0 + p1 + p2) < 0.0 {
-            face_n = -face_n;
-        }
+    for &tri in &tris {
+        let [p0, p1, p2] = tri.map(|i| pts[i]);
+        let face = (p1 - p0).cross(p2 - p0).normalize_or(Vec3::Z);
+        let face = if face.dot(p0 + p1 + p2) < 0.0 {
+            -face
+        } else {
+            face
+        };
         let base = b.vertices.len() as u32;
-        for &idx in &[i0, i1, i2] {
-            let p = pts[idx];
-            let n = (face_n * 0.68 + smooth[idx] * 0.32).normalize_or(face_n);
-            let uv = triplanar_uv(p, face_n);
+        for i in tri {
             b.vertices.push(SolidVertex {
-                position: p.into(),
-                normal: n.into(),
-                uv: uv.into(),
+                position: pts[i].into(),
+                normal: normals[i].into(),
+                uv: triplanar_uv(pts[i], face).into(),
             });
         }
         b.indices.extend([base, base + 1, base + 2]);

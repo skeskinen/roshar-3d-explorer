@@ -183,10 +183,13 @@ pub(crate) fn generate_ground_normal_mips() -> Vec<Vec<Vec<u8>>> {
 
 pub(crate) fn generate_surface_mips() -> Vec<Vec<Vec<u8>>> {
     let size = SURFACE_TEX_SIZE as usize;
-    par_map(&Material::ALL, |&m| {
+    let mut layers = par_map(&Material::ALL, |&m| {
         let base = surfaces::generate(m, size);
         build_mips(base, size, size, false)
-    })
+    });
+    // `BOULDER`, after those of the materials.
+    layers.push(build_mips(surfaces::boulder(size), size, size, false));
+    layers
 }
 
 pub(crate) fn generate_flora_mips() -> Vec<Vec<Vec<u8>>> {
@@ -927,10 +930,10 @@ mod tests {
     #[test]
     fn surface_layers_dimensions_mips_and_seams() {
         let mips = generate_surface_mips();
-        assert_eq!(mips.len(), Material::COUNT);
+        assert_eq!(mips.len(), Material::COUNT + 1);
         let expected_mips = SURFACE_TEX_SIZE.ilog2() as usize + 1;
         for (i, chain) in mips.iter().enumerate() {
-            let m = Material::ALL[i];
+            let m = Material::ALL.get(i);
             assert_eq!(chain.len(), expected_mips, "material {m:?} mip count");
             assert_eq!(
                 chain[0].len(),

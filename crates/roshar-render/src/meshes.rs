@@ -60,10 +60,16 @@ pub struct MeshRange {
     pub index_count: u32,
 }
 
+/// Number of `MeshLibrary::shapes`.
+pub(crate) const SOLID_MESHES: usize = Shape::COUNT + 1;
+/// The finer mesh of `Shape::Rock` in it.
+pub(crate) const NEAR_ROCK: usize = Shape::COUNT;
+
 pub struct MeshLibrary {
     pub solid_vb: wgpu::Buffer,
     pub solid_ib: wgpu::Buffer,
-    pub shapes: [MeshRange; Shape::COUNT],
+    /// By `Shape`, and after them a boulder for close by.
+    pub shapes: [MeshRange; SOLID_MESHES],
     pub flora_vb: wgpu::Buffer,
     pub flora_ib: wgpu::Buffer,
     pub flora_fine: [MeshRange; FloraSpecies::COUNT],
@@ -106,9 +112,9 @@ pub fn build_meshes(device: &wgpu::Device) -> MeshLibrary {
     }
 }
 
-pub(crate) fn build_solid_geometry() -> (Vec<SolidVertex>, Vec<u32>, [MeshRange; Shape::COUNT]) {
+pub(crate) fn build_solid_geometry() -> (Vec<SolidVertex>, Vec<u32>, [MeshRange; SOLID_MESHES]) {
     let mut builder = SolidBuilder::default();
-    let mut ranges = [MeshRange::default(); Shape::COUNT];
+    let mut ranges = [MeshRange::default(); SOLID_MESHES];
 
     for shape in Shape::ALL {
         let first_index = builder.indices.len() as u32;
@@ -119,6 +125,13 @@ pub(crate) fn build_solid_geometry() -> (Vec<SolidVertex>, Vec<u32>, [MeshRange;
             index_count,
         };
     }
+
+    let first_index = builder.indices.len() as u32;
+    shapes::build_rock(&mut builder, 3);
+    ranges[NEAR_ROCK] = MeshRange {
+        first_index,
+        index_count: builder.indices.len() as u32 - first_index,
+    };
 
     (builder.vertices, builder.indices, ranges)
 }

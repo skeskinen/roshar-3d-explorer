@@ -18,6 +18,50 @@ pub(super) fn generate(material: Material, size: usize) -> Vec<u8> {
     tile
 }
 
+/// Weathered stone, not a colour: red holds how bright it is, green and blue which way it leans along
+/// `u` and `v`, 0.5 being level.
+pub(super) fn boulder(size: usize) -> Vec<u8> {
+    let seed = 0xB0_1D;
+    let height = |u: f32, v: f32| {
+        let (u, v) = (u.rem_euclid(1.0), v.rem_euclid(1.0));
+        let broad = fbm(u, v, 5, 5, seed);
+        // Few cracks, which run on and end.
+        let crack = step(0.90, 0.98, ridged_fbm(u, v, [3, 3], 3, seed ^ 0x31))
+            * step(0.42, 0.60, fbm(u, v, 4, 2, seed ^ 0x37));
+        let pits = step(0.66, 0.80, fbm(u, v, 40, 2, seed ^ 0x41));
+        0.85 * broad + 0.10 * fbm(u, v, 40, 3, seed ^ 0x43) - 0.30 * crack - 0.05 * pits
+    };
+    let linear = |x: f32| {
+        let x = x.clamp(0.0, 1.0);
+        // The texture is read as sRGB.
+        let coded = match x <= 0.003_130_8 {
+            true => x * 12.92,
+            false => 1.055 * x.powf(1.0 / 2.4) - 0.055,
+        };
+        (coded * 255.0).round() as u8
+    };
+    let d = 1.0 / size as f32;
+    let mut tile = Vec::with_capacity(size * size * 4);
+    for y in 0..size {
+        for x in 0..size {
+            let (u, v) = ((x as f32 + 0.5) * d, (y as f32 + 0.5) * d);
+            let h = height(u, v);
+            let lean = |a: f32, b: f32| (a - b) / (2.0 * d) * 0.055;
+            let along_u = lean(height(u + d, v), height(u - d, v));
+            let along_v = lean(height(u, v + d), height(u, v - d));
+            let grit = stretched_noise(u, v, [137, 137], seed ^ 9) - 0.5;
+            let tone = 0.5 + 1.5 * (h - 0.46) + 0.12 * grit;
+            tile.extend([
+                linear(tone),
+                linear(0.5 - along_u),
+                linear(0.5 - along_v),
+                255,
+            ]);
+        }
+    }
+    tile
+}
+
 /// A dark seam `width` wide centred on 0 of a periodic axis.
 fn seam_line(at: f32, period: f32, width: f32) -> f32 {
     let m = at.rem_euclid(period);
