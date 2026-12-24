@@ -231,6 +231,8 @@ struct Placer<'a> {
     wide: ZoneHabContext<'a>,
     /// The active scene, if it reaches into the area.
     scene: Option<&'a Scene>,
+    /// Cities of the area that burnt down, with their centre, radius and share of ruins.
+    burnt: Vec<(DVec2, f64, f32)>,
 }
 
 impl<'a> Placer<'a> {
@@ -238,6 +240,14 @@ impl<'a> Placer<'a> {
         let max = origin + DVec2::splat(size);
         let (ctx_pad, query_pad) = (DVec2::splat(CONTEXT_PAD_M), DVec2::splat(QUERY_PAD_M));
         let wide = ZoneHabContext::for_objects(world, origin - ctx_pad, max + ctx_pad);
+        let burnt = (world.cities.iter())
+            .filter(|c| c.style.burnt > 0.0 && !world.active_scene().is_some_and(|s| s.unburnt))
+            .map(|c| {
+                let radius = c.wall.iter().map(|p| p.length()).fold(0.0, f32::max);
+                (c.center, radius as f64 + 250.0, c.style.burnt)
+            })
+            .filter(|&(c, r, _)| c.distance(c.clamp(origin, max)) < r)
+            .collect();
         Self {
             world,
             area: EmitArea {
@@ -248,13 +258,27 @@ impl<'a> Placer<'a> {
             anchors: geology::filter_warp_anchors(world, origin - query_pad, max + query_pad),
             wide,
             scene: (world.active_scene()).filter(|s| s.area().touches(origin, max)),
+            burnt,
         }
     }
 
     /// Take away what is gone in the scene, and gut the houses that burnt.
     fn hide(&self, solids: &mut Vec<Solid>) {
-        let Some(scene) = self.scene else { return };
         let at = |s: &Solid| self.area.origin + s.pos.truncate().as_dvec2();
+        for &(center, radius, share) in &self.burnt {
+            let mut broken = Vec::new();
+            solids.retain_mut(|s| {
+                let xy = at(s);
+                if xy.distance(center) > radius {
+                    return true;
+                }
+                // Nothing made of wood or cloth is left.
+                !matches!(s.material, Material::Timber | Material::Canvas)
+                    && ruin_part(s, xy, share, &mut broken)
+            });
+            solids.append(&mut broken);
+        }
+        let Some(scene) = self.scene else { return };
         solids.retain(|s| !scene.hides(at(s), false));
         if scene.ruin.is_empty() {
             return;

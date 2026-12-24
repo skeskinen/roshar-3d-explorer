@@ -31,7 +31,8 @@ pub const ZONE_MAGIC: [u8; 4] = *b"RSHZ";
 /// 13: wards, terraces, stairs and styles of cities, and ships.
 /// 14: portable bridges.
 /// 15: warcamps.
-pub const PACK_VERSION: u32 = 15;
+/// 16: cities that burnt down.
+pub const PACK_VERSION: u32 = 16;
 /// Zone packs dropped their object lists in version 3; world packs are unaffected.
 pub const ZONE_VERSION: u32 = 3;
 
@@ -230,6 +231,7 @@ impl Writer {
         self.vec3(s.banner.into());
         self.u8(s.wall_rock as u8);
         self.u8(s.farms as u8);
+        self.f32(s.burnt);
     }
     fn write_patch(&mut self, p: &Patch) {
         self.write_shape(&p.shape);
@@ -253,6 +255,7 @@ impl Writer {
             self.write_patch(&r.area);
             self.f32(r.share);
         }
+        self.u8(s.unburnt as u8);
         let l = &s.light;
         self.u8(l.sky as u8);
         for v in [l.sun, l.sun_light, l.sky_light, l.haze] {
@@ -608,6 +611,7 @@ impl<'a> Reader<'a> {
         style.banner = self.vec3()?.to_array();
         style.wall_rock = self.u8()? != 0;
         style.farms = self.u8()? != 0;
+        style.burnt = self.f32()?;
         Ok(CityPlan {
             settlement,
             center,
@@ -657,6 +661,7 @@ impl<'a> Reader<'a> {
                 share: self.f32()?,
             });
         }
+        let unburnt = self.u8()? != 0;
         let sky = SceneSky::from_u8(self.u8()?).ok_or_else(|| bad("sky"))?;
         let mut colours = [None; 4];
         for c in &mut colours {
@@ -672,6 +677,7 @@ impl<'a> Reader<'a> {
             hide,
             paint,
             ruin,
+            unburnt,
             light: SceneLight {
                 sky,
                 sun,

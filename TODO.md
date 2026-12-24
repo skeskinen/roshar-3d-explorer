@@ -157,7 +157,8 @@ Arriving at a place through an event shows the place as it was then.
     The Tower is a real plateau now that rises 88 m to its point (`TOWER_*` in `roshar_gen::geology`). Left
     for figures: three armies and Bridge Four. New: `[[bridges]]` from rim to rim, and `[[litter]]` for the
     weapons and banners that a battle leaves.
-  - [ ] `return-to-the-rift`: Rathalas burning, with the city as it stood before
+  - [x] `return-to-the-rift`: Rathalas burning, with the city as it stood before (`unburnt = true`). Left for
+    figures: the archers on the rim and the people
   - [x] `gavilars-assassination`: the palace in Kholinar at night, during the feast. New: `sky = "night"` with stars, the
     three moons and lamps behind the windows of facades, also in the app (H) and as `roshar-view --night`
   - [x] `kaladin-strung-up`: the bridge crew barracks as a highstorm arrives (the figure is a few plain shapes until 6.x)
@@ -186,7 +187,8 @@ Arriving at a place through an event shows the place as it was then.
   - [ ] Azimir
   - [ ] Kharbranth
   - [ ] Vedenar
-  - [ ] Rathalas
+  - [x] Rathalas: rows of houses on the ledges of a cleft (`roshar_gen::rift` is its shape, for the terrain and for
+    `city::rift`), now on the real shore of the Sea of Spears. In ruins today through `burnt` in its style
   - [ ] Yeddaw
   - [ ] Rall Elorim
 - [ ] **5.3 Kholinar**: roads for the four gates that have none, and smooth joints on the windblades.

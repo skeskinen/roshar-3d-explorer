@@ -16,6 +16,8 @@ pub struct Scene {
     pub hide: Vec<Hide>,
     pub paint: Vec<Paint>,
     pub ruin: Vec<Ruin>,
+    /// Before the fire that a city never recovered from, see `CityStyle::burnt`.
+    pub unburnt: bool,
     pub light: SceneLight,
     /// Where one arrives, relative to the centre, with heights above the ground there.
     pub eye: Vec3,

@@ -434,12 +434,12 @@ pub fn destination_view(world: &WorldPack, kind: DestKind, aspect: f32, time: f3
             )
         }
         DestKind::Rathalas => {
-            let p = find_site(world, "rathalas").unwrap_or(DVec2::new(4_138_000.0, 1_272_000.0));
-            let gz = sample_ground(world, p);
-            let eye = safe_eye(world, p + DVec2::new(-720.0, -35.0), gz + 85.0, 38.0);
+            // From above the lake, into the cleft.
+            let p = find_site(world, "rathalas").unwrap_or(DVec2::new(4_126_100.0, 1_270_300.0));
+            let gz = sample_ground(world, p + DVec2::new(-1_100.0, -260.0));
             look_at(
-                eye,
-                DVec3::new(p.x + 120.0, p.y, gz + 20.0),
+                DVec3::new(p.x - 930.0, p.y - 150.0, gz + 128.0),
+                DVec3::new(p.x - 120.0, p.y + 14.0, gz + 38.0),
                 56.0,
                 aspect,
                 time,

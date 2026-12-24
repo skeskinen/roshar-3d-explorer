@@ -15,6 +15,7 @@ use roshar_pack::{
 
 use crate::geology::{EmitArea, geo_sample};
 use crate::noise::{hash2, splitmix64, u64_to_f32};
+use crate::rift as cleft;
 use crate::sample_height;
 
 /// Raster of the ground inside the walls.
@@ -32,6 +33,8 @@ const YARD_CELL_M: f32 = 8.0;
 
 /// The one city whose landmarks are built here instead of in `world/spots`.
 const KHOLINAR: &str = "Kholinar";
+/// Stands on the ledges of `rift`.
+const RATHALAS: &str = "Rathalas (The Rift)";
 const KHOLIN_BLUE: [f32; 3] = [0.10, 0.20, 0.62];
 const PALE: [f32; 3] = [0.94, 0.92, 0.88];
 
@@ -62,6 +65,7 @@ pub(crate) struct City {
 }
 
 mod camp;
+mod rift;
 
 #[derive(Default)]
 struct Built {
@@ -90,6 +94,7 @@ impl City {
             camp: None,
             built: OnceLock::new(),
         };
+        let rift = plan.settlement == RATHALAS;
         for i in 0..city.raster.len() {
             let p = min + (Vec2::new((i % cols) as f32, (i / cols) as f32) + 0.5) * CELL_M;
             let d = polygon_distance(&plan.wall, p);
@@ -100,6 +105,11 @@ impl City {
                 d if d < GLACIS_M => CityGround::Glacis,
                 _ => CityGround::Outside,
             };
+            if rift && cleft::on_face(p) {
+                city.raster[i] = CityGround::Outside;
+            } else if rift && d < WALL_HALF_M && !cleft::inside(p) {
+                city.raster[i] = CityGround::Yard;
+            }
         }
         for (areas, kind) in [
             (&plan.blocks, CityGround::Yard),
@@ -295,6 +305,9 @@ impl<'a> Builder<'a> {
             self.palace();
             self.monastery();
             self.squares();
+        }
+        if self.city.plan.settlement == RATHALAS {
+            self.rift();
         }
         if self.city.plan.style.farms {
             self.outskirts();
@@ -1035,7 +1048,7 @@ impl<'a> Builder<'a> {
         for s in &self.city.plan.piers {
             let d = s.to - s.from;
             let (x, yaw) = (d.normalize_or(Vec2::X), d.y.atan2(d.x));
-            let deck = SEA_LEVEL_M + DECK_M;
+            let deck = self.z(s.to).max(SEA_LEVEL_M) + DECK_M;
             let n = (d.length() / BAY_M).ceil().max(1.0) as usize;
             for i in 0..n {
                 let bay = Lot {

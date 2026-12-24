@@ -219,7 +219,7 @@ seed = 1022
 [[settlements]]
 name = "Rathalas (The Rift)"
 region_id = 1
-pos = [4138000.0, 1272000.0]
+pos = [4126100.0, 1270300.0]
 kind = "City"
 population = 84000
 has_oathgate = false
@@ -423,7 +423,11 @@ points = [
     [4108209.9, 1698978.1], # southern gate
     [4108221.3, 1698765.1], # Kholinar
     [4145000.0, 1490000.0],
-    [4138000.0, 1272000.0], # Rathalas (The Rift)
+    [4126200.0, 1270741.3],
+    [4126200.0, 1270521.3], # northern gate
+    [4126100.0, 1270300.0], # Rathalas (The Rift)
+    [4126200.0, 1270164.0], # southern gate
+    [4126200.0, 1269944.0],
     [4265000.0, 1110000.0],
     [4362240.0, 970752.0],  # Alethi Warcamps
     [4501504.0, 937984.0],  # Narak (Stormseat)
@@ -484,7 +488,8 @@ name = "Southern Frostlands Trade Road"
 width_m = 10.0
 paved = false
 points = [
-    [4138000.0, 1272000.0], # Rathalas (The Rift)
+    [4126200.0, 1269944.0], # Rathalas (The Rift), southern gate
+    [4128000.0, 1262500.0],
     [3900000.0, 1120000.0],
     [3649536.0, 978944.0],  # Karanak
     [3950000.0, 760000.0],

@@ -1,0 +1,37 @@
+# Plan of Rathalas, the city in the Rift (Oathbringer ch. 11, 71, 75 and 76): houses all the way down both walls of
+# a cleft that opens on a lake, with stairs, ladders and hanging bridges, and a wall around the top. The cleft is
+# part of the terrain, `roshar_gen::rift`; `roshar_gen::city::rift` puts the rows of houses on its ledges. The
+# course of the cleft, the number of ledges, the keep at its end and the bridges are ours. Dalinar burnt the city
+# in 1163 and nobody came back: `burnt` is what one sees today, and the scene of `return-to-the-rift` undoes it.
+# Metres east and north of the settlement.
+
+settlement = "Rathalas (The Rift)"
+
+wall = [[-666, 241], [-620, 236], [-574, 228], [-528, 217], [-482, 200], [-436, 180], [-390, 163], [-344, 151], [-298, 149], [-252, 155], [-206, 166], [-160, 180], [-114, 191], [-68, 201], [-22, 208], [24, 214], [70, 219], [116, 222], [162, 220], [208, 213], [254, 200], [300, 185], [346, 173], [392, 166], [438, 166], [484, 172], [530, 179], [599, 182], [639, 172], [675, 150], [703, 118], [722, 78], [728, 35], [722, -8], [703, -48], [674, -79], [638, -101], [599, -111], [530, -113], [484, -119], [438, -129], [392, -138], [346, -143], [300, -142], [254, -137], [208, -131], [162, -129], [116, -133], [70, -144], [24, -161], [-22, -179], [-68, -198], [-114, -216], [-160, -234], [-206, -254], [-252, -273], [-298, -289], [-344, -299], [-390, -301], [-436, -293], [-482, -280], [-528, -266], [-574, -253], [-620, -245], [-666, -240]]
+wall_ends = [[-666, 241], [-666, -240]]
+
+# Kholinar road, southern road, the keep.
+gates = [[100, 221], [100, -136], [728, 35]]
+
+[style]
+houses = [[0.84, 0.74, 0.60], [0.74, 0.62, 0.50], [0.90, 0.82, 0.68], [0.78, 0.56, 0.42], [0.66, 0.60, 0.55], [0.86, 0.68, 0.46], [0.62, 0.48, 0.40]]
+roofs = [[0.86, 0.58, 0.42], [0.72, 0.50, 0.40], [0.66, 0.62, 0.60], [0.92, 0.70, 0.48], [0.58, 0.50, 0.46]]
+roof_kinds = [0.42, 0.40, 0.17, 0.01]
+storeys = [0.20, 0.46, 0.28, 0.06]
+pitch = 1.1
+wall_height_m = 9.0
+wall_tint = [0.66, 0.61, 0.55]
+wall_rock = false
+banner = [0.62, 0.42, 0.10]
+farms = false
+burnt = 0.93
+
+[[piers]]
+from = [-713, -23]
+to = [-833, -36]
+half_m = 3
+
+[[piers]]
+from = [-713, 15]
+to = [-863, 21]
+half_m = 3

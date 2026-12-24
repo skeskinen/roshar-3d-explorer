@@ -273,7 +273,6 @@ const STILT_CELL_M: f64 = 1_536.0;
 
 /// Canonical hero-city centers used for bespoke geomorphology-preserving habitation masks.
 const YEDDAW_CENTER: DVec2 = DVec2::new(1_765_376.0, 1_044_480.0);
-const RATHALAS_CENTER: DVec2 = DVec2::new(4_138_000.0, 1_272_000.0);
 const KASITOR_CENTER: DVec2 = DVec2::new(1_272_050.0, 2_383_500.0);
 const NARAK_CENTER: DVec2 = DVec2::new(4_501_504.0, 937_984.0);
 const SHALLOW_CRYPTS_CENTER: DVec2 = DVec2::new(4_388_550.0, 443_600.0);
@@ -1139,12 +1138,8 @@ pub fn apply_habitation_mod(xy: DVec2, geo: &GeoSample, ctx: &ZoneHabContext<'_>
         }
         // Preserve bespoke hero geomorphology & cover:
         // - Yeddaw: keep Shardblade-carved spiral trenches & plain-top Farmland (no Cobble plain paving!)
-        // - Rathalas: keep rugged -85 m V-shaped canyon walls & Sea of Spears mouth (no Cobble walls!)
         // - Kasitor: keep NW harbor bay completely free of Cobble!
         if site.pos.distance_squared(YEDDAW_CENTER) < 5_000.0 * 5_000.0 && raw_d < 1_750.0 {
-            continue;
-        }
-        if site.pos.distance_squared(RATHALAS_CENTER) < 5_000.0 * 5_000.0 && raw_d < 950.0 {
             continue;
         }
         if in_kasitor_nw_bay(xy) {
@@ -2693,7 +2688,6 @@ fn emit_city<F>(
     let is_town = site.kind == SettlementKind::Town;
     let is_yeddaw =
         site.nation_id == 16 && site.pos.distance_squared(YEDDAW_CENTER) < 5_000.0 * 5_000.0;
-    let is_rathalas = site.pos.distance_squared(RATHALAS_CENTER) < 5_000.0 * 5_000.0;
     let is_kasitor = site.pos.distance_squared(KASITOR_CENTER) < 5_000.0 * 5_000.0;
     let is_narak = site.pos.distance_squared(NARAK_CENTER) < 5_000.0 * 5_000.0;
     let is_shallow_crypts = site.pos.distance_squared(SHALLOW_CRYPTS_CENTER) < 5_000.0 * 5_000.0;
@@ -2707,7 +2701,7 @@ fn emit_city<F>(
         1.1
     };
     let core_half = (46.0 * core_scale, 36.0 * core_scale);
-    let core_seat = (!has_hero_spot_core && !is_yeddaw && !is_rathalas && node.lod >= 5)
+    let core_seat = (!has_hero_spot_core && !is_yeddaw && node.lod >= 5)
         .then(|| seat(final_height, site.pos, core_half, 0.0, 0.16))
         .flatten();
     if let Some(at) = core_seat {
@@ -2894,10 +2888,9 @@ fn emit_city<F>(
 
     // 2. Concentric Perimeter Storm-Walls & Bastion Towers (visible from LOD 6..12!).
     //    Suppressed for sheltered/open-coast styles & bespoke hero spots (Kharbranth cliff-bowl,
-    //    Reshi pavilions, Shinovar soil cities, Yeddaw wall-less trench plain, Rathalas horseshoe rim,
+    //    Reshi pavilions, Shinovar soil cities, Yeddaw wall-less trench plain,
     //    Kasitor open bay, Narak 4-plateau chasms, Thaylen & Shallow Crypts authored harbor walls).
     let emit_ring_wall = !(is_yeddaw
-        || is_rathalas
         || is_kasitor
         || is_narak
         || (is_shallow_crypts && has_hero_spot_core)
@@ -3204,10 +3197,6 @@ fn emit_city<F>(
             }
             // Kasitor: never spawn city buildings out in the carved NW Cusicesh harbor bay!
             if is_kasitor && in_kasitor_nw_bay(wp) {
-                continue;
-            }
-            // Rathalas: leave the carved V-shaped canyon interior clear for authored cliff tiers & bridges!
-            if is_rathalas && dist < 950.0 && rel.y.abs() < 155.0 && rel.x < 610.0 {
                 continue;
             }
             // Makabak Imperial Capital (Azimir): 8-ray star + orthogonal avenues!

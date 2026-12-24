@@ -700,7 +700,7 @@ pub struct CityPlan {
     /// Walls that hold up the ground above them.
     pub terraces: Vec<Terrace>,
     pub stairs: Vec<Strip>,
-    /// Timber jetties a little above the sea.
+    /// Timber jetties a little above the water.
     pub piers: Vec<Strip>,
     pub style: CityStyle,
 }
@@ -773,6 +773,8 @@ pub struct CityStyle {
     pub banner: [f32; 3],
     /// Farms and roadside houses outside.
     pub farms: bool,
+    /// Share of the houses that burnt out and were never rebuilt.
+    pub burnt: f32,
 }
 
 impl Default for CityStyle {
@@ -805,6 +807,7 @@ impl Default for CityStyle {
             wall_rock: true,
             banner: [0.10, 0.20, 0.62],
             farms: true,
+            burnt: 0.0,
         }
     }
 }

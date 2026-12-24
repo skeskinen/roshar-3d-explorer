@@ -33,6 +33,9 @@ struct SceneFile {
     paint: Vec<PaintDef>,
     #[serde(default)]
     ruin: Vec<RuinDef>,
+    /// The city stands as it did before the fire that ruined it for good (`burnt` in its style).
+    #[serde(default)]
+    unburnt: bool,
     #[serde(default)]
     flatten: Vec<FlattenDef>,
     #[serde(default)]
@@ -251,6 +254,7 @@ impl SceneFile {
             hide,
             paint,
             ruin,
+            unburnt: self.unburnt,
             light: self.light.into_light()?,
             eye: self.camera.eye,
             target: self.camera.target,

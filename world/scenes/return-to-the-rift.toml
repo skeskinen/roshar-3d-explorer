@@ -1,0 +1,1022 @@
+# The burning of Rathalas (Oathbringer ch. 75 and 76). The city stands as it was, before the fire that nobody put
+# out: barrels of oil have come down the walls and the ledges burn from one end to the other, while the army of
+# Dalinar holds the rim and archers keep everyone inside. From the book: the oil, the fire, the closed ring
+# around the top, the evening. Ours: where it burns, the camp and the positions.
+
+center = [4126100.0, 1270300.0]
+radius_m = 1500.0
+unburnt = true
+
+[camera]
+eye = [40.0, 52.0, 57.0]
+target = [-242.0, -50.6, -5.0]
+fov = 62.0
+
+[light]
+sky = "clear"
+sun_deg = [288.0, 11.0]
+sun_light = [2.1, 0.92, 0.42]
+sky_light = [0.24, 0.20, 0.25]
+haze = [0.34, 0.20, 0.15]
+haze_per_km = 0.35
+clouds = 0.55
+
+[[effects]]
+kind = "fire"
+pos = [-617.4, -46.3, 7.1]
+radius_m = 3.8
+height_m = 13.5
+strength = 0.84
+
+[[effects]]
+kind = "fire"
+pos = [-565.0, -54.4, 5.8]
+radius_m = 3.5
+height_m = 10.5
+strength = 0.96
+
+[[effects]]
+kind = "fire"
+pos = [-506.0, -66.1, 8.9]
+radius_m = 4.0
+height_m = 13.7
+strength = 0.83
+
+[[effects]]
+kind = "blaze"
+pos = [-471.4, -73.3, 6.2]
+radius_m = 4.6
+height_m = 15.2
+strength = 0.89
+
+[[effects]]
+kind = "fire"
+pos = [-368.9, -89.2, 7.8]
+radius_m = 3.7
+height_m = 11.7
+strength = 1.00
+
+[[effects]]
+kind = "blaze"
+pos = [-239.6, -81.8, 6.5]
+radius_m = 4.2
+height_m = 21.1
+strength = 0.88
+
+[[effects]]
+kind = "fire"
+pos = [-175.1, -65.9, 8.5]
+radius_m = 3.0
+height_m = 11.3
+strength = 0.98
+
+[[effects]]
+kind = "fire"
+pos = [-75.9, -33.0, 8.2]
+radius_m = 3.4
+height_m = 10.5
+strength = 0.87
+
+[[effects]]
+kind = "blaze"
+pos = [31.1, -0.4, 5.7]
+radius_m = 6.0
+height_m = 16.4
+strength = 0.91
+
+[[effects]]
+kind = "fire"
+pos = [81.2, 9.4, 6.0]
+radius_m = 4.0
+height_m = 10.7
+strength = 0.88
+
+[[effects]]
+kind = "fire"
+pos = [122.9, 14.0, 8.3]
+radius_m = 3.5
+height_m = 15.3
+strength = 0.84
+
+[[effects]]
+kind = "fire"
+pos = [280.8, 10.0, 6.2]
+radius_m = 3.4
+height_m = 14.6
+strength = 0.87
+
+[[effects]]
+kind = "blaze"
+pos = [347.8, 7.5, 7.5]
+radius_m = 4.6
+height_m = 19.8
+strength = 0.87
+
+[[effects]]
+kind = "fire"
+pos = [-570.7, -75.4, 8.4]
+radius_m = 3.4
+height_m = 11.1
+strength = 0.95
+
+[[effects]]
+kind = "fire"
+pos = [-502.8, -89.9, 8.6]
+radius_m = 3.9
+height_m = 12.5
+strength = 0.82
+
+[[effects]]
+kind = "blaze"
+pos = [-424.9, -106.6, 8.4]
+radius_m = 5.5
+height_m = 17.3
+strength = 0.84
+
+[[effects]]
+kind = "blaze"
+pos = [-364.9, -113.5, 7.5]
+radius_m = 6.1
+height_m = 19.9
+strength = 0.86
+
+[[effects]]
+kind = "blaze"
+pos = [-297.9, -111.2, 6.4]
+radius_m = 5.1
+height_m = 15.5
+strength = 0.84
+
+[[effects]]
+kind = "blaze"
+pos = [-250.6, -103.4, 6.8]
+radius_m = 6.2
+height_m = 22.8
+strength = 0.93
+
+[[effects]]
+kind = "blaze"
+pos = [-191.7, -88.2, 5.6]
+radius_m = 4.0
+height_m = 22.3
+strength = 0.94
+
+[[effects]]
+kind = "fire"
+pos = [-123.1, -65.6, 7.2]
+radius_m = 4.1
+height_m = 11.9
+strength = 1.00
+
+[[effects]]
+kind = "fire"
+pos = [-86.4, -52.6, 8.7]
+radius_m = 4.1
+height_m = 14.2
+strength = 0.96
+
+[[effects]]
+kind = "fire"
+pos = [-19.4, -29.5, 8.7]
+radius_m = 4.3
+height_m = 12.5
+strength = 0.96
+
+[[effects]]
+kind = "fire"
+pos = [45.7, -10.7, 6.8]
+radius_m = 3.9
+height_m = 13.7
+strength = 0.82
+
+[[effects]]
+kind = "fire"
+pos = [355.5, -5.1, 5.8]
+radius_m = 4.1
+height_m = 10.2
+strength = 0.92
+
+[[effects]]
+kind = "fire"
+pos = [432.5, 0.2, 7.2]
+radius_m = 3.9
+height_m = 15.5
+strength = 0.85
+
+[[effects]]
+kind = "blaze"
+pos = [-624.9, -88.8, 6.1]
+radius_m = 6.3
+height_m = 20.3
+strength = 0.89
+
+[[effects]]
+kind = "fire"
+pos = [-558.8, -99.9, 6.2]
+radius_m = 3.6
+height_m = 14.8
+strength = 0.98
+
+[[effects]]
+kind = "fire"
+pos = [-493.2, -115.6, 6.6]
+radius_m = 3.2
+height_m = 13.0
+strength = 0.97
+
+[[effects]]
+kind = "fire"
+pos = [-428.6, -130.4, 6.5]
+radius_m = 3.3
+height_m = 12.7
+strength = 0.86
+
+[[effects]]
+kind = "fire"
+pos = [-386.9, -136.3, 7.2]
+radius_m = 3.5
+height_m = 15.0
+strength = 1.00
+
+[[effects]]
+kind = "blaze"
+pos = [-336.6, -137.2, 8.6]
+radius_m = 4.1
+height_m = 20.7
+strength = 0.91
+
+[[effects]]
+kind = "fire"
+pos = [-256.8, -124.7, 5.6]
+radius_m = 4.2
+height_m = 11.4
+strength = 0.83
+
+[[effects]]
+kind = "fire"
+pos = [-221.1, -115.0, 7.7]
+radius_m = 4.0
+height_m = 14.8
+strength = 0.99
+
+[[effects]]
+kind = "fire"
+pos = [-162.5, -95.9, 6.1]
+radius_m = 3.0
+height_m = 12.8
+strength = 0.94
+
+[[effects]]
+kind = "blaze"
+pos = [-122.0, -81.6, 7.9]
+radius_m = 5.3
+height_m = 19.9
+strength = 0.95
+
+[[effects]]
+kind = "fire"
+pos = [-7.2, -40.5, 8.0]
+radius_m = 3.2
+height_m = 12.7
+strength = 0.93
+
+[[effects]]
+kind = "fire"
+pos = [59.5, -20.6, 8.6]
+radius_m = 4.2
+height_m = 15.7
+strength = 0.89
+
+[[effects]]
+kind = "fire"
+pos = [117.0, -10.1, 8.4]
+radius_m = 4.0
+height_m = 14.3
+strength = 0.84
+
+[[effects]]
+kind = "fire"
+pos = [320.4, -17.7, 6.6]
+radius_m = 4.4
+height_m = 15.1
+strength = 0.87
+
+[[effects]]
+kind = "fire"
+pos = [375.8, -16.6, 8.2]
+radius_m = 3.7
+height_m = 10.2
+strength = 0.96
+
+[[effects]]
+kind = "fire"
+pos = [-584.2, -116.8, 8.0]
+radius_m = 4.3
+height_m = 14.1
+strength = 0.99
+
+[[effects]]
+kind = "fire"
+pos = [-495.4, -138.4, 6.5]
+radius_m = 4.1
+height_m = 13.8
+strength = 0.90
+
+[[effects]]
+kind = "blaze"
+pos = [-431.0, -154.4, 6.8]
+radius_m = 6.1
+height_m = 22.2
+strength = 0.84
+
+[[effects]]
+kind = "blaze"
+pos = [-313.5, -157.6, 7.4]
+radius_m = 5.3
+height_m = 19.8
+strength = 0.81
+
+[[effects]]
+kind = "fire"
+pos = [-244.6, -141.1, 8.3]
+radius_m = 3.8
+height_m = 12.9
+strength = 0.94
+
+[[effects]]
+kind = "fire"
+pos = [-208.2, -129.2, 8.8]
+radius_m = 4.4
+height_m = 11.6
+strength = 0.89
+
+[[effects]]
+kind = "fire"
+pos = [-169.6, -115.5, 8.7]
+radius_m = 3.7
+height_m = 11.9
+strength = 0.84
+
+[[effects]]
+kind = "blaze"
+pos = [-39.9, -67.4, 7.9]
+radius_m = 4.8
+height_m = 17.8
+strength = 0.92
+
+[[effects]]
+kind = "blaze"
+pos = [36.3, -40.6, 6.2]
+radius_m = 5.3
+height_m = 18.5
+strength = 0.88
+
+[[effects]]
+kind = "blaze"
+pos = [85.2, -27.5, 6.2]
+radius_m = 5.6
+height_m = 20.1
+strength = 0.91
+
+[[effects]]
+kind = "fire"
+pos = [149.8, -19.1, 6.3]
+radius_m = 4.1
+height_m = 14.9
+strength = 0.98
+
+[[effects]]
+kind = "fire"
+pos = [217.9, -21.5, 6.3]
+radius_m = 4.5
+height_m = 15.3
+strength = 0.83
+
+[[effects]]
+kind = "fire"
+pos = [346.8, -30.5, 7.0]
+radius_m = 4.2
+height_m = 10.8
+strength = 0.88
+
+[[effects]]
+kind = "blaze"
+pos = [434.8, -21.3, 7.9]
+radius_m = 6.3
+height_m = 22.7
+strength = 0.82
+
+[[effects]]
+kind = "fire"
+pos = [-602.1, -135.5, 6.2]
+radius_m = 3.1
+height_m = 10.6
+strength = 0.81
+
+[[effects]]
+kind = "fire"
+pos = [-548.2, -146.8, 6.0]
+radius_m = 3.3
+height_m = 11.2
+strength = 0.97
+
+[[effects]]
+kind = "fire"
+pos = [-441.2, -176.6, 7.1]
+radius_m = 4.1
+height_m = 12.0
+strength = 0.89
+
+[[effects]]
+kind = "fire"
+pos = [-388.6, -185.0, 5.5]
+radius_m = 4.1
+height_m = 15.1
+strength = 0.84
+
+[[effects]]
+kind = "blaze"
+pos = [-289.7, -174.5, 7.3]
+radius_m = 4.0
+height_m = 22.1
+strength = 0.96
+
+[[effects]]
+kind = "fire"
+pos = [-173.6, -134.0, 7.3]
+radius_m = 4.5
+height_m = 14.8
+strength = 0.85
+
+[[effects]]
+kind = "fire"
+pos = [69.4, -44.1, 8.2]
+radius_m = 3.6
+height_m = 14.3
+strength = 0.81
+
+[[effects]]
+kind = "blaze"
+pos = [115.8, -34.0, 6.7]
+radius_m = 5.6
+height_m = 20.0
+strength = 0.85
+
+[[effects]]
+kind = "blaze"
+pos = [217.8, -33.3, 7.8]
+radius_m = 5.4
+height_m = 19.3
+strength = 0.88
+
+[[effects]]
+kind = "fire"
+pos = [322.8, -43.3, 8.2]
+radius_m = 4.5
+height_m = 10.1
+strength = 0.92
+
+[[effects]]
+kind = "fire"
+pos = [413.7, -35.9, 5.7]
+radius_m = 3.3
+height_m = 12.3
+strength = 0.82
+
+[[effects]]
+kind = "fire"
+pos = [-594.7, 30.8, 8.9]
+radius_m = 3.9
+height_m = 16.0
+strength = 0.93
+
+[[effects]]
+kind = "fire"
+pos = [-531.6, 15.6, 8.2]
+radius_m = 3.1
+height_m = 15.6
+strength = 0.83
+
+[[effects]]
+kind = "fire"
+pos = [-480.6, 0.8, 7.6]
+radius_m = 3.1
+height_m = 15.7
+strength = 0.88
+
+[[effects]]
+kind = "fire"
+pos = [-427.6, -14.6, 6.5]
+radius_m = 4.0
+height_m = 13.4
+strength = 0.86
+
+[[effects]]
+kind = "blaze"
+pos = [-367.8, -28.1, 6.4]
+radius_m = 4.1
+height_m = 16.3
+strength = 0.95
+
+[[effects]]
+kind = "fire"
+pos = [-258.9, -31.2, 8.8]
+radius_m = 3.1
+height_m = 15.4
+strength = 0.89
+
+[[effects]]
+kind = "fire"
+pos = [-164.9, -10.6, 8.0]
+radius_m = 3.7
+height_m = 15.9
+strength = 0.96
+
+[[effects]]
+kind = "fire"
+pos = [-109.2, 6.9, 7.1]
+radius_m = 3.3
+height_m = 10.3
+strength = 0.91
+
+[[effects]]
+kind = "fire"
+pos = [-70.7, 19.4, 7.1]
+radius_m = 3.4
+height_m = 13.5
+strength = 0.88
+
+[[effects]]
+kind = "fire"
+pos = [-8.7, 37.8, 8.8]
+radius_m = 4.1
+height_m = 11.4
+strength = 0.82
+
+[[effects]]
+kind = "blaze"
+pos = [114.0, 59.1, 7.9]
+radius_m = 5.4
+height_m = 19.7
+strength = 0.93
+
+[[effects]]
+kind = "blaze"
+pos = [205.6, 59.2, 8.9]
+radius_m = 6.3
+height_m = 22.0
+strength = 0.81
+
+[[effects]]
+kind = "fire"
+pos = [259.9, 55.1, 7.7]
+radius_m = 3.2
+height_m = 13.2
+strength = 0.81
+
+[[effects]]
+kind = "fire"
+pos = [-608.4, 55.5, 6.2]
+radius_m = 3.5
+height_m = 14.5
+strength = 0.97
+
+[[effects]]
+kind = "fire"
+pos = [-571.8, 48.2, 7.7]
+radius_m = 4.2
+height_m = 11.3
+strength = 0.88
+
+[[effects]]
+kind = "fire"
+pos = [-481.2, 22.6, 6.6]
+radius_m = 3.8
+height_m = 14.5
+strength = 0.98
+
+[[effects]]
+kind = "blaze"
+pos = [-431.8, 7.0, 8.6]
+radius_m = 4.2
+height_m = 15.7
+strength = 0.91
+
+[[effects]]
+kind = "blaze"
+pos = [-380.3, -6.6, 8.2]
+radius_m = 4.2
+height_m = 16.7
+strength = 0.93
+
+[[effects]]
+kind = "fire"
+pos = [-343.4, -12.9, 7.9]
+radius_m = 3.4
+height_m = 10.9
+strength = 0.87
+
+[[effects]]
+kind = "blaze"
+pos = [-283.3, -14.6, 8.0]
+radius_m = 5.4
+height_m = 22.3
+strength = 0.99
+
+[[effects]]
+kind = "fire"
+pos = [-216.4, -4.4, 6.6]
+radius_m = 3.5
+height_m = 12.4
+strength = 0.99
+
+[[effects]]
+kind = "fire"
+pos = [-150.2, 13.6, 6.8]
+radius_m = 3.5
+height_m = 12.4
+strength = 0.88
+
+[[effects]]
+kind = "fire"
+pos = [-109.2, 26.2, 7.4]
+radius_m = 4.3
+height_m = 13.4
+strength = 0.84
+
+[[effects]]
+kind = "fire"
+pos = [-3.7, 55.6, 7.4]
+radius_m = 3.9
+height_m = 15.8
+strength = 0.93
+
+[[effects]]
+kind = "fire"
+pos = [59.3, 68.0, 8.3]
+radius_m = 3.1
+height_m = 10.5
+strength = 0.95
+
+[[effects]]
+kind = "fire"
+pos = [125.6, 74.7, 6.0]
+radius_m = 4.1
+height_m = 13.9
+strength = 0.85
+
+[[effects]]
+kind = "fire"
+pos = [-606.4, 77.3, 8.0]
+radius_m = 4.1
+height_m = 15.5
+strength = 0.88
+
+[[effects]]
+kind = "fire"
+pos = [-542.6, 63.3, 8.3]
+radius_m = 4.3
+height_m = 15.3
+strength = 0.99
+
+[[effects]]
+kind = "fire"
+pos = [-485.6, 45.7, 8.3]
+radius_m = 3.6
+height_m = 12.5
+strength = 0.83
+
+[[effects]]
+kind = "blaze"
+pos = [-377.4, 11.9, 7.0]
+radius_m = 4.7
+height_m = 22.8
+strength = 0.81
+
+[[effects]]
+kind = "fire"
+pos = [-332.3, 4.6, 8.2]
+radius_m = 3.3
+height_m = 10.4
+strength = 0.89
+
+[[effects]]
+kind = "blaze"
+pos = [-241.9, 9.7, 6.3]
+radius_m = 4.6
+height_m = 20.7
+strength = 0.92
+
+[[effects]]
+kind = "blaze"
+pos = [-199.9, 19.3, 6.1]
+radius_m = 5.9
+height_m = 17.5
+strength = 0.91
+
+[[effects]]
+kind = "blaze"
+pos = [-136.5, 37.4, 8.6]
+radius_m = 6.3
+height_m = 17.7
+strength = 0.91
+
+[[effects]]
+kind = "blaze"
+pos = [-68.0, 56.8, 5.7]
+radius_m = 6.4
+height_m = 21.4
+strength = 0.88
+
+[[effects]]
+kind = "blaze"
+pos = [-15.0, 69.7, 9.0]
+radius_m = 5.6
+height_m = 16.9
+strength = 0.80
+
+[[effects]]
+kind = "fire"
+pos = [36.0, 79.8, 8.0]
+radius_m = 3.9
+height_m = 10.9
+strength = 0.83
+
+[[effects]]
+kind = "fire"
+pos = [81.6, 86.3, 7.3]
+radius_m = 4.0
+height_m = 16.0
+strength = 0.85
+
+[[effects]]
+kind = "fire"
+pos = [134.8, 89.7, 5.5]
+radius_m = 4.2
+height_m = 15.1
+strength = 0.96
+
+[[effects]]
+kind = "fire"
+pos = [190.3, 87.5, 5.8]
+radius_m = 3.7
+height_m = 12.8
+strength = 0.99
+
+[[effects]]
+kind = "fire"
+pos = [-594.2, 97.3, 6.2]
+radius_m = 3.8
+height_m = 13.2
+strength = 0.83
+
+[[effects]]
+kind = "blaze"
+pos = [-530.2, 82.1, 5.8]
+radius_m = 4.8
+height_m = 18.7
+strength = 0.94
+
+[[effects]]
+kind = "blaze"
+pos = [-483.3, 66.6, 6.9]
+radius_m = 5.2
+height_m = 22.7
+strength = 0.97
+
+[[effects]]
+kind = "fire"
+pos = [-425.7, 45.7, 8.0]
+radius_m = 3.4
+height_m = 13.4
+strength = 0.89
+
+[[effects]]
+kind = "fire"
+pos = [-328.6, 22.9, 6.5]
+radius_m = 3.6
+height_m = 13.2
+strength = 0.86
+
+[[effects]]
+kind = "fire"
+pos = [-282.4, 22.9, 6.4]
+radius_m = 3.3
+height_m = 14.4
+strength = 0.87
+
+[[effects]]
+kind = "fire"
+pos = [-214.4, 35.2, 6.7]
+radius_m = 4.2
+height_m = 10.6
+strength = 0.83
+
+[[effects]]
+kind = "fire"
+pos = [-177.0, 45.4, 6.1]
+radius_m = 3.6
+height_m = 15.0
+strength = 0.92
+
+[[effects]]
+kind = "blaze"
+pos = [-139.8, 56.1, 5.9]
+radius_m = 5.0
+height_m = 15.6
+strength = 0.98
+
+[[effects]]
+kind = "fire"
+pos = [-90.4, 69.5, 8.2]
+radius_m = 4.2
+height_m = 12.3
+strength = 0.87
+
+[[effects]]
+kind = "fire"
+pos = [-41.5, 81.0, 7.9]
+radius_m = 4.5
+height_m = 14.7
+strength = 0.93
+
+[[effects]]
+kind = "blaze"
+pos = [14.4, 91.9, 6.7]
+radius_m = 5.6
+height_m = 15.9
+strength = 0.88
+
+[[effects]]
+kind = "blaze"
+pos = [130.4, 104.4, 8.2]
+radius_m = 6.3
+height_m = 19.4
+strength = 0.87
+
+[[effects]]
+kind = "fire"
+pos = [208.4, 98.7, 9.0]
+radius_m = 3.8
+height_m = 14.3
+strength = 0.97
+
+[[effects]]
+kind = "fire"
+pos = [-627.8, 124.5, 6.7]
+radius_m = 4.4
+height_m = 12.2
+strength = 0.89
+
+[[effects]]
+kind = "fire"
+pos = [-496.9, 93.3, 6.4]
+radius_m = 4.4
+height_m = 16.0
+strength = 0.96
+
+[[effects]]
+kind = "fire"
+pos = [-441.2, 71.9, 6.5]
+radius_m = 4.3
+height_m = 11.4
+strength = 0.91
+
+[[effects]]
+kind = "fire"
+pos = [-377.3, 50.2, 5.8]
+radius_m = 3.0
+height_m = 11.1
+strength = 1.00
+
+[[effects]]
+kind = "blaze"
+pos = [-309.5, 40.5, 7.8]
+radius_m = 5.8
+height_m = 18.1
+strength = 0.92
+
+[[effects]]
+kind = "blaze"
+pos = [-246.5, 47.1, 7.1]
+radius_m = 4.4
+height_m = 18.1
+strength = 0.91
+
+[[effects]]
+kind = "blaze"
+pos = [-206.3, 56.9, 7.5]
+radius_m = 4.8
+height_m = 20.1
+strength = 0.81
+
+[[effects]]
+kind = "fire"
+pos = [-148.1, 73.5, 7.6]
+radius_m = 3.7
+height_m = 12.5
+strength = 0.92
+
+[[effects]]
+kind = "fire"
+pos = [-28.3, 101.0, 8.4]
+radius_m = 4.3
+height_m = 12.5
+strength = 0.89
+
+[[effects]]
+kind = "fire"
+pos = [79.1, 116.5, 8.7]
+radius_m = 3.5
+height_m = 10.3
+strength = 0.95
+
+[[effects]]
+kind = "blaze"
+pos = [296.2, 90.6, 5.9]
+radius_m = 5.1
+height_m = 19.0
+strength = 0.88
+
+[[effects]]
+kind = "smoke"
+pos = [-520.0, -46.0, 30.0]
+radius_m = 23.7
+height_m = 323.3
+strength = 0.90
+
+[[effects]]
+kind = "smoke"
+pos = [-400.0, -73.3, 30.0]
+radius_m = 20.8
+height_m = 405.8
+strength = 0.90
+
+[[effects]]
+kind = "smoke"
+pos = [-280.0, -22.4, 30.0]
+radius_m = 28.0
+height_m = 398.6
+strength = 0.90
+
+[[effects]]
+kind = "smoke"
+pos = [-160.0, -42.5, 30.0]
+radius_m = 29.7
+height_m = 295.5
+strength = 0.90
+
+[[effects]]
+kind = "smoke"
+pos = [-40.0, 23.1, 30.0]
+radius_m = 26.8
+height_m = 404.5
+strength = 0.90
+
+[[effects]]
+kind = "smoke"
+pos = [80.0, -0.5, 30.0]
+radius_m = 29.5
+height_m = 279.8
+strength = 0.90
+
+[[effects]]
+kind = "smoke"
+pos = [200.0, 39.6, 30.0]
+radius_m = 31.4
+height_m = 260.1
+strength = 0.90
+
+[[effects]]
+kind = "smoke"
+pos = [320.0, 9.9, 30.0]
+radius_m = 23.6
+height_m = 312.0
+strength = 0.90
+
+[[ruin]]
+shape = "circle"
+center = [-120.0, 0.0]
+radius_m = 420.0
+share = 0.22
+
+# --- The army on the southern side ---
+
+[[hide]]
+what = "all"
+shape = "circle"
+center = [-120.0, -620.0]
+radius_m = 190.0
+
+[[paint]]
+ground = "TroddenEarth"
+shape = "circle"
+center = [-120.0, -620.0]
+radius_m = 190.0
+
+[[camps]]
+shape = "circle"
+center = [-120.0, -620.0]
+radius_m = 175.0
+rows_deg = 8.0
+tints = [[0.16, 0.24, 0.55], [0.70, 0.64, 0.54], [0.20, 0.30, 0.62]]

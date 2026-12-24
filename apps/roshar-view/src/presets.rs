@@ -1398,21 +1398,15 @@ fn preset_iri_kasitor(world: &WorldPack, aspect: f32, time: f32) -> ShotSpec {
 }
 
 fn preset_rathalas_rift(world: &WorldPack, aspect: f32, time: f32) -> ShotSpec {
-    // Positioned over the western Sea of Spears lake opening looking straight EAST up
-    // Rathalas's rocky -85 m V-shaped canyon, cantilevered cliff tiers, and 6 suspension bridges.
-    let center = find_spot(world, "rathalas")
-        .map(|s| s.center)
-        .or_else(|| find_settlement(world, "rathalas").map(|s| s.pos))
-        .unwrap_or(DVec2::new(4_138_000.0, 1_272_000.0));
-    let rim_z = ground_z(world, center + DVec2::new(0.0, 210.0));
-    let canyon_z = ground_z(world, center);
-    let eye_xy = center + DVec2::new(-720.0, -35.0);
-    let eye = safe_eye(world, eye_xy, (canyon_z + 62.0).max(rim_z - 12.0), 38.0);
-    let target = DVec3::new(center.x + 140.0, center.y, canyon_z + 18.0);
+    let center =
+        find_settlement(world, "rathalas").map_or(DVec2::new(4_126_100.0, 1_270_300.0), |s| s.pos);
+    let lake = ground_z(world, center + DVec2::new(-1_100.0, -260.0));
+    let eye = DVec3::new(center.x - 930.0, center.y - 150.0, lake + 128.0);
+    let target = DVec3::new(center.x - 120.0, center.y + 14.0, lake + 38.0);
     ShotSpec {
         name: "rathalas_rift",
         filename: "25_rathalas_rift.png",
-        description: "Western Sea of Spears mouth looking east up Rathalas's rocky -85 m V-shaped canyon and 6 suspension bridges",
+        description: "From above the Sea of Spears into the Rift, with the ruins of Rathalas on its ledges",
         view: look_at_view(eye, target, 58.0, aspect, time),
         weather: Weather::default(),
     }

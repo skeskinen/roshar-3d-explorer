@@ -17,6 +17,7 @@ use crate::land::{Land, land, prior};
 use crate::noise::{
     fbm2, grad_noise2, grad_noise2_grid, hash2, ridged_fbm2, smoothstep, splitmix64, u64_to_f32,
 };
+use crate::rift;
 
 /// Multi-scale fractal domain-warp octaves applied to LOD 0 macro lookups
 /// so biome borders and farmland rims break up organically at every LOD.
@@ -741,7 +742,6 @@ const THAYLEN_TERRACES: [(f32, f32); 5] = [
 fn thaylen_bow(y: f32) -> f32 {
     y * y * 2.4e-4
 }
-const RATHALAS_CENTER: DVec2 = DVec2::new(4_138_000.0, 1_272_000.0);
 const NIGHTWATCHER_CENTER: DVec2 = DVec2::new(2_347_008.0, 1_105_920.0);
 const URITHIRU_CENTER: DVec2 = DVec2::new(2_420_736.0, 1_257_472.0);
 const NARAK_CENTER: DVec2 = DVec2::new(4_501_504.0, 937_984.0);
@@ -1213,6 +1213,7 @@ fn eval_hero_geomorphology(
     xy: DVec2,
     cell_size_m: f32,
     base_h: f32,
+    shore_m: f32,
     t: &BaseSample,
 ) -> HeroGeoMod {
     if world.nations.len() < 10 {
@@ -1470,94 +1471,26 @@ fn eval_hero_geomorphology(
         }
     }
 
-    // 4. RATHALAS ("THE RIFT") V-SHAPED CANYON at (4_138_000, 1_272_000)
-    //    Raises a flat coastal rock plateau (~96 m) split by a -85 m rugged rock V-shaped canyon
-    //    opening cleanly west into the turquoise Sea of Spears bay!
-    if (xy.x - RATHALAS_CENTER.x).abs() < 1_650.0 && (xy.y - RATHALAS_CENTER.y).abs() < 980.0 {
-        let rel = xy - RATHALAS_CENTER;
-        let x = rel.x as f32;
-        let y = rel.y as f32;
-        if x > -1_600.0 && x < 1_050.0 && y.abs() < 800.0 {
-            // Spread over several levels: the drop from rim to bay exceeds 120 m.
-            let broad = (1.0 - smoothstep(24.0, 420.0, cell_size_m)) * river_guard;
-            let nw = (1.0 - smoothstep(12.0, 140.0, cell_size_m)) * river_guard;
-            if broad > 0.001 {
-                // Western Sea of Spears bay opening (`x < -640 m, |y| < 480 m`).
-                let sea_x = 1.0 - smoothstep(-760.0, -560.0, x);
-                let sea_y = 1.0 - smoothstep(340.0, 560.0, y.abs());
-                let sea_fade = smoothstep(-1_580.0, -1_220.0, x);
-                let sea_w = sea_x * sea_y * sea_fade * broad;
-
-                // Raise a coastal mesa headland (`~96 m`) framing the N/E/S rims of the Rift,
-                // tapering cleanly down to the Sea of Spears west of x = -560 m.
-                let mesa_x = smoothstep(-740.0, -420.0, x) * (1.0 - smoothstep(680.0, 1_020.0, x));
-                let mesa_y = 1.0 - smoothstep(420.0, 760.0, y.abs());
-                let mesa_w = mesa_x * mesa_y * broad;
-                let rim_h = base_h.max(2.0 * mesa_w) + 58.0 * mesa_w;
-
-                // Rim half-width tapers from 195 m at western Sea of Spears mouth (x = -760)
-                // to 118 m at city center (x = 0) down to 26 m at eastern apex (x = +600).
-                let east_t = ((x + 760.0) / 1_360.0).clamp(0.0, 1.0);
-                let rim_hw = (195.0 - 165.0 * east_t).max(24.0);
-                let end_fade = smoothstep(-960.0, -680.0, x) * (1.0 - smoothstep(540.0, 680.0, x));
-                let v_raw = (1.0 - (y.abs() / rim_hw).clamp(0.0, 1.0)) * end_fade;
-
-                if v_raw > 0.001 || mesa_w > 0.001 || sea_w > 0.001 {
-                    // Subtle terraced V-wall ledges so cantilevered cliff dwellings read crisply.
-                    let v_smooth = v_raw.powf(1.22);
-                    let v_ledge = smooth_strata_step(v_smooth * 4.0, 1.0) / 4.0;
-                    let v_prof = v_smooth * 0.72 + v_ledge * 0.28;
-
-                    let target_depth = (85.0 * (1.0 - 0.18 * smoothstep(250.0, 620.0, x))) * nw;
-                    let max_safe = (rim_h - (SEA_LEVEL_M + 2.0)).max(0.0);
-                    let cut = (v_prof * target_depth).min(max_safe);
-                    let mut h = rim_h - cut;
-                    if sea_w > 0.001 {
-                        h = h * (1.0 - sea_w) + (-7.5) * sea_w;
-                    }
-
-                    let is_sea_bay = h <= SEA_LEVEL_M;
-                    let wall_n = grad_noise2(world.seed ^ 0x4A74_0011, xy * (1.0 / 32.0));
-                    let ground = if is_sea_bay {
-                        Some(Ground::Ocean)
-                    } else if v_raw > 0.74 && nw > 0.35 {
-                        Some(Ground::ChasmRock)
-                    } else if v_raw > 0.10 && nw > 0.35 {
-                        // Rugged fractured rock canyon walls (HighlandRock / Cremstone / Shale — NEVER Cobble!).
-                        if wall_n > 0.22 {
-                            Some(Ground::HighlandRock)
-                        } else if wall_n < -0.22 {
-                            Some(Ground::Shale)
-                        } else {
-                            Some(Ground::Cremstone)
-                        }
-                    } else {
-                        None
-                    };
-                    return HeroGeoMod {
-                        active: true,
-                        height: h,
-                        ground,
-                        wetness: if is_sea_bay {
-                            1.0
-                        } else if v_raw > 0.65 {
-                            0.74
-                        } else {
-                            0.0
-                        },
-                        shore_sdf_m: if is_sea_bay {
-                            ((SEA_LEVEL_M - h) * 3.5).clamp(-16.0, 16.0)
-                        } else {
-                            -16.0
-                        },
-                        is_water: is_sea_bay,
-                        force_dry: false,
-                        lait_shelter_boost: v_raw * 0.80,
-                        smooths: mesa_w.max(v_raw).max(sea_w),
-                    };
-                }
-            }
-        }
+    // 4. RATHALAS, built into the Rift.
+    let rel = (xy - rift::CENTER).as_vec2();
+    if let Some(cut) = rift::cut(world.seed, rel, cell_size_m, base_h, shore_m) {
+        let near = 1.0 - smoothstep(12.0, 60.0, cell_size_m);
+        let rock = grad_noise2(world.seed ^ 0x4A74_0011, xy * (1.0 / 32.0));
+        return HeroGeoMod {
+            active: true,
+            height: base_h + (cut.height - base_h) * river_guard,
+            ground: (cut.face && near > 0.35).then_some(match rock {
+                n if n > 0.2 => Ground::HighlandRock,
+                n if n < -0.2 => Ground::Shale,
+                _ => Ground::Cremstone,
+            }),
+            wetness: 0.0,
+            shore_sdf_m: -16.0,
+            is_water: false,
+            force_dry: false,
+            lait_shelter_boost: if cut.floor { 0.8 } else { 0.0 },
+            smooths: cut.weight,
+        };
     }
 
     // 5. THE VALLEY (NIGHTWATCHER'S FOREST) NE-OPENING HORSESHOE CANYON at (2_347_008, 1_105_920)
@@ -1899,7 +1832,6 @@ fn near_coastal_hero(world: &WorldPack, xy: DVec2) -> bool {
         && [
             KHARBRANTH_CENTER,
             THAYLEN_CENTER,
-            RATHALAS_CENTER,
             AKINAH_CENTER,
             KASITOR_CENTER,
             SHALLOW_CRYPTS_CENTER,
@@ -2051,7 +1983,7 @@ fn geo_sample_inner(
         }
     }
 
-    let hero = eval_hero_geomorphology(world, land, xy, cell_size_m, height, &t);
+    let hero = eval_hero_geomorphology(world, land, xy, cell_size_m, height, ls.shore_m, &t);
     let mut lait_shelter = (t.lait * 1.25).clamp(0.0, 1.0);
     if hero.active {
         if hero.height != height {
@@ -2337,12 +2269,12 @@ pub fn scatter_boulders<F>(
                 }
 
                 // Special offshore / lake sea-stack formations (coarse LOD >= 9 tier only!):
-                // 1) Sea of Spears rock spires west of Rathalas (`x in 3_990..4_137.5 km, y in 1_150..1_282 km`)
+                // 1) Sea of Spears rock spires west of Rathalas (`x in 3_990..4_124 km, y in 1_150..1_282 km`)
                 // 2) Dramatic dark granite sea-stacks offshore of The Shallow Crypts (`local.y < -200 m`)
                 // 3) Frostlands wet granite coastal sea-stacks (`ocean_w > 0.10, height in -4.5..0 m`)
                 if geo.is_water {
                     if min_lod == 9 && world.nations.len() >= 10 {
-                        let in_sea_of_spears = (3_990_000.0..=4_137_500.0).contains(&wx)
+                        let in_sea_of_spears = (3_990_000.0..=4_124_000.0).contains(&wx)
                             && (1_150_000.0..=1_282_000.0).contains(&wy);
                         let sc_dx = wx - SHALLOW_CRYPTS_CENTER.x;
                         let sc_dy = wy - SHALLOW_CRYPTS_CENTER.y;
@@ -2821,12 +2753,12 @@ mod tests {
             "Yeddaw inter-trench plain must have Ground::Farmland slit fields"
         );
 
-        // 5. Rathalas (The Rift): deep E-W V-shaped canyon!
-        let rath_rim = geo_sample(&world, RATHALAS_CENTER + DVec2::new(0.0, 260.0));
-        let rath_floor = geo_sample(&world, RATHALAS_CENTER);
+        // 5. Rathalas: the floor of the Rift lies deep under its rim.
+        let rath_rim = geo_sample(&world, rift::CENTER + DVec2::new(0.0, 260.0));
+        let rath_floor = geo_sample(&world, rift::CENTER + rift::point(0.0).as_dvec2());
         assert!(
             rath_rim.height - rath_floor.height > 55.0,
-            "Rathalas Rift canyon must drop > 55 m (rim={} vs floor={})",
+            "the Rift must drop > 55 m (rim={} vs floor={})",
             rath_rim.height,
             rath_floor.height
         );
