@@ -1447,11 +1447,11 @@ mod tests {
             app.run(&parse_steps("wait:2").unwrap());
             (app.world.era.tower, app.world.era.unburnt)
         };
-        assert_eq!(at(&mut app, -2000, 0), (Tower::Awake, true));
-        assert_eq!(at(&mut app, 1100, 0), (Tower::Dormant, true));
-        assert_eq!(at(&mut app, 1167, 0), (Tower::Dormant, false));
-        assert_eq!(at(&mut app, 1174, 5), (Tower::Settled, false));
-        assert_eq!(at(&mut app, 1175, 5), (Tower::Awake, false));
+        assert_eq!(at(&mut app, -2000, 0), (Tower::Awake, 3));
+        assert_eq!(at(&mut app, 1100, 0), (Tower::Dormant, 3));
+        assert_eq!(at(&mut app, 1167, 0), (Tower::Dormant, 2));
+        assert_eq!(at(&mut app, 1174, 5), (Tower::Settled, 0));
+        assert_eq!(at(&mut app, 1175, 5), (Tower::Awake, 0));
         // An event counts from its own day.
         for (id, tower) in [
             ("urithiru-rediscovered", Tower::Settled),
@@ -1463,7 +1463,7 @@ mod tests {
             app.run(&parse_steps("wait:2").unwrap());
             assert_eq!(app.world.era.tower, tower, "{id}");
         }
-        assert!(at(&mut app, 1100, 0).1);
+        assert_eq!(at(&mut app, 1100, 0).1, 3);
         app.apply_action(HudAction::ToggleTimeline);
         app.run(&parse_steps("wait:1").unwrap());
         assert_eq!(app.world.era, today);

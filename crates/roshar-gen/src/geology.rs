@@ -20,6 +20,7 @@ use crate::noise::{
 };
 use crate::rift;
 use crate::tower_ground;
+use crate::vedenar_ground;
 
 /// Multi-scale fractal domain-warp octaves applied to LOD 0 macro lookups
 /// so biome borders and farmland rims break up organically at every LOD.
@@ -1343,6 +1344,29 @@ fn eval_hero_geomorphology(
         };
     }
 
+    // VEDENAR on its cliffs over the Tarat Sea.
+    let rel = (xy - vedenar_ground::CENTER).as_vec2();
+    if let Some(city) = vedenar_ground::terraces(world.seed, rel, cell_size_m, base_h)
+        && city.weight > 0.001
+    {
+        let h = base_h + (city.height - base_h) * river_guard;
+        let is_water = h <= SEA_LEVEL_M;
+        return HeroGeoMod {
+            active: true,
+            height: h,
+            ground: match is_water {
+                true => Some(Ground::Ocean),
+                false => city.cliff,
+            },
+            wetness: if is_water { 1.0 } else { 0.0 },
+            shore_sdf_m: coastal_sdf(h),
+            is_water,
+            force_dry: false,
+            lait_shelter_boost: 0.0,
+            smooths: city.weight,
+        };
+    }
+
     // 3. THAYLEN CITY WESTERN BAY & STEPPED MOUNTAIN at (3_157_150, 472_000)
     //    Gentle smooth harbor shoreline across x = -305..-395 m (waterline at x = -330 m) so all 4
     //    wooden piers (x = -295..-455 m) attach cleanly to dry quay and extend into open bay water!
@@ -1802,6 +1826,7 @@ fn near_coastal_hero(world: &WorldPack, xy: DVec2) -> bool {
             AKINAH_CENTER,
             KASITOR_CENTER,
             SHALLOW_CRYPTS_CENTER,
+            vedenar_ground::CENTER,
         ]
         .iter()
         .any(|c| (xy - *c).abs().max_element() < 2_900.0)

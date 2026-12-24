@@ -1,11 +1,4 @@
-# Hero Spot: VEDENAR (Capital of Jah Keved — Northern Shore of the Tarat Sea)
-# Canonical layout (TWoK Ch. 3, 33; OB Ch. 100; WaT part0099; analysis_of_four_world_cities.jpg):
-# - Snapped to northern Tarat Sea shore at (3,303,600.0, 1,096,000.0)
-# - Hexagonal arrows-and-circles cymatic city plan (6-fold symmetric outer bastions
-#   & 6 radial arrow-avenue wings converging on the circular Royal Citadel & Oathgate)
-# - Lush terraced botanical gardens (clear_flora = false so Jah Keved vines/groves flourish!)
-# - Southern Tarat Sea naval docks, stone seawalls, and harbor watchtowers
-# Note: `ground` omitted so southern Tarat Sea harbor water remains ocean.
+# Vedenar: its ships. The city is `world/cities/vedenar.toml`.
 
 [[spots]]
 name = "Vedenar Hexagonal Capital & Naval Harbor"
@@ -13,232 +6,68 @@ center = [3303600.0, 1096000.0]
 radius_m = 1650.0
 clear_flora = false
 
-# ============================================================================
-# CENTRAL CIRCULAR VEDEN ROYAL PALACE & OATHGATE RING
-# ============================================================================
+[[spots.ships]]
+pos = [-230, -545]
+yaw_deg = 270
+length_m = 34
+tint = [0.9, 0.86, 0.76]
 
-# Vedenar Oathgate Ring (Central Circular Sanctuary Plaza [0, +60])
-[[spots.solids]]
-pos = [0.0, 60.0, 4.5]
-half = [62.0, 48.0, 5.0]
-shape = "OathgateRing"
-material = "Bronze"
-tint = [0.90, 0.74, 0.44]
-min_lod = 4
+[[spots.ships]]
+pos = [-176, -560]
+yaw_deg = 90
+length_m = 38
+tint = [0.66, 0.24, 0.28]
 
-# Veden Royal Palace (Warm Rose-Limestone Stepped Citadel immediately north of Oathgate)
-[[spots.solids]]
-pos = [0.0, 210.0, 28.0]
-half = [88.0, 62.0, 30.0]
-shape = "SteppedTier"
-material = "PaleLimestone"
-tint = [0.88, 0.78, 0.72]
-min_lod = 4
+[[spots.ships]]
+pos = [-80, -540]
+yaw_deg = 270
+length_m = 32
+tint = [0.82, 0.7, 0.6]
 
-[[spots.solids]]
-pos = [0.0, 210.0, 68.0]
-half = [44.0, 44.0, 22.0]
-shape = "Dome"
-material = "Bronze"
-tint = [0.88, 0.72, 0.44]
-min_lod = 4
+[[spots.ships]]
+pos = [-18, -570]
+yaw_deg = 270
+length_m = 42
+tint = [0.9, 0.86, 0.76]
 
-# ============================================================================
-# HEXAGONAL CYMATIC OUTER WALLS & SIX RADIAL ARROW-AVENUE BASTIONS
-# Forming the iconic 6-fold "arrows and circles" pattern visible from aerial zoom!
-# ============================================================================
+[[spots.ships]]
+pos = [29, -545]
+yaw_deg = 90
+length_m = 30
+tint = [0.66, 0.24, 0.28]
 
-# 6 Hexagonal Outer Curtain Walls (r ~ 460 m, 60 deg facets)
-[[spots.solids]]
-pos = [0.0, 460.0, 14.0]
-yaw_deg = 0.0
-half = [240.0, 10.0, 16.0]
-shape = "Box"
-material = "DarkAshlar"
-tint = [0.76, 0.66, 0.60]
-min_lod = 5
+[[spots.ships]]
+pos = [121, -560]
+yaw_deg = 270
+length_m = 40
+tint = [0.82, 0.7, 0.6]
 
-[[spots.solids]]
-pos = [398.0, 230.0, 14.0]
-yaw_deg = -60.0
-half = [240.0, 10.0, 16.0]
-shape = "Box"
-material = "DarkAshlar"
-tint = [0.76, 0.66, 0.60]
-min_lod = 5
+[[spots.ships]]
+pos = [170, -535]
+yaw_deg = 270
+length_m = 28
+tint = [0.9, 0.86, 0.76]
 
-[[spots.solids]]
-pos = [398.0, -230.0, 14.0]
-yaw_deg = 60.0
-half = [240.0, 10.0, 16.0]
-shape = "Box"
-material = "DarkAshlar"
-tint = [0.76, 0.66, 0.60]
-min_lod = 5
+[[spots.ships]]
+pos = [256, -548]
+yaw_deg = 90
+length_m = 36
+tint = [0.66, 0.24, 0.28]
 
-[[spots.solids]]
-pos = [0.0, -460.0, 14.0]
-yaw_deg = 0.0
-half = [180.0, 10.0, 16.0]
-shape = "Box"
-material = "DarkAshlar"
-tint = [0.76, 0.66, 0.60]
-min_lod = 5
+[[spots.ships]]
+pos = [-120, -760]
+yaw_deg = 250
+length_m = 46
+tint = [0.82, 0.7, 0.6]
 
-[[spots.solids]]
-pos = [-398.0, -230.0, 14.0]
-yaw_deg = -60.0
-half = [240.0, 10.0, 16.0]
-shape = "Box"
-material = "DarkAshlar"
-tint = [0.76, 0.66, 0.60]
-min_lod = 5
+[[spots.ships]]
+pos = [90, -900]
+yaw_deg = 80
+length_m = 40
+tint = [0.9, 0.86, 0.76]
 
-[[spots.solids]]
-pos = [-398.0, 230.0, 14.0]
-yaw_deg = 60.0
-half = [240.0, 10.0, 16.0]
-shape = "Box"
-material = "DarkAshlar"
-tint = [0.76, 0.66, 0.60]
-min_lod = 5
-
-# Six Hexagonal Vertex Circular Bastion Towers (r = 520 m)
-[[spots.solids]]
-pos = [260.0, 450.0, 22.0]
-half = [22.0, 20.0, 24.0]
-shape = "Cylinder"
-material = "CremStone"
-tint = [0.80, 0.68, 0.62]
-min_lod = 5
-
-[[spots.solids]]
-pos = [520.0, 0.0, 22.0]
-half = [22.0, 20.0, 24.0]
-shape = "Cylinder"
-material = "CremStone"
-tint = [0.80, 0.68, 0.62]
-min_lod = 5
-
-[[spots.solids]]
-pos = [260.0, -450.0, 22.0]
-half = [22.0, 20.0, 24.0]
-shape = "Cylinder"
-material = "CremStone"
-tint = [0.80, 0.68, 0.62]
-min_lod = 5
-
-[[spots.solids]]
-pos = [-260.0, -450.0, 22.0]
-half = [22.0, 20.0, 24.0]
-shape = "Cylinder"
-material = "CremStone"
-tint = [0.80, 0.68, 0.62]
-min_lod = 5
-
-[[spots.solids]]
-pos = [-520.0, 0.0, 22.0]
-half = [22.0, 20.0, 24.0]
-shape = "Cylinder"
-material = "CremStone"
-tint = [0.80, 0.68, 0.62]
-min_lod = 5
-
-[[spots.solids]]
-pos = [-260.0, 450.0, 22.0]
-half = [22.0, 20.0, 24.0]
-shape = "Cylinder"
-material = "CremStone"
-tint = [0.80, 0.68, 0.62]
-min_lod = 5
-
-# Six Radial Cymatic Arrow-Avenue Palace/Garden Pavilions (framing lush vine garden wedges)
-[[spots.solids]]
-pos = [225.0, 130.0, 14.0]
-yaw_deg = 30.0
-half = [58.0, 22.0, 16.0]
-shape = "StormWedge"
-material = "PaleLimestone"
-tint = [0.86, 0.76, 0.70]
-min_lod = 6
-
-[[spots.solids]]
-pos = [-225.0, 130.0, 14.0]
-yaw_deg = -30.0
-half = [58.0, 22.0, 16.0]
-shape = "StormWedge"
-material = "PaleLimestone"
-tint = [0.86, 0.76, 0.70]
-min_lod = 6
-
-[[spots.solids]]
-pos = [225.0, -130.0, 14.0]
-yaw_deg = -30.0
-half = [58.0, 22.0, 16.0]
-shape = "StormWedge"
-material = "CremStone"
-tint = [0.82, 0.72, 0.66]
-min_lod = 6
-
-[[spots.solids]]
-pos = [-225.0, -130.0, 14.0]
-yaw_deg = 30.0
-half = [58.0, 22.0, 16.0]
-shape = "StormWedge"
-material = "CremStone"
-tint = [0.82, 0.72, 0.66]
-min_lod = 6
-
-[[spots.solids]]
-pos = [0.0, -250.0, 14.0]
-yaw_deg = 90.0
-half = [52.0, 24.0, 16.0]
-shape = "SteppedTier"
-material = "PaleLimestone"
-tint = [0.86, 0.76, 0.70]
-min_lod = 6
-
-# ============================================================================
-# SOUTHERN TARAT SEA NAVAL DOCKS & HARBOR SEAWALLS (y = -500..-660 m)
-# ============================================================================
-
-[[spots.solids]]
-pos = [-110.0, -560.0, 5.5]
-half = [16.0, 88.0, 7.5]
-shape = "Box"
-material = "Timber"
-tint = [0.68, 0.56, 0.42]
-min_lod = 6
-
-[[spots.solids]]
-pos = [0.0, -575.0, 5.5]
-half = [18.0, 96.0, 7.5]
-shape = "Box"
-material = "Timber"
-tint = [0.68, 0.56, 0.42]
-min_lod = 6
-
-[[spots.solids]]
-pos = [110.0, -560.0, 5.5]
-half = [16.0, 88.0, 7.5]
-shape = "Box"
-material = "Timber"
-tint = [0.68, 0.56, 0.42]
-min_lod = 6
-
-# Eastern Naval Breakwater Seawall & Harbor Watchtower
-[[spots.solids]]
-pos = [235.0, -585.0, 11.0]
-half = [18.0, 135.0, 14.0]
-shape = "StormWedge"
-material = "DarkAshlar"
-tint = [0.72, 0.66, 0.62]
-min_lod = 5
-
-[[spots.solids]]
-pos = [235.0, -715.0, 28.0]
-half = [12.0, 10.0, 30.0]
-shape = "Cylinder"
-material = "PaleLimestone"
-tint = [0.88, 0.80, 0.74]
-min_lod = 5
+[[spots.ships]]
+pos = [330, -1000]
+yaw_deg = 300
+length_m = 44
+tint = [0.66, 0.24, 0.28]

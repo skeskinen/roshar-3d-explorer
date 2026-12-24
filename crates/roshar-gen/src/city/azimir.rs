@@ -467,8 +467,8 @@ impl Builder<'_> {
             let g = self.z(p);
             let stone = Material::PaleLimestone;
             self.disc(p, 24.0, (g - 2.0, g + 0.5), stone, IVORY, 7);
-            let water = [0.5, 0.83, 0.9];
-            self.disc(p, 22.6, (g, g + 0.56), Material::Glass, water, 7);
+            let water = [0.10, 0.52, 1.9];
+            self.disc(p, 22.6, (g, g + 0.56), Material::Bronze, water, 7);
             self.disc(p, 7.4, (g, g + 1.2), stone, IVORY, 7);
             self.arcade(p, 5.4, (g + 1.2, g + 7.0), 8, 0.35, IVORY, 7, |_| false);
             self.disc(p, 6.0, (g + 7.0, g + 7.7), stone, IVORY, 7);
@@ -503,7 +503,7 @@ impl Builder<'_> {
                         Quat::from_rotation_z(up * k as f32),
                         Vec3::new(size, size, size * 0.62),
                         Shape::Rock,
-                        Material::Crop,
+                        Material::FieldStone,
                         leaves,
                         8,
                     );

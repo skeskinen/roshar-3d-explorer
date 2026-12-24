@@ -34,6 +34,7 @@ mod surface;
 pub mod terrain_lint;
 mod tower;
 mod tower_ground;
+mod vedenar_ground;
 mod waterfalls;
 mod world_pack;
 
@@ -565,6 +566,7 @@ mod tests {
             ("Kasitor", 1_272_050.0, 2_383_500.0),
             ("Kharbranth", 3_083_650.0, 839_800.0),
             ("Thaylen", 3_157_150.0, 472_000.0),
+            ("Vedenar", 3_303_600.0, 1_096_480.0),
             ("Rathalas", 4_126_100.0, 1_270_300.0),
             ("Shallow Crypts", 4_388_550.0, 443_600.0),
             ("Yeddaw", 1_765_376.0, 1_044_480.0),

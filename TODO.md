@@ -190,7 +190,9 @@ Arriving at a place through an event shows the place as it was then.
     material `Lattice`, and `front`, `plot_m`, `depth_m`, `bronze_domes` and `cloth` in a `[style]`
   - [x] Kharbranth: a wedge with 42 terraces (`kharbranth_ground`), a winding road, streets of stairs, bell towers, the
     harbour and the Conclave (`city::kharbranth`)
-  - [ ] Vedenar
+  - [x] Vedenar: a six-sided city on grand terraces over the sea (`vedenar_ground`), with garden terraces, the Oathgate on
+    one of them, a palace and a harbour (`city::vedenar`). Half burnt since the war of 1173 (`burnt`, and `BURNT` in
+    `era.rs` for the date); `burnt` below 0.9 spares palaces and what is made of wood
   - [x] Rathalas: rows of houses on the ledges of a cleft (`roshar_gen::rift` is its shape, for the terrain and for
     `city::rift`), now on the real shore of the Sea of Spears. In ruins today through `burnt` in its style
   - [ ] Yeddaw

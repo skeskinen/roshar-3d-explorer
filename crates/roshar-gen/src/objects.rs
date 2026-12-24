@@ -150,7 +150,9 @@ fn ruin_part(s: &mut Solid, xy: DVec2, share: f32, out: &mut Vec<Solid>) -> bool
     if hut || chimney {
         return false;
     }
-    let house = matches!(s.material, Material::Facade | Material::Lattice);
+    // Palaces and sheds, which come in at another level, only fall with the whole city.
+    let house = matches!(s.material, Material::Facade | Material::Lattice)
+        && (s.min_lod == 8 || share > 0.9);
     let flat = s.shape == Shape::Box && s.material == Material::CremStone;
     let pitched = matches!(s.shape, Shape::GableRoof | Shape::HipRoof | Shape::Dome);
     let roof = s.min_lod == 8 && (flat || pitched);
@@ -240,7 +242,7 @@ impl<'a> Placer<'a> {
         let (ctx_pad, query_pad) = (DVec2::splat(CONTEXT_PAD_M), DVec2::splat(QUERY_PAD_M));
         let wide = ZoneHabContext::for_objects(world, origin - ctx_pad, max + ctx_pad);
         let burnt = (world.cities.iter())
-            .filter(|c| c.style.burnt > 0.0 && !world.era_shown().unburnt)
+            .filter(|c| c.style.burnt > 0.0 && !world.era_shown().stands(&c.settlement))
             .map(|c| {
                 let radius = c.wall.iter().map(|p| p.length()).fold(0.0, f32::max);
                 (c.center, radius as f64 + 250.0, c.style.burnt)
@@ -271,8 +273,8 @@ impl<'a> Placer<'a> {
                 if xy.distance(center) > radius {
                     return true;
                 }
-                // Nothing made of wood or cloth is left.
-                !matches!(s.material, Material::Timber | Material::Canvas)
+                // Where all has burnt, nothing made of wood or cloth is left.
+                (share < 0.9 || !matches!(s.material, Material::Timber | Material::Canvas))
                     && ruin_part(s, xy, share, &mut broken)
             });
             solids.append(&mut broken);

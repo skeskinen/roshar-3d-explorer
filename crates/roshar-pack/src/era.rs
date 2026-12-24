@@ -41,8 +41,8 @@ impl Tower {
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
 pub struct Era {
     pub tower: Tower,
-    /// Cities that burnt for good still stand, see `CityStyle::burnt`.
-    pub unburnt: bool,
+    /// Which of the cities in `BURNT` still stand, one bit for each. See `CityStyle::burnt`.
+    pub unburnt: u8,
 }
 
 /// All of Urithiru, and all of Rathalas.
@@ -55,12 +55,46 @@ pub const RIFT_AREA: SceneArea = SceneArea {
     radius_m: 1_700.0,
 };
 
+/// A city that burnt for good, and the event after which it lies in ruins.
+struct Burnt {
+    settlement: &'static str,
+    event: &'static str,
+    area: SceneArea,
+}
+
+const BURNT: [Burnt; 2] = [
+    Burnt {
+        settlement: "Rathalas (The Rift)",
+        event: "events/return-to-the-rift",
+        area: RIFT_AREA,
+    },
+    Burnt {
+        settlement: "Vedenar",
+        event: "events/taravangian-crowned-king-of-jah-keved",
+        area: SceneArea {
+            center: DVec2::new(3_303_600.0, 1_096_480.0),
+            radius_m: 1_500.0,
+        },
+    },
+];
+
 impl Era {
+    pub const ALL_UNBURNT: u8 = (1 << BURNT.len()) - 1;
+
+    /// Whether the fire that ruined this city is still to come.
+    pub fn stands(self, settlement: &str) -> bool {
+        (BURNT.iter().enumerate())
+            .any(|(i, b)| b.settlement == settlement && self.unburnt >> i & 1 == 1)
+    }
+
     /// Where the world looks different.
     pub fn changes(self, other: Self) -> Vec<SceneArea> {
         let tower = (self.tower != other.tower).then_some(TOWER_AREA);
-        let rift = (self.unburnt != other.unburnt).then_some(RIFT_AREA);
-        tower.into_iter().chain(rift).collect()
+        let differ = self.unburnt ^ other.unburnt;
+        let cities = (BURNT.iter().enumerate())
+            .filter(|(i, _)| differ >> i & 1 == 1)
+            .map(|(_, b)| b.area);
+        tower.into_iter().chain(cities).collect()
     }
 }
 
@@ -83,7 +117,9 @@ impl WorldPack {
         };
         Era {
             tower,
-            unburnt: !begun("events/return-to-the-rift"),
+            unburnt: (BURNT.iter().enumerate())
+                .filter(|(_, b)| !begun(b.event))
+                .fold(0, |bits, (i, _)| bits | 1 << i),
         }
     }
 
@@ -100,7 +136,10 @@ impl WorldPack {
         match self.active_scene() {
             Some(scene) => Era {
                 tower: scene.tower.unwrap_or(self.era.tower),
-                unburnt: scene.unburnt || self.era.unburnt,
+                unburnt: match scene.unburnt {
+                    true => Era::ALL_UNBURNT,
+                    false => self.era.unburnt,
+                },
             },
             None => self.era,
         }

@@ -287,7 +287,8 @@ impl Builder<'_> {
                 half_m: 3.2,
             };
             self.pier(&pier);
-            self.crane(place(QUAY_U + 4.0, t + 12.0));
+            let sea = (place(-1.0, 0.0) - place(0.0, 0.0)).normalize();
+            self.crane(place(QUAY_U + 4.0, t + 12.0), sea);
         }
         for side in [-1.0f32, 1.0] {
             // On a mole of boulders before the cliff.
@@ -315,24 +316,6 @@ impl Builder<'_> {
             self.column(p, 38.6, 39.2, (3.8, 3.8), m, WHITE, 6);
             self.bulb(p, 39.1, 3.5, 5.6, Material::Bronze, BRONZE, 5);
         }
-    }
-
-    fn crane(&mut self, p: Vec2) {
-        let z = self.z(p);
-        let wood = Material::Timber;
-        let out = (place(-1.0, 0.0) - place(0.0, 0.0)).normalize();
-        self.column(p, z - 1.0, z + 9.0, (0.5, 0.36), wood, [0.6; 3], 8);
-        let tip = (p + out * 9.5).extend(z + 11.5);
-        let foot = p.extend(z + 6.0);
-        self.sloped(foot, tip, 0.22, 0.45, Shape::Box, wood, [0.62; 3], 8);
-        let stay = p.extend(z + 9.0);
-        self.sloped(stay, tip, 0.05, 0.1, Shape::Box, wood, [0.5; 3], 10);
-        let rope = Lot {
-            c: tip.truncate(),
-            half: Vec2::splat(0.05),
-            yaw: 0.0,
-        };
-        self.block(rope, z + 1.0, tip.z, Shape::Box, wood, [0.5; 3], 10);
     }
 
     /// Carved into the cliff at the top: tiers of pillars, broad stairs, and squat domes of bronze.
