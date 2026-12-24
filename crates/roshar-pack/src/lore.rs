@@ -162,6 +162,8 @@ pub enum Layer {
     Kingdoms = 0,
     /// Who holds what in the war of 1175.
     Control = 1,
+    /// The nations of today.
+    Nations = 2,
 }
 
 /// The sides of `Layer::Control` and their colours.

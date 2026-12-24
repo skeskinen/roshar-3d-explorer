@@ -100,9 +100,13 @@ up to and including *Rhythm of War*.
   18; what it adds is the fjords of Herdaz, 12 rivers and a cleaner outline. Within 20 km of towns, sites
   and roads the old shore stays to the metre, because harbours are built on it. A changed coast shifts
   the solved terrain everywhere by some metres, so presets that search for a site can find another one.*
-- [ ] **2.10 Borders.** The blue channel of `hq_map.png` holds the borders of nations where no river marks
+- [x] **2.10 Borders.** The blue channel of `hq_map.png` holds the borders of nations where no river marks
   them. With the rivers they close into the outlines of today's nations: a map layer like the ones of 2.6,
   and a check on `world/regions/`. *Needs 2.6.*
+  *Done by `tools/trace-map/borders.py`, which writes `world/lore/nations.toml`. Through the mountains that map
+  leaves the borders open; the lines there are ours, as are the ends of the Frostlands and Kharbranth's land. The
+  check found a fifth of Jah Keved counted as Herdaz and Shinovar's meadows in Alm, so the regions now follow these
+  borders (`roshar_lore::Territories`); only mountain ranges and the Purelake go across them.*
 
 ## 3. The timeline
 

@@ -63,9 +63,17 @@ fn distance(p: DVec2, corners: &[DVec2]) -> f64 {
 /// RGBA, north up. The colour is that of the area, black where there is none or at sea; alpha is the
 /// distance to the next border.
 pub fn picture(world: &WorldPack, layer: Layer) -> Vec<u8> {
-    let areas: Vec<&Area> = (world.lore.areas.iter())
+    // With the box around it.
+    let areas: Vec<(&Area, DVec2, DVec2)> = (world.lore.areas.iter())
         .filter(|a| a.layer == layer)
+        .map(|a| {
+            let all = |f: fn(DVec2, DVec2) -> DVec2| a.outline.iter().copied().reduce(f).unwrap();
+            (a, all(DVec2::min), all(DVec2::max))
+        })
         .collect();
+    let near = |p: DVec2, (_, low, high): &(&Area, DVec2, DVec2), far: f64| {
+        p.cmpge(*low - far).all() && p.cmple(*high + far).all()
+    };
     let (w, h) = (SIZE.0 as usize, SIZE.1 as usize);
     let mut out = vec![0u8; w * h * 4];
     out.par_chunks_mut(w * 4)
@@ -79,15 +87,21 @@ pub fn picture(world: &WorldPack, layer: Layer) -> Vec<u8> {
                 if world.sample_macro_height(p) <= 0.0 && !lake() {
                     continue;
                 }
-                let q = wander(p);
-                let Some(area) = areas.iter().find(|a| inside(q, &a.outline)) else {
+                // Those of the nations were traced, the others are drawn by hand with few corners.
+                let q = if layer == Layer::Nations {
+                    p
+                } else {
+                    wander(p)
+                };
+                let holds = |a: &&(&Area, _, _)| near(q, a, 0.0) && inside(q, &a.0.outline);
+                let Some((area, ..)) = areas.iter().find(holds) else {
                     continue;
                 };
                 for (channel, color) in pixel.iter_mut().zip(area.color) {
                     *channel = (color * 255.0).round() as u8;
                 }
-                let border =
-                    (areas.iter()).fold(f64::INFINITY, |d, a| d.min(distance(q, &a.outline)));
+                let about = areas.iter().filter(|a| near(q, a, BORDER_REACH));
+                let border = about.fold(BORDER_REACH, |d, a| d.min(distance(q, &a.0.outline)));
                 pixel[3] = (border / BORDER_REACH * 255.0).min(255.0) as u8;
             }
         });
@@ -115,6 +129,7 @@ mod tests {
         };
         let kingdoms = picture(&world, Layer::Kingdoms);
         let control = picture(&world, Layer::Control);
+        let nations = picture(&world, Layer::Nations);
         // On the coast the middle of a town can be in the water, so look around it too.
         let color = |pixels: &[u8], p: DVec2| {
             let x = (p.x / WORLD_WIDTH_M * SIZE.0 as f64) as i64;
@@ -127,6 +142,25 @@ mod tests {
                 .find(|c| *c != [0; 3])
         };
         let bytes = |c: [f32; 3]| Some(c.map(|v| (v * 255.0).round() as u8));
+        for (name, nation) in [
+            ("Kholinar", "Alethkar"),
+            ("Azimir", "Azir"),
+            ("Vedenar", "Jah Keved"),
+            ("Rall Elorim", "Iri"),
+            ("Kasitor", "Iri"),
+            ("Thaylen City", "Thaylenah"),
+            ("Kharbranth", "Kharbranth"),
+            ("Panatham", "Babatharnam"),
+            ("Yeddaw", "Tashikk"),
+        ] {
+            let same = |a: &&Area| a.name == nation && a.layer == Layer::Nations;
+            let area = world.lore.areas.iter().find(same).unwrap();
+            assert_eq!(
+                color(&nations, town(name)),
+                bytes(area.color),
+                "{name} in {nation}"
+            );
+        }
         for (name, kingdom, side) in [
             ("Kholinar", "Alethela", "Odium"),
             ("Azimir", "Makabakam", "Coalition"),

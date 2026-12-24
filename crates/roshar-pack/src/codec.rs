@@ -33,7 +33,8 @@ pub const ZONE_MAGIC: [u8; 4] = *b"RSHZ";
 /// 15: warcamps.
 /// 16: cities that burnt down.
 /// 20: people in scenes.
-pub const PACK_VERSION: u32 = 20;
+/// 21: borders of today's nations, with more than 255 corners.
+pub const PACK_VERSION: u32 = 21;
 /// Zone packs dropped their object lists in version 3; world packs are unaffected.
 pub const ZONE_VERSION: u32 = 3;
 
@@ -342,7 +343,7 @@ impl Writer {
                     self.u8(p.kind as u8);
                     self.u8(p.shadesmar as u8);
                     self.dvec2(p.pos);
-                    self.u8(p.label.len() as u8);
+                    self.u32(p.label.len() as u32);
                     p.label.iter().for_each(|&v| self.dvec2(v));
                     self.u16(p.settlement.unwrap_or(u16::MAX));
                 }
@@ -367,7 +368,7 @@ impl Writer {
             self.text(&a.name);
             a.color.iter().for_each(|&c| self.f32(c));
             for line in [&a.outline, &a.label] {
-                self.u8(line.len() as u8);
+                self.u32(line.len() as u32);
                 line.iter().for_each(|&v| self.dvec2(v));
             }
         }
@@ -847,6 +848,7 @@ impl<'a> Reader<'a> {
                 layer: match self.u8()? {
                     0 => Layer::Kingdoms,
                     1 => Layer::Control,
+                    2 => Layer::Nations,
                     k => return Err(DecodeError(format!("bad layer {k}"))),
                 },
                 name: self.text()?,
@@ -862,7 +864,7 @@ impl<'a> Reader<'a> {
         })
     }
     fn line(&mut self) -> Result<Vec<DVec2>, DecodeError> {
-        let n = self.u8()?;
+        let n = self.u32()?;
         (0..n).map(|_| self.dvec2()).collect()
     }
     fn read_solid(&mut self) -> Result<Solid, DecodeError> {

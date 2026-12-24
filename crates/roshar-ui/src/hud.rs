@@ -70,7 +70,7 @@ M opens the World Atlas, with the best places to start. Keys 1 to 0 go straight 
 Click anywhere on the small map to travel there.
 
 From high up the view is a map with names. Click a name to read about the place and to fly there; \
-cities with a ring have an Oathgate. L lays the Silver Kingdoms, the war, the Oathgates or a grid \
+cities with a ring have an Oathgate. L lays the borders of nations, the Silver Kingdoms, the war, the Oathgates or a grid \
 of Rosharan degrees over the map.
 
 Press R to measure: every click sets a point on the ground, Backspace takes the last one away and \
@@ -108,7 +108,7 @@ const LEAST_COMPASS: f32 = 180.0;
 /// What is laid over the map.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Layers {
-    /// Kingdoms or control: they would hide each other.
+    /// Only one: they would hide each other.
     pub areas: Option<Layer>,
     pub oathgates: bool,
     pub grid: bool,
@@ -1398,6 +1398,7 @@ impl ExplorerHud {
     fn layer_panel(&mut self, w: f32, world: &WorldPack) {
         use LayerSwitch::{Areas, Grid, Oathgates};
         let rows = [
+            (Areas(Layer::Nations), "Nations", "Borders of today"),
             (
                 Areas(Layer::Kingdoms),
                 "Silver Kingdoms",

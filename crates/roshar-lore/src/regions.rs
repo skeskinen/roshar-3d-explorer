@@ -4,9 +4,12 @@
 //! mountain spines (Horneater Peaks, Misted Mountains, Tower Mountains), the Shattered
 //! Plains corner, Purelake basin, islands (Aimia, Thaylenah, Reshi Isles), and large
 //! kingdoms (Alethkar, Jah Keved, Frostlands, Azir) match the canonical Roshar map.
+//!
+//! `Territories` puts the borders of the map's nations before these zones.
 
+use anyhow::{Context, Result};
 use glam::DVec2;
-use roshar_pack::{Biome, NationMeta};
+use roshar_pack::{Area, Biome, Layer, NationMeta};
 
 /// Pixel size in metres for the canonical `640 × 384` raster (`5,242,880 / 640 = 8192 m`).
 const PX_M: f64 = 8_192.0;
@@ -231,12 +234,124 @@ fn anchors_for_slug(slug: &str) -> &'static [Anchor] {
     }
 }
 
+/// Zones that lie across the borders of nations, or where there are none.
+const LANDSCAPES: [&str; 4] = [
+    "horneater_peaks",
+    "misted_mountains",
+    "urithiru_tower_mountains",
+    "purelake",
+];
+/// Zones of the lands that belong to nobody.
+const NOBODYS: [&str; 4] = [
+    "frostlands",
+    "shattered_plains",
+    "unclaimed_hills",
+    "urithiru_tower_mountains",
+];
+/// How far these reach at most, as weighted by their anchors.
+const NOBODYS_M: f64 = 480_000.0;
+
+/// The zone that a nation of the map belongs to.
+fn zone_of(nation: &str) -> Option<&'static str> {
+    Some(match nation {
+        "Alethkar" => "alethkar",
+        "Jah Keved" => "jah_keved",
+        "Herdaz" => "herdaz",
+        "Kharbranth" => "kharbranth",
+        "Thaylenah" => "thaylenah",
+        "New Natanan" => "unclaimed_hills",
+        "Azir" => "azir",
+        "Tashikk" | "Yezier" | "Alm" | "Desh" | "Liafor" | "Steen" => "tashikk_west_makabak",
+        "Emul" | "Tukar" | "Marat" | "Greater Hexi" => "emul_tukar_marat",
+        "Tu Bayla" | "Tu Fallia" | "Triax" => "tu_bayla",
+        "Babatharnam" | "Marabethia" | "Yulay" => "babatharnam",
+        "Iri" | "Rira" => "iri_rira",
+        "Shinovar" => "shinovar",
+        "Reshi Isles" => "reshi_isles",
+        "Aimia" => "aimia",
+        _ => return None,
+    })
+}
+
+#[derive(Clone, Debug)]
+struct Land {
+    zone: u16,
+    low: DVec2,
+    high: DVec2,
+    outline: Vec<DVec2>,
+}
+
+/// Whose land is where: the nations by their borders on the map, and the zones of `nation_at` between them.
+#[derive(Clone, Debug, Default)]
+pub struct Territories {
+    lands: Vec<Land>,
+}
+
+impl Territories {
+    pub fn new(nations: &[NationMeta], areas: &[Area]) -> Result<Self> {
+        let of_nations = areas.iter().filter(|a| a.layer == Layer::Nations);
+        let lands = of_nations.map(|a| {
+            let zone = zone_of(&a.name).and_then(|z| nations.iter().find(|n| n.slug == z));
+            let zone = zone.with_context(|| format!("no region has the nation '{}'", a.name))?;
+            let all = |f: fn(DVec2, DVec2) -> DVec2| a.outline.iter().copied().reduce(f);
+            Ok(Land {
+                zone: zone.id,
+                low: all(DVec2::min).unwrap_or_default(),
+                high: all(DVec2::max).unwrap_or_default(),
+                outline: a.outline.clone(),
+            })
+        });
+        Ok(Self {
+            lands: lands.collect::<Result<_>>()?,
+        })
+    }
+
+    /// The zone of the nation that a place belongs to.
+    pub fn owner(&self, p: DVec2) -> Option<u16> {
+        let holds = |l: &&Land| {
+            p.cmpge(l.low).all() && p.cmple(l.high).all() && {
+                let ends = l.outline.iter().zip(l.outline.iter().cycle().skip(1));
+                let crossed = ends.filter(|(a, b)| {
+                    (a.y > p.y) != (b.y > p.y)
+                        && p.x < (b.x - a.x) * (p.y - a.y) / (b.y - a.y) + a.x
+                });
+                crossed.count() % 2 == 1
+            }
+        };
+        self.lands.iter().find(holds).map(|l| l.zone)
+    }
+
+    /// Like `nation_at`, which looks at `near`, a place not far from `p`: it gives landscapes softer edges.
+    pub fn zone(&self, nations: &[NationMeta], p: DVec2, near: DVec2) -> u16 {
+        let zone = nation_at(nations, near);
+        let is = |list: &[&str]| {
+            let slug = nations.iter().find(|n| n.id == zone);
+            slug.is_some_and(|n| list.contains(&n.slug.as_str()))
+        };
+        match self.owner(p) {
+            _ if self.lands.is_empty() || is(&LANDSCAPES) => zone,
+            Some(owner) => owner,
+            None if zone == 0 || is(&NOBODYS) => zone,
+            None => {
+                let next = (nations.iter())
+                    .filter(|n| NOBODYS.contains(&n.slug.as_str()))
+                    .map(|n| {
+                        let all = anchors_for_slug(&n.slug).iter().map(|a| a.dist(near));
+                        (n.id, all.fold(f64::INFINITY, f64::min))
+                    })
+                    .min_by(|a, b| a.1.total_cmp(&b.1));
+                next.filter(|n| n.1 < NOBODYS_M).map_or(zone, |n| n.0)
+            }
+        }
+    }
+}
+
 /// Look up the canonical owning nation id for a world coordinate `(x, y)` in metres.
 ///
 /// Matches land/Purelake coordinates to their canonical Roshar nation using anisotropic
 /// multi-anchor territory zones, and returns `0` (`Oceans`) for deep open-ocean points far
 /// from every Roshar landmass.
-pub fn nation_at(nations: &[NationMeta], world_xy: DVec2) -> u16 {
+fn nation_at(nations: &[NationMeta], world_xy: DVec2) -> u16 {
     let mut best_id: Option<u16> = None;
     let mut best_dist = f64::INFINITY;
     let mut ocean_id = 0u16;

@@ -17,7 +17,7 @@ use roshar_pack::{
     SpotOverride, Warcamp,
 };
 
-pub use regions::nation_at;
+pub use regions::Territories;
 
 /// Complete declarative world definition loaded from `world/`.
 #[derive(Clone, Debug)]
@@ -34,6 +34,14 @@ pub struct WorldSource {
     pub lore: Lore,
     pub scenes: Vec<Scene>,
     pub terrain: terrain::TerrainControls,
+    pub territories: Territories,
+}
+
+impl WorldSource {
+    /// The region of `world/regions` that a place belongs to.
+    pub fn nation_at(&self, p: glam::DVec2) -> u16 {
+        self.territories.zone(&self.nations, p, p)
+    }
 }
 
 /// Load the Roshar world definition from `world_dir` (e.g. `world/`).
@@ -118,7 +126,9 @@ pub fn load_world_source(world_dir: &Path) -> Result<WorldSource> {
     let lore = lore::load_lore(&world_dir.join("lore"), &settlements)?;
     let scenes = scenes::load_scenes(&world_dir.join("scenes"), &lore)?;
 
+    let territories = Territories::new(&nations, &lore.areas)?;
     Ok(WorldSource {
+        territories,
         cities,
         warcamps,
         lore,
@@ -238,7 +248,7 @@ mod tests {
                 }
                 _ if s.name.contains("Relu-na") => {
                     // Relu-na is a living Tai-na greatshell island sculpted procedurally in open Reshi Sea.
-                    let nid = nation_at(&src.nations, s.pos);
+                    let nid = src.nation_at(s.pos);
                     assert_eq!(
                         src.nations[nid as usize].slug, "reshi_isles",
                         "Tai-na greatshell '{}' must sit in Reshi waters",
@@ -249,7 +259,7 @@ mod tests {
                 _ => {}
             }
             // Verify nation lookup matches non-ocean nation.
-            let nid = nation_at(&src.nations, s.pos);
+            let nid = src.nation_at(s.pos);
             assert_ne!(nid, 0, "settlement '{}' mapped to Oceans", s.name);
         }
 
@@ -306,7 +316,8 @@ mod tests {
             ("Rall Elorim", "iri_rira"),
             ("Kasitor", "iri_rira"),
             ("Panatham", "babatharnam"),
-            ("Northgrip", "herdaz"),
+            // West of the river that is the border.
+            ("Northgrip", "jah_keved"),
             ("Horneater Peaks Oasis", "horneater_peaks"),
         ];
         for (name, expected_slug) in expected_hero_nations {
@@ -315,7 +326,7 @@ mod tests {
                 .iter()
                 .find(|s| s.name == name)
                 .unwrap_or_else(|| panic!("missing settlement '{name}'"));
-            let nid = nation_at(&src.nations, s.pos);
+            let nid = src.nation_at(s.pos);
             let nation = &src.nations[nid as usize];
             assert_eq!(
                 nation.slug, expected_slug,

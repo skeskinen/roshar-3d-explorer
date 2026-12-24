@@ -4,7 +4,7 @@
 
 use glam::DVec2;
 use rayon::prelude::*;
-use roshar_lore::{WorldSource, macro_ground, nation_at};
+use roshar_lore::{WorldSource, macro_ground};
 use roshar_pack::{
     Biome, Flatten, FlattenHeight, Ground, LOD0_COVER_SIDE, LOD0_QUADS, LOD0_VERTS, NationMeta,
     NodeId, REGION_COLS, REGION_COUNT, REGION_ROWS, REGION_SIZE_M, RegionLod0, RiverSpline,
@@ -279,7 +279,7 @@ fn build_regions(
 
 /// Organic domain warp for nation/biome borders at 50..300 km wavelengths.
 ///
-/// `nation_at` is a weighted Voronoi, so raw borders are straight or circular arcs. Only the
+/// Landscapes that cross borders are a weighted Voronoi, so raw borders are straight or circular arcs. Only the
 /// territory lookup is warped: land, elevation, Purelake and the Valley come from the traced map
 /// and stay put. The warp vanishes around every settlement, authored spot and landmark.
 fn border_warped_xy(source: &WorldSource, xy: DVec2) -> DVec2 {
@@ -389,19 +389,30 @@ fn build_single_region(
     let mut land_nation_counts: Vec<(u16, u32)> = Vec::new();
     let mut land_cells = 0u32;
 
-    let territory_at = |xy: DVec2| -> (u16, Biome) {
-        let nid = nation_at(&source.nations, xy);
+    let territory_at = |xy: DVec2, near: DVec2| -> (u16, Biome) {
+        let nid = source.territories.zone(&source.nations, xy, near);
         let meta = nation_by_id.get(nid as usize).and_then(|o| *o);
         let b = meta
             .map(|m| m.primary_biome)
             .unwrap_or(Biome::AlethiHeartland);
+        let owner = || {
+            let id = source.territories.owner(xy)?;
+            source.nations.iter().find(|n| n.id == id)
+        };
+        if b == Biome::MistedMountains
+            && let Some(o) = owner().filter(|o| o.primary_biome == Biome::MakabakSteppe)
+            && crate::geology::misted_west_slope(xy).0 > 0.3
+        {
+            // Below the mountains in the south lies Alm, not Shinovar.
+            return (o.id, o.primary_biome);
+        }
         if !matches!(b, Biome::Ocean | Biome::Purelake) {
             return (nid, b);
         }
         // Dry land pixel whose nearest Voronoi nation happened to be Ocean or Purelake
         // (e.g. narrow Marabethia northern shore separating Purelake from the Reshi Sea):
         // fall back to nearest true land nation so dry land is NEVER flooded into Purelake!
-        match nearest_land_nation(&source.nations, xy) {
+        match owner().or_else(|| nearest_land_nation(&source.nations, near)) {
             Some(alt) => (alt.id, alt.primary_biome),
             None => (nid, Biome::StormCoast),
         }
@@ -426,17 +437,16 @@ fn build_single_region(
                     .iter()
                     .find(|n| n.primary_biome == Biome::Purelake)
                     .map(|n| n.id)
-                    .unwrap_or_else(|| nation_at(&source.nations, xy));
+                    .unwrap_or_else(|| source.nation_at(xy));
                 (nid, Biome::Purelake)
             } else if !is_land {
                 (ocean_nation_id, Biome::Ocean)
             } else if is_nightwatcher_valley {
                 // Canonical "The Valley" (Nightwatcher's Forest): oriented mountain hollow south
                 // of Tower Mountains / Urithiru; keeps `source.nations.len() == 22` intact!
-                let nid = nation_at(&source.nations, xy);
-                (nid, Biome::NightwatcherValley)
+                (source.nation_at(xy), Biome::NightwatcherValley)
             } else {
-                territory_at(border_warped_xy(source, xy))
+                territory_at(xy, border_warped_xy(source, xy))
             };
 
             if is_land || is_purelake {
@@ -447,7 +457,7 @@ fn build_single_region(
                 let owner = if is_purelake || is_nightwatcher_valley {
                     nid
                 } else {
-                    territory_at(xy).0
+                    territory_at(xy, xy).0
                 };
                 if let Some(entry) = land_nation_counts.iter_mut().find(|(id, _)| *id == owner) {
                     entry.1 += 1;

@@ -6,8 +6,8 @@ use std::fmt;
 
 use glam::DVec2;
 use rayon::prelude::*;
+use roshar_lore::WorldSource;
 use roshar_lore::terrain::DrawnRiver;
-use roshar_lore::{WorldSource, nation_at};
 use roshar_pack::{Biome, RiverMouth, RiverSpline, WorldPack};
 
 use crate::base_terrain::{Surface, TerrainBase};
@@ -183,10 +183,7 @@ fn name_rivers(rivers: &mut [RiverSpline], source: &WorldSource) {
             };
             format!("{base} {kind} {}", tributaries[p])
         } else {
-            let id = nation_at(
-                &source.nations,
-                rivers[i].points[rivers[i].points.len() / 2],
-            );
+            let id = source.nation_at(rivers[i].points[rivers[i].points.len() / 2]);
             let nation = (source.nations.iter())
                 .find(|n| n.id == id && n.primary_biome != Biome::Ocean)
                 .map_or("Roshar", |n| n.name.as_str());

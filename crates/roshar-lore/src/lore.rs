@@ -31,6 +31,7 @@ struct LoreFile {
     groups: Vec<EntryDef>,
     kingdoms: Vec<AreaDef>,
     control: Vec<AreaDef>,
+    nations: Vec<AreaDef>,
     warp: Option<Warp>,
 }
 
@@ -184,6 +185,7 @@ pub fn load_lore(dir: &Path, settlements: &[Settlement]) -> Result<Lore> {
         all.characters.extend(file.characters);
         all.groups.extend(file.groups);
         all.kingdoms.extend(file.kingdoms);
+        all.nations.extend(file.nations);
         all.control.extend(file.control);
         all.warp = all.warp.or(file.warp);
     }
@@ -358,14 +360,15 @@ fn build(all: LoreFile, settlements: &[Settlement]) -> Result<Lore> {
         e.related = r;
     }
     let line = |name: &str, points: &[DVec2]| {
-        ensure!(points.len() < 256, "'{name}' has too many corners");
         let points = points.iter().map(|&v| warp.at(name, v));
         points.collect::<Result<Vec<_>>>()
     };
     let mut areas = Vec::new();
-    for a in all.kingdoms.iter().chain(&all.control) {
+    let of = |layer: Layer, areas| std::iter::repeat(layer).zip(areas);
+    let named = of(Layer::Kingdoms, &all.kingdoms).chain(of(Layer::Nations, &all.nations));
+    for (layer, a) in named.chain(of(Layer::Control, &all.control)) {
         let (layer, color) = match (a.color, &a.side) {
-            (Some(color), None) => (Layer::Kingdoms, color),
+            (Some(color), None) => (layer, color),
             (None, Some(side)) => {
                 let side = SIDES.iter().find(|s| s.0 == side);
                 let side = side.with_context(|| format!("'{}' is on no known side", a.name))?;

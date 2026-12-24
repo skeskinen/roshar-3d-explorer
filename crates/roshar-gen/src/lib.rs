@@ -432,6 +432,7 @@ mod tests {
         }];
 
         WorldSource {
+            territories: Default::default(),
             cities: Vec::new(),
             warcamps: Vec::new(),
             scenes: Vec::new(),
