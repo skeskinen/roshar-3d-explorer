@@ -117,8 +117,14 @@ impl ExplorerHud {
         let (books, people, stories) = (of(0), of(1), of(2));
         let half = people.len().div_ceil(2);
         let row_h = 25.0;
-        let rows = (books.len().max(half)).max(stories.len());
-        let height = 82.0 + rows as f32 * row_h + 48.0;
+        // Upright phones have room for two columns, and people come under the rest.
+        let upper = books.len().max(stories.len());
+        let (rows, notes) = if self.slim {
+            (upper + half + 1, 66.0)
+        } else {
+            (upper.max(half), 48.0)
+        };
+        let height = 82.0 + rows as f32 * row_h + notes;
         // It must not move while lines come and go under it.
         let r = self.sheet((w, MARGIN + 44.0 + height), height);
         let (left, right) = (r.x + 16.0, r.x + r.w - 16.0);
@@ -139,20 +145,32 @@ impl ExplorerHud {
             ("Stories", 25.0, &stories[..]),
         ];
         let mut x = left;
-        for (title, share, tags) in columns {
-            let column = share * unit;
-            self.paint.text(x, r.y + 64.0, &SMALL, title);
+        for (i, (title, share, tags)) in columns.into_iter().enumerate() {
+            let mut column = share * unit;
+            let mut y = r.y + 64.0;
+            if self.slim {
+                column = 50.0 * unit;
+                let (at, under) = [(0.0, false), (0.0, true), (1.0, true), (1.0, false)][i];
+                x = left + at * column;
+                y += if under {
+                    (upper + 1) as f32 * row_h
+                } else {
+                    0.0
+                };
+            }
+            self.paint.text(x, y, &SMALL, title);
             for (k, &tag) in tags.iter().enumerate() {
-                let row = Rect::new(x, r.y + 72.0 + k as f32 * row_h, column - 12.0, row_h - 3.0);
+                let row = Rect::new(x, y + 8.0 + k as f32 * row_h, column - 12.0, row_h - 3.0);
                 self.filter_row(world, row, tag);
             }
             x += column;
         }
-        let y = r.y + r.h - 40.0;
+        let y = r.y + r.h - notes + 8.0;
         let note = "Click a name to hide or show its events, everywhere in the explorer. The dots give it \
                     a line of its own under the timeline; Only keeps Previous and Next to that line.";
         let area = Rect::new(left, y, r.w - 32.0, 0.0);
-        self.paint.paragraph(area, &SMALL, SOFT, note);
+        let note = self.words(note);
+        self.paint.paragraph(area, &SMALL, SOFT, &note);
     }
 
     fn filter_row(&mut self, world: &WorldPack, row: Rect, tag: u16) {

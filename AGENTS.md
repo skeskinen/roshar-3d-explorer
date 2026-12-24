@@ -97,6 +97,9 @@ cargo run --release -p roshar-view -- --preset kholinar --input "key:v wait:6 ho
 # The same with 15 pictures a second, for a film with ffmpeg (`-framerate 15 -i ./tmp/film/%04d.png -i ./tmp/walk.wav`)
 cargo run --release -p roshar-view -- --preset kholinar --input "key:v wait:6 hold:w:5" --sound ./tmp/walk.wav --film ./tmp/film --out ./tmp/walk.png
 
+# As on a phone: --touch, and fingers as input (tap, swipe, and thumb for one that stays there for some seconds)
+cargo run --release -p roshar-view -- --preset kholinar --ui --touch --width 390 --height 844 --input "key:v wait:6 thumb:70,774:70,720:2" --out ./tmp/phone.png
+
 # With a place, event, person or group open, by its id in world/lore; --welcome shows the first start
 cargo run --release -p roshar-view -- --preset orbital_roshar --open events/boots --out ./tmp/boots.png
 

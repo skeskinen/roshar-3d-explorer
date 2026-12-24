@@ -11,6 +11,8 @@ use crate::painter::Rect;
 struct Step {
     title: &'static str,
     text: &'static str,
+    /// The same for a touch screen, if it differs.
+    touch: Option<&'static str>,
     /// Buttons that get a frame while the text is about them.
     shows: &'static [HudAction],
 }
@@ -23,6 +25,7 @@ const STEPS: [Step; 5] = [
                The timeline and the texts tell what happens in the books, up to the end of Rhythm of \
                War. How far have you read? What comes after stays hidden. You can change it any time \
                with Filter on the timeline.",
+        touch: None,
         shows: &[],
     },
     Step {
@@ -32,6 +35,12 @@ const STEPS: [Step; 5] = [
                W A S D fly, Space goes up and C down. The higher you are, the faster you go; Shift is \
                faster still. A click on the small map takes you there.\n\n\
                Walk sets you on your feet where you look; then a click on the ground takes you there too.",
+        touch: Some(
+            "Drag the landscape to look around, and spread two fingers to go forward. The stick at the left \
+             goes any way, and Up and Down are at the right. The higher you are, the faster you go.\n\n\
+             Walk sets you on your feet where you look; then a tap on the ground takes you there too. Jump, \
+             and once more in the air you fly.",
+        ),
         shows: &[HudAction::ToggleOrbitGround, HudAction::ToggleWalk],
     },
     Step {
@@ -40,6 +49,7 @@ const STEPS: [Step; 5] = [
                there to see it from close by.\n\n\
                Search finds every place, person and event, however you spell it. Places is a list of \
                good spots to start with.",
+        touch: None,
         shows: &[HudAction::ToggleSearch, HudAction::ToggleAtlas],
     },
     Step {
@@ -48,6 +58,7 @@ const STEPS: [Step; 5] = [
                it, click a mark, or go from one event to the next with the arrow keys: each time you \
                fly to where it happened.\n\n\
                A click on the date shows the calendar and how to read it.",
+        touch: None,
         shows: &[HudAction::ToggleTimeline],
     },
     Step {
@@ -56,6 +67,12 @@ const STEPS: [Step; 5] = [
                the map and measures distances. Shadesmar takes you to the other world, where the land is a sea of beads. H \
                brings a highstorm, and N switches the sound off.\n\n\
                Help lists all keys, says who made what, and has this tour again.",
+        touch: Some(
+            "The menu has the rest. Layers lays the borders of nations, the Silver Kingdoms, the war or the \
+             Oathgates over the map and measures distances. Shadesmar takes you to the other world, where the \
+             land is a sea of beads. You can bring a highstorm, and switch the sound off.\n\n\
+             Help says who made what, and has this tour again.",
+        ),
         shows: &[
             HudAction::ToggleLayers,
             HudAction::ToggleRealm,
@@ -126,6 +143,7 @@ impl ExplorerHud {
             return;
         };
         let step = &STEPS[at];
+        let words = &self.words(step.touch.filter(|_| self.touch).unwrap_or(step.text));
         for (r, action) in self.hits.clone() {
             if step.shows.contains(&action) {
                 let around = Rect::new(r.x - 3.0, r.y - 3.0, r.w + 6.0, r.h + 6.0);
@@ -139,7 +157,7 @@ impl ExplorerHud {
         // Once to see how high it gets.
         let mark = self.paint.verts.len();
         let area = Rect::new(0.0, 0.0, inner, 0.0);
-        let text = self.paint.paragraph(area, &body, STORMLIGHT, step.text).0;
+        let text = self.paint.paragraph(area, &body, STORMLIGHT, words).0;
         self.paint.verts.truncate(mark);
 
         let books = Self::books(world);
@@ -157,7 +175,7 @@ impl ExplorerHud {
         self.paint.text(left, r.y + 38.0, &TITLE, step.title);
         let mut y = r.y + 54.0;
         let area = Rect::new(left, y, inner, 0.0);
-        self.paint.paragraph(area, &body, STORMLIGHT, step.text);
+        self.paint.paragraph(area, &body, STORMLIGHT, words);
         y += text + 14.0;
 
         // The books are hidden from some point on, or else someone chose otherwise in the filter.

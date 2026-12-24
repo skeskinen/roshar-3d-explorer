@@ -3,9 +3,13 @@
 //! `roshar-window` feeds it real events; `roshar-view` replays a script (`input::Step`), so that
 //! every state of the interface can be seen in a screenshot.
 
+mod touch;
+
+pub use touch::Phase;
+
 use std::{collections::HashSet, sync::Arc};
 
-use glam::{DVec2, DVec3, Vec2};
+use glam::{DVec2, DVec3, Vec2, Vec2Swizzles};
 use roshar_pack::{SceneArea, WorldPack};
 use roshar_render::{
     FrameStats, Nearby, Storm, View, Weather, figure::Pose, figures::Figure, obstacles::Obstacles,
@@ -125,6 +129,8 @@ pub struct Explorer {
     sets_foot: Option<DVec3>,
     cursor_px: Option<(f32, f32)>,
     ears: Ears,
+    /// On the screen, in the order in which they came.
+    fingers: Vec<touch::Finger>,
 }
 
 impl Explorer {
@@ -177,6 +183,7 @@ impl Explorer {
             sets_foot: None,
             cursor_px: None,
             ears: Ears::default(),
+            fingers: Vec::new(),
         }
     }
 
@@ -200,7 +207,9 @@ impl Explorer {
             cursor_px: self.cursor_px,
             active_dest: self.active_dest,
             walks: self.walker.is_some(),
+            leaps: self.walker.as_ref().is_some_and(|w| w.is_in_air()),
             soars: self.walker.as_ref().is_some_and(|w| w.flies()),
+            held: self.held_thumbs(),
             volume: self.volume,
         };
         self.hud
@@ -212,7 +221,7 @@ impl Explorer {
         if let (Some((x, y)), Some((from, last))) = (at, &mut self.held) {
             let scale = self.hud.scale;
             // A hand that shakes a little still clicks.
-            if (x - from.0).hypot(y - from.1) >= 4.0 * scale {
+            if (x - from.0).hypot(y - from.1) >= self.hud.shake() {
                 from.0 = f32::INFINITY;
             }
             if from.0.is_infinite() {
@@ -253,7 +262,7 @@ impl Explorer {
         }
         if let Some((entry, (x, y))) = self.pressed.take()
             && let Some((px, py)) = self.cursor_px
-            && (px - x).hypot(py - y) < 4.0 * self.hud.scale
+            && (px - x).hypot(py - y) < self.hud.shake()
         {
             if self.hud.visible && self.hud.ruler.is_some() {
                 let point = self.hud.ground_at(&self.world, &self.view, (px, py));
@@ -307,6 +316,15 @@ impl Explorer {
 
     pub fn key_released(&mut self, key: Key) {
         self.keys.remove(&key);
+    }
+
+    /// Everything that was typed so far, from a keyboard on the screen that has a memory of its own.
+    pub fn retype(&mut self, text: &str) {
+        self.hud.clear_typed();
+        self.text_typed(text);
+        if text.is_empty() {
+            self.hud.edit_query(&self.world, None);
+        }
     }
 
     /// Text typed on the keyboard. Goes with `key_pressed`; call this first.
@@ -471,6 +489,16 @@ impl Explorer {
                     }
                 }
                 Step::Wait(seconds) => self.pass(seconds, DT, each),
+                Step::Finger(from, to, seconds) => {
+                    self.touch(0, Phase::Down, from);
+                    for k in 1..=4 {
+                        let t = k as f32 / 4.0;
+                        let at = Vec2::from(from).lerp(Vec2::from(to), t);
+                        self.touch(0, Phase::Moved, at.into());
+                    }
+                    self.pass(seconds, DT, each);
+                    self.touch(0, Phase::Up, to);
+                }
             }
         }
     }
@@ -590,10 +618,13 @@ impl Explorer {
         let axis = |ahead: char, back: char| {
             f32::from(key(Key::Char(ahead))) - f32::from(key(Key::Char(back)))
         };
+        let held = self.held_thumbs();
         let steer = Steer {
-            way: Vec2::new(axis('w', 's'), axis('d', 'a')).clamp_length_max(1.0),
-            runs: key(Key::Shift),
-            up: f32::from(key(Key::Space)) - f32::from(key(Key::Char('c'))),
+            way: (Vec2::new(axis('w', 's'), axis('d', 'a')) + held.stick.yx())
+                .clamp_length_max(1.0),
+            // The stick as far as it goes.
+            runs: key(Key::Shift) || held.stick.length() > 0.97,
+            up: f32::from(key(Key::Space)) - f32::from(key(Key::Char('c'))) + held.lift(),
             dial: self.speed_dial.clamp(0.5, 2.0),
         };
         let Some(walker) = &mut self.walker else {
@@ -778,6 +809,8 @@ impl Explorer {
         {
             dir -= up;
         }
+        let held = self.held_thumbs();
+        dir += fwd * held.stick.y as f64 + right * held.stick.x as f64 + up * held.lift() as f64;
 
         if let Some(flight) = &mut self.flight
             && dir == DVec3::ZERO
@@ -788,7 +821,7 @@ impl Explorer {
         let target_vel = if dir.length_squared() > 1e-6 {
             self.active_dest = None;
             self.flight = None;
-            dir.normalize() * target_speed
+            dir.clamp_length_max(1.0) * target_speed
         } else {
             DVec3::ZERO
         };
@@ -852,6 +885,7 @@ impl Explorer {
     }
 
     pub fn apply_action(&mut self, action: HudAction) {
+        self.hud.menu_open &= action == HudAction::NextVolume;
         // A jump ends a flight.
         if matches!(
             action,
@@ -864,6 +898,9 @@ impl Explorer {
         }
         match action {
             HudAction::ToggleWalk => self.toggle_walk(),
+            HudAction::OpenMenu => self.hud.menu_open = true,
+            HudAction::CloseMenu => {}
+            HudAction::ToggleMap => self.hud.map_open = !self.hud.map_open,
             HudAction::Select(index) => {
                 let entry = &self.world.lore.entries[index];
                 let scene = self.world.active_scene();

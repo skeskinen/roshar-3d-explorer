@@ -4,6 +4,7 @@
 
 mod calendar;
 mod filter;
+mod thumbs;
 mod welcome;
 
 use std::path::PathBuf;
@@ -18,6 +19,7 @@ use roshar_render::{FrameStats, View};
 
 pub use self::filter::Filter;
 use self::filter::LINE_H;
+pub use self::thumbs::{Held, Thumb};
 use crate::{
     areas,
     destinations::{Destination, curated_destinations},
@@ -55,6 +57,8 @@ const ROW: f32 = 48.0;
 /// The drawer under the location card, for the atlas or the open entry.
 const DRAWER_TOP: f32 = 158.0;
 const DRAWER_W: f32 = 340.0;
+/// Narrower than this it is a phone held upright.
+const SLIM: f32 = 560.0;
 /// Without the lines that filters have under it.
 const TIMELINE_H: f32 = 96.0;
 /// Where those lines begin in what can be dragged.
@@ -108,6 +112,18 @@ panel links.
 The type is Source Sans by Adobe and EB Garamond by Georg Duffner and Octavio Pardo, under the SIL \
 Open Font License. The source code is [on GitHub](https://github.com/skeskinen/roshar-3d-explorer), \
 under the MIT licence.";
+
+const HELP_TOUCH: &str = "\
+The stick under your left thumb goes where you look, faster the higher you are; Up and Down are at the right. \
+Drag the landscape to look around, and spread two fingers to go forward.
+
+Walk puts you on your feet where you look. Tap the ground to go there, or use the stick: as far out as it goes, you run. \
+Jump leaps, and once more in the air flies.
+
+Tap Search to find a place, person or event; the spelling need not be right. Places has the best ones to start with. \
+The letters in the text below are keys, for those who have them; the buttons and the menu do the same.
+
+";
 
 /// Narrower than this, the compass is left out.
 const LEAST_COMPASS: f32 = 180.0;
@@ -183,6 +199,11 @@ pub enum HudAction {
     /// Sound on, low or off.
     NextVolume,
     ToggleHud,
+    /// What the row of buttons has no room for.
+    OpenMenu,
+    CloseMenu,
+    /// The small map, where it does not always show.
+    ToggleMap,
     OpenUrl(String),
     /// Open an entry of the lore and show where it is.
     Select(usize),
@@ -250,8 +271,10 @@ pub struct HudSnapshot<'a> {
     pub active_dest: Option<usize>,
     /// On foot.
     pub walks: bool,
-    /// And flies.
+    /// Off the ground, and flying there.
+    pub leaps: bool,
     pub soars: bool,
+    pub held: Held,
     pub volume: Volume,
 }
 
@@ -286,6 +309,16 @@ pub struct ExplorerHud {
     pub destinations: Vec<Destination>,
     /// Physical pixels per interface pixel.
     pub scale: f32,
+    /// Fingers are used, not mouse and keyboard.
+    pub touch: bool,
+    pub(crate) menu_open: bool,
+    pub(crate) map_open: bool,
+    /// A phone held upright, for which much is arranged in another way.
+    slim: bool,
+    /// Where the drawers begin, and their width.
+    drawer: (f32, f32),
+    /// What is there for thumbs: the middle and the radius.
+    thumbs: Vec<(Thumb, Vec2, f32)>,
 
     pub(crate) paint: Painter,
     /// Size of the picture in physical pixels.
@@ -348,6 +381,12 @@ impl Default for ExplorerHud {
             selected_dest: 0,
             destinations: curated_destinations(),
             scale: 1.0,
+            touch: false,
+            menu_open: false,
+            map_open: false,
+            slim: false,
+            drawer: (DRAWER_TOP, DRAWER_W),
+            thumbs: Vec::new(),
             paint: Painter::default(),
             screen: (1280.0, 720.0),
             pictures: Some("world/pictures".into()),
@@ -388,6 +427,26 @@ impl Default for ExplorerHud {
 impl ExplorerHud {
     fn local(&self, px: f32, py: f32) -> (f32, f32) {
         (px / self.scale, py / self.scale)
+    }
+
+    /// Fingers tap, a mouse clicks.
+    fn words(&self, text: &str) -> String {
+        if self.touch {
+            text.replace("Click", "Tap").replace("click", "tap")
+        } else {
+            text.to_string()
+        }
+    }
+
+    /// How far a hand may move, in physical pixels, and still click.
+    pub(crate) fn shake(&self) -> f32 {
+        self.scale * if self.touch { 10.0 } else { 4.0 }
+    }
+
+    /// What is typed at the moment, if anything is to be typed.
+    pub fn typing(&self) -> Option<&str> {
+        let date = self.date.as_deref().filter(|_| self.is_dating());
+        self.query.as_deref().filter(|_| self.visible).or(date)
     }
 
     /// True if the pointer, in physical pixels, is over a panel, so that it shouldn't turn or zoom
@@ -440,9 +499,15 @@ impl ExplorerHud {
         self.labels[self.realm.is_there() as usize].as_ref()
     }
 
-    /// Width of the picture that panels cover at the left while an entry is open, and all of it.
+    /// The shares of the picture that panels cover at the left and below while an entry is open.
     pub fn covered(&self) -> (f32, f32) {
-        (MARGIN + DRAWER_W, self.screen.0 / self.scale)
+        let w = self.screen.0 / self.scale;
+        // Drawers of a slim screen leave its upper half free, but for the buttons.
+        if w < SLIM {
+            (0.0, 0.38)
+        } else {
+            ((MARGIN + DRAWER_W) / w, 0.0)
+        }
     }
 
     pub(crate) fn open_entry(&mut self, world: &WorldPack, entry: usize) {
@@ -536,8 +601,8 @@ impl ExplorerHud {
     /// Left edge and width of a sheet: between an open entry and the small map if there is room.
     fn sheet_place(&self, w: f32) -> (f32, f32) {
         let from = match self.entry() {
-            Some(_) => MARGIN + DRAWER_W + 8.0,
-            None => MARGIN,
+            Some(_) if !self.slim => MARGIN + DRAWER_W + 8.0,
+            _ => MARGIN,
         };
         let to = match self.minimap_rect.x {
             x if x > 0.0 => x - 14.0,
@@ -559,7 +624,7 @@ impl ExplorerHud {
     /// A panel over others: what lies under it is out of reach.
     fn cover(&mut self, r: Rect) {
         self.paint
-            .rounded(r, RADIUS, [PANEL[0], PANEL[1], PANEL[2], 0.96]);
+            .rounded(r, RADIUS, [PANEL[0], PANEL[1], PANEL[2], 0.99]);
         self.paint.frame(r, RADIUS, LINE);
         self.panels.push(r);
         let meets = |other: Rect| {
@@ -573,7 +638,7 @@ impl ExplorerHud {
     }
 
     fn timeline_height(&self) -> f32 {
-        TIMELINE_H + self.filter.lines.len() as f32 * LINE_H
+        TIMELINE_H + self.filter.lines.len() as f32 * LINE_H + if self.slim { 28.0 } else { 0.0 }
     }
 
     /// Of the event under the needle, or of what is there.
@@ -690,6 +755,13 @@ impl ExplorerHud {
         self.selected_result = 0;
     }
 
+    /// What is typed next stands alone.
+    pub(crate) fn clear_typed(&mut self) {
+        for text in [&mut self.query, &mut self.date].into_iter().flatten() {
+            text.clear();
+        }
+    }
+
     /// Change what is searched for; `None` deletes the last letter.
     pub(crate) fn edit_query(&mut self, world: &WorldPack, typed: Option<&str>) {
         let Some(query) = &mut self.query else {
@@ -781,6 +853,19 @@ impl ExplorerHud {
         self.map_position(p).map(HudAction::TeleportWorldXY)
     }
 
+    /// Where a click does this, in physical pixels.
+    #[cfg(test)]
+    pub(crate) fn place_of(&self, action: &HudAction) -> Option<(f32, f32)> {
+        let r = self.hits.iter().rev().find(|(_, a)| a == action)?.0;
+        let middle = (r.x + r.w * 0.5, r.y + r.h * 0.5);
+        Some((middle.0 * self.scale, middle.1 * self.scale))
+    }
+
+    #[cfg(test)]
+    pub(crate) fn thumbs(&self) -> &[(Thumb, Vec2, f32)] {
+        &self.thumbs
+    }
+
     fn map_position(&self, p: (f32, f32)) -> Option<DVec2> {
         let m = self.minimap_rect;
         m.contains(p).then(|| {
@@ -798,26 +883,47 @@ impl ExplorerHud {
         self.panels.clear();
         self.minimap_rect = Rect::default();
         self.track = Rect::default();
+        self.thumbs.clear();
         self.realm = snap.realm;
         self.pointer = snap
             .cursor_px
             .map_or((-1e4, -1e4), |(x, y)| self.local(x, y));
         let (w, h) = self.local(self.screen.0, self.screen.1);
 
+        self.slim = w < SLIM;
+        self.drawer = if self.slim {
+            (MARGIN + 36.0 + 60.0, w - 2.0 * MARGIN)
+        } else {
+            (DRAWER_TOP, DRAWER_W)
+        };
+
         if !self.visible {
             // How to get it back, and then nothing but the world.
-            if self.hidden_for < 4.0 {
+            if self.hidden_for < 4.0 && !self.touch {
                 let r = Rect::new(w - 128.0 - MARGIN, MARGIN, 128.0, 26.0);
                 self.paint
                     .rounded(r, RADIUS, [PANEL[0], PANEL[1], PANEL[2], 0.45]);
                 self.paint
                     .text_centred(r.x + r.w * 0.5, r.y + 17.5, &SMALL, "F1 shows controls");
             }
+            // Fingers have no F1.
+            if self.touch {
+                let r = Rect::new(w - 60.0 - MARGIN, MARGIN, 60.0, 28.0);
+                self.panels.push(r);
+                self.paint
+                    .rounded(r, RADIUS, [PANEL[0], PANEL[1], PANEL[2], 0.35]);
+                self.paint
+                    .text_centred(r.x + r.w * 0.5, r.y + 19.0, &SMALL, "Show");
+                self.hits.push((r, HudAction::ToggleHud));
+            }
             return;
         }
 
-        self.location_card(world, snap);
+        self.location_card(w, world, snap);
         let banner = self.scene_banner(w, world);
+        if banner && self.slim {
+            self.drawer.0 += 42.0;
+        }
         let card_end = MARGIN + 340.0;
         let gap = self.buttons(w, snap) - card_end;
         let compass_w = (gap - 24.0).min(290.0);
@@ -837,7 +943,12 @@ impl ExplorerHud {
             self.timeline_height(),
         );
         let raised = self.timeline_open && under;
-        let map = self.minimap(w, if raised { line.y + 6.0 } else { h }, world, snap);
+        let under_map = if raised { line.y + 6.0 } else { h };
+        let map = if self.slim && !self.map_open {
+            Rect::new(w - MARGIN, under_map - MARGIN, 0.0, 0.0)
+        } else {
+            self.minimap(w, under_map, world, snap)
+        };
         // Down to where the drawers may reach.
         let floor = if self.timeline_open {
             line.y - 8.0
@@ -854,10 +965,28 @@ impl ExplorerHud {
         let hint_w = SMALL.width(hint) + 24.0;
         if self.timeline_open {
             self.timeline_bar(line, world);
-        } else if hint_w + MARGIN * 2.0 < map.x {
+        } else if hint_w + MARGIN * 2.0 < map.x && !self.touch {
             let r = Rect::new(MARGIN, h - MARGIN - 26.0, hint_w, 26.0);
             self.panel(r);
             self.paint.text(r.x + 12.0, r.y + 17.5, &SMALL, hint);
+        }
+        let drawn = self.query.is_some() || self.atlas_open || self.entry().is_some();
+        let covered =
+            drawn || self.help_open || self.welcome.is_some() || self.sheet_open().is_some();
+        if self.touch && !covered {
+            let (right, bottom) = match (self.slim, self.map_open) {
+                (true, true) => (w - MARGIN, map.y - 10.0),
+                (true, _) => (w - MARGIN, under_map - MARGIN),
+                _ => (
+                    map.x - 12.0,
+                    if self.timeline_open {
+                        line.y - 10.0
+                    } else {
+                        h - MARGIN
+                    },
+                ),
+            };
+            self.thumb_controls(right, bottom, snap);
         }
         if self.query.is_some() {
             self.search_panel(world);
@@ -887,12 +1016,19 @@ impl ExplorerHud {
         if self.help_open {
             self.help(w, h);
         }
+        if self.menu_open {
+            self.menu(w, snap);
+        }
 
         self.welcome_page(w, h, world);
         if let Some((text, _)) = &self.notice {
             let text = STRONG.fit(text, w - 60.0);
             let width = STRONG.width(&text) + 28.0;
-            let y = MARGIN + if banner { 88.0 } else { 44.0 };
+            let y = match (self.slim, banner) {
+                (true, _) => self.drawer.0,
+                (_, true) => MARGIN + 88.0,
+                _ => MARGIN + 44.0,
+            };
             let r = Rect::new((w - width) * 0.5, y, width, 32.0);
             self.cover(r);
             self.paint
@@ -967,13 +1103,19 @@ impl ExplorerHud {
             return false;
         };
         let date = entry.event().map(date_text).unwrap_or_default();
-        let (left, right) = (MARGIN + 352.0, w - MARGIN);
+        let left = if self.slim { MARGIN } else { MARGIN + 352.0 };
+        let right = w - MARGIN;
         let name = STRONG.fit(&entry.name, (right - left - 260.0).max(80.0));
         let widths = [STRONG.width(&name), SMALL.width(&date), 112.0];
         let width = widths.iter().sum::<f32>() + 14.0 + 12.0 + 14.0 + 5.0;
         // In the middle if the card at the left leaves room for it.
         let x = ((w - width) * 0.5).max(left).min(right - width);
-        let r = Rect::new(x, MARGIN + 44.0, width, 36.0);
+        let y = if self.slim {
+            self.drawer.0
+        } else {
+            MARGIN + 44.0
+        };
+        let r = Rect::new(x, y, width, 36.0);
         self.panel(r);
         self.paint.frame(r, RADIUS, GOLD);
         let y = r.y + 23.0;
@@ -984,11 +1126,15 @@ impl ExplorerHud {
         true
     }
 
-    fn location_card(&mut self, world: &WorldPack, snap: &HudSnapshot<'_>) {
+    fn location_card(&mut self, w: f32, world: &WorldPack, snap: &HudSnapshot<'_>) {
         let view = snap.view;
         let there = self.realm.is_there();
         let (nation, mut place) = realm::location(world, view.eye.truncate(), there);
-        let r = Rect::new(MARGIN, MARGIN, 340.0, 134.0);
+        let r = if self.slim {
+            Rect::new(MARGIN, MARGIN + 36.0, w - 2.0 * MARGIN, 54.0)
+        } else {
+            Rect::new(MARGIN, MARGIN, DRAWER_W, 134.0)
+        };
         self.panel(r);
         let (x, inner) = (r.x + 14.0, r.w - 28.0);
         let nation = TITLE.fit(&nation, inner);
@@ -1003,6 +1149,9 @@ impl ExplorerHud {
         }
         let place = SMALL.fit(&place, inner);
         self.paint.text(x, r.y + 46.0, &SMALL.color(GOLD), &place);
+        if self.slim {
+            return;
+        }
 
         let altitude = if snap.alt_agl < 100.0 {
             format!("{:.1} m", snap.alt_agl)
@@ -1098,24 +1247,23 @@ impl ExplorerHud {
         let buttons = (buttons.into_iter())
             .filter(|b| !(calm && b.2 == HudAction::CycleWeather))
             .collect::<Vec<_>>();
-        // Where there is no room, some are left to the keys, the rest go without theirs, and more
-        // are left out.
+        // Where there is no room, some are left to the keys, the rest go without theirs, and then most
+        // are in a menu.
         let is_speed = |a: &HudAction| matches!(a, HudAction::SpeedUp | HudAction::SpeedDown);
-        let is_spare = |a: &HudAction| {
-            use HudAction::{CycleWeather, ToggleHud, ToggleOrbitGround};
-            is_speed(a) || matches!(a, ToggleHud | ToggleOrbitGround | CycleWeather)
-        };
         let all = |left_out: &dyn Fn(&HudAction) -> bool, keys: bool| -> f32 {
             (buttons.iter().filter(|b| !left_out(&b.2)))
                 .map(|b| width(b.0) + if keys { key_width(b.1) } else { 0.0 } + 6.0)
                 .sum()
         };
         let narrow = all(&|_| false, true) > room - LEAST_COMPASS - 24.0;
-        let keys = !narrow || all(&is_speed, true) <= room;
-        let tiny = !keys && all(&is_speed, false) > room;
+        let keys = (!narrow || all(&is_speed, true) <= room) && !self.touch;
+        let tiny = !keys && all(&is_speed, false) > room || self.slim;
+        if tiny {
+            return self.few_buttons(w, snap);
+        }
         let mut right = w - MARGIN;
         for (label, key, action, active) in buttons {
-            if (narrow && is_speed(&action)) || (tiny && is_spare(&action)) {
+            if narrow && is_speed(&action) {
                 continue;
             }
             let bw = width(label) + if keys { key_width(key) } else { 0.0 };
@@ -1137,12 +1285,97 @@ impl ExplorerHud {
         right + 6.0
     }
 
+    /// The buttons that are needed most, and one for the others. Returns the left edge of the row.
+    fn few_buttons(&mut self, w: f32, snap: &HudSnapshot<'_>) -> f32 {
+        let mut right = w - MARGIN;
+        for (label, action, active) in [
+            ("Menu", HudAction::OpenMenu, self.menu_open),
+            ("Walk", HudAction::ToggleWalk, snap.walks),
+            ("Timeline", HudAction::ToggleTimeline, self.timeline_open),
+            ("Places", HudAction::ToggleAtlas, self.atlas_open),
+            ("Search", HudAction::ToggleSearch, self.query.is_some()),
+        ] {
+            let bw = STRONG.width(label) + 20.0;
+            let r = Rect::new(right - bw, MARGIN, bw, 28.0);
+            let hover = r.contains(self.pointer);
+            (self.paint).rounded(r, RADIUS, if hover { HOVERED } else { PANEL });
+            (self.paint).frame(r, RADIUS, if active { ACTIVE_LINE } else { LINE });
+            self.paint.text(r.x + 10.0, r.y + 19.0, &STRONG, label);
+            self.panels.push(r);
+            self.hits.push((r, action));
+            right -= bw + 6.0;
+        }
+        right + 6.0
+    }
+
+    /// What `few_buttons` leaves out, one under the other.
+    fn menu(&mut self, w: f32, snap: &HudSnapshot<'_>) {
+        const HIGH: f32 = 38.0;
+        let above = snap.alt_agl > 40_000.0;
+        let mut rows = vec![
+            (
+                "Layers and ruler",
+                HudAction::ToggleLayers,
+                self.layers_open,
+            ),
+            ("Shadesmar", HudAction::ToggleRealm, self.realm.shadesmar),
+            (
+                match short_weather(snap.weather_label) {
+                    "Clear" => "Bring a storm",
+                    other => other,
+                },
+                HudAction::CycleWeather,
+                snap.weather_label != "Clear",
+            ),
+            (
+                if above { "Go down" } else { "Go up" },
+                HudAction::ToggleOrbitGround,
+                false,
+            ),
+            (snap.volume.label(), HudAction::NextVolume, false),
+            ("Hide all this", HudAction::ToggleHud, false),
+            ("Help", HudAction::ToggleHelp, self.help_open),
+        ];
+        if self.slim {
+            rows.insert(1, ("Small map", HudAction::ToggleMap, self.map_open));
+        }
+        // No storm reaches Shadesmar.
+        let calm = self.realm.shadesmar;
+        rows.retain(|r| !(calm && r.1 == HudAction::CycleWeather));
+        let r = Rect::new(
+            w - MARGIN - 190.0,
+            MARGIN + 34.0,
+            190.0,
+            rows.len() as f32 * HIGH + 12.0,
+        );
+        self.cover(r);
+        // A tap beside it closes it.
+        self.hits
+            .insert(0, (Rect::new(0.0, 0.0, 1e4, 1e4), HudAction::CloseMenu));
+        self.panels.push(Rect::new(0.0, 0.0, 1e4, 1e4));
+        for (i, (label, action, active)) in rows.into_iter().enumerate() {
+            let row = Rect::new(
+                r.x + 6.0,
+                r.y + 6.0 + i as f32 * HIGH,
+                r.w - 12.0,
+                HIGH - 2.0,
+            );
+            if row.contains(self.pointer) {
+                self.paint.rounded(row, RADIUS, HOVERED);
+            }
+            let ink = if active { GOLD } else { INK };
+            self.paint
+                .text(row.x + 12.0, row.y + 23.0, &STRONG.color(ink), label);
+            self.hits.push((row, action));
+        }
+    }
+
     fn atlas(&mut self, floor: f32, active: Option<usize>) {
         let r = Rect::new(
             MARGIN,
-            DRAWER_TOP,
-            DRAWER_W,
-            (floor - DRAWER_TOP).clamp(ROW * 2.0 + 44.0, 640.0),
+            self.drawer.0,
+            self.drawer.1,
+            (floor - self.drawer.0).clamp(ROW * 2.0 + 44.0, 640.0),
         );
         self.panel(r);
         // Whatever the drawer covers is out of reach.
@@ -1196,7 +1429,7 @@ impl ExplorerHud {
             (true, _) | (_, 0) => 28.0,
             (_, n) => n as f32 * row_h + 6.0,
         };
-        let r = Rect::new(MARGIN, DRAWER_TOP, DRAWER_W, 46.0 + below);
+        let r = Rect::new(MARGIN, self.drawer.0, self.drawer.1, 46.0 + below);
         self.panel(r);
         self.hits.retain(|(hit, _)| hit.intersect(r).w <= 0.0);
         let field = Rect::new(r.x + 6.0, r.y + 6.0, r.w - 12.0, 32.0);
@@ -1262,7 +1495,10 @@ impl ExplorerHud {
             ("Last", isize::MAX),
         ];
         let width = |label: &str| STRONG.width(label) + 20.0;
-        for (label, steps) in &ends[..2] {
+        // On a slim screen the date and the name have a line of their own.
+        let slim = self.slim;
+        let few = |steps: isize| slim && steps.abs() != 1;
+        for (label, steps) in ends[..2].iter().filter(|e| !few(e.1)) {
             let b = Rect::new(left, top, width(label), 26.0);
             self.button(b, label, HudAction::StepTimeline(*steps));
             left += b.w + 6.0;
@@ -1293,13 +1529,23 @@ impl ExplorerHud {
             self.button(field, "Go to date", HudAction::ToggleDate);
         }
         right = field.x - 6.0;
-        for (label, steps) in ends[2..].iter().rev() {
+        for (label, steps) in ends[2..].iter().rev().filter(|e| !few(e.1)) {
             let b = Rect::new(right - width(label), top, width(label), 26.0);
             self.button(b, label, HudAction::StepTimeline(*steps));
             right = b.x - 6.0;
         }
+        let (mut top, mut below) = (top, 0.0);
+        if slim {
+            (left, right) = (r.x + 6.0, r.x + r.w - 6.0);
+            (top, below) = (top + 30.0, 28.0);
+        }
 
-        self.track = Rect::new(r.x + 6.0, r.y + 38.0, r.w - 12.0, r.h - 42.0);
+        self.track = Rect::new(
+            r.x + 6.0,
+            r.y + 38.0 + below,
+            r.w - 12.0,
+            r.h - 42.0 - below,
+        );
         let track = self.track;
         self.hits.push((track, HudAction::HoldTimeline));
         let hovered = self.mark_at(self.pointer);
@@ -1469,7 +1715,7 @@ impl ExplorerHud {
         let rows: Vec<_> = rows.into_iter().filter(|r| shown(r.0)).collect();
         let legend = !there && !spoils && self.layers.areas == Some(Layer::Control);
         let height = 12.0 + 50.0 + rows.len() as f32 * 42.0 + if legend { 26.0 } else { 0.0 };
-        let r = Rect::new(w - MARGIN - 290.0, MARGIN + 36.0, 290.0, height);
+        let r = Rect::new(w - MARGIN - 290.0, self.right_top(), 290.0, height);
         self.panel(r);
         self.hits.retain(|(hit, _)| hit.intersect(r).w <= 0.0);
         let mut y = r.y + 6.0;
@@ -1508,8 +1754,10 @@ impl ExplorerHud {
         }
         self.paint
             .text(row.x + 36.0, row.y + 17.0, &STRONG, "Measure");
-        self.paint
-            .text_right(row.x + row.w - 10.0, row.y + 17.0, &SMALL, "R");
+        if !self.touch {
+            self.paint
+                .text_right(row.x + row.w - 10.0, row.y + 17.0, &SMALL, "R");
+        }
         let note = "Distances and positions";
         self.paint.text(row.x + 36.0, row.y + 33.0, &SMALL, note);
         self.hits.push((row, HudAction::ToggleRuler));
@@ -1525,7 +1773,7 @@ impl ExplorerHud {
         digits: usize,
     ) {
         let points = ruler.points();
-        let room = bottom - 8.0 - (MARGIN + 36.0) - (40.0 + 34.0 + 20.0 + 34.0 + 40.0);
+        let room = bottom - 8.0 - self.right_top() - (40.0 + 34.0 + 20.0 + 34.0 + 40.0);
         let hidden = points.len().saturating_sub(((room / 40.0) as usize).max(1));
         let (here, real) = ruler.total();
         // The size of the planet says nothing about streets and houses.
@@ -1535,7 +1783,7 @@ impl ExplorerHud {
         let mut height = 40.0 + rows * 40.0 + 34.0;
         height += if hidden > 0 { 20.0 } else { 0.0 };
         height += if way { 34.0 } else { 0.0 } + if way && far { 40.0 } else { 0.0 };
-        let r = Rect::new(w - MARGIN - 290.0, MARGIN + 36.0, 290.0, height);
+        let r = Rect::new(w - MARGIN - 290.0, self.right_top(), 290.0, height);
         self.panel(r);
         self.hits.retain(|(hit, _)| hit.intersect(r).w <= 0.0);
         let (left, right) = (r.x + 14.0, r.x + r.w - 14.0);
@@ -1583,7 +1831,7 @@ impl ExplorerHud {
         }
         let hint = match pointed {
             Some(p) => format!("Pointer at {}", geo::written(p.pos.truncate(), digits)),
-            None => "Click points on the ground".into(),
+            None => self.words("Click points on the ground"),
         };
         self.paint.text(left, y + 18.0, &SMALL, &hint);
     }
@@ -1592,21 +1840,19 @@ impl ExplorerHud {
     fn entry_panel(&mut self, floor: f32, world: &WorldPack, index: usize) {
         let entry = &world.lore.entries[index];
         let header = 38.0;
-        let most = (floor - DRAWER_TOP).max(120.0);
+        // The place shows over it where there is no room beside it.
+        let lowest = if self.slim { floor * 0.5 } else { 0.0 };
+        let (top, wide) = (self.drawer.0.max(lowest), self.drawer.1);
+        let most = (floor - top).max(120.0);
         // Once to see how high it gets, and again in its place.
         let mark = (self.paint.verts.len(), self.hits.len());
         let everywhere = Rect::new(0.0, 0.0, 1e4, 1e6);
-        let inner = DRAWER_W - 12.0;
+        let inner = wide - 12.0;
         let height = self.entry_body(Rect::new(0.0, 0.0, inner, 0.0), everywhere, world, entry);
         self.paint.verts.truncate(mark.0);
         self.hits.truncate(mark.1);
 
-        let r = Rect::new(
-            MARGIN,
-            DRAWER_TOP,
-            DRAWER_W,
-            (height + header + 6.0).min(most),
-        );
+        let r = Rect::new(MARGIN, top, wide, (height + header + 6.0).min(most));
         self.panel(r);
         self.hits.retain(|(hit, _)| hit.intersect(r).w <= 0.0);
         let close = Rect::new(r.x + r.w - 66.0, r.y + 6.0, 60.0, 26.0);
@@ -1624,6 +1870,15 @@ impl ExplorerHud {
         self.entry_body(area, view, world, entry);
         self.paint.clip(None);
         self.scroll_bar(self.entry_scroll);
+    }
+
+    /// Where panels at the right begin.
+    fn right_top(&self) -> f32 {
+        if self.slim {
+            self.drawer.0
+        } else {
+            MARGIN + 36.0
+        }
     }
 
     fn button(&mut self, r: Rect, label: &str, action: HudAction) {
@@ -1756,9 +2011,16 @@ impl ExplorerHud {
         self.help_scroll.by(0.0);
         self.paint.clip(Some(view));
         let area = Rect::new(view.x, view.y - self.help_scroll.offset, view.w - 22.0, 0.0);
+        let text = if self.touch {
+            // Without what the keys and the mouse do.
+            let rest = HELP.find("From high up").unwrap_or(0);
+            [HELP_TOUCH, &self.words(&HELP[rest..])].concat()
+        } else {
+            HELP.to_string()
+        };
         let (height, links) = self
             .paint
-            .paragraph(area, &BODY.sized(15.0), STORMLIGHT, HELP);
+            .paragraph(area, &BODY.sized(15.0), STORMLIGHT, &text);
         self.paint.clip(None);
         self.help_scroll.content = height;
         let links = links.into_iter();
@@ -1837,7 +2099,7 @@ impl ExplorerHud {
                 _ => format!("Go to {nation}"),
             }
         } else {
-            "Click the map to go there".into()
+            self.words("Click the map to go there")
         };
         let sound = snap.volume.label();
         let wide = SMALL.width(sound) + 12.0;

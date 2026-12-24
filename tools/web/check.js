@@ -1,8 +1,8 @@
 // Open the page that build.py made in a headless Chromium, and take a picture of it:
 //
-//     node tools/web/check.js tmp/web.png "open=places/kholinar" [--webgpu]
+//     node tools/web/check.js tmp/web.png "open=places/kholinar" [--webgpu] [--phone]
 //
-// Needs Playwright. Draws in software, with WebGL2 unless WebGPU is asked for. Fails if the page reports
+// With --phone it is one with a touch screen, on which "Urithiru" is searched for. Needs Playwright. Draws in software, with WebGL2 unless WebGPU is asked for. Fails if the page reports
 // an error; WebGPU finds mistakes in shaders that nothing else does. Its pictures are too dark here, because
 // SwiftShader does not convert colours when it resolves to a canvas.
 const { chromium } = require("playwright");
@@ -12,6 +12,7 @@ const path = require("path");
 
 const [out, hash = ""] = process.argv.slice(2).filter((a) => !a.startsWith("--"));
 const webgpu = process.argv.includes("--webgpu");
+const phone = process.argv.includes("--phone");
 const root = path.join(__dirname, "../../world/build/web");
 const types = { ".html": "text/html", ".js": "text/javascript", ".wasm": "application/wasm" };
 
@@ -28,7 +29,11 @@ server.listen(0, "localhost", async () => {
         "--use-vulkan=swiftshader", "--use-angle=vulkan"]
     : ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--disable-features=WebGPU"];
   const browser = await chromium.launch({ args });
-  const page = await browser.newPage({ viewport: { width: 960, height: 540 } });
+  const page = await browser.newPage(
+    phone
+      ? { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }
+      : { viewport: { width: 960, height: 540 } },
+  );
   let failed = false;
   page.on("console", (message) => {
     const text = message.text();
@@ -46,6 +51,21 @@ server.listen(0, "localhost", async () => {
     console.log("The explorer did not start in two minutes.");
   });
   await page.waitForTimeout(20000);
+  if (phone) {
+    // Close the welcome, search, and let the keyboard that this brings up type.
+    await page.touchscreen.tap(68, 624);
+    await page.waitForTimeout(3000);
+    await page.touchscreen.tap(90, 28);
+    await page.waitForTimeout(3000);
+    const focused = await page.evaluate(() => document.activeElement?.tagName);
+    if (focused !== "INPUT") {
+      failed = true;
+      console.log(`A tap on Search brings no keyboard: ${focused} has the focus.`);
+    } else {
+      await page.keyboard.type("urithiru");
+    }
+    await page.waitForTimeout(4000);
+  }
   if (out) await page.screenshot({ path: out, timeout: 120000 });
   await browser.close();
   console.log(failed ? "FAILED" : "OK");

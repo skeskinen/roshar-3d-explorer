@@ -129,6 +129,86 @@ impl Clipboard {
     }
 }
 
+/// A keyboard on the screen shows only for a field that can be typed in. This one cannot be seen.
+#[derive(Default)]
+pub struct Keyboard {
+    field: Option<Field>,
+}
+
+struct Field {
+    input: web_sys::HtmlInputElement,
+    typed: Rc<RefCell<Option<String>>>,
+    entered: Rc<Cell<bool>>,
+    _listens: (
+        Closure<dyn FnMut()>,
+        Closure<dyn FnMut(web_sys::KeyboardEvent)>,
+    ),
+}
+
+impl Field {
+    fn open() -> Option<Self> {
+        // Letters under 16 pixels make iPhones zoom in.
+        const STYLE: &str = "position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;border:0;padding:0;\
+                             font-size:16px";
+        let document = window().document()?;
+        let made = document.create_element("input").ok()?;
+        for (name, value) in [
+            ("style", STYLE),
+            ("autocomplete", "off"),
+            ("autocapitalize", "none"),
+            ("spellcheck", "false"),
+            ("enterkeyhint", "search"),
+            ("aria-label", "Search"),
+        ] {
+            made.set_attribute(name, value).ok()?;
+        }
+        document.body()?.append_child(&made).ok()?;
+        let input: web_sys::HtmlInputElement = made.dyn_into().ok()?;
+        let (typed, entered) = (Rc::new(RefCell::new(None)), Rc::new(Cell::new(false)));
+        let (field, to) = (input.clone(), typed.clone());
+        let types = Closure::<dyn FnMut()>::new(move || *to.borrow_mut() = Some(field.value()));
+        let to = entered.clone();
+        let enters = Closure::<dyn FnMut(web_sys::KeyboardEvent)>::new(
+            move |event: web_sys::KeyboardEvent| to.set(to.get() || event.key() == "Enter"),
+        );
+        input.set_oninput(Some(types.as_ref().unchecked_ref()));
+        input.set_onkeydown(Some(enters.as_ref().unchecked_ref()));
+        Some(Self {
+            input,
+            typed,
+            entered,
+            _listens: (types, enters),
+        })
+    }
+}
+
+impl Keyboard {
+    /// Show it if something is typed, with what is there already; otherwise put it away. Browsers allow that only
+    /// while they tell of a finger that was lifted.
+    pub fn show(&mut self, typing: Option<&str>) {
+        if let Some(text) = typing {
+            if self.field.is_none() {
+                self.field = Field::open();
+            }
+            if let Some(field) = &self.field {
+                field.input.set_value(text);
+                let _ = field.input.focus();
+            }
+        } else if let Some(field) = &self.field {
+            let _ = field.input.blur();
+        }
+    }
+
+    /// All that is in the field, if that has changed.
+    pub fn typed(&self) -> Option<String> {
+        self.field.as_ref()?.typed.take()
+    }
+
+    pub fn entered(&self) -> bool {
+        self.field.as_ref().is_some_and(|f| f.entered.take())
+    }
+}
+
 fn storage() -> Option<web_sys::Storage> {
     window().local_storage().ok()?
 }

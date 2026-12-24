@@ -21,7 +21,7 @@ pub mod text;
 pub mod timeline;
 mod walk;
 
-pub use explorer::{Explorer, WeatherMode};
+pub use explorer::{Explorer, Phase, WeatherMode};
 pub use gpu::HudRenderer;
 pub use hearing::Volume;
 pub use input::{Key, Step, parse_steps};

@@ -87,7 +87,7 @@ pub fn map_view(
     world: &WorldPack,
     entry: &LoreEntry,
     from: &View,
-    (covered, width): (f32, f32),
+    (covered, below): (f32, f32),
 ) -> Option<View> {
     let (centre, extent) = position(entry)?;
     let mut view = View {
@@ -100,10 +100,15 @@ pub fn map_view(
         (extent * 2.4).max(1_000_000.0),
     );
     let half_width = distance * (view.fov as f64 * 0.5).tan() * view.aspect as f64;
-    let aside = half_width * (covered / width.max(1.0)).min(0.6) as f64;
+    let aside = half_width * covered.min(0.6) as f64;
     let realm = Realm::of(is_in_shadesmar(entry));
     let target = centre.extend(realm.ground(world, centre));
-    view.eye = target - view.forward().as_dvec3() * distance - view.right().as_dvec3() * aside;
+    let lower = distance * (view.fov as f64 * 0.5).tan() * below as f64;
+    let up = view.right().cross(view.forward()).as_dvec3();
+    view.eye = target
+        - view.forward().as_dvec3() * distance
+        - view.right().as_dvec3() * aside
+        - up * lower;
     Some(view)
 }
 
@@ -258,7 +263,7 @@ mod tests {
             assert!(away < extent.max(60_000.0), "{id} is {away} m away");
 
             // In the middle of the right half when the left half is covered.
-            let map = map_view(&world, entry, &orbit, (0.5, 1.0)).unwrap();
+            let map = map_view(&world, entry, &orbit, (0.5, 0.0)).unwrap();
             let to = centre.extend(realm.ground(&world, centre)) - map.eye;
             let depth = to.dot(map.forward().as_dvec3());
             let half = depth * (map.fov as f64 * 0.5).tan() * map.aspect as f64;

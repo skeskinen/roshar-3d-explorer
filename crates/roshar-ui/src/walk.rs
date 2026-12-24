@@ -222,6 +222,10 @@ impl Walker {
         }
     }
 
+    pub fn is_in_air(&self) -> bool {
+        self.in_air
+    }
+
     pub fn flies(&self) -> bool {
         self.flies
     }
@@ -539,7 +543,9 @@ impl Walker {
         let fwd = view.forward().as_dvec3();
         let eyes = pos.extend(self.level + 1.60 * scale);
         let far = self.back;
-        let aside = view.right().as_dvec3() * 0.38 * (far / BACK_M).min(1.0);
+        let aside =
+            view.right().as_dvec3() * 0.38 * (far / BACK_M).min(1.0) * view.aspect.min(1.3) as f64
+                / 1.3;
         // Who flies fast lies in the air.
         let head = 1.52 - 0.4 * self.figure.state.lean.clamp(0.0, 1.0) as f64;
         let aim =

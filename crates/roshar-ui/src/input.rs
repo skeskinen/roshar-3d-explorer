@@ -36,10 +36,13 @@ pub enum Step {
     /// Hold keys for some seconds, such as `w` to fly.
     Hold(Vec<Key>, f64),
     Wait(f64),
+    /// A finger goes down at the first place, to the second, stays there for some seconds and is lifted.
+    Finger((f32, f32), (f32, f32), f64),
 }
 
 /// Parse steps separated by spaces: `key:m move:200,300 wheel:-3 click:200,300 hold:w:1.5
-/// hold:shift+w:1 /// drag:600,300:700,320 wait:1 type:thaylen_city`, where `_` is a space.
+/// drag:600,300:700,320 hold:shift+w:1 wait:1 type:thaylen_city`, where `_` is a space. Fingers: `tap:200,300`,
+/// `swipe:200,300:200,100`, and `thumb:100,600:100,560:2`, which is held where it went for so many seconds.
 pub fn parse_steps(script: &str) -> Result<Vec<Step>, String> {
     script
         .split_whitespace()
@@ -67,6 +70,16 @@ fn parse_step(s: &str) -> Option<Step> {
             )
         }
         "wait" => Step::Wait(duration(arg)?),
+        "tap" => Step::Finger(point(arg)?, point(arg)?, 0.0),
+        "swipe" => {
+            let (from, to) = arg.split_once(':')?;
+            Step::Finger(point(from)?, point(to)?, 0.0)
+        }
+        "thumb" => {
+            let (from, rest) = arg.split_once(':')?;
+            let (to, seconds) = rest.split_once(':')?;
+            Step::Finger(point(from)?, point(to)?, duration(seconds)?)
+        }
         _ => return None,
     })
 }
@@ -120,7 +133,8 @@ mod tests {
     fn scripts_parse_and_reject_nonsense() {
         assert_eq!(
             parse_steps(
-                "key:M  wheel:-3 click:200,300.5 hold:shift:1.5 key:: drag:1,2:3,4 type:a_b"
+                "key:M  wheel:-3 click:200,300.5 hold:shift:1.5 key:: drag:1,2:3,4 type:a_b \
+                 hold:shift+w:1 thumb:1,2:3,4:5"
             )
             .unwrap(),
             [
@@ -131,6 +145,8 @@ mod tests {
                 Step::Key(Key::Char(':')),
                 Step::Drag((1.0, 2.0), (3.0, 4.0)),
                 Step::Type("a b".into()),
+                Step::Hold(vec![Key::Shift, Key::Char('w')], 1.0),
+                Step::Finger((1.0, 2.0), (3.0, 4.0), 5.0),
             ]
         );
         for bad in [

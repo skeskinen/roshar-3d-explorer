@@ -143,6 +143,9 @@ struct Args {
     /// Size of the interface, as on a screen with this many physical pixels per pixel.
     #[arg(long, default_value_t = 1.0, value_parser = ui_scale)]
     ui_scale: f32,
+    /// The interface as fingers get it. A phone is about 390x844 at a scale of 1.
+    #[arg(long)]
+    touch: bool,
 
     /// Wall clock seconds for water ripples, wind sway, and clouds.
     #[arg(long, default_value_t = 12.5)]
@@ -560,6 +563,7 @@ fn main() -> Result<()> {
             let mode = WeatherMode::of(&spec.weather);
             explorer.weather_mode = mode;
             explorer.hud.scale = args.ui_scale;
+            explorer.hud.touch = args.touch;
             if args.welcome {
                 explorer.hud.open_welcome();
             }

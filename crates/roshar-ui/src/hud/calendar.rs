@@ -67,13 +67,17 @@ impl ExplorerHud {
         };
         let pw = self.sheet_place(w).1;
         // Ten months in two rows; a column is a week, as ten of them are wider than high.
-        let block = (pw - 32.0 + 14.0) / 5.0;
+        // Upright phones are higher than wide.
+        let columns = if self.slim { 2 } else { 5 };
+        let rows = (10 / columns) as f32;
+        let block = (pw - 32.0 + 14.0) / columns as f32;
         let pitch = (block - 14.0) / 10.0;
-        let ph = 180.0 + 2.0 * (5.0 * pitch + 36.0);
+        let ph = if self.slim { 92.0 } else { 180.0 } + rows * (5.0 * pitch + 36.0);
         let r = self.sheet((w, floor), ph);
         let (left, right) = (r.x + 16.0, r.x + r.w - 16.0);
         let year = chosen.year;
-        let title = format!("The year {year}");
+        let title = if self.slim { "" } else { "The year " };
+        let title = format!("{title}{year}");
         self.paint.text(left, r.y + 30.0, &TITLE, &title);
         let close = Rect::new(right - 60.0, r.y + 10.0, 60.0, 26.0);
         self.button(close, "Close", HudAction::ToggleSheet(Sheet::Calendar));
@@ -85,8 +89,8 @@ impl ExplorerHud {
         let mut pointed = None;
         for month in 1..=10_u8 {
             let i = month as usize - 1;
-            let x = left + (i % 5) as f32 * block;
-            let top = r.y + 48.0 + (i / 5) as f32 * (5.0 * pitch + 36.0);
+            let x = left + (i % columns) as f32 * block;
+            let top = r.y + 48.0 + (i / columns) as f32 * (5.0 * pitch + 36.0);
             let date = |week, day| RosharDate {
                 year,
                 month,
@@ -149,7 +153,7 @@ impl ExplorerHud {
         }
 
         // What the pointer is at, else the chosen date.
-        let y = r.y + 48.0 + 2.0 * (5.0 * pitch + 36.0) + 8.0;
+        let y = r.y + 48.0 + rows * (5.0 * pitch + 36.0) + 8.0;
         let shown = pointed.unwrap_or(chosen);
         let ink = if pointed.is_some() { STORMLIGHT } else { GOLD };
         let events = self.events_on(world, shown);
@@ -169,6 +173,9 @@ impl ExplorerHud {
         }
         let names = BODY.fit(&names, right - end - 14.0);
         self.paint.text(end + 14.0, y + 12.0, &BODY, &names);
+        if self.slim {
+            return;
+        }
         self.paint
             .rect(Rect::new(left, y + 22.0, r.w - 32.0, 1.0), LINE);
         let about = Rect::new(left, y + 30.0, r.w - 32.0, 0.0);

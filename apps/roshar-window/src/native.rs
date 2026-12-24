@@ -95,6 +95,22 @@ fn path() -> Option<PathBuf> {
     Some(dir.join("roshar-3d-explorer").join("settings.toml"))
 }
 
+/// Touch screens of desktops bring up their keyboard themselves.
+#[derive(Default)]
+pub struct Keyboard {}
+
+impl Keyboard {
+    pub fn show(&mut self, _: Option<&str>) {}
+
+    pub fn typed(&self) -> Option<String> {
+        None
+    }
+
+    pub fn entered(&self) -> bool {
+        false
+    }
+}
+
 pub fn load_settings() -> Option<String> {
     fs::read_to_string(path()?).ok()
 }

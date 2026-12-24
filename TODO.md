@@ -338,8 +338,12 @@ sold): realistic and weathered, not cartoonish. Six pictures come with the fetch
   `tools/web/check.js` opens it in a headless browser. What differs from the desktop is in `native.rs` and `web.rs`.
   Web workers bake tiles and build objects through `roshar_render::remote`, since threads need special headers.
   On 4 cores with software drawing it starts in 12-15 s and a tile takes a worker 40 ms; real graphics and phones are
-  unmeasured. Not published anywhere: that is the owner's to decide. Left: phones have no keyboard for
-  the search, and the hints name keys; people's surroundings are still worked out between two pictures.*
+  unmeasured. Not published anywhere: that is the owner's to decide. Left: people's
+  surroundings are still worked out between two pictures.*
+  *Phones: held upright they get a layout of their own (one row of buttons and a menu, a short card, sheets in two
+  columns), and fingers a stick, Up, Down and Jump, lists that scroll and words without keys. A field that nobody sees
+  brings up the keyboard. `roshar-view --ui --touch --width 390 --height 844` shows it, `tools/web/check.js --phone` tries
+  it in a browser; `explorer/touch.rs`, `hud/thumbs.rs`. Not tried on a real phone.*
 - [x] **7.2 Walking**: explore on foot, with collisions, using a character from section 6.
   *Done: V, or Walk among the buttons, sets a traveller in the dress of the land where one looks. WASD or a click on the
   ground walks, Shift runs, Space jumps, the wheel brings the camera from 16 m behind into their eyes. They run into and

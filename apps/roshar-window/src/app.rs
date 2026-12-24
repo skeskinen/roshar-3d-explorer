@@ -5,7 +5,7 @@ use std::{cell::RefCell, rc::Rc, sync::Arc};
 use anyhow::{Result, anyhow, bail};
 use roshar_pack::WorldPack;
 use roshar_render::{DEPTH_CLEAR, DEPTH_FORMAT, Renderer, SAMPLE_COUNT, lod::TerrainConfig};
-use roshar_ui::{Explorer, HudRenderer, Key, Realm, hud::format_dist, realm::location};
+use roshar_ui::{Explorer, HudRenderer, Key, Phase, Realm, hud::format_dist, realm::location};
 use web_time::Instant;
 use winit::{
     application::ApplicationHandler,
@@ -174,8 +174,7 @@ pub struct App {
     gpu: Option<GpuState>,
     /// Where the graphics arrive once they are ready.
     coming: Rc<RefCell<Option<Result<GpuState>>>>,
-    /// Fingers on the screen, in the order in which they came.
-    fingers: Vec<(u64, (f64, f64))>,
+    keyboard: platform::Keyboard,
 
     last_frame: Instant,
     start_time: Instant,
@@ -222,7 +221,7 @@ impl App {
             window: None,
             gpu: None,
             coming: Rc::default(),
-            fingers: Vec::new(),
+            keyboard: platform::Keyboard::default(),
             last_frame: now,
             start_time: now,
             last_title_update: now,
@@ -254,44 +253,18 @@ impl App {
         }
     }
 
-    /// A finger does what the left button of a mouse does; two turn, and move forward when spread.
+    /// Where something can be typed, a phone needs to be told to show its keyboard.
     fn touch(&mut self, touch: Touch) {
-        let at = (touch.location.x, touch.location.y);
-        let before = self.fingers.clone();
-        let known = before.iter().position(|f| f.0 == touch.id);
-        let explorer = &mut self.explorer;
-        match (touch.phase, known) {
-            (TouchPhase::Started, _) => {
-                self.fingers.push((touch.id, at));
-                if self.fingers.len() == 1 {
-                    explorer.pointer_moved(Some((at.0 as f32, at.1 as f32)));
-                    explorer.pointer_pressed(true);
-                }
-            }
-            (TouchPhase::Moved, Some(i)) => {
-                self.fingers[i].1 = at;
-                let share = 1.0 / self.fingers.len() as f64;
-                let from = before[i].1;
-                if i == 0 {
-                    explorer.pointer_moved(Some((at.0 as f32, at.1 as f32)));
-                }
-                explorer.pointer_dragged((from.0 - at.0) * share, (from.1 - at.1) * share);
-                if let ([(_, a), (_, b), ..], [(_, c), (_, d), ..]) =
-                    (&before[..], &self.fingers[..])
-                {
-                    let apart =
-                        |a: &(f64, f64), b: &(f64, f64)| (a.0 - b.0).hypot(a.1 - b.1).max(1.0);
-                    explorer.wheel((apart(c, d) / apart(a, b)).ln() * 6.0);
-                }
-            }
-            (TouchPhase::Ended | TouchPhase::Cancelled, Some(i)) => {
-                self.fingers.remove(i);
-                if self.fingers.is_empty() {
-                    explorer.pointer_released();
-                    explorer.pointer_moved(None);
-                }
-            }
-            (_, None) => {}
+        let phase = match touch.phase {
+            TouchPhase::Started => Phase::Down,
+            TouchPhase::Moved => Phase::Moved,
+            TouchPhase::Ended => Phase::Up,
+            TouchPhase::Cancelled => Phase::Cancelled,
+        };
+        let at = (touch.location.x as f32, touch.location.y as f32);
+        self.explorer.touch(touch.id, phase, at);
+        if phase == Phase::Up {
+            self.keyboard.show(self.explorer.hud.typing());
         }
     }
 
@@ -308,6 +281,14 @@ impl App {
         }
         if let Some(text) = explorer.copied.take() {
             self.clipboard.set(&text);
+        }
+        if let Some(text) = self.keyboard.typed() {
+            explorer.retype(&text);
+        }
+        if self.keyboard.entered() {
+            explorer.key_pressed(Key::Enter, false);
+            explorer.key_released(Key::Enter);
+            self.keyboard.show(explorer.hud.typing());
         }
         let settings = Settings::of(explorer);
         if settings != self.settings {
@@ -489,6 +470,7 @@ impl ApplicationHandler for App {
                 self.explorer.pointer_moved(None);
             }
             WindowEvent::MouseInput { state, button, .. } => {
+                self.explorer.hud.touch = false;
                 if matches!(button, MouseButton::Left | MouseButton::Right) {
                     if state == ElementState::Pressed {
                         self.explorer.pointer_pressed(button == MouseButton::Left);
@@ -557,7 +539,9 @@ impl ApplicationHandler for App {
 /// Physical pixels per unit of the interface: what the system says, but less in windows too small for that,
 /// such as a phone's.
 fn scale_for((width, height): (u32, u32), factor: f32) -> f32 {
-    let room = (width as f32 / 760.0).min(height as f32 / 450.0);
+    // Held upright, a phone gets an interface of its own.
+    let wide = if width < height { 372.0 } else { 760.0 };
+    let room = (width as f32 / wide).min(height as f32 / 450.0);
     room.clamp(factor * 0.6, factor)
 }
 
@@ -615,6 +599,9 @@ mod tests {
         assert_eq!(scale_for((1920, 1080), 1.0), 1.0);
         assert_eq!(scale_for((3840, 2160), 2.0), 2.0);
         assert_eq!(scale_for((1520, 1080), 3.0), 2.0);
-        assert!((scale_for((900, 1950), 3.0) - 1.8).abs() < 1e-6);
+        // Phones, upright and on their side.
+        assert_eq!(scale_for((1116, 2400), 3.5), 3.0);
+        assert_eq!(scale_for((2400, 1125), 3.5), 2.5);
+        assert!((scale_for((900, 700), 3.0) - 1.8).abs() < 1e-6);
     }
 }
