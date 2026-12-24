@@ -251,6 +251,15 @@ Arriving at a place through an event shows the place as it was then.
   *Done: banks slope into the water, waterlines wander a little, corners between rivers are rounded, and tiles
   with cliffs cast far shadows with their full mesh. Rims of cliffs that turn away from the sun can still look
   ragged from about half a kilometre, where the light just grazes them.*
+- [x] **5.8 Seen from afar**: cities, Urithiru, camps and villages should look from any distance like they do from
+  nearby, and nothing should pop up on the way.
+  *Done: houses are drawn until they are about a pixel, 16 km away (it was 3 to 7), in a tier of cells of their
+  own, and shrink over the last eighth of their range. Beyond, terrain tiles are painted with the colours of all
+  that is built on them (`built_colours` in `objects.rs`, levels 3 to 9), so a city can be made out from about 250
+  km. Rivers narrower than a texel are painted as well (`streams.rs`); they used to break up at 100 km and vanish.
+  The green of farmed country fades in over four levels instead of at one. Compare a place at several distances
+  after changes there. Mid-range views of a city now hold up to 35,000 solids where it was some hundreds, about as
+  many as from within; unmeasured on real hardware.*
 
 ## 6. Characters
 

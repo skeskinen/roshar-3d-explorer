@@ -212,6 +212,27 @@ impl RoadIndex {
     }
 }
 
+/// Which places without a name count.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Wild {
+    None,
+    /// Villages and hamlets, whose fields are seen from afar.
+    Villages,
+    /// Also the huts of shepherds.
+    All,
+}
+
+impl Wild {
+    /// Those that show on the terrain of a detail level.
+    pub fn at(lod: u8) -> Self {
+        match lod {
+            0..=3 => Self::None,
+            4 | 5 => Self::Villages,
+            _ => Self::All,
+        }
+    }
+}
+
 /// Pre-filtered habitation context covering a world bounding box (one `ZonePack` or a single point).
 pub struct ZoneHabContext<'a> {
     world: &'a WorldPack,
@@ -271,19 +292,14 @@ const STILT_CELL_M: f64 = 1_536.0;
 impl<'a> ZoneHabContext<'a> {
     /// Gather all canonical features + deterministic wilderness settlements whose
     /// influence (including farmland halos and lanes) can overlap `[min_xy, max_xy]`.
-    pub fn for_bounds(
-        world: &'a WorldPack,
-        min_xy: DVec2,
-        max_xy: DVec2,
-        include_wilderness: bool,
-    ) -> Self {
-        Self::gather(world, min_xy, max_xy, include_wilderness)
+    pub fn for_bounds(world: &'a WorldPack, min_xy: DVec2, max_xy: DVec2, wild: Wild) -> Self {
+        Self::gather(world, min_xy, max_xy, wild)
     }
 
     /// Context for object placement in `[min_xy, max_xy]`. Bounds should include a margin (see
     /// `emit_habitation_solids`).
     pub fn for_objects(world: &'a WorldPack, min_xy: DVec2, max_xy: DVec2) -> Self {
-        Self::gather(world, min_xy, max_xy, true)
+        Self::gather(world, min_xy, max_xy, Wild::All)
     }
 
     /// The part of this context that can affect points inside `[min_xy, max_xy]`.
@@ -316,12 +332,7 @@ impl<'a> ZoneHabContext<'a> {
         }
     }
 
-    fn gather(
-        world: &'a WorldPack,
-        min_xy: DVec2,
-        max_xy: DVec2,
-        include_wilderness: bool,
-    ) -> Self {
+    fn gather(world: &'a WorldPack, min_xy: DVec2, max_xy: DVec2, wild: Wild) -> Self {
         // 1. Overlapping SpotOverrides.
         let spots: Vec<&SpotOverride> = world
             .all_spots()
@@ -350,7 +361,7 @@ impl<'a> ZoneHabContext<'a> {
             }
         }
 
-        if include_wilderness {
+        if wild != Wild::None {
             // 4. Tier A: Procedural Villages & Hamlets on a 4,096 m world hash grid.
             let v_pad = site_reach_m(SettlementKind::Village.radius_m());
             let vx0 = ((min_xy.x - v_pad) / VILLAGE_CELL_M).floor() as i64;
@@ -381,7 +392,12 @@ impl<'a> ZoneHabContext<'a> {
             let hy1 = ((max_xy.y + h_pad) / HUT_CELL_M).floor() as i64;
 
             let existing_major_count = sites.len();
-            for cy in hy0..=hy1 {
+            let huts = if wild == Wild::All {
+                hy0..hy1 + 1
+            } else {
+                0..0
+            };
+            for cy in huts {
                 for cx in hx0..=hx1 {
                     if let Some(site) = eval_proc_hut(world, cx, cy, &sites[..existing_major_count])
                     {
@@ -441,7 +457,7 @@ pub fn find_nearest_shepherd_hut(
 ) -> Option<(DVec2, f32)> {
     let min_xy = near_xy - DVec2::splat(search_radius_m);
     let max_xy = near_xy + DVec2::splat(search_radius_m);
-    let ctx = ZoneHabContext::for_bounds(world, min_xy, max_xy, true);
+    let ctx = ZoneHabContext::for_bounds(world, min_xy, max_xy, Wild::All);
     ctx.sites
         .iter()
         .filter(|s| s.kind == SettlementKind::ShepherdHut)
@@ -4229,8 +4245,8 @@ mod tests {
             .find(|s| s.kind == SettlementKind::Capital)
             .unwrap();
         let p = capital.pos + DVec2::X * (3.8 * town_radius_m(world, capital) as f64);
-        let full = ZoneHabContext::for_bounds(world, capital.pos, p, false);
-        let local = ZoneHabContext::for_bounds(world, p, p, false);
+        let full = ZoneHabContext::for_bounds(world, capital.pos, p, Wild::None);
+        let local = ZoneHabContext::for_bounds(world, p, p, Wild::None);
         for ctx in [local, full.narrowed(p, p)] {
             assert!(ctx.sites.iter().any(|s| s.pos == capital.pos));
         }
@@ -4248,7 +4264,7 @@ mod tests {
             (centre + DVec2::new(-117_000.0, 40_000.0), 14_000.0),
             (centre, 8_000.0),
         ] {
-            let ctx = ZoneHabContext::for_bounds(world, at - half, at + half, true);
+            let ctx = ZoneHabContext::for_bounds(world, at - half, at + half, Wild::All);
             for s in ctx.sites.iter().filter(|s| !s.is_canonical) {
                 let inside = base.chasms.inside(s.pos);
                 assert!(

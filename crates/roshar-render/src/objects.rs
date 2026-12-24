@@ -82,7 +82,7 @@ pub(crate) struct DrawCell {
     pub cell: Arc<ReadyCell>,
     /// Entirely inside the frustum, so its objects need no individual test.
     pub inside: bool,
-    /// `0..1` growth of plants in a cell that arrived after it should have been visible.
+    /// `0..1` growth of what is in a cell that arrived after it should have been visible.
     pub growth: f32,
 }
 

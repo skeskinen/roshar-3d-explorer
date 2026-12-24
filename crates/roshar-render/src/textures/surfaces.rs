@@ -662,3 +662,26 @@ fn scatter_surface(tile: &mut [u8], size: usize, material: Material) {
         fleck(tile, size, at, angle, extent, colour);
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// `roshar_gen` paints towns on distant ground in these colours.
+    #[test]
+    fn means_are_those_known_to_the_generator() {
+        for m in Material::ALL {
+            let tile = generate(m, 128);
+            let mut sum = [0.0f32; 3];
+            for px in tile.chunks_exact(4) {
+                for (s, c) in sum.iter_mut().zip(px) {
+                    *s += super::super::srgb_u8_to_linear(*c);
+                }
+            }
+            let mean = sum.map(|s| s / (tile.len() / 4) as f32);
+            let known = roshar_gen::MATERIAL_RGB[m as usize];
+            let off = mean.iter().zip(known).map(|(a, b)| (a - b).abs());
+            assert!(off.fold(0.0, f32::max) < 0.01, "{m:?}: {mean:.3?}");
+        }
+    }
+}

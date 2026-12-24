@@ -51,13 +51,15 @@ impl ReadySolid {
         let s = &c.solid;
         let mut inst = SolidInst::new(s, s.pos);
         inst.pos_mat[3] += if there { 128.0 } else { 0.0 };
+        let shrinks = roshar_gen::solid_shrinks_with_distance(s);
         Self {
             inst,
             radius: s.half.length().max(1.0) * 1.15,
             range_m: c.range_m,
             shape: s.shape as u16,
-            shrinks: roshar_gen::solid_shrinks_with_distance(s) as u16,
-            sinks: 0.36 * ((s.rot.normalize().inverse() * Vec3::Z).abs()).dot(s.half),
+            shrinks: shrinks as u16,
+            sinks: if shrinks { 0.36 } else { 1.0 }
+                * ((s.rot.normalize().inverse() * Vec3::Z).abs()).dot(s.half),
         }
     }
 
@@ -325,9 +327,15 @@ impl SolidRenderer {
                 }
                 let mut inst = s.inst;
                 (inst.pos_mat[0], inst.pos_mat[1], inst.pos_mat[2]) = (rel.x, rel.y, rel.z);
-                if s.shrinks > 0 {
-                    let fade = distance_fade(dist * scale, s.range_m);
-                    // Sink the centre along with the size so the stone stays on the ground.
+                // Stones and plants stand alone, and get smaller from farther on than the parts of houses.
+                let left = distance_fade(dist * scale, s.range_m);
+                let fade = if s.shrinks > 0 {
+                    left
+                } else {
+                    (left * 1.7).min(1.0)
+                } * dc.growth;
+                if fade < 1.0 {
+                    // Sink the centre along with the size so it stays on the ground.
                     inst.pos_mat[2] -= s.sinks * (1.0 - fade);
                     inst.half_uv[..3].iter_mut().for_each(|h| *h *= fade);
                 }

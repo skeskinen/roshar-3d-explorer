@@ -192,7 +192,7 @@ impl<'a> Evaluator<'a> {
     fn new(world: &'a WorldPack, lod: u8, min: DVec2, max: DVec2) -> Self {
         let texel = texel_m(lod);
         let anchors = geology::filter_warp_anchors(world, min, max);
-        let hab = ZoneHabContext::for_bounds(world, min, max, lod >= 6);
+        let hab = ZoneHabContext::for_bounds(world, min, max, habitation::Wild::at(lod));
         let grid = HabGrid::new(&hab, min, max);
         let chasms = crate::land::land(world).base().map(|b| &b.chasms);
         Self {
@@ -202,7 +202,7 @@ impl<'a> Evaluator<'a> {
             hab,
             grid,
             texel,
-            macro_cover: lod <= 2,
+            macro_cover: lod <= 4,
         }
     }
 
@@ -546,7 +546,7 @@ mod tests {
             // Centre a patch boundary exactly on a road, not just near it.
             for &p in road.points.iter().step_by(100) {
                 let (min, max) = (p - 8192.0, p + 8192.0);
-                let wide = ZoneHabContext::for_bounds(world, min, max, false);
+                let wide = ZoneHabContext::for_bounds(world, min, max, habitation::Wild::None);
                 let Some(grid) = HabGrid::new(&wide, min, max) else {
                     continue;
                 };

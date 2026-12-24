@@ -45,6 +45,7 @@ The plan and its order are in [TODO.md](TODO.md); the design for figures and the
 1. **Whole-World Region Grid + 13-Level Quadtree (`LOD 0..=12`)**:
    - Roshar (`5,242.88 km × 3,145.73 km`, right-handed `x` east, `y` north, `z` up in metres) is partitioned into `20 × 12 = 240` Regions (`262,144 m` each).
    - Every region stays resident on the GPU at `LOD 0` using adaptive shared instanced patches (`4×4` open ocean, `16×16` plains, `32×32` mountains/coasts/islands/Shattered Plains) plus a baked world relief map, so the entire continent renders at all times within a mobile-friendly triangle budget.
+   - Objects live in cells of five tiers (`OBJECT_TIERS`), each part until it is about a pixel wide. Coarser terrain tiles show towns and narrow rivers as colours of the ground instead.
    - Zooming anywhere subdivides a `2×2` quadtree down to `LOD 12` (`64 m` chunks), caching active zones in a bounded LRU GPU atlas (`768` slots) with outward skirts hiding LOD seams.
 2. **Orbital-to-Ground Precision & WebGPU/WebGL2 Floor**:
    - Reversed-Z infinite perspective (`Depth32Float`, clear `0.0`, `GreaterEqual`, altitude-scaled near plane) with `f64` camera-relative offsets computed on CPU before upload.

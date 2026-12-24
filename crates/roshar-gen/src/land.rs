@@ -7,6 +7,7 @@ use std::collections::HashMap;
 use std::ops::Range;
 use std::sync::OnceLock;
 
+use crate::streams::{Stretch, stretches};
 use glam::DVec2;
 use rayon::prelude::*;
 use roshar_lore::terrain::ShatteredPlainsControl;
@@ -80,6 +81,7 @@ pub struct Land {
     pub(crate) cities: Vec<City>,
     pub(crate) camps: Vec<City>,
     beyond: OnceLock<Vec<Site>>,
+    streams: OnceLock<Vec<Stretch>>,
 }
 
 /// The land of `world`, decoded from its pack on first use. Panics on a corrupt pack; call
@@ -103,6 +105,7 @@ impl Land {
                 cities: world.cities.iter().map(City::new).collect(),
                 camps: world.warcamps.iter().map(City::camp).collect(),
                 beyond: OnceLock::new(),
+                streams: OnceLock::new(),
             });
         }
         let shattered = ShatteredPlainsControl {
@@ -121,6 +124,7 @@ impl Land {
             cities: world.cities.iter().map(City::new).collect(),
             camps: world.warcamps.iter().map(City::camp).collect(),
             beyond: OnceLock::new(),
+            streams: OnceLock::new(),
         };
         land.calderas = land.find_calderas(world.seed);
         Ok(land)
@@ -129,6 +133,12 @@ impl Land {
     /// What stands in Shadesmar only. Made when somebody first goes there.
     pub(crate) fn beyond(&self, world: &WorldPack) -> &[Site] {
         self.beyond.get_or_init(|| beyond::sites(world))
+    }
+
+    /// All pieces of all rivers.
+    pub(crate) fn streams(&self) -> &[Stretch] {
+        self.streams
+            .get_or_init(|| self.base.as_ref().map(stretches).unwrap_or_default())
     }
 
     pub fn base(&self) -> Option<&TerrainBase> {

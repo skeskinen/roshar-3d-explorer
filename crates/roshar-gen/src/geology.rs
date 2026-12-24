@@ -1775,7 +1775,7 @@ fn geo_sample_inner(
     let mut is_river_water = false;
     if t.river_m < f32::INFINITY && caldera.blend < 0.5 {
         let half = t.river_width * 0.5;
-        let resolved = 1.0 - smoothstep(half * 1.15, half * 2.4, cell_size_m);
+        let resolved = crate::streams::resolved(t.river_width, cell_size_m);
         let plain = half + (t.river_width * 1.2).clamp(60.0, 320.0);
         floodplain = (1.0 - smoothstep(half * 1.15, plain, t.river_m))
             * smoothstep(half + 2.0, half + 14.0, t.river_m)
@@ -1900,6 +1900,8 @@ fn geo_sample_inner(
                         * (1.0 - smoothstep(700.0, 1_000.0, height))
                         * (1.0 - smoothstep(0.03, 0.08, slope))
                         * zone.arable()
+                        // Finer levels show the fields themselves. Little by little, it is not seen to change.
+                        * ((cell_size_m / 128.0).log2() * 0.14 + 0.14).clamp(0.0, 0.55)
                 } else {
                     0.0
                 },

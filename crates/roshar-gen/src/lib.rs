@@ -40,6 +40,7 @@ mod roads;
 mod ruins;
 pub mod shadesmar;
 mod ships;
+mod streams;
 mod surface;
 pub mod terrain_lint;
 mod tower;
@@ -63,11 +64,13 @@ pub use habitation::{
 };
 pub use hydrology::{HydrologyReport, verify_world_hydrology};
 pub use objects::{
-    CellId, CellPlant, CellSolid, OBJECT_TIERS, ObjectCell, ObjectTier, THERE, TIER_COUNT,
-    generate_object_cell, object_cell_ground_span, objects_in_node, solid_shrinks_with_distance,
+    CellId, CellPlant, CellSolid, MATERIAL_RGB, OBJECT_TIERS, ObjectCell, ObjectTier, PAINTED_LODS,
+    THERE, TIER_COUNT, built_colours, generate_object_cell, object_cell_ground_span,
+    objects_in_node, solid_shrinks_with_distance,
 };
 pub use rall_ground::{ROOF_HALF_M, ROOF_M, overhang, shade_reach_m};
 pub use ruins::ruins;
+pub use streams::unresolved_rivers;
 pub use surface::{
     REGION_TEXELS, SURFACE_CELL, Surface, TILE_MAX_LOD, TILE_TEXELS, sample_surface, texel_m,
     tile_texels,
@@ -148,7 +151,7 @@ pub struct Site {
 
 pub fn site(world: &WorldPack, xy: DVec2) -> Site {
     let geo = geology::geo_sample(world, xy);
-    let ctx = habitation::ZoneHabContext::for_bounds(world, xy, xy, true);
+    let ctx = habitation::ZoneHabContext::for_bounds(world, xy, xy, habitation::Wild::All);
     let hab = habitation::apply_habitation_mod(xy, &geo, &ctx);
     let canopy = biology::compute_canopy(world.seed, xy, &geo, hab.ground, hab.cleared, 0.5);
     Site {
@@ -236,11 +239,8 @@ pub fn generate_zone(world: &WorldPack, node: NodeId) -> ZonePack {
     // The base terrain indexes river segments. Only warp anchors and local habitation need filtering.
     let warp_anchors = geology::filter_warp_anchors(world, origin, max_xy);
 
-    // Include procedural wilderness villages/huts once node size <= 4 km (LOD >= 6),
-    // keeping coarse orbital/regional tiles ultra-fast while preserving exact height
-    // continuity at all detail scales (LOD 6..=13).
-    let include_wilderness = node.lod >= 6;
-    let hab_ctx = habitation::ZoneHabContext::for_bounds(world, origin, max_xy, include_wilderness);
+    let wild = habitation::Wild::at(node.lod);
+    let hab_ctx = habitation::ZoneHabContext::for_bounds(world, origin, max_xy, wild);
 
     // At regional LOD 1..4, use smooth fractal-warped regional cover (no fine sub-grid Shale speckles).
     let use_macro_cover = node.lod <= 4;
@@ -677,7 +677,12 @@ mod tests {
                 let at = |xy: DVec2, lod: u8| {
                     let cell = (NodeId::new(lod, 0, 0).size_m() / NODE_QUADS as f64) as f32;
                     let anchors = geology::filter_warp_anchors(world, xy, xy);
-                    let hab = habitation::ZoneHabContext::for_bounds(world, xy, xy, lod >= 6);
+                    let hab = habitation::ZoneHabContext::for_bounds(
+                        world,
+                        xy,
+                        xy,
+                        habitation::Wild::at(lod),
+                    );
                     let g = geology::geo_sample_at_scale(world, xy, &anchors, cell, lod <= 4);
                     habitation::apply_habitation_mod(xy, &g, &hab).height
                 };
@@ -725,8 +730,12 @@ mod tests {
                 let actual = super::generate_zone(world, id);
                 let origin = id.origin_m();
                 let anchors = geology::filter_warp_anchors(world, origin, origin + size);
-                let ctx =
-                    habitation::ZoneHabContext::for_bounds(world, origin, origin + size, true);
+                let ctx = habitation::ZoneHabContext::for_bounds(
+                    world,
+                    origin,
+                    origin + size,
+                    habitation::Wild::All,
+                );
                 for i in 0..actual.cover.len() {
                     let x = i % NODE_QUADS as usize;
                     let y = i / NODE_QUADS as usize;
@@ -942,7 +951,7 @@ mod tests {
             })
         };
         let heights = |xy: DVec2| {
-            let hab = habitation::ZoneHabContext::for_bounds(world, xy, xy, true);
+            let hab = habitation::ZoneHabContext::for_bounds(world, xy, xy, habitation::Wild::All);
             let g = geology::geo_sample(world, xy);
             let h = habitation::apply_habitation_mod(xy, &g, &hab).height;
             (g.height, h)

@@ -10,7 +10,10 @@
 
 use glam::{DVec2, Vec3};
 use roshar_gen::cover::{Tone, ground_rgb, ground_roughness};
-use roshar_gen::{SURFACE_CELL, Surface, sample_surface, texel_m, tile_texels};
+use roshar_gen::{
+    PAINTED_LODS, SURFACE_CELL, Surface, built_colours, sample_surface, texel_m, tile_texels,
+    unresolved_rivers,
+};
 use roshar_pack::{Biome, Ground, NodeId, WORLD_HEIGHT_M, WORLD_WIDTH_M, WorldPack};
 
 /// Colour and normal tiles: 3 gutter texels, 129 nodes, 4 gutter texels.
@@ -633,6 +636,28 @@ fn bake_with(
         origin: APRON as usize * s.width + APRON as usize,
     };
 
+    let built = (PAINTED_LODS.contains(&id.lod))
+        .then(|| {
+            built_colours(
+                world,
+                world_xy(-APRON, -APRON) - 0.5 * texel,
+                texel,
+                s.width,
+            )
+        })
+        .flatten();
+    let rivers = unresolved_rivers(
+        world,
+        world_xy(-APRON, -APRON) - 0.5 * texel,
+        texel,
+        s.width,
+    );
+    // Close by, the houses themselves are looked at, and what is between them.
+    let painted = smoothstep(2.0, 8.0, t);
+    if cancelled() {
+        return None;
+    }
+
     let z = surface_heights(&s);
     let side = COLOR_SIDE as i64 - 128 + n;
     let g = COLOR_GUTTER as i64;
@@ -662,6 +687,23 @@ fn bake_with(
             // Fine texels show the rock of the walls and floors themselves.
             let chasm = s.chasm[i] * smoothstep(3.0, 18.0, t);
             let (rgb, rough) = land_colour(&site, i, ground, &tone, xy, n_true, chasm);
+            // Under the sky, as bright as the water of wider rivers looks.
+            let water = rivers.as_ref().map_or(0.0, |r| r[i].min(1.0).powf(0.7));
+            let rgb = rgb.lerp(Vec3::new(0.025, 0.12, 0.20), water);
+            let (rgb, rough) = match built.as_ref().map(|b| b[i]) {
+                Some([r, g, b, share]) if share > 0.0 => {
+                    let k = share * painted;
+                    // Dark roofs and lit walls, which a texel is too wide to tell apart.
+                    let (x, y, _) = floor2(xy / texel + 0.5);
+                    let own = hash(x, y) as f32 / u32::MAX as f32 - 0.5;
+                    let speckle = 1.0 + own * mix(1.1, 0.45, smoothstep(5.0, 7.0, t.log2()));
+                    (
+                        rgb.lerp(Vec3::new(r, g, b) * speckle, k),
+                        mix(rough, 0.8, k),
+                    )
+                }
+                _ => (rgb, rough),
+            };
             colour.push(rgb.extend(rough));
             normal.push(glam::Vec4::new(
                 n_shade.x * 0.5 + 0.5,
@@ -1049,7 +1091,7 @@ mod tests {
     #[test]
     fn neighbouring_tiles_share_border_texels_in_every_texture() {
         let Some(world) = real_world() else { return };
-        for (i, s) in world.settlements.iter().enumerate().step_by(2) {
+        for (i, s) in world.settlements.iter().enumerate() {
             let id = node_at(s.pos, 1 + (i % 12) as u8);
             let a = bake(&world, id);
             for (b, east) in [
@@ -1066,10 +1108,15 @@ mod tests {
                                 } else {
                                     ((content + u) * side + v, u * side + v)
                                 };
-                                assert_eq!(
-                                    x[p * bytes..][..bytes],
-                                    y[q * bytes..][..bytes],
-                                    "{what} of {id:?} east {east} at {u},{v}"
+                                let (p, q) = (&x[p * bytes..][..bytes], &y[q * bytes..][..bytes]);
+                                // Each tile adds up its buildings from its own corner, which
+                                // may round the last bit of a painted colour differently.
+                                let painted =
+                                    what.starts_with("albedo") && PAINTED_LODS.contains(&id.lod);
+                                let off = p.iter().zip(q).map(|(p, q)| p.abs_diff(*q)).max();
+                                assert!(
+                                    off <= Some(painted as u8),
+                                    "{what} of {id:?} east {east} at {u},{v}: {p:?} and {q:?}"
                                 );
                             }
                         }

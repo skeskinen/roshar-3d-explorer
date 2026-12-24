@@ -16,6 +16,7 @@ use crate::{
     geology::{self, BoulderKind},
     habitation::{self, EmitArea, ZoneHabContext},
     noise::{hash2, splitmix64, u64_to_f32},
+    streams::corners,
 };
 
 /// Cell size and visibility range of one tier.
@@ -28,7 +29,7 @@ pub struct ObjectTier {
 
 /// Finest first. Object ranges are `(previous range, range]`, except that plants and boulders are
 /// assigned by kind: undergrowth and field stones to tier 0, trees and boulders to tier 1.
-pub const OBJECT_TIERS: [ObjectTier; 4] = [
+pub const OBJECT_TIERS: [ObjectTier; 5] = [
     ObjectTier {
         cell_m: 128.0,
         range_m: 600.0,
@@ -40,6 +41,11 @@ pub const OBJECT_TIERS: [ObjectTier; 4] = [
     ObjectTier {
         cell_m: 4_096.0,
         range_m: 7_000.0,
+    },
+    // Houses, until they are a pixel.
+    ObjectTier {
+        cell_m: 8_192.0,
+        range_m: 16_000.0,
     },
     ObjectTier {
         cell_m: 32_768.0,
@@ -124,27 +130,32 @@ pub struct ObjectCell {
     pub max_z: f32,
 }
 
-/// Distance at which terrain used to refine to `min_lod`, which is when such solids appeared.
+/// The tier of what is seen from everywhere.
+const FARTHEST: u8 = THERE - 1;
+
+/// How far a detail level is worth its triangles. The coarser ones hold what makes the outline of a place.
 fn lod_range_m(min_lod: u8) -> f32 {
     match min_lod {
         0..=5 => 142_000.0,
-        6 => 28_200.0,
-        7 => 14_100.0,
-        8 => 7_000.0,
-        9 => 4_200.0,
-        10 => 2_400.0,
+        6 => 60_000.0,
+        7 | 8 => 16_000.0,
+        9 => 9_000.0,
+        10 => 3_600.0,
         11 => 1_200.0,
         12 => 600.0,
         _ => 300.0,
     }
 }
 
-/// Visibility range of a building part or landmark: until it is about a pixel high, but not beyond
+/// Visibility range of a building part or landmark: until all of it is a pixel or two, but not beyond
 /// the range of its detail level.
 fn solid_range_m(s: &Solid) -> f32 {
-    (s.half.length().max(1.0) * 420.0)
-        .max(600.0)
-        .min(lod_range_m(s.min_lod))
+    (s.half.length().max(1.0) * 2_000.0).clamp(600.0, lod_range_m(s.min_lod).max(600.0))
+}
+
+/// Boulders are many, and look like the ground they lie on.
+fn boulder_range_m(s: &Solid) -> f32 {
+    (s.half.length().max(1.0) * 420.0).clamp(600.0, lod_range_m(s.min_lod).max(600.0))
 }
 
 /// Tall trees stay visible farther than low rockbuds (390-1080 m).
@@ -405,8 +416,8 @@ pub fn generate_object_cell(world: &WorldPack, id: CellId) -> ObjectCell {
         cell.measure();
         return cell;
     }
-    // Only canonical settlements and authored spots own anything visible beyond 7 km.
-    if id.tier == 3 && !has_canonical_site(world, origin, size) {
+    // Only canonical settlements and authored spots own anything visible beyond 16 km.
+    if id.tier == FARTHEST && !has_canonical_site(world, origin, size) {
         return cell;
     }
 
@@ -437,7 +448,7 @@ pub fn generate_object_cell(world: &WorldPack, id: CellId) -> ObjectCell {
         cell.solids
             .extend(placer.boulders(kind).into_iter().map(|solid| CellSolid {
                 solid,
-                range_m: solid_range_m(&solid).min(tier.range_m),
+                range_m: boulder_range_m(&solid).min(tier.range_m),
             }));
     }
     if id.tier <= 1 {
@@ -454,6 +465,113 @@ pub fn generate_object_cell(world: &WorldPack, id: CellId) -> ObjectCell {
 
     cell.measure();
     cell
+}
+
+/// Mean linear colour of each material's texture (kept in step with the renderer's `textures/surfaces.rs`).
+pub const MATERIAL_RGB: [[f32; 3]; Material::COUNT] = [
+    [0.368, 0.322, 0.248],
+    [0.089, 0.092, 0.100],
+    [0.762, 0.708, 0.601],
+    [0.211, 0.115, 0.050],
+    [0.143, 0.159, 0.176],
+    [0.728, 0.703, 0.636],
+    [0.356, 0.210, 0.072],
+    [0.303, 0.278, 0.230],
+    [0.625, 0.365, 0.168],
+    [0.557, 0.774, 0.925],
+    [0.462, 0.421, 0.358],
+    [0.385, 0.203, 0.131],
+    [0.097, 0.117, 0.134],
+    [0.224, 0.213, 0.161],
+    [0.504, 0.404, 0.285],
+    [0.563, 0.505, 0.399],
+    [0.470, 0.470, 0.470],
+];
+
+/// Levels of terrain tiles that show what is built as colours of the ground: from where they are
+/// looked at, houses are a pixel or not drawn any more.
+pub const PAINTED_LODS: std::ops::RangeInclusive<u8> = 3..=9;
+
+/// What is built on the ground of a square of `side x side` texels, as seen from a height far away:
+/// its mean colour, and in the last place the share of the texel that it hides. `None` where nothing is.
+pub fn built_colours(
+    world: &WorldPack,
+    min: DVec2,
+    texel: f64,
+    side: usize,
+) -> Option<Vec<[f32; 4]>> {
+    // Long walls and rocks may lie across the edge, and every tile has to know of them.
+    let pad = 420.0 + texel;
+    let (origin, size) = (min - pad, side as f64 * texel + 2.0 * pad);
+    // Lone farms are too small for a level whose texels are wider than they are. Each building is
+    // judged by its own place, since the next tile may not have known of a farm at the edge.
+    let coarse = texel > 40.0;
+    let named = if coarse {
+        places_with_names(world, origin, size)
+    } else {
+        Vec::new()
+    };
+    if coarse && named.is_empty() {
+        return None;
+    }
+    let mut solids = Placer::new(world, origin, size).solids(if coarse { 8 } else { 9 });
+    if coarse {
+        solids.retain(|s| {
+            let p = origin + s.pos.truncate().as_dvec2();
+            named.iter().any(|(c, r)| c.distance_squared(p) < r * r)
+        });
+    }
+    if solids.is_empty() {
+        return None;
+    }
+    let area = (texel * texel) as f32;
+    let mut out = vec![[0.0f32; 4]; side * side];
+    for s in &solids {
+        if s.material == Material::StormlightGlass {
+            continue;
+        }
+        let tex = MATERIAL_RGB[s.material as usize];
+        let rgb: [f32; 3] = std::array::from_fn(|k| tex[k] * s.tint[k]);
+        // Its middle in texels, and the half axes as they lie on the ground.
+        let at = (s.pos.truncate().as_dvec2() - pad) / texel - 0.5;
+        let (a, b) = (s.rot * Vec3::X * s.half.x, s.rot * Vec3::Y * s.half.y);
+        let up = s.rot * Vec3::Z * s.half.z;
+        let axes = [a, b, up].map(|v| v.truncate() / texel as f32);
+        // The two that span most of it.
+        let [mut u, mut v] = [axes[0], axes[1]];
+        if axes[2].length() > u.length().min(v.length()) {
+            *(if u.length() < v.length() {
+                &mut u
+            } else {
+                &mut v
+            }) = axes[2];
+        }
+        let hides = 4.0 * u.perp_dot(v).abs() * area;
+        let n = [u, v].map(|v| ((v.length() * 2.0).ceil() as i32).clamp(1, 64));
+        let share = hides / area / (n[0] * n[1]) as f32;
+        for i in 0..n[0] * n[1] {
+            let k = |i: i32, n: i32| (2 * i + 1) as f32 / n as f32 - 1.0;
+            let p = at + (u * k(i % n[0], n[0]) + v * k(i / n[0], n[1])).as_dvec2();
+            for ((x, y), w) in corners(p) {
+                if (0..side as i64).contains(&x) && (0..side as i64).contains(&y) {
+                    let o = &mut out[y as usize * side + x as usize];
+                    let w = w * share;
+                    o.iter_mut().zip(rgb).for_each(|(o, c)| *o += c * w);
+                    o[3] += w;
+                }
+            }
+        }
+    }
+    for o in &mut out {
+        if o[3] > 0.0 {
+            let k = 1.0 / o[3];
+            o[..3].iter_mut().for_each(|c| *c *= k);
+            // The parts of a house lie above each other, but what stands between the houses is hidden
+            // behind them as well.
+            o[3] = o[3].min(1.0);
+        }
+    }
+    Some(out)
 }
 
 impl ObjectCell {
@@ -509,6 +627,22 @@ fn solids_there(world: &WorldPack, id: CellId) -> Vec<CellSolid> {
         }
     }
     out
+}
+
+/// Middle and radius of the towns, camps and authored spots that reach into a square.
+fn places_with_names(world: &WorldPack, origin: DVec2, size: f64) -> Vec<(DVec2, f64)> {
+    let towns = (world.settlements.iter()).map(|s| {
+        (
+            s.pos,
+            1.2 * habitation::town_radius_m(world, s) as f64 + 200.0,
+        )
+    });
+    let camps =
+        (crate::land::land(world).camps.iter()).map(|c| (c.plan.center, c.radius_m as f64 + 200.0));
+    let spots = (world.all_spots()).map(|s| (s.center, s.radius_m as f64 + 60.0));
+    (towns.chain(camps).chain(spots))
+        .filter(|&(c, r)| c.distance(c.clamp(origin, origin + size)) < r)
+        .collect()
 }
 
 fn has_canonical_site(world: &WorldPack, origin: DVec2, size: f64) -> bool {
@@ -733,7 +867,7 @@ mod tests {
                 q.min_element() > 0.03 && q.max_element() < 512.0 - 0.03
             };
             let mut cells = Vec::new();
-            for tier in 0..4u8 {
+            for tier in 0..THERE {
                 let (a, b) = (
                     CellId::at(tier, win),
                     CellId::at(tier, win + DVec2::splat(511.0)),
@@ -799,11 +933,55 @@ mod tests {
         assert!(solids > 3_000 && plants > 30_000);
     }
 
+    /// What the ground shows of a town is the same from either side of a tile's edge, and it covers it.
+    #[test]
+    fn towns_are_painted_on_distant_ground_without_seams() {
+        let Some(world) = real_world() else { return };
+        let town = world.settlements.iter().find(|s| s.name == "Kholinar");
+        let middle = (town.unwrap().pos / 512.0).round() * 512.0;
+        for texel in [8.0, 32.0, 128.0] {
+            let side = 48;
+            let at = |shift: f64| middle + DVec2::new(shift - 24.0, -24.0) * texel;
+            let of = |min| built_colours(world, min, texel, side).unwrap();
+            let (left, right) = (of(at(0.0)), of(at(16.0)));
+            for y in 0..side {
+                for x in 16..side {
+                    let (a, b) = (left[y * side + x], right[y * side + x - 16]);
+                    for (a, b) in a.iter().zip(b) {
+                        assert!((a - b).abs() < 1e-3, "{texel} m at {x}, {y}: {a} and {b}");
+                    }
+                }
+            }
+            let near = |k: usize| k.abs_diff(24) as f64 * texel < 600.0;
+            let inner = (0..side * side).filter(|k| near(k % side) && near(k / side));
+            let (n, sum) = inner.fold((0, 0.0), |(n, s), k| (n + 1, s + left[k][3]));
+            assert!(
+                sum / n as f32 > 0.5,
+                "{texel} m: {} covered",
+                sum / n as f32
+            );
+        }
+    }
+
+    #[test]
+    fn houses_are_seen_until_they_are_about_a_pixel() {
+        let Some(world) = real_world() else { return };
+        let town = world.settlements.iter().find(|s| s.name == "Kholinar");
+        let cell = generate_object_cell(world, CellId::at(3, town.unwrap().pos));
+        let houses = (cell.solids.iter()).filter(|s| s.solid.material == Material::Facade);
+        assert!(houses.clone().count() > 1_000);
+        for s in houses {
+            // At 1080 lines and 55 degrees a pixel is a thousandth of the distance.
+            let pixels = 2.0 * s.solid.half.length() / (s.range_m * 0.001);
+            assert!(pixels < 6.0 && s.range_m > 7_000.0, "{s:?}");
+        }
+    }
+
     #[test]
     fn cells_are_deterministic_and_large_landmarks_reach_far() {
         let Some(world) = real_world() else { return };
         for s in world.settlements.iter().step_by(4) {
-            for tier in 0..4 {
+            for tier in 0..THERE {
                 let id = CellId::at(tier, s.pos);
                 let (a, b) = (
                     generate_object_cell(world, id),
@@ -823,12 +1001,15 @@ mod tests {
             {
                 total += 1;
                 let p = sp.center + q.pos.truncate().as_dvec2();
-                let cell = generate_object_cell(world, CellId::at(3, p));
-                found += cell.solids.iter().any(|c| {
-                    c.solid.half == q.half
-                        && c.range_m >= (q.half.length() * 420.0).min(14_000.0)
-                        && (cell.id.origin_m() + c.solid.pos.truncate().as_dvec2()).distance(p)
-                            < 0.1
+                let cell = generate_object_cell(world, CellId::at(FARTHEST, p));
+                let near = generate_object_cell(world, CellId::at(FARTHEST - 1, p));
+                found += [cell, near].iter().any(|cell| {
+                    cell.solids.iter().any(|c| {
+                        c.solid.half == q.half
+                            && c.range_m >= (q.half.length() * 420.0).min(14_000.0)
+                            && (cell.id.origin_m() + c.solid.pos.truncate().as_dvec2()).distance(p)
+                                < 0.1
+                    })
                 }) as usize;
             }
         }
@@ -844,12 +1025,13 @@ mod tests {
         };
         let then = world.with_scene(Some(i));
         let scene = then.active_scene().unwrap();
-        // The parts of a house share a centre; they lie in the cells of the third tier.
+        // The parts of a house share a centre; they lie in the cells of the fourth tier, or the third.
         let houses = |world: &WorldPack| {
             let (mut bodies, mut roofs) = (HashMap::new(), Vec::new());
-            let middle = CellId::at(2, scene.center());
-            for (x, y) in (0..9).map(|k| (middle.x + k % 3 - 1, middle.y + k / 3 - 1)) {
-                let cell = generate_object_cell(world, CellId { tier: 2, x, y });
+            for (tier, k) in (2..4).flat_map(|tier| (0..9).map(move |k| (tier, k))) {
+                let middle = CellId::at(tier, scene.center());
+                let (x, y) = (middle.x + k % 3 - 1, middle.y + k / 3 - 1);
+                let cell = generate_object_cell(world, CellId { tier, x, y });
                 for s in cell.solids.iter().map(|s| s.solid) {
                     let at = cell.id.origin_m() + s.pos.truncate().as_dvec2();
                     if scene.ruined(at) == 0.0 {
