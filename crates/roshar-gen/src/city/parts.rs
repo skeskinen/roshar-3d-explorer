@@ -18,6 +18,44 @@ const DYES: [Tint; 7] = [
 ];
 
 impl Builder<'_> {
+    /// A small boat with an awning over its middle, or a load. `p` is at the height of the water.
+    pub(super) fn boat(&mut self, p: Vec3, yaw: f32, dice: &mut Dice) {
+        let beam = 1.05;
+        let half = Vec3::new(dice.range(3.2, 4.6), beam, 0.75);
+        let turn = if dice.unit() < 0.5 { 0.0 } else { TAU * 0.5 };
+        let off = Vec2::from_angle(yaw).perp() * dice.range(-1.6, 1.6);
+        let rot = Quat::from_rotation_z(yaw + turn);
+        let at = (p.truncate() + off).extend(p.z + 0.32);
+        let wood = dice.pick(&[[0.66, 0.46, 0.30], [0.42, 0.32, 0.26], [0.80, 0.60, 0.30]]);
+        self.put(at, rot, half, Shape::Hull, Material::Timber, wood, 9);
+        let load = Lot {
+            c: at.truncate(),
+            half: Vec2::new(half.x * 0.36, beam * 0.72),
+            yaw,
+        };
+        let cloth = dice.pick(&[[0.90, 0.70, 0.26], [0.70, 0.24, 0.20], [0.92, 0.88, 0.76]]);
+        let z = p.z + 0.9;
+        if dice.unit() < 0.5 {
+            let m = Material::Canvas;
+            self.block(load, z + 1.3, z + 1.9, Shape::GableRoof, m, cloth, 10);
+            for s in [-0.9f32, 0.9] {
+                let post = load.c + Vec2::from_angle(yaw) * load.half.x * s;
+                let m = Material::Timber;
+                self.column(post, z - 0.4, z + 1.7, (0.06, 0.06), m, wood, 11);
+            }
+        } else {
+            self.block(
+                load,
+                z - 0.4,
+                z + 0.5,
+                Shape::Box,
+                Material::Canvas,
+                cloth,
+                10,
+            );
+        }
+    }
+
     /// A dome on a short neck, with a ball and a spike on its tip.
     #[allow(clippy::too_many_arguments)]
     pub(super) fn bulb(

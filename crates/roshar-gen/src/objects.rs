@@ -150,6 +150,10 @@ fn lod_range_m(min_lod: u8) -> f32 {
 /// Visibility range of a building part or landmark: until all of it is a pixel or two, but not beyond
 /// the range of its detail level.
 fn solid_range_m(s: &Solid) -> f32 {
+    if s.min_lod > 12 && s.half.length() < 1.3 {
+        // There are many of them: until they are about four pixels high.
+        return (s.half.length() * 450.0).clamp(90.0, lod_range_m(s.min_lod));
+    }
     (s.half.length().max(1.0) * 2_000.0).clamp(600.0, lod_range_m(s.min_lod).max(600.0))
 }
 

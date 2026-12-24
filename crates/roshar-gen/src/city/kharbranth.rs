@@ -99,7 +99,7 @@ impl Builder<'_> {
         let own = dice.unit() < 0.3;
         let i = if own { dice.unit() } else { n.rem_euclid(1.0) };
         self.paint = Some(houses[(i * houses.len() as f32) as usize % houses.len()]);
-        self.house(lot, storeys, dice);
+        self.town_house(lot, storeys, dice);
         self.paint = None;
         // Bells hang at every door.
         let (lo, hi) = self.span(&lot);

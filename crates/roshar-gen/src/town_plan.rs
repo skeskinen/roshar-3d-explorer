@@ -404,7 +404,14 @@ fn piers(world: &WorldPack, center: DVec2, edge: &Outline, walled: bool) -> Vec<
         let shore = d * (r + 6.0 * k as f32);
         let long = if walled { 62.0 } else { 44.0 };
         let clear = (1..=8).all(|k| wet(shore + d * (long + 14.0) * k as f32 / 8.0));
-        let from = shore - d * 12.0;
+        // Boats need deep water, and people must get to them from the beach.
+        let Some(dry) = (1..=60).map(|k| shore - d * 2.0 * k as f32).find(|p| {
+            let g = geo_sample(world, center + p.as_dvec2());
+            !g.is_water && g.height > 0.5
+        }) else {
+            continue;
+        };
+        let from = dry - d * 4.0;
         if clear && out.len() < 6 && out.iter().all(|s| s.from.distance(from) > 74.0) {
             out.push(Strip {
                 from,
@@ -600,6 +607,7 @@ mod tests {
         let Some(world) = crate::tests::real_world() else {
             return;
         };
+        let mut piers = 0;
         for s in &world.settlements {
             use SettlementKind::*;
             if !matches!(s.kind, Capital | City | Town) {
@@ -611,6 +619,12 @@ mod tests {
             if plan.civics.is_empty() {
                 // Drawn by hand.
                 continue;
+            }
+            for p in &plan.piers {
+                let at = |p: Vec2| geo_sample(world, s.pos + p.as_dvec2());
+                assert!(!at(p.from).is_water, "{}: a pier begins at sea", s.name);
+                assert!(at(p.to).is_water, "{}: a pier ends on land", s.name);
+                piers += 1;
             }
             assert!(plan.wards.len() >= 4, "{}: {}", s.name, plan.wards.len());
             assert!(!plan.gates.is_empty(), "{}", s.name);
@@ -644,5 +658,6 @@ mod tests {
                 assert!(area > 0.0, "{}: a ward goes the wrong way round", s.name);
             }
         }
+        assert!(piers > 20, "only {piers} piers");
     }
 }

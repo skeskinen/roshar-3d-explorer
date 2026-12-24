@@ -98,6 +98,8 @@ mod azimir;
 mod blade;
 mod camp;
 mod crypts;
+mod fronts;
+pub(crate) use fronts::NEAR;
 mod kasitor;
 mod kharbranth;
 mod klna;
@@ -122,6 +124,27 @@ struct Built {
 }
 
 impl City {
+    /// Share of streets and yards in the four cells of the plan around a place.
+    pub fn paved(&self, xy: DVec2) -> f32 {
+        let p = xy - self.plan.center;
+        if p.abs().max_element() > self.radius_m as f64 + GLACIS_M as f64 {
+            return 0.0;
+        }
+        let at = (p.as_vec2() - self.min) / CELL_M - 0.5;
+        let (cell, t) = (at.floor(), at - at.floor());
+        let rows = self.raster.len() / self.cols;
+        let share = |dx: usize, dy: usize| {
+            let (x, y) = (cell.x + dx as f32, cell.y + dy as f32);
+            if x < 0.0 || y < 0.0 || x as usize >= self.cols || y as usize >= rows {
+                return 0.0;
+            }
+            let ground = self.raster[y as usize * self.cols + x as usize];
+            f32::from(matches!(ground, CityGround::Street | CityGround::Yard))
+        };
+        let row = |dy| share(0, dy) * (1.0 - t.x) + share(1, dy) * t.x;
+        row(0) * (1.0 - t.y) + row(1) * t.y
+    }
+
     pub fn new(plan: &CityPlan) -> Self {
         let pad = Vec2::splat(GLACIS_M + 4.0);
         let min = plan.wall.iter().copied().reduce(Vec2::min).unwrap() - pad;
@@ -899,7 +922,11 @@ impl<'a> Builder<'a> {
                 // No house stands on a cliff between two terraces.
                 let (lo, hi) = self.span(lot);
                 if self.city.plan.wards.is_empty() || hi - lo < STOREY_M * 1.3 {
-                    self.house(*lot, storeys, &mut dice);
+                    if i < rows {
+                        self.town_house(*lot, storeys, &mut dice);
+                    } else {
+                        self.house(*lot, storeys, &mut dice);
+                    }
                 }
             }
         }
@@ -960,7 +987,7 @@ impl<'a> Builder<'a> {
                 }
                 lots.push(lot);
                 let storeys = dice.pick(&[2, 3, 3]);
-                self.house(lot, storeys, &mut dice);
+                self.town_house(lot, storeys, &mut dice);
             }
         }
     }
@@ -1020,7 +1047,8 @@ impl<'a> Builder<'a> {
         }
     }
 
-    fn house(&mut self, lot: Lot, storeys: u32, dice: &mut Dice) {
+    /// Returns the height of its ground floor.
+    fn house(&mut self, lot: Lot, storeys: u32, dice: &mut Dice) -> f32 {
         let style = &self.city.plan.style;
         let (lo, hi) = self.span(&lot);
         let floor = lo + (hi - lo) * 0.6;
@@ -1051,7 +1079,7 @@ impl<'a> Builder<'a> {
         let narrow = lot.half.x.min(lot.half.y);
         if style.lee > 0.0 && dice.unit() < style.lee {
             self.lee_roof(lot, eaves, dice);
-            return;
+            return floor;
         }
         let kind = dice.unit();
         match which(style.roof_kinds, kind) {
@@ -1152,7 +1180,7 @@ impl<'a> Builder<'a> {
         }
         if !style.cloth.is_empty() {
             self.awnings(&lot, floor, eaves, dice);
-            return;
+            return floor;
         }
         if dice.unit() < 0.45 {
             let chimney = Lot {
@@ -1170,6 +1198,7 @@ impl<'a> Builder<'a> {
                 11,
             );
         }
+        floor
     }
 
     /// Retaining walls along the brinks of terraces, open where stairs pass.
@@ -1295,12 +1324,52 @@ impl<'a> Builder<'a> {
     }
 
     fn piers(&mut self) {
-        for s in &self.city.plan.piers {
+        for (i, s) in self.city.plan.piers.iter().enumerate() {
             self.pier(s);
+            // Drawn harbours have ships of their own.
+            if !self.city.plan.civics.is_empty() {
+                self.moor(s, i);
+            }
         }
     }
 
-    /// A deck on piles, with bollards.
+    /// Boats along a pier, and a ship at some of them.
+    fn moor(&mut self, s: &Strip, i: usize) {
+        let d = (s.to - s.from).normalize_or(Vec2::X);
+        let mut dice = Dice::at(self.world, s.to, 0x9A3D);
+        let long = dice.range(27.0, 35.0);
+        let ship_side = if dice.unit() < 0.5 { -1.0 } else { 1.0 };
+        let has_ship = i.is_multiple_of(2);
+        if has_ship {
+            let beside = s.half_m + long * 0.135 + 0.7;
+            let ship = roshar_pack::Ship {
+                pos: s.to - d * (long * 0.5 - 3.0) + d.perp() * ship_side * beside,
+                length_m: long,
+                yaw: d.to_angle() + if dice.unit() < 0.5 { 0.0 } else { TAU * 0.5 },
+                sails: false,
+                tint: dice.pick(&[[0.86, 0.80, 0.68], [0.72, 0.58, 0.44], [0.62, 0.70, 0.74]]),
+            };
+            let out = &mut self.out.solids;
+            crate::ships::emit(&ship, |s| out.push(s));
+        }
+        for side in [-1.0f32, 1.0] {
+            let end = if has_ship && side == ship_side {
+                long + 6.0
+            } else {
+                6.0
+            };
+            let mut back = end;
+            while back < s.from.distance(s.to) {
+                let p = s.to - d * back + d.perp() * side * (s.half_m + 3.4);
+                back += dice.range(10.0, 17.0);
+                if self.z(p) < SEA_LEVEL_M - 0.9 && dice.unit() < 0.6 {
+                    self.boat(p.extend(SEA_LEVEL_M), d.to_angle(), &mut dice);
+                }
+            }
+        }
+    }
+
+    /// A deck on piles, with bollards. A ramp goes up to it where the ground is lower.
     fn pier(&mut self, s: &Strip) {
         const DECK_M: f32 = 3.6;
         const BAY_M: f32 = 9.0;
@@ -1308,11 +1377,19 @@ impl<'a> Builder<'a> {
         let d = s.to - s.from;
         let (x, yaw) = (d.normalize_or(Vec2::X), d.y.atan2(d.x));
         let deck = self.z(s.to).max(SEA_LEVEL_M) + DECK_M;
-        let n = (d.length() / BAY_M).ceil().max(1.0) as usize;
+        let ground = self.z(s.from);
+        let mut from = s.from;
+        if deck - ground > 0.4 {
+            from += x * ((deck - ground) / 0.24).min(d.length() * 0.5);
+            let (a, b) = (s.from.extend(ground - 0.1), from.extend(deck));
+            self.sloped(a, b, s.half_m, 0.6, Shape::Box, m, [0.78, 0.70, 0.62], 7);
+        }
+        let long = from.distance(s.to);
+        let n = (long / BAY_M).ceil().max(1.0) as usize;
         for i in 0..n {
             let bay = Lot {
-                c: s.from.lerp(s.to, (i as f32 + 0.5) / n as f32),
-                half: Vec2::new(d.length() / n as f32 * 0.5, s.half_m),
+                c: from.lerp(s.to, (i as f32 + 0.5) / n as f32),
+                half: Vec2::new(long / n as f32 * 0.5, s.half_m),
                 yaw,
             };
             self.block(bay, deck - 0.6, deck, Shape::Box, m, [0.78, 0.70, 0.62], 7);
@@ -1914,7 +1991,7 @@ impl<'a> Builder<'a> {
                     if self.plot(&lot, &roads, &lots) {
                         lots.push(lot);
                         let storeys = 1 + (dice.unit() < 0.45) as u32;
-                        self.house(lot, storeys, &mut dice);
+                        self.town_house(lot, storeys, &mut dice);
                     }
                 }
             }

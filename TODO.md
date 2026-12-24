@@ -222,6 +222,9 @@ Arriving at a place through an event shows the place as it was then.
   - [x] The villages and huts of the country: houses of the same kinds, facing two lanes that meet at a small square,
     with gardens behind (`roshar_gen::village` knows what lies where, for the ground and for the houses). The generic
     city of before (`emit_city`) is gone
+  - [x] The streets at eye level: steps up to doors, hoods, signs, lamps, benches (people sit on them), barrels, crates,
+    plants in pots and creepers (`city::fronts`), paving without the bumps of open ground (`City::paved`), and jetties
+    that reach the shore, with boats and a ship (`Builder::moor`). Doors in the side of a corner house have no steps
   - [x] Akinah: ten petals of rock with ruins on them around a broken drum (`roshar_gen::akinah_ground`,
     `city::akinah`), spikes in the sea, and a storm that stands around it (new effect `storm`)
   - [x] Narak: four plateaus with chasms between instead of a pit (`roshar_gen::narak_ground`), ruins under crem, the

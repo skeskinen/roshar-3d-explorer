@@ -12,6 +12,7 @@ use roshar_pack::{
     CityPlan, CivicKind, Era, RoadSpline, Shape, Solid, WorldPack, polygon_distance,
 };
 
+use crate::city::NEAR;
 use crate::objects::architecture;
 
 /// Side of a cell of the raster.
@@ -105,7 +106,10 @@ impl<'a> Town<'a> {
             }
         }
         let corner = plan.center + min.as_dvec2();
-        for s in architecture(world, corner, size.max_element() as f64) {
+        // What stands close to the walls (`city::fronts`) is nearer to them than carts come. Long steps are not.
+        let by_wall = |s: &Solid| s.min_lod >= NEAR && s.half.y < 0.5;
+        let solids = architecture(world, corner, size.max_element() as f64);
+        for s in solids.into_iter().filter(|s| !by_wall(s)) {
             block(&mut room, &level, cols, &s);
         }
         spread(&mut room, cols);

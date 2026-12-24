@@ -93,6 +93,12 @@ pub fn land(world: &WorldPack) -> &Land {
 }
 
 impl Land {
+    /// `0..1`: how far a city has evened out the ground here for its streets.
+    pub(crate) fn paved(&self, xy: DVec2) -> f32 {
+        let paved = self.cities.iter().map(|c| c.paved(xy));
+        paved.fold(0.0, f32::max)
+    }
+
     pub fn new(world: &WorldPack) -> Result<Self, String> {
         let t = &world.terrain;
         if t.base.is_empty() {

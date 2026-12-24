@@ -1743,7 +1743,11 @@ fn geo_sample_inner(
 
     // Ripples and pebbles below the finest octave of the base terrain.
     let river_edge = t.river_m - t.river_width * 0.5;
-    let rough = smoothstep(2.0, 30.0, river_edge) * smoothstep(0.0, 40.0, ls.shore_m);
+    let mut rough = smoothstep(2.0, 30.0, river_edge) * smoothstep(0.0, 40.0, ls.shore_m);
+    if rough > 0.0 && cell_size_m < 6.0 {
+        // Streets are paved evenly.
+        rough *= 1.0 - 0.9 * land.paved(xy);
+    }
     if rough > 0.0 && cell_size_m < 6.0 {
         for (k, &(wl, amp, s_xor)) in MICRO_RELIEF.iter().enumerate() {
             let nw = nyquist_weight(wl as f32, cell_size_m);

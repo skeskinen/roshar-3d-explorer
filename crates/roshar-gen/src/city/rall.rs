@@ -323,7 +323,7 @@ impl Builder<'_> {
                 let mut dice = Dice::at(self.world, d * (k as f32 + 3.0) * 70.0, 0x4BB2);
                 let s = 175.0 + k as f32 * 70.0 + dice.range(0.0, 40.0);
                 if s < long - 30.0 && (s - RING_M).abs() > 30.0 {
-                    self.boat(RESERVOIR + d * s, d.to_angle(), &mut dice);
+                    self.boat((RESERVOIR + d * s).extend(WATER_Z), d.to_angle(), &mut dice);
                 }
             }
         }
@@ -333,7 +333,7 @@ impl Builder<'_> {
             let near = |b: f32| ((a - b + 540.0).rem_euclid(360.0) - 180.0).abs() < 6.0;
             let bridge = ROADS.iter().chain(&CANALS).any(|r| near(r.0)) || near(0.0);
             if !bridge && dice.unit() < 0.7 {
-                self.boat(ring(a), (a + 90.0).to_radians(), &mut dice);
+                self.boat(ring(a).extend(WATER_Z), (a + 90.0).to_radians(), &mut dice);
             }
             for r in [RING_M - 6.8, RING_M + 6.8] {
                 let p = RESERVOIR + toward(a) * r;
@@ -346,45 +346,7 @@ impl Builder<'_> {
             let p = RESERVOIR + toward(60.0 + k as f32 * 43.0) * (72.0 + 9.0 * (k % 3) as f32);
             let mut dice = Dice::at(self.world, p, 0x4BB4);
             let yaw = dice.range(0.0, TAU);
-            self.boat(p, yaw, &mut dice);
-        }
-    }
-
-    /// A small boat with an awning over its middle, or a load.
-    fn boat(&mut self, p: Vec2, yaw: f32, dice: &mut Dice) {
-        let beam = 1.05;
-        let half = Vec3::new(dice.range(3.2, 4.6), beam, 0.75);
-        let turn = if dice.unit() < 0.5 { 0.0 } else { TAU * 0.5 };
-        let off = Vec2::from_angle(yaw).perp() * dice.range(-1.6, 1.6);
-        let rot = Quat::from_rotation_z(yaw + turn);
-        let at = (p + off).extend(WATER_Z + 0.32);
-        let wood = dice.pick(&[[0.66, 0.46, 0.30], [0.42, 0.32, 0.26], [0.80, 0.60, 0.30]]);
-        self.put(at, rot, half, Shape::Hull, Material::Timber, wood, 9);
-        let load = Lot {
-            c: p + off,
-            half: Vec2::new(half.x * 0.36, beam * 0.72),
-            yaw,
-        };
-        let cloth = dice.pick(&[[0.90, 0.70, 0.26], [0.70, 0.24, 0.20], [0.92, 0.88, 0.76]]);
-        let z = WATER_Z + 0.9;
-        if dice.unit() < 0.5 {
-            let m = Material::Canvas;
-            self.block(load, z + 1.3, z + 1.9, Shape::GableRoof, m, cloth, 10);
-            for s in [-0.9f32, 0.9] {
-                let post = load.c + Vec2::from_angle(yaw) * load.half.x * s;
-                let m = Material::Timber;
-                self.column(post, z - 0.4, z + 1.7, (0.06, 0.06), m, wood, 11);
-            }
-        } else {
-            self.block(
-                load,
-                z - 0.4,
-                z + 0.5,
-                Shape::Box,
-                Material::Canvas,
-                cloth,
-                10,
-            );
+            self.boat(p.extend(WATER_Z), yaw, &mut dice);
         }
     }
 
