@@ -86,6 +86,12 @@ struct Args {
     #[command(flatten)]
     camera: camera::Camera,
 
+    /// Several views in one launch, which loads the world only once: `X,Y,Z,YAW,PITCH` or the name of a
+    /// preset. The pictures go to `--out-dir` as 1.png, 2.png and so on.
+    #[arg(long, value_name = "VIEW", num_args = 1.., requires = "out_dir",
+          conflicts_with_all = ["all_presets", "preset", "eye", "open", "scene", "bench_fly", "bench_layers", "sequence"])]
+    views: Vec<String>,
+
     /// Draw the explorer's interface over the picture, as `roshar-window` shows it.
     #[arg(long, conflicts_with_all = ["bench_fly", "bench_layers", "sequence"])]
     ui: bool,
@@ -170,6 +176,16 @@ struct Args {
     /// Output image height in pixels.
     #[arg(long, default_value_t = 720)]
     height: u32,
+}
+
+fn custom(view: roshar_render::View) -> ShotSpec {
+    ShotSpec {
+        name: "custom",
+        filename: "roshar_shot.png",
+        description: "Custom camera view",
+        view,
+        weather: Weather::default(),
+    }
 }
 
 #[derive(Clone, Debug)]
@@ -367,6 +383,27 @@ fn main() -> Result<()> {
                 (spec, path)
             })
             .collect()
+    } else if !args.views.is_empty() {
+        let out_dir = args.out_dir.clone().unwrap_or_default();
+        let mut shots = Vec::new();
+        for (i, text) in args.views.iter().enumerate() {
+            let numbers: Option<Vec<f64>> = text.split(',').map(|n| n.parse().ok()).collect();
+            let mut spec = match numbers.as_deref() {
+                Some(&[x, y, z, yaw, pitch]) => custom(roshar_render::View {
+                    eye: glam::DVec3::new(x, y, z),
+                    yaw: (yaw as f32).to_radians(),
+                    pitch: (pitch as f32).to_radians(),
+                    fov: 56f32.to_radians(),
+                    aspect,
+                    time: args.time,
+                }),
+                Some(_) => bail!("--views: '{text}' is not X,Y,Z,YAW,PITCH"),
+                None => build_preset(&world, text, aspect, args.time)?,
+            };
+            spec.weather = storm.unwrap_or(spec.weather);
+            shots.push((spec, out_dir.join(format!("{}.png", i + 1))));
+        }
+        shots
     } else if let Some(preset_name) = preset {
         let mut spec = build_preset(&world, preset_name, aspect, args.time)?;
         spec.weather = storm.unwrap_or(spec.weather);
@@ -377,18 +414,12 @@ fn main() -> Result<()> {
             .unwrap_or_else(|| PathBuf::from(spec.filename));
         vec![(spec, path)]
     } else if let Some(view) = args.camera.view(aspect, args.time) {
-        let weather = storm.unwrap_or_default();
+        let mut spec = custom(view);
+        spec.weather = storm.unwrap_or_default();
         let path = args
             .out
             .clone()
-            .unwrap_or_else(|| PathBuf::from("roshar_shot.png"));
-        let spec = ShotSpec {
-            name: "custom",
-            filename: "roshar_shot.png",
-            description: "Custom camera view",
-            view,
-            weather,
-        };
+            .unwrap_or_else(|| PathBuf::from(spec.filename));
         vec![(spec, path)]
     } else {
         bail!(

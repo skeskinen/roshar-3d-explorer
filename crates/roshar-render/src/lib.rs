@@ -717,6 +717,7 @@ impl Renderer {
         let detail_scale = view.detail_scale();
 
         let (c0_end, c1_end) = shadow_cascade_ends(alt);
+        let c1_end = c1_end.max(roshar_gen::shade_reach_m(view.eye));
         let shadows_active = alt < 15_000.0;
         let shadow_strength = if shadows_active {
             1.0 - ((alt as f32 - 10_000.0) / 5_000.0).clamp(0.0, 1.0)

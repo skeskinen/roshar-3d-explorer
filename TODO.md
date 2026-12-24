@@ -197,7 +197,9 @@ Arriving at a place through an event shows the place as it was then.
     `city::rift`), now on the real shore of the Sea of Spears. In ruins today through `burnt` in its style
   - [x] Yeddaw: slots in a plain of fields (`yeddaw_ground`), house fronts along all their walls, bridges, squares and
     the Grand Indicium in the pit in the middle (`city::yeddaw`)
-  - [ ] Rall Elorim
+  - [x] Rall Elorim: a floor under a roof of rock in the lee of a mountain (`rall_ground`; the roof is the shape
+    `Overhang`), falls over its edge into a round reservoir with the temple over the Oathgate, five canals, the palace
+    of the Triumvirate and houses against the rock (`city::rall`). It moved 26 km, into the mountains
 - [ ] **5.3 Kholinar**: roads for the four gates that have none, and smooth joints on the windblades.
 - [x] **5.4 The warcamps**: ten camps in craters whose rims are part of the terrain (`crater_rim` in `geology.rs`),
   listed with their gates, colours, order and bridge crews in `world/warcamps.toml` and built by

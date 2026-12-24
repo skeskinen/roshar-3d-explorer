@@ -747,6 +747,7 @@ pub fn parse_shape(s: &str) -> Result<Shape> {
         "Arch" => Ok(Shape::Arch),
         "Quarter" => Ok(Shape::Quarter),
         "Pane" => Ok(Shape::Pane),
+        "Overhang" => Ok(Shape::Overhang),
         "Balustrade" => Ok(Shape::Balustrade),
         "Bulb" => Ok(Shape::Bulb),
         "Cupola" => Ok(Shape::Cupola),

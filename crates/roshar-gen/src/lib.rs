@@ -26,6 +26,7 @@ mod kharbranth_ground;
 mod land;
 mod noise;
 mod objects;
+mod rall_ground;
 mod rift;
 mod roads;
 pub mod shadesmar;
@@ -51,6 +52,7 @@ pub use objects::{
     CellId, CellPlant, CellSolid, OBJECT_TIERS, ObjectCell, ObjectTier, generate_object_cell,
     object_cell_ground_span, objects_in_node, solid_shrinks_with_distance,
 };
+pub use rall_ground::{ROOF_HALF_M, ROOF_M, overhang, shade_reach_m};
 pub use surface::{
     REGION_TEXELS, SURFACE_CELL, Surface, TILE_MAX_LOD, TILE_TEXELS, sample_surface, texel_m,
     tile_texels,
@@ -571,6 +573,7 @@ mod tests {
             ("Rathalas", 4_126_100.0, 1_270_300.0),
             ("Shallow Crypts", 4_388_550.0, 443_600.0),
             ("Yeddaw", 1_765_376.0, 1_044_480.0),
+            ("Rall Elorim", 1_615_500.0, 2_635_500.0),
             ("Narak", 4_501_504.0, 937_984.0),
             ("Akinah", 419_060.0, 1_496_828.0),
             ("Nightwatcher", 2_347_008.0, 1_105_920.0),
@@ -854,7 +857,9 @@ mod tests {
         };
         let mut natural = 0;
         for s in &world.settlements {
-            if s.kind != SettlementKind::PurelakeStiltVillage && !s.name.contains("Relu-na") {
+            // In the middle of Rall Elorim lies its reservoir.
+            let on_water = s.name.contains("Relu-na") || s.pos == rall_ground::CENTER;
+            if s.kind != SettlementKind::PurelakeStiltVillage && !on_water {
                 let g = geology::geo_sample(&world, s.pos);
                 assert!(
                     !g.is_water && g.height > 0.5,

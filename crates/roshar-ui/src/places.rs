@@ -14,7 +14,7 @@ use crate::{
 pub const PICTURE_SIZE: (u32, u32) = (480, 270);
 
 /// Places with a view chosen by hand.
-const CHOSEN: [(&str, DestKind); 17] = [
+const CHOSEN: [(&str, DestKind); 18] = [
     ("urithiru", DestKind::Urithiru),
     ("kholinar", DestKind::Kholinar),
     ("yeddaw", DestKind::Yeddaw),
@@ -31,6 +31,7 @@ const CHOSEN: [(&str, DestKind); 17] = [
     ("shallow-crypts", DestKind::FrostlandsCrypts),
     ("horneater-peaks", DestKind::HorneaterPeaks),
     ("vedenar", DestKind::Vedenar),
+    ("rall-elorim", DestKind::RallElorim),
     ("hearthstone", DestKind::Hearthstone),
 ];
 

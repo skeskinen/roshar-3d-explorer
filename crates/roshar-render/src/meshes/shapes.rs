@@ -7,6 +7,7 @@ use std::collections::HashMap;
 use std::f32::consts::{FRAC_PI_2, PI, TAU};
 
 use glam::{Vec2, Vec3};
+use roshar_gen::{ROOF_HALF_M, ROOF_M, overhang};
 use roshar_pack::Shape;
 
 use super::{SolidBuilder, SolidVertex};
@@ -33,6 +34,43 @@ pub(super) fn append_shape(b: &mut SolidBuilder, shape: Shape) {
         Shape::Balustrade => build_balustrade(b),
         Shape::Bulb => build_turned(b, &BULB, 12.0, 0.022),
         Shape::Cupola => build_turned(b, &CUPOLA, 24.0, 0.010),
+        Shape::Overhang => build_overhang(b),
+    }
+}
+
+/// 20: The roof of Rall Elorim, faceted as other rock.
+fn build_overhang(b: &mut SolidBuilder) {
+    const TILES: f32 = 1.9;
+    type Sheet = (usize, usize, f32, fn(f32, f32) -> Vec3);
+    let half = Vec3::new(ROOF_M, ROOF_M, ROOF_HALF_M);
+    // Seen from under the roof, from above it, and from before it; the third number turns them that way.
+    let sheets: [Sheet; 3] = [
+        (150, 80, 1.0, |s, t| overhang(s, t, 0.0)),
+        (110, 36, -1.0, |s, t| overhang(s, t, 1.0)),
+        (150, 6, -1.0, |s, t| overhang(s, 0.0, t)),
+    ];
+    for (cols, rows, side, at) in sheets {
+        let q = |i: usize, k: usize| at(i as f32 / cols as f32 * 2.0 - 1.0, k as f32 / rows as f32);
+        for (i, k) in (0..cols).flat_map(|i| (0..rows).map(move |k| (i, k))) {
+            let c = [q(i, k), q(i + 1, k), q(i + 1, k + 1), q(i, k + 1)];
+            for t in [[c[0], c[1], c[2]], [c[0], c[2], c[3]]] {
+                let n = (t[1] - t[0]).cross(t[2] - t[0]) * side;
+                if n.length_squared() < 1e-14 {
+                    continue;
+                }
+                let way = (n / half).normalize().abs();
+                let uv = t.map(|p| {
+                    let up = p.z * ROOF_HALF_M / ROOF_M;
+                    let flat = match way.z > 0.6 {
+                        true => Vec2::new(p.x, p.y),
+                        false if way.x > way.y => Vec2::new(p.y, up),
+                        false => Vec2::new(p.x, up),
+                    };
+                    flat * TILES
+                });
+                b.push_tri(t[0], t[1], t[2], n, uv);
+            }
+        }
     }
 }
 

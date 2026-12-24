@@ -60,6 +60,7 @@ pub const PRESET_NAMES: &[&str] = &[
     "tower_lowlands_eye",
     "triax_10km",
     "impossible_falls",
+    "rall_elorim",
 ];
 
 pub fn all_presets(world: &WorldPack, aspect: f32, time: f32) -> Vec<ShotSpec> {
@@ -118,6 +119,7 @@ pub fn build_preset(world: &WorldPack, name: &str, aspect: f32, time: f32) -> Re
         "thaylen_city_bay" | "thaylen_city" | "thaylen" => {
             Ok(preset_thaylen_city_bay(world, aspect, time))
         }
+        "rall_elorim" => Ok(preset_rall_elorim(world, aspect, time)),
         "yeddaw_trenches" | "yeddaw" => Ok(preset_yeddaw_trenches(world, aspect, time)),
         "azimir_oathgate_dome" | "azimir" => Ok(preset_azimir_oathgate_dome(world, aspect, time)),
         "akinah_rosette" | "akinah" => Ok(preset_akinah_rosette(world, aspect, time)),
@@ -1249,6 +1251,23 @@ fn preset_yeddaw_trenches(world: &WorldPack, aspect: f32, time: f32) -> ShotSpec
     }
 }
 
+fn preset_rall_elorim(world: &WorldPack, aspect: f32, time: f32) -> ShotSpec {
+    // From the bridge over the reservoir, up at the falls and the roof of rock.
+    let center = find_settlement(world, "rall elorim")
+        .map(|s| s.pos)
+        .unwrap_or(DVec2::new(1_615_500.0, 2_635_500.0));
+    let cz = ground_z(world, center + DVec2::new(-218.0, 74.0));
+    let eye = (center + DVec2::new(-218.0, 74.0)).extend(cz + 18.0);
+    let target = (center + DVec2::new(0.0, -23.0)).extend(cz + 78.0);
+    ShotSpec {
+        name: "rall_elorim",
+        filename: "36_rall_elorim.png",
+        description: "Rall Elorim under its roof of rock, with the falls and the temple in the reservoir",
+        view: look_at_view(eye, target, 56.0, aspect, time),
+        weather: Weather::default(),
+    }
+}
+
 fn preset_azimir_oathgate_dome(world: &WorldPack, aspect: f32, time: f32) -> ShotSpec {
     // Framing the ~200 m 12-buttressed Oathgate Dome of Azimir in the foreground plaza
     // and the bulbous curved Bronze Palace & star-radial Makabak urban grid behind.
@@ -1439,7 +1458,7 @@ mod tests {
 
     #[test]
     fn all_presets_have_unique_sequential_filenames_and_safe_views() {
-        assert_eq!(PRESET_NAMES.len(), 35);
+        assert_eq!(PRESET_NAMES.len(), 36);
         let path = std::path::Path::new("../../world/build/roshar.world");
         if !path.exists() {
             return;

@@ -102,7 +102,7 @@ seed = 1010
 [[settlements]]
 name = "Rall Elorim"
 region_id = 19
-pos = [1593344.0, 2650112.0]
+pos = [1615500.0, 2635500.0]
 kind = "Capital"
 population = 160000
 has_oathgate = true
@@ -592,7 +592,7 @@ points = [
     [1340000.0, 2190000.0],
     [1272050.0, 2383500.0], # Kasitor
     [1460000.0, 2510000.0],
-    [1593344.0, 2650112.0], # Rall Elorim
+    [1615500.0, 2635500.0], # Rall Elorim
 ]
 
 [[roads]]

@@ -16,6 +16,7 @@ use roshar_pack::{
 use crate::geology::{EmitArea, geo_sample};
 use crate::kharbranth_ground as wedge;
 use crate::noise::{hash2, splitmix64, u64_to_f32};
+use crate::rall_ground as shaded;
 use crate::rift as cleft;
 use crate::sample_height;
 use crate::vedenar_ground as terraced;
@@ -45,6 +46,8 @@ const AZIMIR: &str = "Azimir";
 const KHARBRANTH: &str = "Kharbranth";
 /// Stands on the terraces of `vedenar_ground`.
 const VEDENAR: &str = "Vedenar";
+/// Lies in the alcove of `rall_ground`.
+const RALL_ELORIM: &str = "Rall Elorim";
 /// Lies in the slots of `yeddaw_ground`.
 const YEDDAW: &str = "Yeddaw";
 const PALE: [f32; 3] = [0.94, 0.92, 0.88];
@@ -79,6 +82,7 @@ mod azimir;
 mod camp;
 mod kharbranth;
 mod parts;
+mod rall;
 mod rift;
 mod vedenar;
 mod yeddaw;
@@ -334,6 +338,9 @@ impl<'a> Builder<'a> {
         }
         if self.city.plan.settlement == AZIMIR {
             self.azimir();
+        }
+        if self.city.plan.settlement == RALL_ELORIM {
+            self.rall();
         }
         if self.city.plan.settlement == YEDDAW {
             self.yeddaw();
@@ -1653,7 +1660,9 @@ impl<'a> Builder<'a> {
         let clear = roads
             .iter()
             .all(|&(a, b, w)| segment_distance(lot.c, a, b) > w * 0.5 + lot.half.length() * 0.8);
+        let steep = self.city.plan.settlement == RALL_ELORIM && shaded::on_mountain(lot.c);
         if !clear
+            || steep
             || others.iter().any(|o| o.overlaps(lot))
             || polygon_distance(&self.city.plan.wall, lot.c) < GLACIS_M + lot.half.length()
         {

@@ -18,6 +18,7 @@ use crate::land::{Land, land, prior};
 use crate::noise::{
     fbm2, grad_noise2, grad_noise2_grid, hash2, ridged_fbm2, smoothstep, splitmix64, u64_to_f32,
 };
+use crate::rall_ground;
 use crate::rift;
 use crate::tower_ground;
 use crate::vedenar_ground;
@@ -1281,6 +1282,25 @@ fn eval_hero_geomorphology(
             force_dry: false,
             lait_shelter_boost: slope.sheltered * 0.65 * slope.weight,
             smooths: slope.weight,
+        };
+    }
+
+    // RALL ELORIM in its alcove under the mountain.
+    let rel = (xy - rall_ground::CENTER).as_vec2();
+    if let Some(city) = rall_ground::alcove(world.seed, rel, cell_size_m, base_h)
+        && city.weight > 0.001
+    {
+        let is_water = city.water > 0.0;
+        return HeroGeoMod {
+            active: true,
+            height: city.height,
+            ground: city.ground,
+            wetness: if is_water { 1.0 } else { 0.0 },
+            shore_sdf_m: city.water.clamp(-15.9, 16.0),
+            is_water,
+            force_dry: false,
+            lait_shelter_boost: 0.0,
+            smooths: city.weight,
         };
     }
 

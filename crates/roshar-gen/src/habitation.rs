@@ -27,6 +27,7 @@ use crate::{
     geology::{GeoSample, geo_sample, sample_macro_smooth},
     land::land,
     noise::{fbm2, grad_noise2, hash2, point_segment_dist_sq, smoothstep, splitmix64, u64_to_f32},
+    rall_ground,
 };
 
 /// Architectural tradition inferred from Roshar biome / nation.
@@ -972,6 +973,11 @@ pub fn apply_habitation_mod(xy: DVec2, geo: &GeoSample, ctx: &ZoneHabContext<'_>
                 Some(_) => site.radius_m * 0.4,
                 None => inner,
             };
+            if site.pos == rall_ground::CENTER
+                && rall_ground::on_mountain((xy - site.pos).as_vec2())
+            {
+                continue;
+            }
             let d = xy.distance(site.pos) as f32;
             if d > inner && d < outer {
                 if fertile_terrace && geo.wetness < 0.88 {

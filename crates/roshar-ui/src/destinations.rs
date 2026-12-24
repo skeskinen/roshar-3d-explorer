@@ -37,6 +37,7 @@ pub enum DestKind {
     FrostlandsCrypts,
     HorneaterPeaks,
     Vedenar,
+    RallElorim,
     Hearthstone,
     MistedPass,
     RiverLait,
@@ -177,6 +178,13 @@ pub fn curated_destinations() -> Vec<Destination> {
             blurb: "Hexagonal Tarat Sea capital, Oathgate & naval docks",
             hotkey: None,
             kind: DestKind::Vedenar,
+        },
+        Destination {
+            name: "Rall Elorim",
+            region: "Iri",
+            blurb: "City of Shadows under a roof of rock & waterfalls",
+            hotkey: None,
+            kind: DestKind::RallElorim,
         },
         Destination {
             name: "Hearthstone",
@@ -478,6 +486,12 @@ pub fn destination_view(world: &WorldPack, kind: DestKind, aspect: f32, time: f3
             let p = find_site(world, "vedenar").unwrap_or(DVec2::new(3_303_600.0, 1_096_000.0));
             let eye = safe_eye(world, p + DVec2::new(-520.0, -30.0), 235.0, 65.0);
             look_at(eye, DVec3::new(p.x, p.y + 440.0, 40.0), 56.0, aspect, time)
+        }
+        DestKind::RallElorim => {
+            let p = find_site(world, "rall elorim").unwrap_or(DVec2::new(1_615_500.0, 2_635_500.0));
+            let gz = sample_ground(world, p);
+            let eye = safe_eye(world, p + DVec2::new(-1_150.0, -420.0), gz + 142.0, 60.0);
+            look_at(eye, DVec3::new(p.x, p.y, gz + 105.0), 56.0, aspect, time)
         }
         DestKind::Hearthstone => {
             let p = find_site(world, "hearthstone").unwrap_or(DVec2::new(3_925_000.0, 1_915_000.0));

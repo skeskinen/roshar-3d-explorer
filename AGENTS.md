@@ -73,6 +73,9 @@ cargo run -p roshar-build -- --surveys
 # Run headless verification screenshots + per-view LOD FrameStats
 cargo run -p roshar-view -- --all-presets --out-dir ./tmp/shots
 
+# Several views in one launch, as 1.png, 2.png ... : X,Y,Z,YAW,PITCH or the names of presets
+cargo run --release -p roshar-view -- --views kholinar 1615170,2635410,136,14,12 --out-dir ./tmp/shots
+
 # Any of these views in Shadesmar; a share such as 0.5 is a moment on the way there
 cargo run --release -p roshar-view -- --preset kholinar --shadesmar --out ./tmp/shade.png
 

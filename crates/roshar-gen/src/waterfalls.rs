@@ -9,6 +9,7 @@ use roshar_pack::{Stream, WorldPack};
 use crate::base_terrain::RiverFall;
 use crate::geology::geo_sample;
 use crate::land::land;
+use crate::rall_ground;
 use crate::sample_height;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -47,6 +48,9 @@ pub fn waterfalls(world: &WorldPack) -> Vec<Waterfall> {
         .par_iter()
         .filter_map(|f| river_fall(world, f))
         .collect();
+    if world.cities.iter().any(|c| c.center == rall_ground::CENTER) {
+        out.extend(rall_ground::falls().map(|s| stream(world, rall_ground::CENTER, &s)));
+    }
     for sp in &world.spots {
         out.extend(sp.streams.iter().map(|s| stream(world, sp.center, s)));
     }
@@ -249,13 +253,15 @@ fn stream(world: &WorldPack, centre: DVec2, s: &Stream) -> Waterfall {
         let steps = (d.length() / 1.5).ceil().max(1.0) as usize;
         for k in 0..=steps {
             let t = k as f32 / steps as f32;
-            let foam = if fall { 0.3 + 0.7 * t } else { 0.0 };
-            let time = if fall {
-                (2.0 * -d.z * t / GRAVITY).sqrt()
+            if fall {
+                // Out at an even speed, and faster and faster down.
+                let mut p = a.lerp(b, t);
+                p.z = a.z + d.z * t * t;
+                let foam = 0.3 + 0.7 * (-d.z * t * t / 22.0).max(t).min(1.0);
+                push(p, on, age + (2.0 * -d.z / GRAVITY).sqrt() * t, foam);
             } else {
-                d.length() * t / 1.6
-            };
-            push(a.lerp(b, t), on, age + time, foam);
+                push(a.lerp(b, t), on, age + d.length() * t / 1.6, 0.0);
+            }
         }
         age += if fall {
             (2.0 * -d.z / GRAVITY).sqrt()
@@ -265,7 +271,7 @@ fn stream(world: &WorldPack, centre: DVec2, s: &Stream) -> Waterfall {
         if fall && d.z < -4.0 {
             for x in [-0.4, 0.0, 0.4] {
                 let at = b.truncate() + (on.perp() * b.w * x).extend(0.0);
-                mist.push((at, 0.8 + 0.12 * -d.z));
+                mist.push((at, (0.8 + 0.12 * -d.z).min(16.0)));
             }
         }
     }

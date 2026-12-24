@@ -522,7 +522,7 @@ name = "Rall Elorim"
 kind = "city"
 map = [367.3, 115.7]
 settlement = "Rall Elorim"
-text = "The City of Shadows, in the mountains of northern Iri. It has an Oathgate, and Lift grew up in its streets."
+text = "The City of Shadows, in the mountains of northern Iri. An overhang of rock keeps the storms and much of the sun from it, and falls come down over the edge into a round reservoir, from which canals run through the streets. It has an Oathgate, and Lift grew up here."
 coppermind = "Rall_Elorim"
 related = [
     "characters/lift",
