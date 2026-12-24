@@ -4,9 +4,10 @@
 use anyhow::{Context, Result, bail};
 use glam::{DVec2, DVec3, Quat, Vec2, Vec3, Vec4};
 use roshar_pack::{
-    Biome, CityPlan, CityStyle, Effect, EffectKind, Flatten, FlattenHeight, FlattenShape, Ground,
-    MacroLandmark, Material, NationMeta, RoadSpline, Settlement, SettlementKind, Shape, Ship,
-    Solid, SpotOverride, Stream, Strip, Terrace, Warcamp, Ward, Windblade,
+    Biome, CityPlan, CityStyle, Civic, CivicKind, Effect, EffectKind, Flatten, FlattenHeight,
+    FlattenShape, Ground, MacroLandmark, Material, NationMeta, RoadSpline, Settlement,
+    SettlementKind, Shape, Ship, Solid, SpotOverride, Stream, Strip, Terrace, Warcamp, Ward,
+    Windblade,
 };
 use serde::Deserialize;
 
@@ -196,7 +197,21 @@ pub struct CityFile {
     #[serde(default)]
     pub piers: Vec<StripDef>,
     #[serde(default)]
+    pub civics: Vec<CivicDef>,
+    #[serde(default)]
     pub style: CityStyle,
+}
+
+/// `[[civics]]`: a `Market`, `Chapel`, `Manor`, `Hall` or `Oathgate`.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CivicDef {
+    pub kind: CivicKind,
+    pub pos: Vec2,
+    #[serde(default)]
+    pub yaw_deg: f32,
+    #[serde(default = "one")]
+    pub size: f32,
 }
 
 #[derive(Debug, Deserialize)]
@@ -322,6 +337,14 @@ impl CityFile {
                 .collect(),
             stairs: self.stairs.into_iter().map(StripDef::into_strip).collect(),
             piers: self.piers.into_iter().map(StripDef::into_strip).collect(),
+            civics: (self.civics.into_iter())
+                .map(|c| Civic {
+                    kind: c.kind,
+                    pos: c.pos,
+                    yaw: c.yaw_deg.to_radians(),
+                    size: c.size,
+                })
+                .collect(),
             style: self.style,
             windblades: (self.windblades.into_iter())
                 .map(|b| Windblade {
@@ -757,6 +780,7 @@ pub fn parse_shape(s: &str) -> Result<Shape> {
         "Vines" => Ok(Shape::Vines),
         "Fronds" => Ok(Shape::Fronds),
         "Coral" => Ok(Shape::Coral),
+        "LeeRoof" => Ok(Shape::LeeRoof),
         "Balustrade" => Ok(Shape::Balustrade),
         "Bulb" => Ok(Shape::Bulb),
         "Cupola" => Ok(Shape::Cupola),

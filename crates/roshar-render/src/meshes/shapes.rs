@@ -42,6 +42,75 @@ pub(super) fn append_shape(b: &mut SolidBuilder, shape: Shape) {
         Shape::Vines => build_vines(b),
         Shape::Fronds => build_fronds(b),
         Shape::Coral => build_coral(b),
+        Shape::LeeRoof => build_lee_roof(b),
+    }
+}
+
+/// 28: One slope down to +x, and a rounded crest over the wall at -x.
+fn build_lee_roof(b: &mut SolidBuilder) {
+    const PROFILE: [(f32, f32); 8] = [
+        (-1.0, -1.0),
+        (-1.0, 0.30),
+        (-0.95, 0.68),
+        (-0.82, 0.92),
+        (-0.62, 1.0),
+        (-0.36, 0.92),
+        (1.0, -0.86),
+        (1.0, -1.0),
+    ];
+    let normal = |i: usize| {
+        let (p, q) = (PROFILE[i], PROFILE[i + 1]);
+        // As steep as they are at the usual height, half that of the width.
+        Vec3::new((p.1 - q.1) * 0.5, 0.0, q.0 - p.0).normalize()
+    };
+    let corner = |i: usize| match i {
+        0 => normal(0),
+        i if i >= PROFILE.len() - 2 => normal(i.min(PROFILE.len() - 2)),
+        i => (normal(i - 1) + normal(i)).normalize(),
+    };
+    let mut along = 0.0;
+    for i in 0..PROFILE.len() - 1 {
+        let (p, q) = (PROFILE[i], PROFILE[i + 1]);
+        let next = along + Vec2::new(p.0, p.1 * 0.5).distance(Vec2::new(q.0, q.1 * 0.5));
+        let (n, m) = match i {
+            0..=5 => (corner(i), if i == 5 { normal(5) } else { corner(i + 1) }),
+            _ => (normal(i), normal(i)),
+        };
+        b.push_smooth_quad(
+            [
+                Vec3::new(p.0, -1.0, p.1),
+                Vec3::new(q.0, -1.0, q.1),
+                Vec3::new(q.0, 1.0, q.1),
+                Vec3::new(p.0, 1.0, p.1),
+            ],
+            [n, m, m, n],
+            [
+                Vec2::new(0.0, along),
+                Vec2::new(0.0, next),
+                Vec2::new(2.0, next),
+                Vec2::new(2.0, along),
+            ],
+        );
+        along = next;
+    }
+    // The underside, seen where the roof hangs over.
+    b.push_quad(
+        [
+            Vec3::new(-1.0, -1.0, -1.0),
+            Vec3::new(1.0, -1.0, -1.0),
+            Vec3::new(1.0, 1.0, -1.0),
+            Vec3::new(-1.0, 1.0, -1.0),
+        ],
+        Vec3::NEG_Z,
+        [Vec2::ZERO, Vec2::X, Vec2::ONE, Vec2::Y],
+    );
+    for y in [-1.0f32, 1.0] {
+        let at = |(x, z): (f32, f32)| (Vec3::new(x, y, z), Vec2::new(x, -z * 0.5));
+        let mid = at((-0.2, -1.0));
+        for w in PROFILE.windows(2) {
+            let (p, q) = (at(w[0]), at(w[1]));
+            b.push_tri(mid.0, p.0, q.0, Vec3::Y * y, [mid.1, p.1, q.1]);
+        }
     }
 }
 

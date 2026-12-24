@@ -1,0 +1,64 @@
+# Bondsmith natural stone alcove north-east of Ayabiza (WaT): standing stones around bare rock, where the
+# Honorblades stand in a circle.
+
+[[spots]]
+name = "Bondsmith Natural Stone Alcove"
+center = [1064960.0, 1916928.0]
+radius_m = 135.0
+ground = "HighlandRock"
+clear_flora = true
+
+# Central 10-Honorblade Bare Stone Circle Ring
+[[spots.solids]]
+pos = [0.0, 0.0, 1.5]
+half = [16.0, 14.0, 2.0]
+shape = "OathgateRing"
+material = "DarkAshlar"
+tint = [0.64, 0.65, 0.66]
+min_lod = 6
+
+# Natural Ring of Towering Cliff-Stone Monoliths framing the Sheltered Alcove
+[[spots.solids]]
+pos = [56.0, 12.0, 22.0]
+yaw_deg = 10.0
+half = [16.0, 26.0, 26.0]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.68, 0.68, 0.70]
+min_lod = 5
+
+[[spots.solids]]
+pos = [22.0, 54.0, 24.0]
+yaw_deg = 65.0
+half = [18.0, 28.0, 28.0]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.66, 0.66, 0.68]
+min_lod = 5
+
+[[spots.solids]]
+pos = [-38.0, 44.0, 21.0]
+yaw_deg = 125.0
+half = [16.0, 24.0, 25.0]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.68, 0.68, 0.70]
+min_lod = 5
+
+[[spots.solids]]
+pos = [-58.0, -12.0, 22.0]
+yaw_deg = 175.0
+half = [16.0, 26.0, 26.0]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.66, 0.66, 0.68]
+min_lod = 5
+
+[[spots.solids]]
+pos = [32.0, -48.0, 19.0]
+yaw_deg = -55.0
+half = [15.0, 22.0, 23.0]
+shape = "Rock"
+material = "FieldStone"
+tint = [0.68, 0.68, 0.70]
+min_lod = 5

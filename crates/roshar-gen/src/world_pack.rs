@@ -140,6 +140,11 @@ pub fn build_world_pack_at(source: &WorldSource, spacing_m: f64) -> WorldPack {
         ..pack_without_ground(source, regions)
     };
 
+    // Towns without a plan of their own get one; what was derived from the world knows nothing of them.
+    let towns = crate::town_plan::town_plans(&world);
+    world.cities.extend(towns);
+    world.derived = Default::default();
+
     // 3. Authored levels and landmarks stand on the finished ground.
     let level = |sp: &SpotOverride| -> Vec<f32> {
         let level = |f: &Flatten| match f.height {

@@ -39,8 +39,10 @@ mod surface;
 pub mod terrain_lint;
 mod tower;
 mod tower_ground;
+mod town_plan;
 mod valley;
 mod vedenar_ground;
+mod village;
 mod waterfalls;
 mod world_pack;
 mod yeddaw_ground;
@@ -1540,7 +1542,7 @@ mod tests {
                 let z = generate_zone(world, nid);
                 let orig = nid.origin_m();
                 for s in &z.solids {
-                    if s.shape == Shape::StormWedge && s.half.x >= 4.0 {
+                    if s.material == Material::Facade && s.half.x >= 3.0 {
                         dwellings_checked += 1;
                         let wp = orig + DVec2::new(s.pos.x as f64, s.pos.y as f64);
                         let g = geology::geo_sample(world, wp);

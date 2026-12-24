@@ -7,13 +7,13 @@
 use glam::{DVec2, DVec3, Quat, Vec2, Vec3, Vec4};
 
 use crate::{
-    Area, Biome, CityPlan, CityStyle, Doing, Effect, EffectKind, Event, Flatten, FlattenHeight,
-    FlattenShape, Ground, Group, Hidden, Hide, LOD0_COVER_SIDE, LOD0_VERTS, Layer, Lore, LoreEntry,
-    LoreKind, LoreTag, MacroLandmark, Material, NODE_QUADS, NODE_VERTS, NationMeta, NodeId, Paint,
-    Patch, Place, PlaceKind, REGION_COUNT, RegionLod0, RiverMouth, RiverSpline, RoadSpline,
-    RosharDate, Ruin, Scene, SceneLight, SceneSky, Settlement, SettlementKind, Shape, Ship, Solid,
-    SpotOverride, Stream, Strip, Terrace, TerrainPack, Tower, Warcamp, Ward, Windblade, WorldPack,
-    ZonePack,
+    Area, Biome, CityPlan, CityStyle, Civic, CivicKind, Doing, Effect, EffectKind, Event, Flatten,
+    FlattenHeight, FlattenShape, Ground, Group, Hidden, Hide, LOD0_COVER_SIDE, LOD0_VERTS, Layer,
+    Lore, LoreEntry, LoreKind, LoreTag, MacroLandmark, Material, NODE_QUADS, NODE_VERTS,
+    NationMeta, NodeId, Paint, Patch, Place, PlaceKind, REGION_COUNT, RegionLod0, RiverMouth,
+    RiverSpline, RoadSpline, RosharDate, Ruin, Scene, SceneLight, SceneSky, Settlement,
+    SettlementKind, Shape, Ship, Solid, SpotOverride, Stream, Strip, Terrace, TerrainPack, Tower,
+    Warcamp, Ward, Windblade, WorldPack, ZonePack,
 };
 
 pub const WORLD_MAGIC: [u8; 4] = *b"RSHW";
@@ -34,7 +34,8 @@ pub const ZONE_MAGIC: [u8; 4] = *b"RSHZ";
 /// 16: cities that burnt down.
 /// 20: people in scenes.
 /// 21: borders of today's nations, with more than 255 corners.
-pub const PACK_VERSION: u32 = 21;
+/// 22: civic buildings, and roofs against the storms.
+pub const PACK_VERSION: u32 = 22;
 /// Zone packs dropped their object lists in version 3; world packs are unaffected.
 pub const ZONE_VERSION: u32 = 3;
 
@@ -221,6 +222,13 @@ impl Writer {
         }
         self.strips(&c.stairs);
         self.strips(&c.piers);
+        self.u32(c.civics.len() as u32);
+        for v in &c.civics {
+            self.u8(v.kind as u8);
+            self.vec2(v.pos);
+            self.f32(v.yaw);
+            self.f32(v.size);
+        }
         let s = &c.style;
         for colours in [&s.houses, &s.roofs] {
             self.u32(colours.len() as u32);
@@ -234,6 +242,7 @@ impl Writer {
         self.u8(s.wall_rock as u8);
         self.u8(s.farms as u8);
         self.f32(s.burnt);
+        self.f32(s.lee);
         for v in [s.plot_m[0], s.plot_m[1], s.depth_m, s.bronze_domes] {
             self.f32(v);
         }
@@ -616,6 +625,17 @@ impl<'a> Reader<'a> {
             });
         }
         let (stairs, piers) = (self.strips()?, self.strips()?);
+        let mut civics = Vec::new();
+        for _ in 0..self.u32()? {
+            let kind = self.u8()?;
+            civics.push(Civic {
+                kind: CivicKind::from_u8(kind)
+                    .ok_or_else(|| DecodeError(format!("bad civic building: {kind}")))?,
+                pos: self.vec2()?,
+                yaw: self.f32()?,
+                size: self.f32()?,
+            });
+        }
         let mut style = CityStyle::default();
         for colours in [&mut style.houses, &mut style.roofs] {
             colours.clear();
@@ -633,6 +653,7 @@ impl<'a> Reader<'a> {
         style.wall_rock = self.u8()? != 0;
         style.farms = self.u8()? != 0;
         style.burnt = self.f32()?;
+        style.lee = self.f32()?;
         style.plot_m = [self.f32()?, self.f32()?];
         (style.depth_m, style.bronze_domes) = (self.f32()?, self.f32()?);
         let front = Material::from_u8(self.u8()?);
@@ -655,6 +676,7 @@ impl<'a> Reader<'a> {
             terraces,
             stairs,
             piers,
+            civics,
             style,
         })
     }

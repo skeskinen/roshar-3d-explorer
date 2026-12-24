@@ -436,10 +436,12 @@ pub enum Shape {
     Fronds = 26,
     /// A branching stem, like coral or a small tree.
     Coral = 27,
+    /// A roof that comes down towards +x, where the storms come from, with a rounded crest over -x.
+    LeeRoof = 28,
 }
 
 impl Shape {
-    pub const COUNT: usize = 28;
+    pub const COUNT: usize = 29;
     pub const ALL: [Shape; Self::COUNT] = [
         Shape::Box,
         Shape::Cylinder,
@@ -469,6 +471,7 @@ impl Shape {
         Shape::Vines,
         Shape::Fronds,
         Shape::Coral,
+        Shape::LeeRoof,
     ];
 
     pub fn from_u8(v: u8) -> Option<Self> {
@@ -763,7 +766,58 @@ pub struct CityPlan {
     pub stairs: Vec<Strip>,
     /// Timber jetties a little above the water.
     pub piers: Vec<Strip>,
+    pub civics: Vec<Civic>,
     pub style: CityStyle,
+}
+
+/// A building or place that a town has one of.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Civic {
+    pub kind: CivicKind,
+    pub pos: Vec2,
+    /// Where its front looks.
+    pub yaw: f32,
+    /// 1 for a small town.
+    pub size: f32,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Serialize, Deserialize)]
+#[repr(u8)]
+pub enum CivicKind {
+    /// A square with a cistern and stalls.
+    Market = 0,
+    /// A low temple of stone with its back to the storms.
+    Chapel = 1,
+    /// The house of the citylord behind a wall.
+    Manor = 2,
+    /// A domed hall behind an arcade.
+    Hall = 3,
+    Oathgate = 4,
+}
+
+impl CivicKind {
+    pub const ALL: [Self; 5] = [
+        Self::Market,
+        Self::Chapel,
+        Self::Manor,
+        Self::Hall,
+        Self::Oathgate,
+    ];
+
+    pub fn from_u8(v: u8) -> Option<Self> {
+        Self::ALL.get(v as usize).copied()
+    }
+
+    /// Half the ground that one of size 1 stands on: along its front, and from front to back.
+    pub fn half_m(self) -> Vec2 {
+        match self {
+            Self::Market => Vec2::splat(24.0),
+            Self::Chapel => Vec2::new(10.0, 14.0),
+            Self::Manor => Vec2::new(23.0, 19.0),
+            Self::Hall => Vec2::new(17.0, 15.0),
+            Self::Oathgate => Vec2::splat(31.0),
+        }
+    }
 }
 
 /// A camp inside a crater, a ring of broken rock.
@@ -824,6 +878,8 @@ pub struct CityStyle {
     pub roof_kinds: [f32; 4],
     /// Shares of houses with one to four storeys.
     pub storeys: [f32; 4],
+    /// Of the houses, how many have a roof that slopes to the east and lets the storms pass over it instead.
+    pub lee: f32,
     /// Height of a roof for each metre of half its width, on average.
     pub pitch: f32,
     /// 0 without a wall.
@@ -878,6 +934,7 @@ impl Default for CityStyle {
             banner: [0.10, 0.20, 0.62],
             farms: true,
             burnt: 0.0,
+            lee: 0.0,
             plot_m: [6.2, 11.0],
             depth_m: 10.5,
             bronze_domes: 0.0,

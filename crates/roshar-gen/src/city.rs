@@ -7,10 +7,10 @@ use std::collections::HashSet;
 use std::f32::consts::{FRAC_PI_2, TAU};
 use std::sync::OnceLock;
 
-use glam::{DVec2, Quat, UVec2, Vec2, Vec3};
+use glam::{DVec2, Quat, UVec2, Vec2, Vec2Swizzles, Vec3};
 use roshar_pack::{
-    CityPlan, CityStyle, Material, SEA_LEVEL_M, Shape, Solid, Strip, Warcamp, Ward, WorldPack,
-    polygon_distance,
+    CityPlan, CityStyle, Civic, CivicKind, Material, SEA_LEVEL_M, Shape, Solid, Strip, Warcamp,
+    Ward, WorldPack, polygon_distance,
 };
 
 use crate::crypts_ground as sunk;
@@ -31,9 +31,9 @@ const GLACIS_M: f32 = 26.0;
 const WALL_HALF_M: f32 = 2.6;
 /// How far the houses of a block reach into the streets of the map.
 const STREET_TRIM_M: f32 = 2.6;
-const STOREY_M: f32 = 3.3;
+pub(crate) const STOREY_M: f32 = 3.3;
 /// How far roadside houses and farms spread from the wall.
-const OUTSKIRTS_M: f32 = 3_000.0;
+pub(crate) const OUTSKIRTS_M: f32 = 3_000.0;
 /// Clearings around the buildings outside.
 const YARD_CELL_M: f32 = 8.0;
 
@@ -93,6 +93,7 @@ mod kharbranth;
 mod parts;
 mod rall;
 mod rift;
+mod town;
 mod vedenar;
 mod yeddaw;
 
@@ -162,9 +163,17 @@ impl City {
         }
         for ward in &plan.wards {
             for block in divided(ward) {
+                let middle = block.iter().sum::<Vec2>() / block.len() as f32;
+                if (plan.parks.iter()).any(|a| polygon_distance(a, middle) < 0.0) {
+                    city.fill(&block, CityGround::Park);
+                    continue;
+                }
                 city.fill(&block, CityGround::Yard);
                 city.blocks.push((block, ward.taller));
             }
+        }
+        for civic in &plan.civics {
+            city.fill(&town::grounds(civic).corners(), CityGround::Street);
         }
         city
     }
@@ -380,6 +389,7 @@ impl<'a> Builder<'a> {
                 ));
             }
         }
+        landmarks.extend(city.plan.civics.iter().map(town::grounds));
         Self {
             world,
             city,
@@ -401,6 +411,7 @@ impl<'a> Builder<'a> {
         self.terraces();
         self.stairs();
         self.piers();
+        self.civics();
         if self.city.plan.settlement == KHOLINAR {
             self.palace();
             self.monastery();
@@ -915,6 +926,61 @@ impl<'a> Builder<'a> {
         }
     }
 
+    /// One slope down to the side the storms come from.
+    fn lee_roof(&mut self, lot: Lot, eaves: f32, dice: &mut Dice) {
+        let style = &self.city.plan.style;
+        let turns = (0..4)
+            .max_by(|&a, &b| {
+                let east = |k: i32| (lot.yaw + k as f32 * FRAC_PI_2).cos();
+                east(a).total_cmp(&east(b))
+            })
+            .unwrap_or(0);
+        let half = if turns % 2 == 0 {
+            lot.half
+        } else {
+            lot.half.yx()
+        };
+        let over = Lot {
+            half: half + Vec2::new(0.45, 0.25),
+            yaw: lot.yaw + turns as f32 * FRAC_PI_2,
+            ..lot
+        };
+        let high = half.x * dice.range(0.62, 0.92);
+        let skin = if dice.unit() < 0.6 {
+            Material::CremStone
+        } else {
+            Material::StormRoof
+        };
+        let tint = dice.pick(&style.roofs);
+        self.block(
+            over,
+            eaves - 0.1,
+            eaves + high,
+            Shape::LeeRoof,
+            skin,
+            tint,
+            8,
+        );
+        if dice.unit() < 0.5 {
+            let west = Vec2::from_angle(over.yaw) * -half.x * 0.5;
+            let flue = Lot {
+                c: lot.c + west,
+                half: Vec2::splat(0.42),
+                yaw: lot.yaw,
+            };
+            let top = eaves + high + dice.range(0.6, 1.3);
+            self.block(
+                flue,
+                eaves,
+                top,
+                Shape::Box,
+                Material::FieldStone,
+                [0.7; 3],
+                10,
+            );
+        }
+    }
+
     fn house(&mut self, lot: Lot, storeys: u32, dice: &mut Dice) {
         let style = &self.city.plan.style;
         let (lo, hi) = self.span(&lot);
@@ -944,6 +1010,10 @@ impl<'a> Builder<'a> {
         };
         let roof = dice.pick(&style.roofs);
         let narrow = lot.half.x.min(lot.half.y);
+        if style.lee > 0.0 && dice.unit() < style.lee {
+            self.lee_roof(lot, eaves, dice);
+            return;
+        }
         let kind = dice.unit();
         match which(style.roof_kinds, kind) {
             // Flat, with a stair house or cistern on some.
@@ -2116,6 +2186,7 @@ mod tests {
             terraces: Vec::new(),
             stairs: Vec::new(),
             piers: Vec::new(),
+            civics: Vec::new(),
             style: Default::default(),
         }];
         world

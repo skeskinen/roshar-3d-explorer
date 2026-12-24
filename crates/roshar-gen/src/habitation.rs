@@ -14,12 +14,14 @@
 
 use std::f32::consts::{FRAC_PI_2, PI, TAU};
 
+use crate::city::STOREY_M;
 pub use crate::geology::EmitArea;
 use crate::hydrology::PURELAKE_WATER_Z;
+use crate::village::{VillageGround, village};
 use glam::{DVec2, Quat, Vec3};
 use roshar_pack::{
-    Biome, Ground, Material, NationMeta, SEA_LEVEL_M, Settlement, SettlementKind, Shape, Solid,
-    SpotOverride, WorldPack, polygon_distance,
+    Biome, Ground, Material, NationMeta, Settlement, SettlementKind, Shape, Solid, SpotOverride,
+    WorldPack, polygon_distance,
 };
 
 use crate::{
@@ -165,8 +167,10 @@ impl RoadIndex {
             }
             // Between the gates of a mapped city its streets take over.
             let in_city = |p: DVec2| {
-                (world.cities.iter())
-                    .any(|c| polygon_distance(&c.wall, (p - c.center).as_vec2()) < 3.0)
+                (world.cities.iter()).any(|c| {
+                    let p = p - c.center;
+                    p.abs().max_element() < 3_000.0 && polygon_distance(&c.wall, p.as_vec2()) < 3.0
+                })
             };
             let street = |i: usize| in_city(r.points[i]) && in_city(r.points[i + 1]);
             let mut i = 0;
@@ -247,16 +251,8 @@ fn cistern_spec(site: &SiteInfo) -> Option<(DVec2, f32)> {
         return None;
     }
     match site.kind {
-        SettlementKind::Village => Some((
-            site.pos + DVec2::new(site.radius_m as f64 * 0.32, -14.0),
-            7.5,
-        )),
-        SettlementKind::Hamlet => Some((
-            site.pos + DVec2::new(site.radius_m as f64 * 0.34, -10.0),
-            5.5,
-        )),
         SettlementKind::ShepherdHut => Some((site.pos + DVec2::new(4.2, 6.2), 2.8)),
-        _ => None,
+        _ => village(site).map(|v| v.cistern()),
     }
 }
 
@@ -271,9 +267,6 @@ fn site_reach_m(radius: f32) -> f64 {
 }
 const HUT_CELL_M: f64 = 1_024.0;
 const STILT_CELL_M: f64 = 1_536.0;
-
-/// Canonical hero-city centers used for bespoke geomorphology-preserving habitation masks.
-const NARAK_CENTER: DVec2 = DVec2::new(4_501_504.0, 937_984.0);
 
 impl<'a> ZoneHabContext<'a> {
     /// Gather all canonical features + deterministic wilderness settlements whose
@@ -317,7 +310,7 @@ impl<'a> ZoneHabContext<'a> {
             sites: self
                 .sites
                 .iter()
-                .filter(|s| near(s.pos, site_reach_m(s.radius_m)))
+                .filter(|s| near(s.pos, town_reach_m(self.world, s.pos, s.radius_m)))
                 .cloned()
                 .collect(),
         }
@@ -347,7 +340,7 @@ impl<'a> ZoneHabContext<'a> {
         // 3. Overlapping canonical settlements (including outer terraced farmland halo).
         let mut sites = Vec::new();
         for s in &world.settlements {
-            let halo = site_reach_m(s.kind.radius_m());
+            let halo = town_reach_m(world, s.pos, town_radius_m(world, s));
             if s.pos.x + halo >= min_xy.x
                 && s.pos.x - halo <= max_xy.x
                 && s.pos.y + halo >= min_xy.y
@@ -498,10 +491,22 @@ fn planned_city(world: &WorldPack, site: DVec2) -> Option<&City> {
     land(world).cities.iter().find(|c| c.plan.center == site)
 }
 
+/// As `site_reach_m`, or as far as the farms around a planned city.
+fn town_reach_m(world: &WorldPack, site: DVec2, radius: f32) -> f64 {
+    let farms = planned_city(world, site).map_or(0.0, |c| {
+        (c.radius_m + crate::city::OUTSKIRTS_M + 30.0) as f64
+    });
+    site_reach_m(radius).max(farms)
+}
+
+pub(crate) fn town_radius_m(world: &WorldPack, s: &Settlement) -> f32 {
+    planned_city(world, s.pos).map_or(s.kind.radius_m(), |c| c.radius_m)
+}
+
 fn canonical_to_site(world: &WorldPack, s: &Settlement) -> SiteInfo {
     let geo = geo_sample(world, s.pos);
     let tint = nation_tint(world, s.region_id);
-    let radius_m = planned_city(world, s.pos).map_or(s.kind.radius_m(), |c| c.radius_m);
+    let radius_m = town_radius_m(world, s);
     SiteInfo {
         pos: s.pos,
         kind: s.kind,
@@ -624,7 +629,7 @@ fn eval_proc_village(
     let len0 = radius_m as f64 * 1.85;
     let len1 = radius_m as f64 * 1.55;
     let lane0 = ProcLane {
-        a: pos - DVec2::new(ang0.cos() as f64, ang0.sin() as f64) * (radius_m as f64 * 0.4),
+        a: pos,
         b: pos + DVec2::new(ang0.cos() as f64, ang0.sin() as f64) * len0,
         half_width: 3.2,
     };
@@ -952,6 +957,11 @@ pub fn apply_habitation_mod(xy: DVec2, geo: &GeoSample, ctx: &ZoneHabContext<'_>
                 SettlementKind::ShepherdHut if fertile_terrace => (30.0, 125.0),
                 _ => continue,
             };
+            let inner = if village(site).is_some() {
+                inner * 0.55
+            } else {
+                inner
+            };
             // Fields come up to the walls of a mapped city, whatever their course.
             let inner = match planned_city(ctx.world, site.pos) {
                 Some(city) if !city.plan.style.farms => continue,
@@ -1098,6 +1108,8 @@ pub fn apply_habitation_mod(xy: DVec2, geo: &GeoSample, ctx: &ZoneHabContext<'_>
             cleared |= !matches!(at, CityGround::Outside | CityGround::Park);
             if !geo.is_water && !geo.ground.is_water() {
                 ground = match at {
+                    // Nobody treads on stone there.
+                    CityGround::Street if site.biome == Biome::Shinovar => Ground::Road,
                     CityGround::Street => Ground::Cobble,
                     CityGround::Yard => Ground::TroddenEarth,
                     CityGround::Glacis if ground != Ground::Cobble => Ground::TroddenEarth,
@@ -1137,6 +1149,22 @@ pub fn apply_habitation_mod(xy: DVec2, geo: &GeoSample, ctx: &ZoneHabContext<'_>
             1.0
         };
         if bank_fade <= 0.01 {
+            continue;
+        }
+
+        if let Some(plan) = village(site) {
+            let soft = matches!(site.biome, Biome::Shinovar | Biome::ReshiArchipelago);
+            let at = plan.ground(xy);
+            cleared |= at != VillageGround::Outside;
+            ground = match at {
+                VillageGround::Square if soft => Ground::Road,
+                VillageGround::Square => Ground::Cobble,
+                VillageGround::Yard if !matches!(ground, Ground::Road | Ground::Cobble) => {
+                    Ground::TroddenEarth
+                }
+                VillageGround::Garden => Ground::Farmland,
+                _ => ground,
+            };
             continue;
         }
 
@@ -1447,10 +1475,6 @@ pub(crate) fn flattened_height<'a>(
     height
 }
 
-/// Parts of a building may stand up to this far from its anchor, so anchors this far outside an area
-/// still have to be evaluated.
-const BUILDING_REACH_M: f64 = 24.0;
-
 /// The solids of one spot that stand in `node`.
 pub(crate) fn emit_spot(
     sp: &SpotOverride,
@@ -1646,20 +1670,8 @@ pub fn emit_habitation_solids<F>(
         }
 
         match site.kind {
-            SettlementKind::Capital | SettlementKind::City | SettlementKind::Town => {
-                emit_city(
-                    world,
-                    site,
-                    style,
-                    has_hero_spot_core,
-                    &ctx.spots,
-                    node,
-                    origin,
-                    max_xy,
-                    &mut final_height,
-                    out,
-                );
-            }
+            // All but the ruins of Akinah and Narak have a plan.
+            SettlementKind::Capital | SettlementKind::City | SettlementKind::Town => {}
             // Built from `world/warcamps.toml`.
             SettlementKind::Warcamp => {}
             SettlementKind::Village | SettlementKind::Hamlet => {
@@ -1871,23 +1883,34 @@ fn authored_foundation(
 }
 
 /// Half size and yaw of the ground floor that `emit_dwelling` builds for the same arguments.
-fn dwelling_footprint(scale: f32, style: ArchStyle, seed_h: u64) -> ((f32, f32), f32) {
+fn dwelling_footprint(
+    scale: f32,
+    style: ArchStyle,
+    seed_h: u64,
+    facing: Option<f32>,
+) -> ((f32, f32), f32) {
     let v1 = u64_to_f32(seed_h);
     let v2 = u64_to_f32(splitmix64(seed_h));
     let (lx, ly) = ((5.2 + v1 * 3.8) * scale, (4.0 + v2 * 2.8) * scale);
     let quarter = (seed_h & 3) as f32 * FRAC_PI_2;
+    let some = u64_to_f32(splitmix64(seed_h ^ 0x99)) - 0.5;
+    let turned = |yaw: f32| facing.map_or(yaw, |f| f + some * 0.16);
     match style {
-        ArchStyle::Vorin => ((lx, ly), 0.0),
-        ArchStyle::Makabak => ((lx * 0.80, ly * 0.82), quarter),
-        ArchStyle::Shin => ((lx, ly), u64_to_f32(splitmix64(seed_h ^ 0x99)) * PI),
+        // Always with the roof towards the storms.
+        ArchStyle::Vorin => ((lx * 0.92, ly), some * 0.5),
+        ArchStyle::Makabak => ((lx * 0.80, ly * 0.82), turned(quarter)),
+        ArchStyle::Shin => ((lx, ly * 0.9), turned((some + 0.5) * PI)),
         ArchStyle::Purelake => ((ly, ly), 0.0),
-        ArchStyle::Iriali => ((lx * 0.88, ly * 0.88), quarter),
+        ArchStyle::Iriali => ((lx * 0.88, ly * 0.88), turned(quarter)),
         ArchStyle::Reshi => (
             (lx * 0.90 + 1.0, ly * 0.88 + 1.0),
-            u64_to_f32(splitmix64(seed_h ^ 0x4E51)) * PI,
+            turned(u64_to_f32(splitmix64(seed_h ^ 0x4E51)) * PI),
         ),
-        ArchStyle::Kharbranth => ((lx * 0.92, ly * 0.90), quarter),
-        ArchStyle::Thaylen => ((lx * 0.92, ly * 0.88), (seed_h & 1) as f32 * FRAC_PI_2),
+        ArchStyle::Kharbranth => ((lx * 0.92, ly * 0.90), turned(quarter)),
+        ArchStyle::Thaylen => (
+            (lx * 0.92, ly * 0.88),
+            turned((seed_h & 1) as f32 * FRAC_PI_2),
+        ),
     }
 }
 
@@ -1899,6 +1922,7 @@ fn emit_seated_dwelling<F: FnMut(DVec2) -> f32>(
     style: ArchStyle,
     tint: [f32; 3],
     seed_h: u64,
+    facing: Option<f32>,
     min_lod: u8,
     node_lod: u8,
     origin: DVec2,
@@ -1906,7 +1930,7 @@ fn emit_seated_dwelling<F: FnMut(DVec2) -> f32>(
     final_height: &mut F,
     out: &mut Vec<Solid>,
 ) {
-    let (half, yaw) = dwelling_footprint(scale, style, seed_h);
+    let (half, yaw) = dwelling_footprint(scale, style, seed_h, facing);
     let Some(at) = seat(final_height, pos, half, yaw, style.build_grade()) else {
         return;
     };
@@ -1914,7 +1938,7 @@ fn emit_seated_dwelling<F: FnMut(DVec2) -> f32>(
         pos, at, half, yaw, style, min_lod, node_lod, origin, max_xy, out,
     );
     emit_dwelling(
-        pos, at.z, scale, style, tint, seed_h, min_lod, node_lod, origin, max_xy, out,
+        pos, at.z, scale, style, tint, seed_h, facing, min_lod, node_lod, origin, max_xy, out,
     );
 }
 
@@ -2191,6 +2215,7 @@ fn emit_dwelling(
     style: ArchStyle,
     tint: [f32; 3],
     seed_h: u64,
+    facing: Option<f32>,
     min_lod: u8,
     node_lod: u8,
     origin: DVec2,
@@ -2202,171 +2227,313 @@ fn emit_dwelling(
     let v3 = u64_to_f32(splitmix64(seed_h ^ 0x51A7));
     let lx = (5.2 + v1 * 3.8) * scale;
     let ly = (4.0 + v2 * 2.8) * scale;
-    let lz = (2.6 + v1 * 1.8) * scale;
 
+    // Parts of a house: middle in its own frame, bottom and top, half size.
+    let ((hx, hy), yaw) = dwelling_footprint(scale, style, seed_h, facing);
+    type Pair = (f32, f32);
+    let mut part = |at: Pair,
+                    up: Pair,
+                    half: Pair,
+                    turn: f32,
+                    look: (Shape, Material),
+                    tint: [f32; 3],
+                    lod: u8| {
+        let (shape, material) = look;
+        let off = glam::Vec2::from_angle(yaw).rotate(glam::Vec2::new(at.0, at.1));
+        push_if_in_node(
+            pos + off.as_dvec2(),
+            z + (up.0 + up.1) * 0.5,
+            Quat::from_rotation_z(yaw + turn),
+            Vec3::new(half.0, half.1, (up.1 - up.0) * 0.5),
+            shape,
+            material,
+            tint,
+            lod,
+            node_lod,
+            origin,
+            max_xy,
+            out,
+        );
+    };
+    let two = scale > 1.3 || v3 > 0.72;
+    let eaves = STOREY_M * if two { 2.0 } else { 1.0 };
+    let own = 0.92 + 0.14 * v3;
+    let any = |from: &[[f32; 3]]| from[(seed_h >> 5) as usize % from.len()].map(|c| c * own);
+    let chimney = Material::FieldStone;
     match style {
         ArchStyle::Vorin => {
-            // East-sloped storm-hardened StormWedge (`+X` ramps down to deflect highstorms!).
-            let mat = if (seed_h & 3) == 0 {
-                Material::DarkAshlar
-            } else {
+            const ROOFS: [[f32; 3]; 4] = [
+                [0.74, 0.68, 0.58],
+                [0.60, 0.62, 0.62],
+                [0.62, 0.68, 0.52],
+                [0.78, 0.62, 0.50],
+            ];
+            let wall = tint.map(|c| (c * own * 0.95).min(1.0));
+            let roof = any(&ROOFS);
+            let skin = if v1 < 0.6 {
                 Material::CremStone
+            } else {
+                Material::StormRoof
             };
-            push_if_in_node(
-                pos,
-                z + lz - 0.6,
-                Quat::IDENTITY,
-                Vec3::new(lx, ly, lz + 0.4),
-                Shape::StormWedge,
-                mat,
-                tint,
+            part(
+                (0.0, 0.0),
+                (0.0, eaves),
+                (hx, hy),
+                0.0,
+                (Shape::Box, Material::Facade),
+                wall,
                 min_lod,
-                node_lod,
-                origin,
-                max_xy,
-                out,
             );
-            // Sheltered western (-X) timber porch / recessed doorway at fine LOD.
+            // Down towards the storms, with a rounded crest.
+            let high = hx * (0.62 + 0.25 * v2);
+            let over = (hx + 0.45, hy + 0.25);
+            part(
+                (0.0, 0.0),
+                (eaves - 0.1, eaves + high),
+                over,
+                0.0,
+                (Shape::LeeRoof, skin),
+                roof,
+                min_lod,
+            );
             if node_lod >= 10 {
-                push_if_in_node(
-                    pos + DVec2::new(-(lx as f64) - 1.1, 0.0),
-                    z + lz * 0.55 - 0.2,
-                    Quat::IDENTITY,
-                    Vec3::new(1.3 * scale, ly * 0.55, lz * 0.55),
-                    Shape::Box,
-                    Material::Timber,
-                    [0.85, 0.78, 0.72],
+                let flue = (-hx * 0.45, hy * (v3 - 0.5));
+                part(
+                    flue,
+                    (eaves, eaves + high + 0.9),
+                    (0.42, 0.42),
+                    0.0,
+                    (Shape::Box, chimney),
+                    [0.7; 3],
                     10,
-                    node_lod,
-                    origin,
-                    max_xy,
-                    out,
                 );
+                if v2 < 0.6 {
+                    // A shed against the side.
+                    let side = if v1 < 0.5 { -1.0 } else { 1.0 };
+                    let shed = (hx * 0.62, 1.5);
+                    let at = (-hx * 0.2, side * (hy + 1.45));
+                    let stone = Material::FieldStone;
+                    part(
+                        at,
+                        (-0.8, 2.0),
+                        shed,
+                        0.0,
+                        (Shape::Box, stone),
+                        [0.80, 0.77, 0.72],
+                        10,
+                    );
+                    let over = (shed.0 + 0.25, shed.1 + 0.15);
+                    part(at, (1.95, 3.1), over, 0.0, (Shape::LeeRoof, skin), roof, 10);
+                }
             }
         }
         ArchStyle::Makabak => {
-            // Tall thin terraced apartment blocks, ochre plaster & pale limestone colonnades,
-            // and polished bronze/limestone Dome civic accents (Azir, Emul, Tukar, Tashikk).
-            let base_mat = if (seed_h & 1) == 0 {
-                Material::OchrePlaster
-            } else {
-                Material::PaleLimestone
-            };
-            let yaw = (seed_h & 3) as f32 * FRAC_PI_2;
-            let thin_x = lx * 0.80;
-            let thin_y = ly * 0.82;
-            let tall_z = lz * (1.42 + 0.55 * v3);
-            push_if_in_node(
-                pos,
-                z + tall_z - 0.45,
-                Quat::from_rotation_z(yaw),
-                Vec3::new(thin_x, thin_y, tall_z + 0.2),
-                Shape::Box,
-                base_mat,
-                tint,
+            const WALLS: [[f32; 3]; 5] = [
+                [0.94, 0.80, 0.58],
+                [0.90, 0.66, 0.46],
+                [0.96, 0.90, 0.78],
+                [0.84, 0.58, 0.42],
+                [0.70, 0.78, 0.72],
+            ];
+            let wall = any(&WALLS);
+            part(
+                (0.0, 0.0),
+                (0.0, eaves),
+                (hx, hy),
+                0.0,
+                (Shape::Box, Material::Lattice),
+                wall,
                 min_lod,
-                node_lod,
-                origin,
-                max_xy,
-                out,
             );
-            // Stepped upper terraced apartment story on >50% of blocks.
-            let mut top_z = z + tall_z * 2.0 - 0.25;
-            if (seed_h & 3) != 0 {
-                let step_h = lz * (0.65 + 0.35 * v2);
-                push_if_in_node(
-                    pos,
-                    top_z + step_h - 0.15,
-                    Quat::from_rotation_z(yaw),
-                    Vec3::new(thin_x * 0.74, thin_y * 0.74, step_h),
-                    Shape::SteppedTier,
-                    Material::PaleLimestone,
-                    [0.95, 0.90, 0.78],
+            let rim = (hx + 0.25, hy + 0.25);
+            part(
+                (0.0, 0.0),
+                (eaves, eaves + 0.55),
+                rim,
+                0.0,
+                (Shape::Box, Material::CremStone),
+                wall,
+                min_lod,
+            );
+            let r = hx.min(hy) * 0.62;
+            let top = eaves + 0.55;
+            match seed_h & 7 {
+                0 => part(
+                    (0.0, 0.0),
+                    (top - 0.1, top + r * 1.5),
+                    (r, r),
+                    0.0,
+                    (Shape::Cupola, Material::Bronze),
+                    [0.98, 0.84, 0.48],
                     min_lod,
-                    node_lod,
-                    origin,
-                    max_xy,
-                    out,
-                );
-                top_z += step_h * 2.0 - 0.15;
-            }
-            // Domed civic & gilded bronze accents!
-            if node_lod >= min_lod && (seed_h & 7) < 5 {
-                let dr = thin_x.min(thin_y) * 0.76;
-                let (dome_mat, dome_tint) = if (seed_h & 7) < 2 {
-                    (Material::Bronze, [0.98, 0.84, 0.48])
-                } else {
-                    (Material::PaleLimestone, [0.98, 0.94, 0.84])
-                };
-                push_if_in_node(
-                    pos,
-                    top_z + dr * 0.32,
-                    Quat::IDENTITY,
-                    Vec3::new(dr, dr, dr * 0.68),
-                    Shape::Dome,
-                    dome_mat,
-                    dome_tint,
+                ),
+                1..=3 => part(
+                    (0.0, 0.0),
+                    (top - 0.1, top + r * 1.2),
+                    (r, r),
+                    0.0,
+                    (Shape::Dome, Material::PaleLimestone),
+                    [0.98, 0.92, 0.82],
                     min_lod,
-                    node_lod,
-                    origin,
-                    max_xy,
-                    out,
-                );
-            }
-            // Pale limestone front colonnade pillars on larger Makabak buildings at fine LOD.
-            if node_lod >= 10 && scale >= 1.15 {
-                let (sy, cy) = yaw.sin_cos();
-                for col_i in [-1.0f32, 0.0, 1.0] {
-                    let lx_c = thin_x + 0.95;
-                    let ly_c = col_i * thin_y * 0.62;
-                    let wx = (lx_c * cy - ly_c * sy) as f64;
-                    let wy = (lx_c * sy + ly_c * cy) as f64;
-                    push_if_in_node(
-                        pos + DVec2::new(wx, wy),
-                        z + tall_z * 0.48,
-                        Quat::IDENTITY,
-                        Vec3::new(0.45 * scale, 0.40 * scale, tall_z * 0.52),
-                        Shape::Cylinder,
-                        Material::PaleLimestone,
-                        [0.95, 0.91, 0.82],
+                ),
+                4 | 5 => part(
+                    (-hx * 0.4, 0.0),
+                    (top - 0.1, top + 2.4),
+                    (hx * 0.45, hy * 0.7),
+                    0.0,
+                    (Shape::Box, Material::CremStone),
+                    wall,
+                    min_lod,
+                ),
+                _ => {
+                    const CLOTH: [[f32; 3]; 4] = [
+                        [0.86, 0.36, 0.16],
+                        [0.94, 0.70, 0.22],
+                        [0.16, 0.48, 0.50],
+                        [0.94, 0.88, 0.74],
+                    ];
+                    let half = (hx * 0.5, hy * 0.6);
+                    for (x, y) in [(-1.0, -1.0), (1.0, -1.0), (1.0, 1.0), (-1.0, 1.0)] {
+                        part(
+                            (x * half.0, y * half.1),
+                            (top, top + 2.1),
+                            (0.06, 0.06),
+                            0.0,
+                            (Shape::Cylinder, Material::Timber),
+                            [0.7; 3],
+                            11,
+                        );
+                    }
+                    part(
+                        (0.0, 0.0),
+                        (top + 2.1, top + 2.2),
+                        (half.0 + 0.2, half.1 + 0.2),
+                        0.0,
+                        (Shape::Box, Material::Canvas),
+                        any(&CLOTH),
                         10,
-                        node_lod,
-                        origin,
-                        max_xy,
-                        out,
                     );
                 }
             }
         }
+        // Clay, wood and thatch: no stone is cut in Shinovar.
         ArchStyle::Shin => {
-            // Shinovar Sacred Soil vernacular: pegged timber & painted clay cottages ONLY!
-            // NEVER Material::PaleLimestone or stone masonry!
-            const SHIN_CLAY_TINTS: [[f32; 3]; 4] = [
-                [0.88, 0.64, 0.48], // warm terracotta clay
-                [0.92, 0.78, 0.54], // sunlit ochre clay
-                [0.84, 0.85, 0.70], // soft sage-cream plaster
-                [0.86, 0.74, 0.58], // weathered warm timber
+            const CLAY: [[f32; 3]; 4] = [
+                [0.94, 0.88, 0.76],
+                [0.90, 0.66, 0.46],
+                [0.62, 0.74, 0.72],
+                [0.92, 0.80, 0.52],
             ];
-            let yaw = u64_to_f32(splitmix64(seed_h ^ 0x99)) * PI;
-            let mat = if (seed_h & 3) < 2 {
-                Material::Timber
-            } else {
-                Material::OchrePlaster
-            };
-            let shin_tint = SHIN_CLAY_TINTS[(seed_h as usize >> 4) % SHIN_CLAY_TINTS.len()];
-            push_if_in_node(
-                pos,
-                z + lz - 0.35,
-                Quat::from_rotation_z(yaw),
-                Vec3::new(lx, ly, lz * 1.12),
-                Shape::GableHouse,
-                mat,
-                shin_tint,
+            const THATCH: [[f32; 3]; 3] =
+                [[1.55, 1.00, 0.52], [1.30, 0.82, 0.46], [1.25, 0.98, 0.52]];
+            part(
+                (0.0, 0.0),
+                (0.0, eaves),
+                (hx, hy),
+                0.0,
+                (Shape::Box, Material::Facade),
+                any(&CLAY),
                 min_lod,
-                node_lod,
-                origin,
-                max_xy,
-                out,
+            );
+            let high = hy * (1.15 + 0.35 * v2);
+            let shape = if v1 < 0.6 {
+                Shape::GableRoof
+            } else {
+                Shape::HipRoof
+            };
+            part(
+                (0.0, 0.0),
+                (eaves - 0.15, eaves + high),
+                (hx + 0.7, hy + 0.8),
+                0.0,
+                (shape, Material::StormRoof),
+                any(&THATCH),
+                min_lod,
+            );
+            if v2 < 0.5 {
+                let at = (hx + 1.2, -hy * 0.3);
+                part(
+                    at,
+                    (-0.4, 0.9),
+                    (0.8, 1.6),
+                    0.0,
+                    (Shape::Box, Material::Timber),
+                    [0.8, 0.7, 0.55],
+                    11,
+                );
+            }
+        }
+        ArchStyle::Iriali | ArchStyle::Kharbranth | ArchStyle::Thaylen => {
+            let (walls, roofs): (&[[f32; 3]], &[[f32; 3]]) = match style {
+                ArchStyle::Iriali => (
+                    &[
+                        [0.88, 0.60, 0.38],
+                        [0.92, 0.76, 0.48],
+                        [0.80, 0.48, 0.34],
+                        [0.90, 0.84, 0.68],
+                    ],
+                    &[[1.16, 0.84, 0.38], [0.96, 0.60, 0.38], [0.64, 0.68, 0.66]],
+                ),
+                ArchStyle::Thaylen => (
+                    &[[0.86, 0.84, 0.80], [0.70, 0.76, 0.82], [0.84, 0.72, 0.60]],
+                    &[[0.50, 0.58, 0.68], [0.66, 0.54, 0.46]],
+                ),
+                _ => (
+                    &[
+                        [0.86, 0.46, 0.38],
+                        [0.92, 0.64, 0.36],
+                        [0.48, 0.65, 0.80],
+                        [0.92, 0.84, 0.50],
+                        [0.68, 0.52, 0.74],
+                        [0.58, 0.74, 0.56],
+                    ],
+                    &[[0.74, 0.70, 0.66], [0.62, 0.56, 0.54]],
+                ),
+            };
+            part(
+                (0.0, 0.0),
+                (0.0, eaves),
+                (hx, hy),
+                0.0,
+                (Shape::Box, Material::Facade),
+                any(walls),
+                min_lod,
+            );
+            let long = hx >= hy;
+            let (half, turn) = if long {
+                ((hx, hy), 0.0)
+            } else {
+                ((hy, hx), FRAC_PI_2)
+            };
+            let high = half.1 * (0.8 + 0.5 * v2);
+            let shape = if v1 < 0.65 {
+                Shape::GableRoof
+            } else {
+                Shape::HipRoof
+            };
+            let over = (half.0 + 0.2, half.1 + 0.45);
+            part(
+                (0.0, 0.0),
+                (eaves - 0.1, eaves + high),
+                over,
+                turn,
+                (shape, Material::StormRoof),
+                any(roofs),
+                min_lod,
+            );
+            let flue = if long {
+                (hx * 0.6, hy * 0.35)
+            } else {
+                (hx * 0.35, hy * 0.6)
+            };
+            part(
+                flue,
+                (eaves, eaves + high + 0.8),
+                (0.4, 0.4),
+                0.0,
+                (Shape::Box, chimney),
+                [0.72; 3],
+                10,
             );
         }
         ArchStyle::Purelake => {
@@ -2407,78 +2574,6 @@ fn emit_dwelling(
                 out,
             );
         }
-        ArchStyle::Iriali => {
-            // Tall 3-4 story golden-ochre & pale limestone stepped coastal buildings (Iri & Rira) — NEVER StormWedge!
-            const IRIALI_TINTS: [[f32; 3]; 4] = [
-                [0.98, 0.88, 0.62], // sunlit Iriali gold-ochre
-                [0.96, 0.82, 0.50], // warm amber plaster
-                [0.99, 0.93, 0.76], // golden-warm pale limestone
-                [0.94, 0.78, 0.48], // deep honey ochre
-            ];
-            let yaw = (seed_h & 3) as f32 * FRAC_PI_2;
-            let base_mat = if (seed_h & 2) == 0 {
-                Material::OchrePlaster
-            } else {
-                Material::PaleLimestone
-            };
-            let upper_mat = if base_mat == Material::OchrePlaster {
-                Material::PaleLimestone
-            } else {
-                Material::OchrePlaster
-            };
-            let iri_tint = IRIALI_TINTS[(seed_h as usize >> 3) % IRIALI_TINTS.len()];
-            let lower_h = lz * (1.65 + 0.45 * v3); // 2-3 lower stories
-            let upper_h = lz * (0.85 + 0.35 * v2); // stepped 3rd-4th story!
-            // Ground & mid stories (with -1.2 m footing for coastal bluff slopes)
-            push_if_in_node(
-                pos,
-                z + lower_h - 1.2,
-                Quat::from_rotation_z(yaw),
-                Vec3::new(lx * 0.88, ly * 0.88, lower_h + 1.0),
-                Shape::Box,
-                base_mat,
-                iri_tint,
-                min_lod,
-                node_lod,
-                origin,
-                max_xy,
-                out,
-            );
-            // Stepped 3rd-4th story terrace crown
-            let upper_base = z + lower_h * 2.0 - 0.2;
-            push_if_in_node(
-                pos,
-                upper_base + upper_h - 0.15,
-                Quat::from_rotation_z(yaw),
-                Vec3::new(lx * 0.68, ly * 0.68, upper_h),
-                Shape::SteppedTier,
-                upper_mat,
-                [0.99, 0.92, 0.72],
-                min_lod,
-                node_lod,
-                origin,
-                max_xy,
-                out,
-            );
-            // Occasional gilded bronze rooftop cupola/finial
-            if node_lod >= 9 && (seed_h & 7) == 0 {
-                let cr = lx.min(ly) * 0.34;
-                push_if_in_node(
-                    pos,
-                    upper_base + upper_h * 2.0 + cr * 0.35,
-                    Quat::IDENTITY,
-                    Vec3::new(cr, cr, cr * 0.65),
-                    Shape::Dome,
-                    Material::Bronze,
-                    [1.14, 0.92, 0.42],
-                    9,
-                    node_lod,
-                    origin,
-                    max_xy,
-                    out,
-                );
-            }
-        }
         ArchStyle::Reshi => {
             // Low woven/timber coastal pavilions, ledge tents (Canvas + Timber), and shell-plate decks!
             const RESHI_CANVAS_TINTS: [[f32; 3]; 4] = [
@@ -2487,7 +2582,6 @@ fn emit_dwelling(
                 [0.36, 0.74, 0.72], // sea-teal woven cloth
                 [0.93, 0.89, 0.76], // bleached shell-cream
             ];
-            let yaw = u64_to_f32(splitmix64(seed_h ^ 0x4E51)) * PI;
             let deck_h = 0.55;
             let rx = lx * 0.90;
             let ry = ly * 0.88;
@@ -2521,668 +2615,6 @@ fn emit_dwelling(
                 node_lod,
                 origin,
                 max_xy,
-                out,
-            );
-        }
-        ArchStyle::Kharbranth => {
-            // Washed-out polychrome blocky crem houses with flat/terrace roofs (reds, oranges, blues, yellows, violets)!
-            // Grouped subtly by neighborhood district color + deterministic per-house variation.
-            const KHARBRANTH_PALETTE: [[f32; 3]; 6] = [
-                [0.86, 0.46, 0.38], // washed terracotta red
-                [0.92, 0.64, 0.36], // warm ochre-orange
-                [0.48, 0.65, 0.80], // muted coastal azure blue
-                [0.92, 0.84, 0.50], // pale saffron yellow
-                [0.68, 0.52, 0.74], // subdued violet (clothing district)
-                [0.58, 0.74, 0.56], // washed sage-green (food district)
-            ];
-            let district_cell = hash2(
-                0x4A4B_7A17,
-                (pos.x / 110.0).floor() as i64,
-                (pos.y / 110.0).floor() as i64,
-            );
-            let idx = if (seed_h & 3) == 0 {
-                (seed_h as usize >> 3) % KHARBRANTH_PALETTE.len()
-            } else {
-                (district_cell as usize) % KHARBRANTH_PALETTE.len()
-            };
-            let kh_tint = KHARBRANTH_PALETTE[idx];
-            let yaw = (seed_h & 3) as f32 * FRAC_PI_2;
-            let block_h = lz * (1.28 + 0.52 * v3);
-            let mat = if (seed_h & 2) == 0 {
-                Material::OchrePlaster
-            } else {
-                Material::CremStone
-            };
-            // Deep cliff-bowl slope-hugging footing (-2.4 m) so terraced hillside houses never float!
-            push_if_in_node(
-                pos,
-                z + block_h - 1.4,
-                Quat::from_rotation_z(yaw),
-                Vec3::new(lx * 0.92, ly * 0.90, block_h + 1.2),
-                Shape::Box,
-                mat,
-                kh_tint,
-                min_lod,
-                node_lod,
-                origin,
-                max_xy,
-                out,
-            );
-            // Stepped flat-terrace upper story on ~55% of houses!
-            if (seed_h & 7) < 4 {
-                let top_h = lz * (0.55 + 0.30 * v2);
-                push_if_in_node(
-                    pos,
-                    z + block_h * 2.0 - 0.3 + top_h,
-                    Quat::from_rotation_z(yaw),
-                    Vec3::new(lx * 0.66, ly * 0.66, top_h),
-                    Shape::Box,
-                    Material::CremStone,
-                    [
-                        (kh_tint[0] * 0.85 + 0.14).min(1.0),
-                        (kh_tint[1] * 0.85 + 0.14).min(1.0),
-                        (kh_tint[2] * 0.85 + 0.14).min(1.0),
-                    ],
-                    min_lod,
-                    node_lod,
-                    origin,
-                    max_xy,
-                    out,
-                );
-            }
-        }
-        ArchStyle::Thaylen => {
-            // Steep-roofed stone & weathered timber GableHouse merchant quarters (Thaylenah)!
-            let yaw = (seed_h & 1) as f32 * FRAC_PI_2;
-            let stone_h = lz * 0.72;
-            let gable_h = lz * (1.18 + 0.32 * v3);
-            let stone_mat = if (seed_h & 2) == 0 {
-                Material::CremStone
-            } else {
-                Material::PaleLimestone
-            };
-            // Sturdy ground-floor stone merchant warehouse base (slope-hugging footing)
-            push_if_in_node(
-                pos,
-                z + stone_h - 1.2,
-                Quat::from_rotation_z(yaw),
-                Vec3::new(lx * 0.92, ly * 0.88, stone_h + 1.1),
-                Shape::Box,
-                stone_mat,
-                [0.80, 0.82, 0.85],
-                min_lod,
-                node_lod,
-                origin,
-                max_xy,
-                out,
-            );
-            // Steep-pitched weathered timber / blue-slate roofed upper merchant story!
-            let (roof_mat, roof_tint) = if (seed_h & 4) == 0 {
-                (Material::StormRoof, [0.46, 0.52, 0.60])
-            } else {
-                (Material::Timber, [0.76, 0.68, 0.58])
-            };
-            push_if_in_node(
-                pos,
-                z + stone_h * 2.0 - 0.35 + gable_h * 0.85,
-                Quat::from_rotation_z(yaw),
-                Vec3::new(lx * 0.90, ly * 0.86, gable_h),
-                Shape::GableHouse,
-                roof_mat,
-                roof_tint,
-                min_lod,
-                node_lod,
-                origin,
-                max_xy,
-                out,
-            );
-        }
-    }
-}
-
-/// Strict buildability gate for procedural city/village dwellings and perimeter walls:
-/// blocks submerged coastal beds, low-tide shorelines (`< 2.5 m`), water cells, and chasms!
-#[inline]
-fn is_buildable_city_spot(g: &GeoSample, final_z: f32) -> bool {
-    g.height >= 2.5
-        && final_z >= 2.5
-        && !g.is_water
-        && !g.ground.is_water()
-        && g.ground != Ground::ChasmRock
-        && g.chasm <= 0.25
-}
-
-#[allow(clippy::too_many_arguments)]
-fn emit_city<F>(
-    world: &WorldPack,
-    site: &SiteInfo,
-    style: ArchStyle,
-    has_hero_spot_core: bool,
-    spots: &[&SpotOverride],
-    node: EmitArea,
-    origin: DVec2,
-    max_xy: DVec2,
-    final_height: &mut F,
-    out: &mut Vec<Solid>,
-) where
-    F: FnMut(DVec2) -> f32,
-{
-    let r = site.radius_m as f64;
-    let is_capital = site.kind == SettlementKind::Capital;
-    let is_town = site.kind == SettlementKind::Town;
-    let is_narak = site.pos.distance_squared(NARAK_CENTER) < 5_000.0 * 5_000.0;
-
-    // 1. Macro Citadel / Civic Center (visible from LOD 5..12!).
-    let core_scale = if is_capital {
-        1.5
-    } else if is_town {
-        0.75
-    } else {
-        1.1
-    };
-    let core_half = (46.0 * core_scale, 36.0 * core_scale);
-    let core_seat = (!has_hero_spot_core && node.lod >= 5)
-        .then(|| seat(final_height, site.pos, core_half, 0.0, 0.16))
-        .flatten();
-    if let Some(at) = core_seat {
-        let z = at.z;
-        emit_foundation(
-            site.pos, at, core_half, 0.0, style, 5, node.lod, origin, max_xy, out,
-        );
-        let scale = core_scale;
-        match style {
-            ArchStyle::Makabak | ArchStyle::Iriali => {
-                let dome_tint = if style == ArchStyle::Iriali {
-                    [1.14, 0.92, 0.44]
-                } else {
-                    [1.05, 0.92, 0.72]
-                };
-                push_if_in_node(
-                    site.pos,
-                    z + 14.0 * scale,
-                    Quat::IDENTITY,
-                    Vec3::new(42.0 * scale, 36.0 * scale, 14.0 * scale),
-                    Shape::SteppedTier,
-                    Material::PaleLimestone,
-                    site.arch_tint,
-                    5,
-                    node.lod,
-                    origin,
-                    max_xy,
-                    out,
-                );
-                push_if_in_node(
-                    site.pos,
-                    z + 36.0 * scale,
-                    Quat::IDENTITY,
-                    Vec3::new(26.0 * scale, 26.0 * scale, 18.0 * scale),
-                    Shape::Dome,
-                    Material::Bronze,
-                    dome_tint,
-                    5,
-                    node.lod,
-                    origin,
-                    max_xy,
-                    out,
-                );
-            }
-            ArchStyle::Kharbranth => {
-                push_if_in_node(
-                    site.pos,
-                    z + 14.0 * scale,
-                    Quat::IDENTITY,
-                    Vec3::new(40.0 * scale, 32.0 * scale, 14.0 * scale),
-                    Shape::Box,
-                    Material::PaleLimestone,
-                    [0.96, 0.94, 0.90],
-                    5,
-                    node.lod,
-                    origin,
-                    max_xy,
-                    out,
-                );
-                push_if_in_node(
-                    site.pos,
-                    z + 32.0 * scale,
-                    Quat::IDENTITY,
-                    Vec3::new(24.0 * scale, 24.0 * scale, 11.0 * scale),
-                    Shape::Dome,
-                    Material::Bronze,
-                    [0.92, 0.80, 0.58],
-                    5,
-                    node.lod,
-                    origin,
-                    max_xy,
-                    out,
-                );
-            }
-            ArchStyle::Thaylen => {
-                push_if_in_node(
-                    site.pos,
-                    z + 12.0 * scale,
-                    Quat::IDENTITY,
-                    Vec3::new(42.0 * scale, 30.0 * scale, 12.0 * scale),
-                    Shape::SteppedTier,
-                    Material::PaleLimestone,
-                    [0.84, 0.86, 0.88],
-                    5,
-                    node.lod,
-                    origin,
-                    max_xy,
-                    out,
-                );
-                push_if_in_node(
-                    site.pos,
-                    z + 32.0 * scale,
-                    Quat::IDENTITY,
-                    Vec3::new(30.0 * scale, 22.0 * scale, 14.0 * scale),
-                    Shape::GableHouse,
-                    Material::StormRoof,
-                    [0.48, 0.54, 0.62],
-                    5,
-                    node.lod,
-                    origin,
-                    max_xy,
-                    out,
-                );
-            }
-            ArchStyle::Reshi => {
-                push_if_in_node(
-                    site.pos,
-                    z + 2.5,
-                    Quat::IDENTITY,
-                    Vec3::new(34.0 * scale, 24.0 * scale, 3.0),
-                    Shape::Box,
-                    Material::Timber,
-                    [0.82, 0.72, 0.58],
-                    5,
-                    node.lod,
-                    origin,
-                    max_xy,
-                    out,
-                );
-                push_if_in_node(
-                    site.pos,
-                    z + 12.0 * scale,
-                    Quat::IDENTITY,
-                    Vec3::new(28.0 * scale, 18.0 * scale, 9.0 * scale),
-                    Shape::GableHouse,
-                    Material::Canvas,
-                    [0.92, 0.68, 0.40],
-                    5,
-                    node.lod,
-                    origin,
-                    max_xy,
-                    out,
-                );
-            }
-            ArchStyle::Shin => {
-                // Tall painted clay & timber Shinovar civic hall (never dark stone bunker!).
-                push_if_in_node(
-                    site.pos,
-                    z + 14.0 * scale,
-                    Quat::IDENTITY,
-                    Vec3::new(32.0 * scale, 22.0 * scale, 14.0 * scale),
-                    Shape::GableHouse,
-                    Material::OchrePlaster,
-                    [0.90, 0.72, 0.52],
-                    5,
-                    node.lod,
-                    origin,
-                    max_xy,
-                    out,
-                );
-            }
-            _ => {
-                push_if_in_node(
-                    site.pos,
-                    z + 18.0 * scale,
-                    Quat::IDENTITY,
-                    Vec3::new(46.0 * scale, 34.0 * scale, 18.0 * scale),
-                    Shape::SteppedTier,
-                    Material::DarkAshlar,
-                    site.arch_tint,
-                    5,
-                    node.lod,
-                    origin,
-                    max_xy,
-                    out,
-                );
-                push_if_in_node(
-                    site.pos + DVec2::new(8.0 * scale as f64, 0.0),
-                    z + 42.0 * scale,
-                    Quat::IDENTITY,
-                    Vec3::new(28.0 * scale, 20.0 * scale, 14.0 * scale),
-                    Shape::StormWedge,
-                    Material::PaleLimestone,
-                    site.arch_tint,
-                    5,
-                    node.lod,
-                    origin,
-                    max_xy,
-                    out,
-                );
-            }
-        }
-    }
-
-    // 2. Concentric Perimeter Storm-Walls & Bastion Towers (visible from LOD 6..12!).
-    //    Suppressed for sheltered/open-coast styles & bespoke hero spots (Kharbranth cliff-bowl,
-    //    Reshi pavilions, Shinovar soil cities,
-    //    Narak 4-plateau chasms, Thaylen authored harbor walls).
-    let emit_ring_wall = !(is_narak
-        || matches!(
-            style,
-            ArchStyle::Kharbranth | ArchStyle::Reshi | ArchStyle::Shin | ArchStyle::Purelake
-        )
-        || (style == ArchStyle::Thaylen && has_hero_spot_core));
-
-    if emit_ring_wall && node.lod >= 6 {
-        let wall_r = r * 0.74;
-        let segments: usize = if is_capital {
-            24
-        } else if is_town {
-            12
-        } else {
-            16
-        };
-        let wall_h = if is_town { 5.5 } else { 8.5 };
-        let wall_mat = if matches!(style, ArchStyle::Iriali | ArchStyle::Makabak) {
-            Material::PaleLimestone
-        } else {
-            Material::DarkAshlar
-        };
-        let on_ring =
-            |i: f64| site.pos + DVec2::from_angle(i * TAU as f64 / segments as f64) * wall_r;
-        let buildable = |p: DVec2, z: f32| is_buildable_city_spot(&geo_sample(world, p), z);
-        for i in 0..segments {
-            // Leave cardinal gateways open!
-            if i % (segments / 4).max(1) == 0 {
-                continue;
-            }
-            emit_draped_wall(
-                on_ring(i as f64 + 0.04),
-                on_ring(i as f64 + 0.96),
-                wall_h * 2.0 - 0.8,
-                3.2,
-                64.0,
-                wall_mat,
-                site.arch_tint,
-                6,
-                node.lod,
-                origin,
-                max_xy,
-                final_height,
-                buildable,
-                out,
-            );
-            // Bastion tower at every second segment.
-            let tp = on_ring(i as f64);
-            if i % 2 == 1 && node.contains(tp) {
-                let Some(at) = seat(final_height, tp, (6.5, 5.8), 0.0, 0.5) else {
-                    continue;
-                };
-                if buildable(tp, at.z) {
-                    let (top, bottom) = (at.z + wall_h * 2.7 - 0.8, at.lo - 1.0);
-                    push_if_in_node(
-                        tp,
-                        (top + bottom) * 0.5,
-                        Quat::IDENTITY,
-                        Vec3::new(6.5, 5.8, (top - bottom) * 0.5),
-                        Shape::Cylinder,
-                        Material::CremStone,
-                        site.arch_tint,
-                        6,
-                        node.lod,
-                        origin,
-                        max_xy,
-                        out,
-                    );
-                }
-            }
-        }
-    }
-
-    // 2b. Babatharnam / Marabethia (`region_id == 11`) public circular stone intersection debate plinths!
-    if site.nation_id == 11 && node.lod >= 9 {
-        let plinth_dists = [140.0_f64, 280.0, 440.0];
-        let dirs = [
-            DVec2::new(1.0, 0.0),
-            DVec2::new(-1.0, 0.0),
-            DVec2::new(0.0, 1.0),
-            DVec2::new(0.0, -1.0),
-        ];
-        for &d_m in &plinth_dists {
-            if d_m > r * 0.72 {
-                continue;
-            }
-            for &dir in &dirs {
-                let pp = site.pos + dir * d_m;
-                if pp.x < origin.x - 4.0
-                    || pp.x > max_xy.x + 4.0
-                    || pp.y < origin.y - 4.0
-                    || pp.y > max_xy.y + 4.0
-                {
-                    continue;
-                }
-                let pz = final_height(pp);
-                if pz <= SEA_LEVEL_M + 1.0 {
-                    continue;
-                }
-                emit_debate_plinth(pp, pz, node.lod, origin, max_xy, out);
-            }
-        }
-    }
-
-    // 2c. Shinovar wooden plank paving strips along main urban avenues (Sacred Stone taboo!).
-    if style == ArchStyle::Shin && node.lod >= 10 {
-        let plank_span = (r * 0.65).min(420.0);
-        let step_m = 28.0_f64;
-        let count_dir = (plank_span / step_m).floor() as i32;
-        for axis in 0..2 {
-            for k in -count_dir..=count_dir {
-                if k == 0 {
-                    continue;
-                }
-                let offset = k as f64 * step_m;
-                let pp = if axis == 0 {
-                    site.pos + DVec2::new(offset, 0.0)
-                } else {
-                    site.pos + DVec2::new(0.0, offset)
-                };
-                if pp.x < origin.x - 16.0
-                    || pp.x > max_xy.x + 16.0
-                    || pp.y < origin.y - 16.0
-                    || pp.y > max_xy.y + 16.0
-                {
-                    continue;
-                }
-                let pz = final_height(pp);
-                if pz <= SEA_LEVEL_M + 0.5 {
-                    continue;
-                }
-                let rot = if axis == 0 {
-                    Quat::IDENTITY
-                } else {
-                    Quat::from_rotation_z(FRAC_PI_2)
-                };
-                push_if_in_node(
-                    pp,
-                    pz + 0.08,
-                    rot,
-                    Vec3::new(13.2, 4.2, 0.14),
-                    Shape::Box,
-                    Material::Timber,
-                    [0.78, 0.68, 0.54],
-                    10,
-                    node.lod,
-                    origin,
-                    max_xy,
-                    out,
-                );
-            }
-        }
-    }
-
-    // 3. Urban District Blocks (LOD >= 8 for major civic blocks, LOD >= 9 for full quarters!).
-    if node.lod < 8 {
-        return;
-    }
-
-    let block_m = 38.0;
-    let build_r = r * 0.86;
-    let bmin = (site.pos - DVec2::splat(build_r)).max(origin - DVec2::splat(BUILDING_REACH_M));
-    let bmax = (site.pos + DVec2::splat(build_r)).min(max_xy + DVec2::splat(BUILDING_REACH_M));
-    if bmin.x >= bmax.x || bmin.y >= bmax.y {
-        return;
-    }
-
-    let ix0 = (bmin.x / block_m).floor() as i64;
-    let iy0 = (bmin.y / block_m).floor() as i64;
-    let ix1 = (bmax.x / block_m).floor() as i64;
-    let iy1 = (bmax.y / block_m).floor() as i64;
-
-    for iy in iy0..=iy1 {
-        for ix in ix0..=ix1 {
-            let h = hash2(site.seed as u64 ^ 0xC170_0001, ix, iy);
-            let h2 = splitmix64(h);
-            let h3 = splitmix64(h2);
-            let wp = DVec2::new(
-                (ix as f64 + 0.22 + 0.56 * u64_to_f32(h2) as f64) * block_m,
-                (iy as f64 + 0.22 + 0.56 * u64_to_f32(h3) as f64) * block_m,
-            );
-            if (wp - origin).min_element() < -BUILDING_REACH_M
-                || (wp - max_xy).max_element() >= BUILDING_REACH_M
-            {
-                continue;
-            }
-            let rel = wp - site.pos;
-            let dist = rel.length();
-
-            // Leave central plaza + wide cardinal royal avenues open!
-            if dist < 120.0 || dist > build_r {
-                continue;
-            }
-            if rel.x.abs() < 24.0 || rel.y.abs() < 24.0 {
-                continue;
-            }
-            // Makabak Imperial Capital (Azimir): 8-ray star + orthogonal avenues!
-            if style == ArchStyle::Makabak
-                && is_capital
-                && ((rel.x - rel.y).abs() < 20.0 || (rel.x + rel.y).abs() < 20.0)
-            {
-                continue;
-            }
-            // Keep procedural filler buildings strictly outside authored hero palace/plaza
-            // enclosures and every authored SpotOverride solid footprint!
-            let hits_hero = spots.iter().any(|sp| {
-                let hero_plaza_r = (sp.radius_m as f64 * 0.30).clamp(160.0, 480.0);
-                if wp.distance(sp.center) < hero_plaza_r {
-                    return true;
-                }
-                sp.solids.iter().any(|s| {
-                    let sx = sp.center.x + s.pos.x as f64;
-                    let sy = sp.center.y + s.pos.y as f64;
-                    let pad = s.half.x.max(s.half.y) as f64 + 26.0;
-                    (wp.x - sx).abs() < pad && (wp.y - sy).abs() < pad
-                })
-            });
-            if hits_hero {
-                continue;
-            }
-            // Density drops gently toward outer suburbs.
-            let norm = (dist / build_r) as f32;
-            if u64_to_f32(h) > (0.86 - norm * 0.42) {
-                continue;
-            }
-
-            let g = geo_sample(world, wp);
-            if !is_buildable_city_spot(&g, g.height) {
-                continue;
-            }
-            let scale = if norm < 0.35 {
-                1.70
-            } else if norm < 0.65 {
-                1.30
-            } else {
-                0.98
-            };
-            // One inner-city block in four stays visible at LOD 8 range (the density of a 76 m grid).
-            let min_lod = if scale > 1.3 && (h >> 8) & 3 == 0 {
-                8
-            } else {
-                9
-            };
-
-            // Kharbranth City of Bells: scatter slender stone bell towers with bronze belfries!
-            if style == ArchStyle::Kharbranth && (h & 15) == 0 {
-                let tower_h = 15.0 + 7.0 * u64_to_f32(h2);
-                let Some(at) = seat(final_height, wp, (3.2, 2.8), 0.0, 0.6) else {
-                    continue;
-                };
-                let z = at.lo;
-                push_if_in_node(
-                    wp,
-                    z + tower_h * 0.5 - 1.5,
-                    Quat::IDENTITY,
-                    Vec3::new(3.2, 2.8, tower_h * 0.5 + 1.2),
-                    Shape::Cylinder,
-                    Material::PaleLimestone,
-                    [0.94, 0.90, 0.84],
-                    min_lod,
-                    node.lod,
-                    origin,
-                    max_xy,
-                    out,
-                );
-                push_if_in_node(
-                    wp,
-                    z + tower_h + 0.8,
-                    Quat::IDENTITY,
-                    Vec3::new(3.1, 3.1, 2.2),
-                    Shape::Dome,
-                    Material::Bronze,
-                    [0.96, 0.82, 0.52],
-                    min_lod,
-                    node.lod,
-                    origin,
-                    max_xy,
-                    out,
-                );
-                continue;
-            }
-
-            // Thaylenah merchant quarters: tuck protective low stone ward storm-wall along the
-            // seaward/windward edge of clustered merchant blocks!
-            if style == ArchStyle::Thaylen && node.lod >= 9 && (h & 7) == 0 {
-                let z = final_height(wp + DVec2::new(11.5, 0.0));
-                push_if_in_node(
-                    wp + DVec2::new(11.5, 0.0),
-                    z + 2.2 - 1.2,
-                    Quat::IDENTITY,
-                    Vec3::new(1.1, 10.5, 3.4),
-                    Shape::Box,
-                    Material::DarkAshlar,
-                    [0.72, 0.74, 0.78],
-                    9,
-                    node.lod,
-                    origin,
-                    max_xy,
-                    out,
-                );
-            }
-
-            emit_seated_dwelling(
-                wp,
-                scale,
-                style,
-                site.arch_tint,
-                h3,
-                min_lod,
-                node.lod,
-                origin,
-                max_xy,
-                final_height,
                 out,
             );
         }
@@ -3362,8 +2794,14 @@ fn emit_village<F>(
         return;
     }
 
-    // Central village storm-bunker / meeting hall (visible from LOD 8), strictly on dry ground!
-    let hall_pos = site.pos + DVec2::new(14.0, 8.0);
+    let plan = village(site);
+    // The largest house, at the square.
+    let hall_pos = plan
+        .as_ref()
+        .map_or(site.pos + DVec2::new(14.0, 8.0), |v| v.hall());
+    let hall_facing = plan
+        .as_ref()
+        .map(|v| v.aside().to_angle() as f32 - FRAC_PI_2);
     if hall_pos.x >= origin.x - 12.0
         && hall_pos.x <= max_xy.x + 12.0
         && hall_pos.y >= origin.y - 12.0
@@ -3376,6 +2814,7 @@ fn emit_village<F>(
             style,
             site.arch_tint,
             site.seed as u64 ^ 0x55AA,
+            hall_facing,
             8,
             node.lod,
             origin,
@@ -3395,7 +2834,7 @@ fn emit_village<F>(
         && node.lod >= 8
     {
         let wall_r = site.radius_m as f64 * 0.68;
-        let seg_count = 9usize;
+        let seg_count = 21usize;
         let arc_span = 1.75f64; // ~100 degrees centered on +X east!
         let seg_half = (wall_r * arc_span / seg_count as f64) as f32 * 0.56;
         let wall_h = if site.kind == SettlementKind::Village {
@@ -3417,6 +2856,13 @@ fn emit_village<F>(
             }
             let g_mid = geo_sample(world, wp);
             if g_mid.is_water || g_mid.wetness >= 0.92 || g_mid.slope > 0.35 {
+                continue;
+            }
+            // Lanes lead out between the pieces.
+            let crossed = site.lanes.iter().flatten().any(|lane| {
+                point_segment_dist_sq(wp, lane.a, lane.b).0.sqrt() < seg_half as f64 + 1.0
+            });
+            if crossed {
                 continue;
             }
             let tang_dir = DVec2::new(-ang.sin(), ang.cos());
@@ -3469,7 +2915,7 @@ fn emit_village<F>(
 
     // 1b. Babatharnam / Marabethia (`region_id == 11`) village square circular debate plinth!
     if site.nation_id == 11 && node.lod >= 9 {
-        let plinth_pos = site.pos + DVec2::new(-10.0, -8.0);
+        let plinth_pos = site.pos + plan.as_ref().map_or(DVec2::ZERO, |v| v.aside() * 9.0);
         if plinth_pos.x >= origin.x - 4.0
             && plinth_pos.x <= max_xy.x + 4.0
             && plinth_pos.y >= origin.y - 4.0
@@ -3503,131 +2949,127 @@ fn emit_village<F>(
         return;
     }
 
-    let count = if site.kind == SettlementKind::Village {
-        18
-    } else if site.biome == Biome::HorneaterPeaks {
-        11
-    } else {
-        8
-    };
-    let r = site.radius_m as f64 * 0.80;
-    let mut prev_reshi: Option<DVec2> = None;
-    for i in 0..count {
-        let h = splitmix64((site.seed as u64) ^ (i as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15));
-        let h2 = splitmix64(h);
-        let ang = (i as f64 / count as f64) * TAU as f64 + (u64_to_f32(h) as f64 - 0.5) * 0.35;
-        let min_d = if site.biome == Biome::HorneaterPeaks {
-            14.0
-        } else {
-            26.0
-        };
-        let dist = min_d + (r - min_d).max(8.0) * (0.25 + 0.75 * u64_to_f32(h2) as f64);
-        let mut wp = site.pos + DVec2::new(ang.cos() * dist, ang.sin() * dist);
-        // A crater shore is a narrow bench: two rows along it, beside the footpath.
-        if let (Biome::HorneaterPeaks, Some(lane)) = (site.biome, site.lanes[0]) {
-            let along = (lane.b - lane.a).normalize_or_zero();
-            let u =
-                (i as f64 + 0.5) / count as f64 * 2.0 - 1.0 + (u64_to_f32(h) as f64 - 0.5) * 0.06;
-            let row = if i % 2 == 0 { 9.0 } else { -9.0 };
-            wp = site.pos + along * (u * 66.0) + along.perp() * row;
-        }
-        if let Some((cis_pos, cis_r)) = cis
-            && wp.distance(cis_pos) < cis_r as f64 + 12.0
-        {
-            continue;
-        }
-        // Reshi boardwalks link consecutive pavilions, so those villages are always walked in full.
-        if style != ArchStyle::Reshi
-            && (wp.x < origin.x - 10.0
-                || wp.x > max_xy.x + 10.0
-                || wp.y < origin.y - 10.0
-                || wp.y > max_xy.y + 10.0)
-        {
-            continue;
-        }
-        // Never build a village dwelling inside a river channel, creek, geothermal pool, or saturated shoal!
-        let dry_margin = if site.biome == Biome::HorneaterPeaks {
-            7.0
-        } else {
-            12.0
-        };
-        if !is_dry_buildable_site(world, wp, dry_margin) {
-            continue;
-        }
-        let scale = if site.biome == Biome::HorneaterPeaks {
-            0.78 + 0.28 * u64_to_f32(splitmix64(h2))
-        } else {
-            0.85 + 0.35 * u64_to_f32(splitmix64(h2))
-        };
-        // Unkalaki caldera-rim villages use warm stone-and-timber gable/wedge huts!
-        if site.biome == Biome::HorneaterPeaks {
-            let yaw = u64_to_f32(h2) * PI;
-            let half = (4.8 * scale, 3.8 * scale);
-            let Some(at) = seat(final_height, wp, half, yaw, 0.60) else {
+    if let Some(plan) = plan {
+        let pad = 32.0;
+        for lot in plan.lots() {
+            let p = lot.pos;
+            if p.x < origin.x - pad
+                || p.x > max_xy.x + pad
+                || p.y < origin.y - pad
+                || p.y > max_xy.y + pad
+                || !is_dry_buildable_site(world, p, 11.0)
+            {
                 continue;
-            };
-            let z = at.z;
-            emit_foundation(wp, at, half, yaw, style, 9, node.lod, origin, max_xy, out);
-            let mat = if (h & 1) == 0 {
-                Material::Timber
-            } else {
-                Material::FieldStone
-            };
-            push_if_in_node(
-                wp,
-                z + 2.2 * scale - 0.6,
-                Quat::from_rotation_z(yaw),
-                Vec3::new(4.8 * scale, 3.8 * scale, 2.5 * scale),
-                Shape::GableHouse,
-                mat,
-                [0.82, 0.74, 0.64],
+            }
+            emit_seated_dwelling(
+                p,
+                0.74 + 0.24 * u64_to_f32(splitmix64(lot.seed)),
+                style,
+                site.arch_tint,
+                lot.seed,
+                Some(lot.facing()),
                 9,
                 node.lod,
                 origin,
                 max_xy,
+                final_height,
                 out,
             );
+            if node.lod < 11 {
+                continue;
+            }
+            let (material, tint, high, thick) = match style {
+                ArchStyle::Shin | ArchStyle::Reshi => {
+                    (Material::Timber, [0.80, 0.70, 0.54], 0.7, 0.08)
+                }
+                ArchStyle::Makabak | ArchStyle::Iriali => {
+                    (Material::OchrePlaster, [0.90, 0.80, 0.66], 0.8, 0.22)
+                }
+                _ => (Material::FieldStone, [0.84, 0.81, 0.76], 0.6, 0.30),
+            };
+            for side in lot.fence().iter().flat_map(|f| f.windows(2)) {
+                emit_draped_wall(
+                    side[0],
+                    side[1],
+                    high,
+                    thick,
+                    4.5,
+                    material,
+                    tint,
+                    11,
+                    node.lod,
+                    origin,
+                    max_xy,
+                    final_height,
+                    |p, _| !geo_sample(world, p).is_water,
+                    out,
+                );
+            }
+        }
+        return;
+    }
+
+    // On the narrow bench along the lake of a crater: two rows beside the footpath, of wood under steep roofs.
+    let Some(lane) = &site.lanes[0] else {
+        return;
+    };
+    let along = (lane.b - lane.a).normalize_or_zero();
+    const HUTS: usize = 11;
+    for i in 0..HUTS {
+        let h = splitmix64((site.seed as u64) ^ (i as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15));
+        let h2 = splitmix64(h);
+        let u = (i as f64 + 0.5) / HUTS as f64 * 2.0 - 1.0 + (u64_to_f32(h) as f64 - 0.5) * 0.06;
+        let row = if i % 2 == 0 { 9.0 } else { -9.0 };
+        let wp = site.pos + along * (u * 66.0) + along.perp() * row;
+        if wp.x < origin.x - 10.0
+            || wp.x > max_xy.x + 10.0
+            || wp.y < origin.y - 10.0
+            || wp.y > max_xy.y + 10.0
+            || !is_dry_buildable_site(world, wp, 7.0)
+        {
             continue;
         }
-        // Low shell-plate / timber boardwalks linking coastal Reshi pavilions!
-        if style == ArchStyle::Reshi {
-            if let Some(prev) = prev_reshi {
-                let delta = wp - prev;
-                let len = delta.length();
-                if (8.0..44.0).contains(&len) {
-                    let mid = (wp + prev) * 0.5;
-                    let mz = final_height(mid);
-                    let yaw = delta.y.atan2(delta.x) as f32;
-                    push_if_in_node(
-                        mid,
-                        mz + 0.24,
-                        Quat::from_rotation_z(yaw),
-                        Vec3::new((len * 0.48) as f32, 1.05, 0.28),
-                        Shape::Box,
-                        Material::PaleLimestone,
-                        [0.88, 0.85, 0.78],
-                        9,
-                        node.lod,
-                        origin,
-                        max_xy,
-                        out,
-                    );
-                }
-            }
-            prev_reshi = Some(wp);
-        }
-        emit_seated_dwelling(
-            wp,
-            scale,
-            style,
-            site.arch_tint,
-            h,
-            9,
-            node.lod,
-            origin,
-            max_xy,
-            final_height,
-            out,
+        let scale = 0.78 + 0.28 * u64_to_f32(splitmix64(h2));
+        let yaw = along.to_angle() as f32 + (u64_to_f32(h2) - 0.5) * 0.4;
+        let half = (4.8 * scale, 3.4 * scale);
+        let Some(at) = seat(final_height, wp, half, yaw, 0.60) else {
+            continue;
+        };
+        emit_foundation(wp, at, half, yaw, style, 9, node.lod, origin, max_xy, out);
+        let tone = 0.85 + 0.3 * u64_to_f32(splitmix64(h));
+        let rot = Quat::from_rotation_z(yaw);
+        let mut part =
+            |z0: f32, z1: f32, half: (f32, f32), look: (Shape, Material), tint: [f32; 3]| {
+                push_if_in_node(
+                    wp,
+                    at.z + (z0 + z1) * 0.5,
+                    rot,
+                    Vec3::new(half.0, half.1, (z1 - z0) * 0.5),
+                    look.0,
+                    look.1,
+                    tint.map(|c| c * tone),
+                    9,
+                    node.lod,
+                    origin,
+                    max_xy,
+                    out,
+                );
+            };
+        part(
+            0.0,
+            STOREY_M,
+            half,
+            (Shape::Box, Material::Facade),
+            [0.72, 0.52, 0.36],
+        );
+        let roof = (Shape::GableRoof, Material::StormRoof);
+        let over = (half.0 + 0.6, half.1 + 0.8);
+        part(
+            STOREY_M - 0.2,
+            STOREY_M + 4.6 * scale,
+            over,
+            roof,
+            [0.62, 0.52, 0.42],
         );
     }
 }
@@ -3647,94 +3089,24 @@ fn emit_shepherd_hut<F>(
     if node.lod < 9 {
         return;
     }
-    let Some(at) = seat(final_height, site.pos, (5.4, 4.2), 0.0, 0.34) else {
+    // 1. The house.
+    if seat(final_height, site.pos, (5.4, 4.2), 0.0, 0.34).is_none() {
         return;
-    };
-    let z = at.z;
-    emit_foundation(
+    }
+    emit_seated_dwelling(
         site.pos,
-        at,
-        (4.8, 3.6),
-        0.0,
+        0.74,
         style,
+        site.arch_tint,
+        splitmix64(site.seed as u64),
+        None,
         9,
         node.lod,
         origin,
         max_xy,
+        final_height,
         out,
     );
-
-    // 1. Main Shepherd's Hut (culturally accurate per ArchStyle!).
-    let (hut_shape, hut_mat, hut_tint) = match style {
-        ArchStyle::Shin => {
-            if (site.seed & 1) == 0 {
-                (Shape::GableHouse, Material::Timber, [0.84, 0.74, 0.60])
-            } else {
-                (
-                    Shape::GableHouse,
-                    Material::OchrePlaster,
-                    [0.90, 0.76, 0.56],
-                )
-            }
-        }
-        ArchStyle::Reshi => (Shape::GableHouse, Material::Canvas, [0.92, 0.76, 0.44]),
-        ArchStyle::Makabak | ArchStyle::Iriali | ArchStyle::Kharbranth => {
-            (Shape::Box, Material::OchrePlaster, site.arch_tint)
-        }
-        ArchStyle::Thaylen => (Shape::GableHouse, Material::Timber, [0.76, 0.68, 0.58]),
-        _ => (Shape::StormWedge, Material::FieldStone, site.arch_tint),
-    };
-
-    // Reshi coastal shelter stands on a low timber deck.
-    if style == ArchStyle::Reshi {
-        push_if_in_node(
-            site.pos,
-            z + 0.35,
-            Quat::IDENTITY,
-            Vec3::new(5.4, 4.2, 0.55),
-            Shape::Box,
-            Material::Timber,
-            [0.80, 0.72, 0.58],
-            9,
-            node.lod,
-            origin,
-            max_xy,
-            out,
-        );
-    }
-
-    push_if_in_node(
-        site.pos,
-        z + if style == ArchStyle::Reshi { 2.4 } else { 2.0 },
-        Quat::IDENTITY,
-        Vec3::new(4.8, 3.6, 2.4),
-        hut_shape,
-        hut_mat,
-        hut_tint,
-        9,
-        node.lod,
-        origin,
-        max_xy,
-        out,
-    );
-
-    // Sheltered western (-X) timber doorway / porch overhang.
-    if node.lod >= 10 && style != ArchStyle::Reshi {
-        push_if_in_node(
-            site.pos + DVec2::new(-5.4, 0.0),
-            z + 1.35,
-            Quat::IDENTITY,
-            Vec3::new(1.1, 1.9, 1.55),
-            Shape::Box,
-            Material::Timber,
-            [0.82, 0.74, 0.66],
-            10,
-            node.lod,
-            origin,
-            max_xy,
-            out,
-        );
-    }
 
     // 2. Shinovar Homestead Vernacular (Sacred Stone vs. Soil):
     //    Wooden post-and-rail sheep fence (Material::Timber) + respectful family sacred stone
@@ -5506,12 +4878,10 @@ mod tests {
         let Some(world) = crate::tests::real_world() else {
             return;
         };
-        let capital = world
-            .settlements
-            .iter()
-            .find(|s| s.kind == SettlementKind::Capital && planned_city(world, s.pos).is_none())
+        let capital = (world.settlements.iter())
+            .find(|s| s.kind == SettlementKind::Capital)
             .unwrap();
-        let p = capital.pos + DVec2::X * (3.8 * capital.kind.radius_m() as f64);
+        let p = capital.pos + DVec2::X * (3.8 * town_radius_m(world, capital) as f64);
         let full = ZoneHabContext::for_bounds(world, capital.pos, p, false);
         let local = ZoneHabContext::for_bounds(world, p, p, false);
         for ctx in [local, full.narrowed(p, p)] {
@@ -5680,7 +5050,7 @@ mod tests {
         let max_xy = DVec2::splat(512.0);
         let center = DVec2::new(256.0, 256.0);
 
-        // 1. Shinovar dwellings must NEVER use PaleLimestone (only Timber / OchrePlaster).
+        // 1. Shinovar dwellings are never of cut stone.
         let mut shin_solids = Vec::new();
         for i in 0..24u64 {
             emit_dwelling(
@@ -5690,6 +5060,7 @@ mod tests {
                 ArchStyle::Shin,
                 [0.9, 0.9, 0.9],
                 splitmix64(i + 1),
+                None,
                 8,
                 11,
                 origin,
@@ -5699,10 +5070,11 @@ mod tests {
         }
         assert!(!shin_solids.is_empty());
         assert!(
-            shin_solids
-                .iter()
-                .all(|s| matches!(s.material, Material::Timber | Material::OchrePlaster)),
-            "Shinovar dwellings must use Timber/OchrePlaster only, never PaleLimestone"
+            shin_solids.iter().all(|s| matches!(
+                s.material,
+                Material::Timber | Material::Facade | Material::StormRoof
+            )),
+            "Shinovar dwellings are of clay, wood and thatch, never of cut stone"
         );
 
         // 2. Shinovar shepherd hut uses Timber sheep fence + small sacred stone marker ring (no stone chull pen!).
@@ -5816,6 +5188,7 @@ mod tests {
                 style,
                 [0.9, 0.85, 0.75],
                 0x1234_5678,
+                None,
                 8,
                 10,
                 origin,

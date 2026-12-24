@@ -214,6 +214,14 @@ Arriving at a place through an event shows the place as it was then.
     (`city::kasitor`). Not on the list at first
   - [x] The Shallow Crypts: vaulted houses along lanes cut into a shelf of rock (`crypts_ground`), the yard where slaves
     are sold, a quay and a mole with a light (`city::crypts`). Not on the list either; Akinah is still crude
+  - [x] All 28 other towns: `roshar_gen::town_plan` makes a plan for each when the world is packed, as large as its
+    people need, on dry and level ground, with streets to its roads, a square with a cistern and stalls, a temple, the
+    house of the citylord, jetties by the sea and an Oathgate where there is one (`[[civics]]`, `city::town`), and a
+    `[style]` for each people. New: roofs that slope to the east (`lee` in a style, the shape `LeeRoof`). New Natanan
+    moved 700 m, off a spit
+  - [x] The villages and huts of the country: houses of the same kinds, facing two lanes that meet at a small square,
+    with gardens behind (`roshar_gen::village` knows what lies where, for the ground and for the houses). The generic
+    city of before (`emit_city`) is gone. Left without houses by that: Narak, which gets ruins of its own
 - [x] **5.3 Kholinar**: the four gates that had no road lead to the villages around the city, one of them over the
   river, and each windblade is one smooth solid (`city::blade`, shapes `Blade0` to `Blade3`).
 - [x] **5.4 The warcamps**: ten camps in craters whose rims are part of the terrain (`crater_rim` in `geology.rs`),

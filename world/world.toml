@@ -246,7 +246,7 @@ seed = 1024
 [[settlements]]
 name = "New Natanan"
 region_id = 3
-pos = [4898150.0, 822000.0]
+pos = [4898250.0, 822700.0]
 kind = "City"
 population = 65000
 has_oathgate = false
@@ -480,7 +480,7 @@ points = [
     [4640000.0, 1460000.0],
     [4845568.0, 1306624.0], # Dawn's Shadow
     [4720000.0, 1060000.0],
-    [4898150.0, 822000.0],  # New Natanan
+    [4898250.0, 822700.0],  # New Natanan
 ]
 
 # To the villages around Kholinar, from the gates that no highway uses. All of them are ours.
@@ -544,7 +544,7 @@ points = [
     [4388740.0, 444290.0],
     [4389250.0, 444680.0],
     [4620000.0, 660000.0],
-    [4898150.0, 822000.0],  # New Natanan
+    [4898250.0, 822700.0],  # New Natanan
 ]
 
 [[roads]]
