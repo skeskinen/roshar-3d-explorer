@@ -332,10 +332,12 @@ fn check_ground(world: &WorldPack, r: &RiverSpline) -> (Vec<String>, Vec<f32>) {
                 && base.chasms.sample(at, 0.5).depth_m <= 3.0
             {
                 banks.push(b.height - g.height);
-                if b.height < g.height - 0.3 {
+                // The water beside it: where rivers meet, it is not quite level across the channel.
+                let water = base.sample(at, 0.5).river_level.min(g.height);
+                if b.height < water - 0.3 {
                     errors.push(format!(
                         "'{}' at ({:.0}, {:.0}): bank {:.1} below the water at {:.1}",
-                        r.name, p.x, p.y, b.height, g.height
+                        r.name, p.x, p.y, b.height, water
                     ));
                 }
             }

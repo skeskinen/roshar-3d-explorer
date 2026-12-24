@@ -84,6 +84,8 @@ pub struct TerrainRenderer {
     /// Instance ranges per mesh for the main pass, and of streamed tiles per shadow cascade.
     main: [Range<u32>; 3],
     cliffs: Range<u32>,
+    /// Tiles with cliffs in the far cascade.
+    cliff_shadow: Range<u32>,
     shadow: [Range<u32>; 2],
 }
 
@@ -244,6 +246,7 @@ impl TerrainRenderer {
             capacity,
             main: Default::default(),
             cliffs: 0..0,
+            cliff_shadow: 0..0,
             shadow: Default::default(),
         }
     }
@@ -293,7 +296,8 @@ impl TerrainRenderer {
             *range = push(&mut order.iter().map(|o| o.1).filter(wanted));
         }
         self.shadow = Default::default();
-        for (range, &m) in self.shadow.iter_mut().zip(cascades) {
+        self.cliff_shadow = 0..0;
+        for (layer, &m) in cascades.iter().enumerate() {
             let sides = Frustum::sides(m);
             let casts = |t: &&DrawTile| {
                 let min = (t.id.origin_m().extend(t.min_z as f64) - view.eye).as_vec3();
@@ -304,7 +308,12 @@ impl TerrainRenderer {
                 );
                 t.tier.is_none() && sides.intersects_aabb(min, min + size)
             };
-            *range = push(&mut order.iter().map(|o| o.1).filter(casts));
+            let fine = |t: &&DrawTile| layer == 1 && t.cliffs;
+            let tiles = || order.iter().map(|o| o.1).filter(casts);
+            self.shadow[layer] = push(&mut tiles().filter(|t| !fine(t)));
+            if layer == 1 {
+                self.cliff_shadow = push(&mut tiles().filter(fine));
+            }
         }
 
         if all.len() > self.capacity {
@@ -355,8 +364,12 @@ impl TerrainRenderer {
         pass.set_bind_group(0, shadow_frame_bg, &[]);
         pass.set_bind_group(1, &self.maps, &[]);
         pass.set_vertex_buffer(1, self.instances.slice(..));
-        // The far cascade's texels are wider than the fine mesh's quads.
+        // The far cascade's texels are wider than the fine mesh's quads. Beside a cliff the coarse mesh
+        // would still stand out in front of the fine one, and shade its foot in teeth.
         self.draw_range(pass, cascade, &self.shadow[cascade]);
+        if cascade == 1 {
+            self.draw_range(pass, 0, &self.cliff_shadow);
+        }
     }
 }
 

@@ -216,10 +216,13 @@ Arriving at a place through an event shows the place as it was then.
   *Done by `roshar_gen::valley`: cliffs with a ledge all around, closed woods, a fall, pool and creek, and a
   gorge from the north with the trail. New effect kind `spren`, here for lifespren. Presets
   `nightwatcher_valley` and `valley_trail`. The Nightwatcher herself waits for section 6.*
-- [ ] **5.7 River banks**: saw-toothed shadows along the edge from close by, and straight corners where
+- [x] **5.7 River banks**: saw-toothed shadows along the edge from close by, and straight corners where
   rivers meet (presets `river_valley_lait` and `river_confluence`).
   Seen from about a kilometre, the feet of steep cliffs have black teeth of shadow too (the scene of
   `battle-of-narak-and-the-everstorm` from [-250, -820, 150]); they are gone from nearby.
+  *Done: banks slope into the water, waterlines wander a little, corners between rivers are rounded, and tiles
+  with cliffs cast far shadows with their full mesh. Rims of cliffs that turn away from the sun can still look
+  ragged from about half a kilometre, where the light just grazes them.*
 
 ## 6. Characters
 

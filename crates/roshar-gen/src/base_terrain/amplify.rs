@@ -49,6 +49,9 @@ struct Seg {
     fall: [f32; 2],
     /// Metres of river left from `b` to the chasm it falls into; infinite if it reaches water.
     rest: f32,
+    /// The river this is a part of, and its metres left from `b` to the end, where it joins another.
+    line: u32,
+    left: f32,
     /// Height of the waterfall on this reach, zero for none, and metres from `a` to its lip.
     drop: f32,
     lip: f32,
@@ -344,6 +347,9 @@ struct Reach {
     past: bool,
     /// Metres of river left to that chasm.
     rest: f32,
+    /// Which river, and its metres left to the end of the line.
+    line: u32,
+    left: f32,
     /// How far the gorge below a waterfall lies under `level`, and metres downstream of the lip.
     drop: f32,
     since: f32,
@@ -424,13 +430,29 @@ impl Valleys {
     /// would narrow the channel at a junction.
     fn channel(&self) -> Reach {
         let mut r = self.main;
-        let edge = r.d - 0.5 * r.width;
-        if self.count < 2 || edge >= 75.0 {
+        let mut edge = r.d - 0.5 * r.width;
+        if self.count < 2 {
             return r;
         }
+        // Water rounds off the corners where two rivers meet.
+        let mut worn = 0.0f32;
+        for (s, _, _) in &self.floors[..self.count] {
+            if s.line == r.line {
+                continue;
+            }
+            // Only on the side the smaller river comes from, not on the bank across.
+            let (side, stem) = if s.left < r.left { (s, &r) } else { (&r, s) };
+            let k =
+                1.1 * side.width.min(stem.width) * smoothstep(0.0, 0.35 * stem.width, side.left);
+            let apart = s.d - 0.5 * s.width - edge;
+            if apart < k {
+                worn = worn.max((k - apart).powi(2) / (4.0 * k));
+            }
+        }
+        edge -= worn;
         let (mut sum, mut level, mut fall, mut width) = (0.0, 0.0, 0.0, 0.0);
         for (s, _, _) in &self.floors[..self.count] {
-            let delta = s.d - 0.5 * s.width - edge;
+            let delta = s.d - 0.5 * s.width - worn - edge;
             let w = 1.0 - smoothstep(0.0, 48.0, delta);
             level += s.level * w;
             fall += s.fall * w;
@@ -440,9 +462,10 @@ impl Valleys {
         if sum > 1.0 {
             r.level = level / sum;
             r.fall = fall / sum;
-            r.width = (width / sum).max(-2.0 * edge);
-            r.d = edge + 0.5 * r.width;
+            r.width = width / sum;
         }
+        r.width = r.width.max(-2.0 * edge);
+        r.d = edge + 0.5 * r.width;
         r
     }
 
@@ -714,20 +737,18 @@ impl TerrainBase {
             stems.push(line);
         }
         self.lines = self.wet_lines(&stems);
-        for Line {
-            v: line, swallowed, ..
-        } in &self.lines
-        {
+        for (id, l) in self.lines.iter().enumerate() {
+            let (line, swallowed) = (&l.v, l.swallowed);
             let falls: Vec<f32> = line
                 .windows(2)
                 .map(|w| {
                     (w[0][2] - w[1][2]) / (w[1][0] - w[0][0]).hypot(w[1][1] - w[0][1]).max(1.0)
                 })
                 .collect();
-            let mut rest = vec![if *swallowed { 0.0 } else { f32::INFINITY }; line.len()];
+            let mut left = vec![0.0; line.len()];
             for k in (1..line.len()).rev() {
                 let (a, b) = (line[k - 1], line[k]);
-                rest[k - 1] = rest[k] + (b[0] - a[0]).hypot(b[1] - a[1]);
+                left[k - 1] = left[k] + (b[0] - a[0]).hypot(b[1] - a[1]);
             }
             let at = |k: usize| {
                 let near = &falls[k.saturating_sub(1)..(k + 1).min(falls.len())];
@@ -738,7 +759,13 @@ impl TerrainBase {
                     a: w[0],
                     b: w[1],
                     fall: [at(k), at(k + 1)],
-                    rest: rest[k + 1],
+                    rest: if swallowed {
+                        left[k + 1]
+                    } else {
+                        f32::INFINITY
+                    },
+                    line: id as u32,
+                    left: left[k + 1],
                     drop: 0.0,
                     lip: 0.0,
                 }));
@@ -1018,6 +1045,8 @@ impl TerrainBase {
                 away: (ox / d.max(1.0), oy / d.max(1.0)),
                 past: s.rest == 0.0 && along > 1.0,
                 rest: s.rest + (1.0 - t) * (vx * vx + vy * vy).sqrt(),
+                line: s.line,
+                left: s.left + (1.0 - t) * (vx * vx + vy * vy).sqrt(),
                 drop: 0.0,
                 since: f32::NEG_INFINITY,
             };
@@ -1473,6 +1502,14 @@ impl TerrainBase {
         if let Some(v) = &reach {
             let r = &mut v.channel();
             h = v.level_floors(h);
+            // No bank is a straight line.
+            if r.drop == 0.0 && r.d < r.floor + 300.0 {
+                let amp = (0.05 * r.width).min(7.0);
+                let n = |k: u64, wl: f64| {
+                    noise_pair(SEED ^ k, p / wl).0 * relief_weight(cell, wl as f32)
+                };
+                r.d = (r.d + amp * (n(76, 190.0) + 0.45 * n(77, 47.0))).max(0.0);
+            }
             r.drop *= 1.0 - smoothstep(40.0, 160.0, cell);
             if r.drop > 0.0 {
                 // The gorge below a waterfall, with a plunge pool at its head.

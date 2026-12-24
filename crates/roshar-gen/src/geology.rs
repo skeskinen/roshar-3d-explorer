@@ -1884,7 +1884,11 @@ fn geo_sample_inner(
                 // out must stay low: extending this clamp to the river index
                 // boundary cuts a vertical step hundreds of metres inland.
                 let bank = 1.0 - smoothstep(8.0, 40.0, river_edge);
-                height += (t.river_level + 0.25 - height).max(0.0) * bank * resolved;
+                // A bank slopes into the water. A step there, which no mesh could follow, would
+                // stand along the river as a saw-toothed wall.
+                let dry = smoothstep(0.0, 14.0f32.max(5.0 * cell_size_m), river_edge);
+                height -= (height - t.river_level).clamp(0.0, 6.0) * (1.0 - dry) * resolved;
+                height += (t.river_level + 0.25 * dry - height).max(0.0) * bank * resolved;
             }
         }
     }
@@ -2499,6 +2503,49 @@ mod tests {
         let b = geo_sample(world, p);
         assert!(a.is_water && b.is_water);
         assert!((a.height - b.height).abs() < 0.5);
+    }
+
+    #[test]
+    fn rivers_have_sloping_banks_and_no_corners() {
+        let Some(world) = crate::tests::real_world() else {
+            return;
+        };
+        let (junction, _) = crate::find_river_confluence_vista(world).unwrap();
+        let (lait, _) = crate::find_river_lait_vista(world);
+        // A wall of a metre or more along the water used to be drawn as a row of teeth.
+        let mut shores = 0;
+        for at in [junction, lait] {
+            for across in [DVec2::X, DVec2::Y] {
+                for off in (-600..=600).step_by(50) {
+                    let mut last: Option<GeoSample> = None;
+                    for k in -600..=600 {
+                        let p = at + across.perp() * off as f64 + across * k as f64;
+                        let s = geo_sample(world, p);
+                        if let Some(l) = last.filter(|l| l.is_water != s.is_water) {
+                            shores += 1;
+                            let step = (l.height - s.height).abs();
+                            assert!(step < 0.5, "a step of {step} m into the water at {p}");
+                        }
+                        last = Some(s);
+                    }
+                }
+            }
+        }
+        assert!(shores > 40, "only {shores} shores");
+        // Of a small circle around any point of the shore, much more than a wedge is water on
+        // the land side of a junction, and never nearly all of it.
+        for k in 0..360 {
+            let d = DVec2::from_angle((k as f64).to_radians());
+            let wet = |p: DVec2| geo_sample(world, p).is_water;
+            let Some(r) = (0..900).find(|r| !wet(junction + d * *r as f64)) else {
+                continue;
+            };
+            let shore = junction + d * r as f64;
+            let n = (0..72)
+                .filter(|a| wet(shore + DVec2::from_angle((*a as f64 * 5.0).to_radians()) * 30.0))
+                .count();
+            assert!((22..=50).contains(&n), "a corner at {shore}: {n} of 72");
+        }
     }
 
     #[test]
