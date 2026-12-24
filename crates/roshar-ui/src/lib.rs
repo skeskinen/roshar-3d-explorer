@@ -22,3 +22,20 @@ pub use explorer::{Explorer, WeatherMode};
 pub use gpu::HudRenderer;
 pub use input::{Key, Step, parse_steps};
 pub use realm::Realm;
+
+/// The compiled pack, when it has been built. All tests share it: loading takes seconds.
+#[cfg(test)]
+fn built_world() -> Option<std::sync::Arc<roshar_pack::WorldPack>> {
+    use std::sync::{Arc, OnceLock};
+    static WORLD: OnceLock<Option<Arc<roshar_pack::WorldPack>>> = OnceLock::new();
+    let path = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../world/build/roshar.world"
+    );
+    WORLD
+        .get_or_init(|| {
+            let bytes = std::fs::read(path).ok()?;
+            Some(Arc::new(roshar_pack::codec::decode_world(&bytes).unwrap()))
+        })
+        .clone()
+}

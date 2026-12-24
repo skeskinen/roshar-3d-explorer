@@ -97,20 +97,14 @@ pub fn picture(world: &WorldPack, layer: Layer) -> Vec<u8> {
 #[cfg(test)]
 mod tests {
     use roshar_pack::SIDES;
-    use roshar_pack::codec::decode_world;
 
     use super::*;
 
     #[test]
     fn towns_are_in_the_right_areas() {
-        let path = concat!(
-            env!("CARGO_MANIFEST_DIR"),
-            "/../../world/build/roshar.world"
-        );
-        let Ok(bytes) = std::fs::read(path) else {
+        let Some(world) = crate::built_world() else {
             return;
         };
-        let world = decode_world(&bytes).unwrap();
         let town = |name: &str| {
             world
                 .settlements

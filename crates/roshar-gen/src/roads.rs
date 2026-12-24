@@ -220,7 +220,7 @@ mod tests {
         let Some(world) = crate::tests::real_world() else {
             return;
         };
-        let base = crate::land::land(&world).base().unwrap();
+        let base = crate::land::land(world).base().unwrap();
         for r in &world.roads {
             for pair in r.points.windows(2) {
                 let n = (pair[0].distance(pair[1]) / 160.0).ceil().max(1.0) as usize;

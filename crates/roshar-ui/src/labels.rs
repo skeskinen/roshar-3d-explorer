@@ -697,14 +697,9 @@ mod tests {
 
     #[test]
     fn names_suit_the_height_and_do_not_overlap() {
-        let path = concat!(
-            env!("CARGO_MANIFEST_DIR"),
-            "/../../world/build/roshar.world"
-        );
-        let Ok(bytes) = std::fs::read(path) else {
+        let Some(world) = crate::built_world() else {
             return;
         };
-        let world = roshar_pack::codec::decode_world(&bytes).unwrap();
         let orbit = DVec3::new(2_621_440.0, 1_092_864.0, 3_250_000.0);
         let above = |height: f64| DVec3::new(4_108_000.0, 1_699_000.0, height);
         for (eye, yaw, pitch) in [

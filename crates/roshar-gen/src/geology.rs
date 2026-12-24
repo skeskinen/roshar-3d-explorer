@@ -2518,14 +2518,14 @@ mod tests {
         let Some(world) = crate::tests::real_world() else {
             return;
         };
-        let (junction, _) = crate::find_river_confluence_vista(&world).unwrap();
+        let (junction, _) = crate::find_river_confluence_vista(world).unwrap();
         // A narrower tributary once cut across the main channel and
         // switched its signed bank distance from -16 to +16 in a metre.
         for y in (-400..=400).step_by(40) {
             let mut last = None;
             for x in -400..=400 {
                 let p = junction + DVec2::new(x as f64, y as f64);
-                let d = geo_sample(&world, p).shore_sdf_m;
+                let d = geo_sample(world, p).shore_sdf_m;
                 if let Some(prev) = last {
                     assert!(f32::abs(d - prev) < 3.0, "bank step at {p}: {prev} to {d}");
                 }
@@ -2534,8 +2534,8 @@ mod tests {
         }
         // At this join the two projected levels differ by four metres.
         let p = DVec2::new(4_226_104.2, 1_892_615.8);
-        let a = geo_sample(&world, p - DVec2::X);
-        let b = geo_sample(&world, p);
+        let a = geo_sample(world, p - DVec2::X);
+        let b = geo_sample(world, p);
         assert!(a.is_water && b.is_water);
         assert!((a.height - b.height).abs() < 0.5);
     }
@@ -2560,7 +2560,7 @@ mod tests {
                 let mut last: Option<GeoSample> = None;
                 for k in -1_000..=1_000 {
                     let p = at + across * k as f64 * 10.0;
-                    let s = geo_sample(&world, p);
+                    let s = geo_sample(world, p);
                     wet += s.is_water as i32;
                     if let Some(l) = last {
                         let (shore, rise) = (s.shore_m - l.shore_m, s.height - l.height);
@@ -2583,10 +2583,10 @@ mod tests {
         // SE of the Shinovar Oathgate. The 3% contour used to have a
         // near-vertical 11 m step where the first storm grooves switched on.
         let p = DVec2::new(1_062_999.9, 1_621_335.6);
-        let a = geo_sample(&world, p - DVec2::X * 0.25);
-        let b = geo_sample(&world, p + DVec2::X * 0.25);
+        let a = geo_sample(world, p - DVec2::X * 0.25);
+        let b = geo_sample(world, p + DVec2::X * 0.25);
         assert!((a.height - b.height).abs() < 0.5);
-        let report = crate::terrain_lint::lint_terrain(&world, Some((p, 1_500.0)));
+        let report = crate::terrain_lint::lint_terrain(world, Some((p, 1_500.0)));
         assert!(report.drops.is_empty(), "{:?}", report.drops);
     }
 
@@ -2601,13 +2601,13 @@ mod tests {
         let mut last = None;
         for i in -160..=160 {
             let xy = p + DVec2::Y * (0.25 * i as f64);
-            let z = crate::sample_height(&world, xy);
+            let z = crate::sample_height(world, xy);
             if let Some(prev) = last {
                 assert!(f32::abs(z - prev) < 1.0, "step at {xy}: {prev} to {z}");
             }
             last = Some(z);
         }
-        let report = crate::terrain_lint::lint_terrain(&world, Some((p, 1_500.0)));
+        let report = crate::terrain_lint::lint_terrain(world, Some((p, 1_500.0)));
         assert!(report.drops.is_empty(), "{:?}", report.drops);
     }
 

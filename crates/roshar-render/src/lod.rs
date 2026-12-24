@@ -908,15 +908,11 @@ mod tests {
 
     impl Scene {
         fn new() -> Option<Self> {
-            let path = concat!(
-                env!("CARGO_MANIFEST_DIR"),
-                "/../../world/build/roshar.world"
-            );
-            let world = roshar_pack::codec::decode_world(&std::fs::read(path).ok()?).unwrap();
+            let world = crate::real_world()?;
             Some(Self {
                 tiers: world.regions.iter().map(classify_region_tier).collect(),
                 regions: bake_world(&world).regions,
-                baker: Baker::new(std::sync::Arc::new(world)),
+                baker: Baker::new(world),
                 tiles: SlotMap::new(4000),
                 baked: HashMap::new(),
             })

@@ -5536,11 +5536,11 @@ mod tests {
         let capital = world
             .settlements
             .iter()
-            .find(|s| s.kind == SettlementKind::Capital && planned_city(&world, s.pos).is_none())
+            .find(|s| s.kind == SettlementKind::Capital && planned_city(world, s.pos).is_none())
             .unwrap();
         let p = capital.pos + DVec2::X * (3.8 * capital.kind.radius_m() as f64);
-        let full = ZoneHabContext::for_bounds(&world, capital.pos, p, false);
-        let local = ZoneHabContext::for_bounds(&world, p, p, false);
+        let full = ZoneHabContext::for_bounds(world, capital.pos, p, false);
+        let local = ZoneHabContext::for_bounds(world, p, p, false);
         for ctx in [local, full.narrowed(p, p)] {
             assert!(ctx.sites.iter().any(|s| s.pos == capital.pos));
         }
@@ -5551,14 +5551,14 @@ mod tests {
         let Some(world) = crate::tests::real_world() else {
             return;
         };
-        let base = land(&world).base().unwrap();
+        let base = land(world).base().unwrap();
         let centre = world.terrain.shattered_center;
         // The western rim, where the warcamps push the population up, and the centre.
         for (at, half) in [
             (centre + DVec2::new(-117_000.0, 40_000.0), 14_000.0),
             (centre, 8_000.0),
         ] {
-            let ctx = ZoneHabContext::for_bounds(&world, at - half, at + half, true);
+            let ctx = ZoneHabContext::for_bounds(world, at - half, at + half, true);
             for s in ctx.sites.iter().filter(|s| !s.is_canonical) {
                 let inside = base.chasms.inside(s.pos);
                 assert!(
@@ -5574,11 +5574,11 @@ mod tests {
         let mut n = 0;
         for c in camps {
             n += 1;
-            let level = geo_sample(&world, c.center).height;
+            let level = geo_sample(world, c.center).height;
             for k in 0..64 {
                 let r = (k / 16 + 1) as f64 / 4.0 * (c.radius_m as f64 + 10.0);
                 let p = c.center + DVec2::from_angle(k as f64 * TAU as f64 / 16.0) * r;
-                let h = geo_sample(&world, p).height;
+                let h = geo_sample(world, p).height;
                 assert!((h - level).abs() < 3.0, "{} drops {} m", c.name, level - h);
             }
         }
@@ -5590,7 +5590,7 @@ mod tests {
         let Some(world) = crate::tests::real_world() else {
             return;
         };
-        let village = |x, y| eval_proc_stilt_village(&world, x, y, &world.settlements);
+        let village = |x, y| eval_proc_stilt_village(world, x, y, &world.settlements);
         // Along the lake's west and south shores there are dry capes that the macro map counts as
         // lake, and islets under single houses.
         let mut n = 0;
@@ -5599,7 +5599,7 @@ mod tests {
                 n += 1;
                 for (p, _, _) in stilt_plots(&site) {
                     for corner in [DVec2::ONE, -DVec2::ONE, DVec2::new(1.0, -1.0)] {
-                        let z = crate::sample_height(&world, p + corner * 6.0);
+                        let z = crate::sample_height(world, p + corner * 6.0);
                         assert!(z < PURELAKE_WATER_Z + 0.1, "house on land at {p}");
                     }
                 }
@@ -5625,13 +5625,13 @@ mod tests {
                 size: 480.0,
                 lod: 12,
             };
-            let ctx = ZoneHabContext::for_objects(&world, origin, origin + 480.0);
+            let ctx = ZoneHabContext::for_objects(world, origin, origin + 480.0);
             let mut solids = Vec::new();
             emit_habitation_solids(
-                &world,
+                world,
                 area,
                 &ctx,
-                |p| crate::sample_height(&world, p),
+                |p| crate::sample_height(world, p),
                 &mut solids,
             );
 
@@ -5643,7 +5643,7 @@ mod tests {
                 authored.map_or(14, |sp| sp.solids.iter().filter(|s| dwelling(s)).count());
             assert_eq!(huts.len(), expected, "overlapping villages at {name}");
             for hut in huts {
-                let ground = crate::sample_height(&world, origin + hut.pos.truncate().as_dvec2());
+                let ground = crate::sample_height(world, origin + hut.pos.truncate().as_dvec2());
                 assert_eq!(ground, PURELAKE_WATER_Z);
                 let mut blocks = solids.iter().filter(|s| {
                     s.shape == Shape::Box

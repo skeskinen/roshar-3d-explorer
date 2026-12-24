@@ -450,14 +450,20 @@ mod tests {
     }
 
     /// The compiled pack, when it has been built.
-    pub(crate) fn real_world() -> Option<WorldPack> {
+    /// All tests share it: loading takes seconds.
+    pub(crate) fn real_world() -> Option<&'static WorldPack> {
+        static WORLD: std::sync::OnceLock<Option<WorldPack>> = std::sync::OnceLock::new();
         let path = concat!(
             env!("CARGO_MANIFEST_DIR"),
             "/../../world/build/roshar.world"
         );
-        let world = roshar_pack::codec::decode_world(&std::fs::read(path).ok()?).unwrap();
-        prepare_world(&world).unwrap();
-        Some(world)
+        WORLD
+            .get_or_init(|| {
+                let world = roshar_pack::codec::decode_world(&std::fs::read(path).ok()?).unwrap();
+                prepare_world(&world).unwrap();
+                Some(world)
+            })
+            .as_ref()
     }
 
     #[test]
@@ -519,7 +525,7 @@ mod tests {
     #[test]
     fn grid_evaluation_is_bit_identical_to_point_evaluation() {
         let mut worlds = vec![synthetic_world()];
-        worlds.extend(real_world());
+        worlds.extend(real_world().cloned());
         for world in &worlds {
             let mut sites: Vec<DVec2> =
                 world.settlements.iter().step_by(5).map(|s| s.pos).collect();
@@ -558,7 +564,7 @@ mod tests {
             let id = NodeId::new(lod, (p.x / s) as u32, (p.y / s) as u32);
             let g = ((p - id.origin_m()) / s * NODE_QUADS as f64).round();
             let h =
-                super::generate_zone(&world, id).heights[g.y as usize * NODE_VERTS + g.x as usize];
+                super::generate_zone(world, id).heights[g.y as usize * NODE_VERTS + g.x as usize];
             assert!(h > 20.0, "LOD {lod}: island centre at {h:.0} m");
         }
     }
@@ -584,9 +590,9 @@ mod tests {
                 let step = NodeId::new(lod, 0, 0).size_m() / NODE_QUADS as f64;
                 let at = |xy: DVec2, lod: u8| {
                     let cell = (NodeId::new(lod, 0, 0).size_m() / NODE_QUADS as f64) as f32;
-                    let anchors = geology::filter_warp_anchors(&world, xy, xy);
-                    let hab = habitation::ZoneHabContext::for_bounds(&world, xy, xy, lod >= 6);
-                    let g = geology::geo_sample_at_scale(&world, xy, &anchors, cell, lod <= 4);
+                    let anchors = geology::filter_warp_anchors(world, xy, xy);
+                    let hab = habitation::ZoneHabContext::for_bounds(world, xy, xy, lod >= 6);
+                    let g = geology::geo_sample_at_scale(world, xy, &anchors, cell, lod <= 4);
                     habitation::apply_habitation_mod(xy, &g, &hab).height
                 };
                 let stride = (180.0 / step).ceil() * step;
@@ -630,17 +636,16 @@ mod tests {
                 .chain(world.settlements.iter().step_by(8).map(|s| s.pos))
             {
                 let id = NodeId::new(lod, (p.x / size) as u32, (p.y / size) as u32);
-                let actual = super::generate_zone(&world, id);
+                let actual = super::generate_zone(world, id);
                 let origin = id.origin_m();
-                let anchors = geology::filter_warp_anchors(&world, origin, origin + size);
+                let anchors = geology::filter_warp_anchors(world, origin, origin + size);
                 let ctx =
-                    habitation::ZoneHabContext::for_bounds(&world, origin, origin + size, true);
+                    habitation::ZoneHabContext::for_bounds(world, origin, origin + size, true);
                 for i in 0..actual.cover.len() {
                     let x = i % NODE_QUADS as usize;
                     let y = i / NODE_QUADS as usize;
                     let xy = origin + (DVec2::new(x as f64, y as f64) + 0.5) * step;
-                    let geo =
-                        geology::geo_sample_at_scale(&world, xy, &anchors, step as f32, false);
+                    let geo = geology::geo_sample_at_scale(world, xy, &anchors, step as f32, false);
                     let h = habitation::apply_habitation_mod(xy, &geo, &ctx);
                     assert_eq!(
                         (actual.cover[i], actual.biomes[i], actual.wetness[i]),
@@ -851,8 +856,8 @@ mod tests {
             })
         };
         let heights = |xy: DVec2| {
-            let hab = habitation::ZoneHabContext::for_bounds(&world, xy, xy, true);
-            let g = geology::geo_sample(&world, xy);
+            let hab = habitation::ZoneHabContext::for_bounds(world, xy, xy, true);
+            let g = geology::geo_sample(world, xy);
             let h = habitation::apply_habitation_mod(xy, &g, &hab).height;
             (g.height, h)
         };
@@ -861,7 +866,7 @@ mod tests {
             // In the middle of Rall Elorim lies its reservoir.
             let on_water = s.name.contains("Relu-na") || s.pos == rall_ground::CENTER;
             if s.kind != SettlementKind::PurelakeStiltVillage && !on_water {
-                let g = geology::geo_sample(&world, s.pos);
+                let g = geology::geo_sample(world, s.pos);
                 assert!(
                     !g.is_water && g.height > 0.5,
                     "{} stands in water ({:.1} m)",
@@ -895,7 +900,7 @@ mod tests {
         // Inside an entry that follows the ground, the floor is level.
         for sp in &world.spots {
             for f in &sp.flatten {
-                let at = |o: DVec2| sample_height(&world, sp.center + f.center.as_dvec2() + o);
+                let at = |o: DVec2| sample_height(world, sp.center + f.center.as_dvec2() + o);
                 let d = at(DVec2::ZERO) - at(DVec2::new(20.0, 15.0));
                 assert!(d.abs() < 0.3, "{}: floor falls {d:.2} m", sp.name);
             }
@@ -934,11 +939,11 @@ mod tests {
             if near_spot {
                 return;
             }
-            let (a, b) = (sample_height(&world, p), sample_height(&other, p));
+            let (a, b) = (sample_height(world, p), sample_height(&other, p));
             assert_eq!(a, b, "height at {p} depends on the biome maps");
             land_n += (a > 0.0) as i32;
         };
-        let terrain = land::land(&world);
+        let terrain = land::land(world);
         let calderas = terrain.calderas();
         let villages = calderas.iter().filter(|c| c.has_village()).count();
         assert!(villages > 0, "no habitable calderas");
@@ -981,7 +986,7 @@ mod tests {
                 continue;
             }
             let raw_h = world.sample_macro_height(s.pos);
-            let m = geology::sample_macro_smooth(&world, s.pos);
+            let m = geology::sample_macro_smooth(world, s.pos);
             assert!(
                 (m.macro_h - raw_h).abs() < 1e-3,
                 "canonical settlement '{}' shifted under domain warp: {} vs {}",
@@ -1054,7 +1059,7 @@ mod tests {
             let s = NodeId::new(lod, 0, 0).size_m();
             let node = NodeId::new(lod, (xy.x / s) as u32, (xy.y / s) as u32);
             let t0 = std::time::Instant::now();
-            let zone = generate_zone(&world, node);
+            let zone = generate_zone(world, node);
             let ms = t0.elapsed().as_secs_f64() * 1000.0;
             println!(
                 "{label}: {ms:.2} ms | z={:.1}..{:.1} m | solids={} | flora={}",
@@ -1067,12 +1072,12 @@ mod tests {
         }
 
         // Verify a real wilderness shepherd's hut exists near Frostlands / Alethkar borderlands!
-        let hut = find_nearest_shepherd_hut(&world, DVec2::new(3_950_000.0, 1_550_000.0), 4_000.0)
+        let hut = find_nearest_shepherd_hut(world, DVec2::new(3_950_000.0, 1_550_000.0), 4_000.0)
             .expect("expected wilderness shepherd hut in Alethi countryside");
         let s13 = NodeId::new(13, 0, 0).size_m();
         let hut_node = NodeId::new(13, (hut.0.x / s13) as u32, (hut.0.y / s13) as u32);
         let t0 = std::time::Instant::now();
-        let hut_zone = generate_zone(&world, hut_node);
+        let hut_zone = generate_zone(world, hut_node);
         let ms = t0.elapsed().as_secs_f64() * 1000.0;
         println!(
             "Wilderness Shepherd Hut (LOD 13) at ({:.1}, {:.1}, z={:.1}): {ms:.2} ms | solids={} | flora={}",
@@ -1095,7 +1100,7 @@ mod tests {
         for dy in 0..3 {
             for dx in 0..3 {
                 let node = NodeId::new(9, bx + dx, by + dy);
-                let z = generate_zone(&world, node);
+                let z = generate_zone(world, node);
                 let origin = node.origin_m();
                 for solid in &z.solids {
                     if solid.shape == Shape::Box
@@ -1111,7 +1116,7 @@ mod tests {
                             let end_xy =
                                 center_xy + DVec2::new(world_off.x as f64, world_off.y as f64);
                             let end_z = solid.pos.z + world_off.z;
-                            let ground = sample_height(&world, end_xy);
+                            let ground = sample_height(world, end_xy);
                             assert!(
                                 (end_z - ground).abs() < 1.2,
                                 "bridge end at ({:.1}, {:.1}) floating/buried: deck_z={end_z:.2} vs ground={ground:.2}",
@@ -1143,7 +1148,7 @@ mod tests {
         let Some(world) = real_world() else { return };
 
         // 0. Global continental hydrology verification across EVERY river in `roshar.world`!
-        let hydro = verify_world_hydrology(&world)
+        let hydro = verify_world_hydrology(world)
             .expect("roshar.world must satisfy ALL global hydrology invariants");
         println!("Global hydrology verified: {hydro}");
         assert!(
@@ -1173,23 +1178,23 @@ mod tests {
 
         // 1. Verify `find_river_lait_vista` finds a dramatic Alethi river-valley / lait!
         let t_rl = std::time::Instant::now();
-        let (rl_xy, rl_z) = find_river_lait_vista(&world);
+        let (rl_xy, rl_z) = find_river_lait_vista(world);
         let rl_ms = t_rl.elapsed().as_secs_f64() * 1000.0;
-        let rl_geo = geology::geo_sample(&world, rl_xy);
+        let rl_geo = geology::geo_sample(world, rl_xy);
         let mut rl_max_east = rl_z;
         for step_e in [90.0, 145.0, 195.0, 250.0] {
-            rl_max_east = rl_max_east.max(sample_height(&world, rl_xy + DVec2::new(step_e, 0.0)));
+            rl_max_east = rl_max_east.max(sample_height(world, rl_xy + DVec2::new(step_e, 0.0)));
         }
         let rl_cliff_rise = rl_max_east - rl_z;
         let s10 = NodeId::new(10, 0, 0).size_m();
         let s14 = NodeId::new(MAX_LOD, 0, 0).size_m();
         let rl_z10 = generate_zone(
-            &world,
+            world,
             NodeId::new(10, (rl_xy.x / s10) as u32, (rl_xy.y / s10) as u32),
         );
         let t_z14 = std::time::Instant::now();
         let rl_z14 = generate_zone(
-            &world,
+            world,
             NodeId::new(MAX_LOD, (rl_xy.x / s14) as u32, (rl_xy.y / s14) as u32),
         );
         let rl_z14_ms = t_z14.elapsed().as_secs_f64() * 1000.0;
@@ -1205,7 +1210,7 @@ mod tests {
         for dy in -1i32..=1 {
             for dx in -1i32..=1 {
                 let z = generate_zone(
-                    &world,
+                    world,
                     NodeId::new(10, (rbx as i32 + dx) as u32, (rby as i32 + dy) as u32),
                 );
                 rl_water_cells += z
@@ -1244,7 +1249,7 @@ mod tests {
 
         // 2. Verify `find_horneater_pool_vista` finds a steaming alpine volcanic caldera pool!
         let t_hp = std::time::Instant::now();
-        let (hp_xy, hp_z, _) = find_horneater_pool_vista(&world);
+        let (hp_xy, hp_z, _) = find_horneater_pool_vista(world);
         let hp_ms = t_hp.elapsed().as_secs_f64() * 1000.0;
         let hbx = (hp_xy.x / s10) as u32;
         let hby = (hp_xy.y / s10) as u32;
@@ -1257,7 +1262,7 @@ mod tests {
         for dy in -1i32..=1 {
             for dx in -1i32..=1 {
                 let z = generate_zone(
-                    &world,
+                    world,
                     NodeId::new(10, (hbx as i32 + dx) as u32, (hby as i32 + dy) as u32),
                 );
                 hp_pool_cells += z
@@ -1278,13 +1283,13 @@ mod tests {
         }
         let t_hp14 = std::time::Instant::now();
         let hp_z14 = generate_zone(
-            &world,
+            world,
             NodeId::new(MAX_LOD, (hp_xy.x / s14) as u32, (hp_xy.y / s14) as u32),
         );
         let hp_z14_ms = t_hp14.elapsed().as_secs_f64() * 1000.0;
         // Verify pool center is flat leveled PurelakeWater with wetness == 255!
-        let hp_g0 = geology::geo_sample(&world, hp_xy);
-        let hp_g1 = geology::geo_sample(&world, hp_xy + DVec2::new(22.0, 14.0));
+        let hp_g0 = geology::geo_sample(world, hp_xy);
+        let hp_g1 = geology::geo_sample(world, hp_xy + DVec2::new(22.0, 14.0));
         println!(
             "find_horneater_pool_vista: ({:.1}, {:.1}, z={:.1}) in {hp_ms:.1} ms | relief={:.1} m | 3x3 LOD10: pool={hp_pool_cells}, volcanic={hp_volc_cells}, snow={hp_snow_cells}, rim_flora={hp_flora} | LOD14={hp_z14_ms:.2} ms",
             hp_xy.x,
@@ -1320,7 +1325,7 @@ mod tests {
         );
 
         // 3. Chasm floors are damp, and dry of invented streams.
-        let base = land::land(&world).base().unwrap();
+        let base = land::land(world).base().unwrap();
         let sp_probe = (0..400)
             .map(|i| DVec2::new(4_440_000.0 + i as f64 * 37.0, 955_000.0))
             .max_by(|a, b| {
@@ -1336,7 +1341,7 @@ mod tests {
         let mut wet_chasm_cells = 0usize;
         for dy in 0..3 {
             for dx in 0..3 {
-                let z = generate_zone(&world, NodeId::new(11, spbx + dx, spby + dy));
+                let z = generate_zone(world, NodeId::new(11, spbx + dx, spby + dy));
                 for (g, &w) in z.cover.iter().zip(z.wetness.iter()) {
                     if *g == Ground::PurelakeWater && w == 255 {
                         chasm_stream_cells += 1;
@@ -1363,7 +1368,7 @@ mod tests {
         let mid_i = db_riv.points.len() / 2;
         let db_raw = db_riv.points[mid_i];
         // The pack's vertices are coarse; the channel itself lies where `river_m` is smallest.
-        let base = land::land(&world).base().unwrap();
+        let base = land::land(world).base().unwrap();
         let river_m = |p: &DVec2| base.sample(*p, 0.5).river_m;
         let deathbend_pt = (-600..=600)
             .flat_map(|k| {
@@ -1377,9 +1382,9 @@ mod tests {
             - db_riv.points[mid_i.saturating_sub(1)])
         .normalize_or_zero();
         let cross_dir = DVec2::new(-seg_dir.y, seg_dir.x);
-        let g_center = geology::geo_sample(&world, deathbend_pt);
-        let g_left = geology::geo_sample(&world, deathbend_pt + cross_dir * 12.0);
-        let g_right = geology::geo_sample(&world, deathbend_pt - cross_dir * 12.0);
+        let g_center = geology::geo_sample(world, deathbend_pt);
+        let g_left = geology::geo_sample(world, deathbend_pt + cross_dir * 12.0);
+        let g_right = geology::geo_sample(world, deathbend_pt - cross_dir * 12.0);
         assert_eq!(
             g_center.ground,
             Ground::PurelakeWater,
@@ -1405,7 +1410,7 @@ mod tests {
         for dy in -1i32..=1 {
             for dx in -1i32..=1 {
                 let z = generate_zone(
-                    &world,
+                    world,
                     NodeId::new(9, (dbx as i32 + dx) as u32, (dby as i32 + dy) as u32),
                 );
                 assert_eq!(z.shore_sdf.len(), NODE_VERTS * NODE_VERTS);
@@ -1437,7 +1442,7 @@ mod tests {
             "expected damp banks along Deathbend River"
         );
         assert!(
-            find_river_confluence_vista(&world).is_some(),
+            find_river_confluence_vista(world).is_some(),
             "expected scenic verified Strahler confluence vista"
         );
 
@@ -1450,7 +1455,7 @@ mod tests {
         let mut stormlight_slits = 0usize;
         for p in hwy.points.iter().step_by(hwy.points.len() / 60 + 1) {
             let node = NodeId::new(9, (p.x / s9) as u32, (p.y / s9) as u32);
-            let (solids, _) = objects::objects_in_node(&world, node);
+            let (solids, _) = objects::objects_in_node(world, node);
             stormlight_slits += solids
                 .iter()
                 .filter(|s| s.material == Material::StormlightGlass)
@@ -1467,13 +1472,13 @@ mod tests {
         for dy in -1i32..=1 {
             for dx in -1i32..=1 {
                 let nid = NodeId::new(10, (rbx as i32 + dx) as u32, (rby as i32 + dy) as u32);
-                let z = generate_zone(&world, nid);
+                let z = generate_zone(world, nid);
                 let orig = nid.origin_m();
                 for s in &z.solids {
                     if s.shape == Shape::StormWedge && s.half.x >= 4.0 {
                         dwellings_checked += 1;
                         let wp = orig + DVec2::new(s.pos.x as f64, s.pos.y as f64);
-                        let g = geology::geo_sample(&world, wp);
+                        let g = geology::geo_sample(world, wp);
                         assert!(
                             !g.is_water && g.ground != Ground::PurelakeWater,
                             "village dwelling at ({:.1}, {:.1}) sits in water!",
@@ -1497,7 +1502,7 @@ mod tests {
         for dy in -1i32..=1 {
             for dx in -1i32..=1 {
                 let z = generate_zone(
-                    &world,
+                    world,
                     NodeId::new(10, (kbx as i32 + dx) as u32, (kby as i32 + dy) as u32),
                 );
                 kholinar_water += z
@@ -1527,7 +1532,7 @@ mod tests {
         for dy in -1i32..=1 {
             for dx in -1i32..=1 {
                 let nid = NodeId::new(10, (wbx as i32 + dx) as u32, (wby as i32 + dy) as u32);
-                let z = generate_zone(&world, nid);
+                let z = generate_zone(world, nid);
                 let orig = nid.origin_m();
                 let step = nid.size_m() / NODE_QUADS as f64;
                 wc_stormlight += z
@@ -1593,7 +1598,7 @@ mod tests {
         for dy_p in [-210.0, -140.0, -70.0, 0.0, 70.0, 140.0, 210.0] {
             for dx_p in [-240.0, -170.0, -100.0, -45.0, 45.0, 110.0] {
                 let p = rl_xy + DVec2::new(dx_p, dy_p);
-                let gp = geology::geo_sample(&world, p);
+                let gp = geology::geo_sample(world, p);
                 if gp.ground == Ground::PurelakeWater {
                     rl_max_water_z = rl_max_water_z.max(gp.height);
                 }

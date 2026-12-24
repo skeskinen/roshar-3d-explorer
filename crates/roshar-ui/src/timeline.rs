@@ -298,13 +298,7 @@ pub fn parse_date(text: &str) -> Option<RosharDate> {
 mod tests {
     use super::*;
 
-    fn built_world() -> Option<WorldPack> {
-        let path = concat!(
-            env!("CARGO_MANIFEST_DIR"),
-            "/../../world/build/roshar.world"
-        );
-        Some(roshar_pack::codec::decode_world(&std::fs::read(path).ok()?).unwrap())
-    }
+    use crate::built_world;
 
     #[test]
     fn events_stand_in_order_and_can_be_told_apart() {

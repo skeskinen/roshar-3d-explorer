@@ -530,13 +530,8 @@ mod tests {
     use super::*;
     use std::collections::HashMap;
 
-    fn real_world() -> Option<WorldPack> {
-        let path = concat!(
-            env!("CARGO_MANIFEST_DIR"),
-            "/../../world/build/roshar.world"
-        );
-        Some(roshar_pack::codec::decode_world(&std::fs::read(path).ok()?).unwrap())
-    }
+    use crate::tests::real_world;
+    use rayon::prelude::*;
 
     /// Kind, world position and a size that identifies the object.
     type Obj = (u32, [f64; 3], f32);
@@ -657,7 +652,7 @@ mod tests {
         let (mut solids, mut plants) = (0, 0);
         // `OBJECT_TEST_STRIDE=1` checks every site (about 3 min).
         let stride = std::env::var("OBJECT_TEST_STRIDE").map_or(20, |s| s.parse().unwrap());
-        for (name, p) in test_sites(&world).into_iter().step_by(stride) {
+        for (name, p) in test_sites(world).into_iter().step_by(stride) {
             // A 512 m window across a cell corner of the two finest tiers.
             let win =
                 ((p / 512.0).floor() * 512.0 - DVec2::splat(256.0)).max(DVec2::splat(4_096.0));
@@ -673,7 +668,7 @@ mod tests {
                 );
                 for y in a.y..=b.y {
                     for x in a.x..=b.x {
-                        let cell = generate_object_cell(&world, CellId { tier, x, y });
+                        let cell = generate_object_cell(world, CellId { tier, x, y });
                         let o = cell.id.origin_m();
                         for s in &cell.solids {
                             let q = s.solid.pos.truncate();
@@ -707,7 +702,7 @@ mod tests {
             cells.retain(inside);
 
             let origin = win - DVec2::new(384.0, 640.0);
-            let whole = Placer::new(&world, origin, 1_536.0);
+            let whole = Placer::new(world, origin, 1_536.0);
             let mut all: Vec<Obj> = whole
                 .solids(roshar_pack::MAX_LOD)
                 .iter()
@@ -739,8 +734,8 @@ mod tests {
             for tier in 0..4 {
                 let id = CellId::at(tier, s.pos);
                 let (a, b) = (
-                    generate_object_cell(&world, id),
-                    generate_object_cell(&world, id),
+                    generate_object_cell(world, id),
+                    generate_object_cell(world, id),
                 );
                 assert_eq!(a.solids, b.solids);
                 assert_eq!(a.plants, b.plants);
@@ -756,7 +751,7 @@ mod tests {
             {
                 total += 1;
                 let p = sp.center + q.pos.truncate().as_dvec2();
-                let cell = generate_object_cell(&world, CellId::at(3, p));
+                let cell = generate_object_cell(world, CellId::at(3, p));
                 found += cell.solids.iter().any(|c| {
                     c.solid.half == q.half
                         && c.range_m >= (q.half.length() * 420.0).min(14_000.0)
@@ -799,7 +794,7 @@ mod tests {
             }
             (bodies, roofs)
         };
-        let ((before, mut all), (bodies, mut roofs)) = (houses(&world), houses(&then));
+        let ((before, mut all), (bodies, mut roofs)) = (houses(world), houses(&then));
         // Barns have no town house below their roof.
         let on_house = |r: &(glam::I64Vec2, f32)| before.contains_key(&r.0);
         all.retain(on_house);
@@ -822,7 +817,7 @@ mod tests {
     #[test]
     fn a_scene_changes_its_area_and_nothing_else() {
         let Some(world) = real_world() else { return };
-        crate::prepare_world(&world).unwrap();
+        crate::prepare_world(world).unwrap();
         for (i, scene) in world.scenes.iter().enumerate() {
             let then = world.with_scene(Some(i));
             let again = then.with_scene(None);
@@ -832,21 +827,21 @@ mod tests {
                 // Some cells across the area and beyond its edge.
                 let reach = area.radius_m + 1.5 * size;
                 let steps = ((2.0 * reach / size).ceil() as i32).min(14);
-                for k in 0..=steps * steps {
+                let cells = (0..=steps * steps).into_par_iter().map(|k| {
                     let (u, v) = ((k % (steps + 1)) as f64, (k / (steps + 1)) as f64);
                     let at = DVec2::new(u, v) / steps as f64 * 2.0 - 1.0;
                     let id = CellId::at(tier, area.center + at * reach);
-                    let now = generate_object_cell(&world, id);
+                    let now = generate_object_cell(world, id);
                     let was = generate_object_cell(&then, id);
                     let min = id.origin_m();
                     if !area.touches(min, min + DVec2::splat(size)) {
                         assert_eq!(now.solids, was.solids, "{id:?}");
                         assert_eq!(now.plants, was.plants, "{id:?}");
                     }
-                    gone += (now.solids.iter())
+                    let lost = (now.solids.iter())
                         .filter(|s| !was.solids.contains(s))
                         .count();
-                    new += (was.solids.iter())
+                    let added = (was.solids.iter())
                         .filter(|s| !now.solids.contains(s))
                         .count();
                     let back = generate_object_cell(&again, id);
@@ -855,7 +850,11 @@ mod tests {
                         (back.solids, back.plants),
                         "{id:?}"
                     );
-                }
+                    (lost, added)
+                });
+                let (lost, added) = cells.reduce(|| (0, 0), |a, b| (a.0 + b.0, a.1 + b.1));
+                gone += lost;
+                new += added;
             }
             println!("{}: {gone} solids gone, {new} new", scene.event);
             assert!(new > 0, "{} adds nothing", scene.event);

@@ -188,10 +188,9 @@ mod tests {
     #[test]
     fn every_entry_with_a_place_can_be_shown() {
         let root = Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../.."));
-        let Ok(bytes) = std::fs::read(root.join("world/build/roshar.world")) else {
+        let Some(world) = crate::built_world() else {
             return;
         };
-        let world = roshar_pack::codec::decode_world(&bytes).unwrap();
         let orbit = destination_view(&world, DestKind::Orbital, 1.6, 0.0);
         for entry in &world.lore.entries {
             let id = &entry.id;

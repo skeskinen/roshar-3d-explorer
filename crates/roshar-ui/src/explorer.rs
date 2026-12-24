@@ -939,21 +939,14 @@ impl Explorer {
 #[cfg(test)]
 mod tests {
     use glam::DVec2;
-    use roshar_pack::{Era, Tower, codec::decode_world};
+    use roshar_pack::{Era, Tower};
 
     use super::*;
     use crate::hud::LayerSwitch;
     use crate::input::parse_steps;
     use roshar_gen::camera_ground_z as sample_ground;
 
-    fn built_world() -> Option<Arc<WorldPack>> {
-        let path = concat!(
-            env!("CARGO_MANIFEST_DIR"),
-            "/../../world/build/roshar.world"
-        );
-        let world = decode_world(&std::fs::read(path).ok()?).unwrap();
-        Some(Arc::new(world))
-    }
+    use crate::built_world;
 
     #[test]
     fn measures_between_towns_and_on_slopes() {

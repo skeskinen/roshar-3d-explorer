@@ -1007,6 +1007,23 @@ fn build_cascade_matrix(view: &View, sun_dir: Vec3, cascade_end: f32) -> (Mat4, 
     (proj * light_view, texel_m, depth_scale)
 }
 
+/// The compiled pack, when it has been built. All tests share it: loading takes seconds.
+#[cfg(test)]
+fn real_world() -> Option<Arc<WorldPack>> {
+    static WORLD: std::sync::OnceLock<Option<Arc<WorldPack>>> = std::sync::OnceLock::new();
+    let path = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../world/build/roshar.world"
+    );
+    WORLD
+        .get_or_init(|| {
+            let world = roshar_pack::codec::decode_world(&std::fs::read(path).ok()?).unwrap();
+            roshar_gen::prepare_world(&world).unwrap();
+            Some(Arc::new(world))
+        })
+        .clone()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

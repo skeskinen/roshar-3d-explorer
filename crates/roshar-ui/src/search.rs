@@ -199,14 +199,9 @@ mod tests {
 
     #[test]
     fn names_are_found_however_they_are_spelled() {
-        let path = concat!(
-            env!("CARGO_MANIFEST_DIR"),
-            "/../../world/build/roshar.world"
-        );
-        let Ok(bytes) = std::fs::read(path) else {
+        let Some(world) = crate::built_world() else {
             return;
         };
-        let world = roshar_pack::codec::decode_world(&bytes).unwrap();
         let index = Index::new(&world);
         let first = |query: &str| match index.find(query, 8, |_| true).first() {
             Some(&Found::Entry(i)) => world.lore.entries[i].id.clone(),

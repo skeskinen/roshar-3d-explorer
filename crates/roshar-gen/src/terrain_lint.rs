@@ -361,9 +361,9 @@ mod tests {
         // the bank. Cross the former 38.6 m step and check the whole bend.
         let p = DVec2::new(2_534_927.6, 1_037_253.3);
         let q = p + DVec2::new(0.385, 0.319);
-        let dz = (crate::sample_height(&world, p) - crate::sample_height(&world, q)).abs();
+        let dz = (crate::sample_height(world, p) - crate::sample_height(world, q)).abs();
         assert!(dz < 1.0, "dry hillside jumps {dz} m at {p}");
-        let report = lint_terrain(&world, Some((p, 1_500.0)));
+        let report = lint_terrain(world, Some((p, 1_500.0)));
         assert!(report.drops.is_empty(), "{:?}", report.drops);
     }
 

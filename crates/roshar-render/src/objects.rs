@@ -602,15 +602,8 @@ pub(crate) fn sphere_visible(frustum: &Frustum, rel: Vec3, radius: f32) -> bool 
 mod tests {
     use super::*;
 
-    fn real_world() -> Option<Arc<WorldPack>> {
-        let path = concat!(
-            env!("CARGO_MANIFEST_DIR"),
-            "/../../world/build/roshar.world"
-        );
-        Some(Arc::new(
-            roshar_pack::codec::decode_world(&std::fs::read(path).ok()?).unwrap(),
-        ))
-    }
+    use crate::real_world;
+
     fn view(eye: DVec3) -> View {
         View {
             eye,

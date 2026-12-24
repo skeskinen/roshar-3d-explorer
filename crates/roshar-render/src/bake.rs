@@ -961,13 +961,9 @@ mod tests {
         assert!(steep_edges(&mesh, 3, 1.0));
     }
 
-    fn real_world() -> Option<WorldPack> {
-        let path = concat!(
-            env!("CARGO_MANIFEST_DIR"),
-            "/../../world/build/roshar.world"
-        );
-        Some(roshar_pack::codec::decode_world(&std::fs::read(path).ok()?).unwrap())
-    }
+    use crate::real_world;
+    use rayon::prelude::*;
+
     fn bake(w: &WorldPack, id: NodeId) -> BakedTile {
         bake_tile(w, id, &|| false).unwrap()
     }
@@ -994,7 +990,7 @@ mod tests {
     #[test]
     fn uploaded_tile_storage_can_be_reused_across_lods() {
         let Some(world) = real_world() else { return };
-        let baker = Baker::new(std::sync::Arc::new(world));
+        let baker = Baker::new(world);
         let old = baker
             .bake(node_at(DVec2::splat(500_000.), 3), &|| false)
             .unwrap();
@@ -1147,7 +1143,7 @@ mod tests {
     #[test]
     fn remembered_parents_give_identical_tiles() {
         let Some(world) = real_world() else { return };
-        let baker = Baker::new(std::sync::Arc::new(world));
+        let baker = Baker::new(world);
         for (i, s) in baker.world.settlements.iter().enumerate().step_by(4) {
             let child = node_at(s.pos, 1 + (i / 4 % 12) as u8);
             let fresh = bake(&baker.world, child);
@@ -1188,7 +1184,7 @@ mod tests {
         roshar_gen::prepare_world(&world).unwrap();
         // The renderer extracts this once from its ground array at startup.
         crate::textures::ground_grain(texel_m(roshar_gen::TILE_MAX_LOD) as f32);
-        let baker = Baker::new(std::sync::Arc::new(world));
+        let baker = Baker::new(world);
         for p in points {
             baker.bake(node_at(p, 0), &|| false).unwrap();
         }
@@ -1234,7 +1230,7 @@ mod tests {
             let area = scene.area();
             let mut different = 0;
             for lod in [6, 9, 11] {
-                for k in 0..36 {
+                let changed = |k: usize| {
                     let angle = k as f64 * std::f64::consts::TAU / 36.0;
                     let size = NodeId::new(lod, 0, 0).size_m();
                     // Around the edge of the area, inside and outside.
@@ -1246,9 +1242,10 @@ mod tests {
                         && a.ground == b.ground
                         && a.aux == b.aux
                         && a.heights == b.heights;
-                    different += !same as usize;
                     assert!(same || crate::lod::touched(&[area], id), "{id:?}");
-                }
+                    !same
+                };
+                different += (0..36).into_par_iter().filter(|&k| changed(k)).count();
                 let middle = node_at(area.center, lod);
                 different += (bake(&world, middle).ground != bake(&then, middle).ground) as usize;
             }

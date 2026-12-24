@@ -502,7 +502,7 @@ mod tests {
 
     fn worlds() -> Vec<WorldPack> {
         let mut v = vec![crate::tests::synthetic_world()];
-        v.extend(crate::tests::real_world());
+        v.extend(crate::tests::real_world().cloned());
         v
     }
 
@@ -546,13 +546,13 @@ mod tests {
             // Centre a patch boundary exactly on a road, not just near it.
             for &p in road.points.iter().step_by(100) {
                 let (min, max) = (p - 8192.0, p + 8192.0);
-                let wide = ZoneHabContext::for_bounds(&world, min, max, false);
+                let wide = ZoneHabContext::for_bounds(world, min, max, false);
                 let Some(grid) = HabGrid::new(&wide, min, max) else {
                     continue;
                 };
                 for delta in [-8.0, -3.0, 0.0, 3.0, 8.0] {
                     let xy = p + DVec2::splat(delta);
-                    let g = geology::geo_sample(&world, xy);
+                    let g = geology::geo_sample(world, xy);
                     assert_eq!(
                         habitation::apply_habitation_mod(xy, &g, grid.at(xy)),
                         habitation::apply_habitation_mod(xy, &g, &wide),
