@@ -118,6 +118,9 @@ pub enum Storm {
     Both = 2,
 }
 
+/// Where Nomon stands in the sky, as in `sky.wgsl`.
+const NOMON: Vec3 = Vec3::new(-0.42, -0.66, 0.62);
+
 /// Lighting and atmospheric state on Roshar.
 #[derive(Clone, Copy, Debug)]
 pub struct Weather {
@@ -131,6 +134,8 @@ pub struct Weather {
     pub highstorm: f32,
     /// Share of the sky behind a layer of cloud in the colour of the haze.
     pub overcast: f32,
+    /// `1.0` with stars, moonlight and lamps in the windows.
+    pub night: f32,
     pub storm: Storm,
 }
 
@@ -145,6 +150,7 @@ impl Default for Weather {
             wind: Vec2::new(-1.0, 0.12).normalize(),
             highstorm: 0.0,
             overcast: 0.0,
+            night: 0.0,
             storm: Storm::High,
         }
     }
@@ -163,6 +169,7 @@ impl Weather {
             wind: Vec2::new(-1.0, 0.06).normalize(),
             highstorm: 0.78,
             overcast: 0.0,
+            night: 0.0,
             storm: Storm::High,
         }
     }
@@ -178,6 +185,7 @@ impl Weather {
             wind: Vec2::new(1.0, 0.06).normalize(),
             highstorm: 0.78,
             overcast: 0.0,
+            night: 0.0,
             storm: Storm::Ever,
         }
     }
@@ -197,6 +205,19 @@ impl Weather {
         }
     }
 
+    /// A clear night. The light comes from Nomon, the brightest of the three moons.
+    pub fn night() -> Self {
+        Self {
+            sun: NOMON.normalize(),
+            sun_light: Vec3::new(0.185, 0.255, 0.370),
+            sky_light: Vec3::new(0.030, 0.042, 0.072),
+            haze: Vec3::new(0.013, 0.021, 0.040),
+            haze_per_metre: 0.000012,
+            night: 1.0,
+            ..Self::default()
+        }
+    }
+
     /// The light of Shadesmar: a small, cold sun that never moves, low over the south-west.
     pub fn shadesmar() -> Self {
         Self {
@@ -208,6 +229,7 @@ impl Weather {
             wind: Vec2::NEG_X,
             highstorm: 0.0,
             overcast: 0.0,
+            night: 0.0,
             storm: Storm::High,
         }
     }
@@ -224,6 +246,7 @@ impl Weather {
             wind: self.wind.lerp(other.wind, share),
             highstorm: mix(self.highstorm, other.highstorm),
             overcast: mix(self.overcast, other.overcast),
+            night: mix(self.night, other.night),
             // Of the one that has a storm, or the nearer one.
             storm: match (self.highstorm > 0.0, other.highstorm > 0.0) {
                 (true, false) => self.storm,
@@ -242,6 +265,7 @@ impl Weather {
             SceneSky::HighstormImpact => Self::highstorm_impact(),
             SceneSky::Everstorm => Self::everstorm(),
             SceneSky::Clash => Self::clash(),
+            SceneSky::Night => Self::night(),
         };
         Self {
             sun: light.sun.unwrap_or(sky.sun).normalize_or(sky.sun),
@@ -267,6 +291,7 @@ impl Weather {
             wind: Vec2::new(-1.0, 0.04).normalize(),
             highstorm: 1.0,
             overcast: 0.0,
+            night: 0.0,
             storm: Storm::High,
         }
     }
@@ -822,7 +847,7 @@ impl Renderer {
                 .as_vec3()
                 .extend(0.0)
                 .to_array(),
-            realm: [self.realm, (alt_f * 1.2).max(150.0), dark, 0.0],
+            realm: [self.realm, (alt_f * 1.2).max(150.0), dark, weather.night],
             extra: [
                 lights.len() as f32,
                 weather.storm as u8 as f32,

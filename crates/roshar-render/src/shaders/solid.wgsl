@@ -67,7 +67,10 @@ fn surface_of(v: SolidVert, inst: SolidInst, mat: f32, rel_z: f32) -> vec3<f32> 
         let along = select(v.position.x, v.position.y, on_x) * 0.5 + 0.5;
         let bays = max(round(width / 3.0), 1.0);
         let storeys = max(round(2.0 * half.z / 3.3), 1.0);
-        let shift = floor(fract(half.x * 7.31 + half.z * 3.17) * 4.0);
+        let at = inst.pos_mat.xy + frame.world_uv_eye.xy / frame.world_uv_eye.zw;
+        // Whole turns of the texture tell the houses apart, see `lamps`.
+        let house = floor(hash2(floor(fract(at / 512.0) * 512.0)) * 64.0) * 4.0;
+        let shift = floor(fract(half.x * 7.31 + half.z * 3.17) * 4.0) + house;
         let up = (v.position.z * 0.5 + 0.5) * storeys;
         return vec3<f32>((along * bays + shift) * 0.25, 1.0 - up * 0.25, mat);
     }
@@ -142,11 +145,44 @@ fn vs_shadow(v: SolidVert, inst: SolidInst) -> @builtin(position) vec4<f32> {
     return rel_clip(rel_pos);
 }
 
+// Light behind some of the windows of a facade at night. The windows are where `Material::Facade`
+// draws them.
+fn lamps(uv: vec2<f32>, height: f32, soft: f32) -> vec3<f32> {
+    let cell = vec2<f32>(floor(uv.x * 4.0), floor(uv.y * 4.0));
+    let x = abs(fract(uv.x * 4.0) - 0.5);
+    let up = 1.0 - fract(uv.y * 4.0);
+    let row = cell.y - 4.0 * floor(cell.y / 4.0);
+    let bay = cell.x - 2.0 * floor(cell.x / 2.0);
+    if row > 2.5 && bay < 0.5 {
+        return vec3<f32>(0.0);
+    }
+    let h = hash2(vec2<f32>(cell.x * 1.7, floor(height * 4.0) * 3.3) + 11.0);
+    let near = 1.0 - smoothstep(0.12, 0.45, soft);
+    let pane = (1.0 - smoothstep(0.13 - soft * 0.5, 0.13 + soft * 0.5, x))
+        * smoothstep(0.30 - soft * 0.5, 0.30 + soft * 0.5, up)
+        * (1.0 - smoothstep(0.69 - soft * 0.5, 0.69 + soft * 0.5, up));
+    let bars = 1.0 - (1.0 - smoothstep(0.012, 0.022 + soft, x)) * 0.7 * near;
+    let lit = step(h, 0.34) * (0.45 + 1.6 * fract(h * 37.0));
+    // Candles and lamps, and here and there the cold light of spheres.
+    let warm = mix(vec3<f32>(1.0, 0.50, 0.15), vec3<f32>(1.0, 0.66, 0.30), fract(h * 91.0));
+    let tint = select(warm, vec3<f32>(0.42, 0.72, 1.0), fract(h * 53.0) > 0.86);
+    return tint * lit * mix(0.10, pane * bars, near);
+}
+
 @fragment
 fn fs_main(in: SolidOut) -> @location(0) vec4<f32> {
     let n = normalize(in.normal);
     let mat = u32(clamp(round(in.mat_emissive.x), 0.0, 11.0));
-    let tex = textureSample(surface_array, material_sampler, in.uv, mat).rgb;
+    let uv_dx = dpdx(in.uv);
+    let uv_dy = dpdy(in.uv);
+    let uv_px = max(abs(uv_dx.x) + abs(uv_dy.x), abs(uv_dx.y) + abs(uv_dy.y));
+    var uv = in.uv;
+    if mat == 10u {
+        // Only the lowest storey has doors: above the fourth, those with windows repeat.
+        let storey = floor((1.0 - uv.y) * 4.0);
+        uv.y += 0.75 * max(floor((storey - 1.0) / 3.0), 0.0);
+    }
+    let tex = textureSampleGrad(surface_array, material_sampler, uv, mat, uv_dx, uv_dy).rgb;
     let storm = frame.wind_time_storm.w;
     let time = frame.wind_time_storm.z;
     if in.mat_emissive.x < -0.5 {
@@ -180,6 +216,11 @@ fn fs_main(in: SolidOut) -> @location(0) vec4<f32> {
     // Subtle vertical ambient occlusion toward building undersides
     let occ = 0.72 + 0.28 * clamp(n.z * 0.5 + 0.5, 0.0, 1.0);
     var colour = lit_colour(albedo, n, sun, occ) + albedo * fire_light(in.rel_pos, n);
+
+    let night = frame.realm.w;
+    if mat == 10u && night > 0.01 {
+        colour += lamps(uv, in.uv.y, uv_px * 4.0) * night * 1.15;
+    }
 
     // Metallic bronze sheen on Oathgate rings & domes (Material::Bronze = 6)
     if mat == 6u {

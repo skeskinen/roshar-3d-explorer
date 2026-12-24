@@ -25,6 +25,7 @@ pub enum WeatherMode {
     Highstorm,
     HighstormImpact,
     Everstorm,
+    Night,
 }
 
 impl WeatherMode {
@@ -33,7 +34,8 @@ impl WeatherMode {
             Self::Clear => Self::Highstorm,
             Self::Highstorm => Self::HighstormImpact,
             Self::HighstormImpact => Self::Everstorm,
-            Self::Everstorm => Self::Clear,
+            Self::Everstorm => Self::Night,
+            Self::Night => Self::Clear,
         }
     }
 
@@ -43,12 +45,15 @@ impl WeatherMode {
             Self::Highstorm => "HIGHSTORM (Approaching)",
             Self::HighstormImpact => "HIGHSTORM IMPACT",
             Self::Everstorm => "EVERSTORM",
+            Self::Night => "NIGHT",
         }
     }
 
     /// The mode that `weather` comes from.
     pub fn of(weather: &Weather) -> Self {
-        if weather.storm != Storm::High {
+        if weather.night > 0.5 {
+            Self::Night
+        } else if weather.storm != Storm::High {
             Self::Everstorm
         } else if weather.highstorm >= 1.0 {
             Self::HighstormImpact
@@ -65,6 +70,7 @@ impl WeatherMode {
             Self::Highstorm => Weather::highstorm(),
             Self::HighstormImpact => Weather::highstorm_impact(),
             Self::Everstorm => Weather::everstorm(),
+            Self::Night => Weather::night(),
         }
     }
 }

@@ -132,6 +132,10 @@ struct Args {
     #[arg(long, conflicts_with_all = ["highstorm", "highstorm_impact"])]
     everstorm: bool,
 
+    /// A clear night with stars and the three moons.
+    #[arg(long, conflicts_with_all = ["highstorm", "highstorm_impact", "everstorm"])]
+    night: bool,
+
     /// Show Shadesmar: 1 for all of it, less for a moment on the way there.
     #[arg(long, value_name = "SHARE", num_args = 0..=1, default_value_t = 0.0, default_missing_value = "1")]
     shadesmar: f32,
@@ -334,7 +338,9 @@ fn main() -> Result<()> {
     } else if args.highstorm {
         Some(Weather::highstorm())
     } else {
-        args.everstorm.then(Weather::everstorm)
+        args.night
+            .then(Weather::night)
+            .or(args.everstorm.then(Weather::everstorm))
     };
 
     // Build shot list BEFORE opening GPU so any CLI or preset errors fail fast without touching GPU.

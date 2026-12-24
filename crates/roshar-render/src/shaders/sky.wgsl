@@ -30,6 +30,75 @@ fn moon_disc(dir: vec3<f32>, moon_dir: vec3<f32>, radius_cos: f32, tint: vec3<f3
     return tint * disc * (0.45 + 0.55 * sqrt(limb)) * crater;
 }
 
+// Stars at one size, `cells` of space for one of them. Zero to about one.
+fn star_layer(dir: vec3<f32>, cells: f32, share: f32, px: f32) -> vec3<f32> {
+    let p = dir * cells;
+    let cell = floor(p);
+    let h = vec3<f32>(
+        hash2(cell.xy + cell.z * 17.31),
+        hash2(cell.yz + cell.x * 31.73 + 5.1),
+        hash2(cell.zx + cell.y * 23.57 + 9.7),
+    );
+    let pick = hash2(vec2<f32>(h.x * 91.7 + cell.x, h.y * 57.3 + cell.y * 1.7 + cell.z));
+    if pick > share {
+        return vec3<f32>(0.0);
+    }
+    let at = normalize(cell + 0.2 + h * 0.6);
+    // On the sphere it may have left the cell, or be cut by its side.
+    let inside = abs(at * cells - cell - 0.5);
+    if max(inside.x, max(inside.y, inside.z)) > 0.5 - px * cells * 2.0 {
+        return vec3<f32>(0.0);
+    }
+    let bright = pow(1.0 - pick / share, 5.0) * 0.92 + 0.08;
+    let size = px * (0.62 + bright * 0.75);
+    let away = length(dir - at) / size;
+    let twinkle = 0.82 + 0.18 * sin(frame.wind_time_storm.z * (2.0 + h.x * 5.0) + h.y * 40.0);
+    let tint = mix(vec3<f32>(1.0, 0.80, 0.62), vec3<f32>(0.70, 0.84, 1.0), h.z);
+    return tint * exp(-away * away) * bright * twinkle;
+}
+
+// The night sky: stars, a pale band of them, and across it the red scar that is named after Taln.
+fn night_sky(dir: vec3<f32>) -> vec3<f32> {
+    let px = frame.extra.z;
+    var sum = star_layer(dir, 34.0, 0.13, px) * 2.6
+        + star_layer(dir, 90.0, 0.10, px) * 0.8
+        + star_layer(dir, 210.0, 0.16, px * 0.85) * 0.30;
+    let pole = normalize(vec3<f32>(0.62, -0.30, 0.38));
+    let along = vec2<f32>(dot(dir, normalize(cross(pole, vec3<f32>(0.0, 0.0, 1.0)))), dir.z);
+    let off = dot(dir, pole) + (noise2(along * 3.1) - 0.5) * 0.12;
+    let dust = fbm2(along * 7.0 + 3.0);
+    let band = exp(-off * off * 52.0) * (0.25 + 0.95 * smoothstep(0.25, 0.70, dust))
+        * (1.0 - 0.75 * exp(-off * off * 900.0) * smoothstep(0.35, 0.6, fbm2(along * 11.0)));
+    sum += vec3<f32>(0.026, 0.032, 0.052) * band;
+    let scar_at = normalize(vec3<f32>(0.50, 0.58, 0.55));
+    let scar_way = normalize(vec3<f32>(-0.55, 0.15, 0.60) - scar_at * dot(vec3<f32>(-0.55, 0.15, 0.60), scar_at));
+    let to = dir - scar_at;
+    let q = vec2<f32>(dot(to, scar_way), dot(to, cross(scar_at, scar_way)));
+    let wide = q.y + (noise2(vec2<f32>(q.x * 14.0, 2.0)) - 0.5) * 0.05;
+    let scar = exp(-wide * wide * 1400.0) * exp(-q.x * q.x * 16.0) * smoothstep(0.0, 0.3, dot(dir, scar_at));
+    sum += vec3<f32>(0.085, 0.012, 0.014) * scar * (0.4 + 1.1 * fbm2(q * 24.0));
+    sum += star_layer(dir, 150.0, 0.5, px * 0.8) * vec3<f32>(1.0, 0.25, 0.22) * scar * 1.6;
+    return sum * smoothstep(-0.01, 0.16, dir.z);
+}
+
+// A full moon at night, `radius` across the sky (radians), with its glow in the air.
+fn night_moon(dir: vec3<f32>, at: vec3<f32>, radius: f32, tint: vec3<f32>) -> vec4<f32> {
+    let away = length(dir - at) / radius;
+    let edge = frame.extra.z * 1.2 / radius;
+    let disc = 1.0 - smoothstep(1.0 - edge, 1.0 + edge, away);
+    let glow = exp(-away * 0.55) * 0.10 + exp(-away * 0.12) * 0.028;
+    var face = vec3<f32>(0.0);
+    if disc > 0.0 {
+        let side = normalize(cross(at, vec3<f32>(0.0, 0.0, 1.0)));
+        let p = vec2<f32>(dot(dir - at, side), dot(dir - at, cross(side, at))) / radius;
+        let seas = smoothstep(0.42, 0.62, fbm2(p * 1.7 + tint.xy * 9.0));
+        let pits = noise2(p * 9.0 + tint.yz * 21.0);
+        let round = sqrt(max(1.0 - away * away, 0.0));
+        face = tint * (1.0 - 0.42 * seas) * (0.86 + 0.24 * pits) * (0.62 + 0.38 * round) * 1.25;
+    }
+    return vec4<f32>(mix(tint * glow, face, disc), disc);
+}
+
 fn seg_dist(p: vec2<f32>, a: vec2<f32>, b: vec2<f32>) -> f32 {
     let pa = p - a;
     let ba = b - a;
@@ -177,6 +246,11 @@ fn fs_main(in: SkyOut) -> @location(0) vec4<f32> {
 
     var colour = sky_colour(dir);
 
+    let night = frame.realm.w;
+    if night > 0.01 {
+        colour += night_sky(dir) * night * (1.0 - storm) * (1.0 - frame.extra.w);
+    }
+
     // Subtle orbital starfield when high in the stratosphere/space
     if space > 0.05 {
         let star_grid = floor(dir.xy * 260.0 + dir.zz * 190.0);
@@ -191,7 +265,14 @@ fn fs_main(in: SkyOut) -> @location(0) vec4<f32> {
 
     // Roshar's three moons: Salas (violet), Nomon (pale blue), Mishim (pale green)
     let moon_vis = (1.0 - storm * 0.96) * (1.0 - frame.extra.w) * smoothstep(-0.05, 0.15, dir.z);
-    if moon_vis > 0.02 {
+    if night > 0.01 {
+        let salas = night_moon(dir, normalize(vec3<f32>(-0.62, 0.34, 0.40)), 0.013, vec3<f32>(0.74, 0.52, 1.0));
+        let nomon = night_moon(dir, normalize(vec3<f32>(-0.42, -0.66, 0.62)), 0.026, vec3<f32>(0.72, 0.90, 1.18));
+        let mishim = night_moon(dir, normalize(vec3<f32>(0.18, 0.72, 0.52)), 0.010, vec3<f32>(0.62, 1.0, 0.74));
+        let lit = salas.rgb * 0.8 + nomon.rgb + mishim.rgb * 0.8;
+        let discs = max(salas.w, max(nomon.w, mishim.w));
+        colour = mix(colour, lit, discs * night * moon_vis) + lit * (1.0 - discs) * night * moon_vis;
+    } else if moon_vis > 0.02 {
         let salas = normalize(vec3<f32>(-0.48, 0.52, 0.70));
         let nomon = normalize(vec3<f32>(-0.22, -0.64, 0.73));
         let mishim = normalize(vec3<f32>(0.18, 0.72, 0.67));
@@ -215,7 +296,7 @@ fn fs_main(in: SkyOut) -> @location(0) vec4<f32> {
         let glow = max(dot(dir, frame.sun_dir_alt.xyz), 0.0);
 
         let clear_cloud = frame.sky_light_c1.rgb * 1.15
-            + frame.sun_light_c0.rgb * mix(0.45, 0.14, thick) * (0.85 + 0.45 * glow);
+            + frame.sun_light_c0.rgb * mix(0.45, 0.14, thick) * (0.85 + 0.45 * glow) * (1.0 - night * 0.45);
         let storm_cloud = mix(
             vec3<f32>(0.014, 0.017, 0.032) + vec3<f32>(0.034, 0.036, 0.062) * (1.0 - thick),
             vec3<f32>(0.006, 0.008, 0.016) + vec3<f32>(0.018, 0.022, 0.040) * (1.0 - thick),

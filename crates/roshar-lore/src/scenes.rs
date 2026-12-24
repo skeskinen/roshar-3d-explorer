@@ -70,7 +70,8 @@ fn default_fov() -> f32 {
     55.0
 }
 
-/// `sky` is `clear`, `highstorm`, `highstorm_impact`, `everstorm` or `clash` (both storms); the rest replaces parts of it.
+/// `sky` is `clear`, `highstorm`, `highstorm_impact`, `everstorm`, `clash` (both storms) or
+/// `night`; the rest replaces parts of it.
 #[derive(Debug, Default, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct LightDef {
@@ -151,6 +152,7 @@ impl LightDef {
                 Some("highstorm_impact") => SceneSky::HighstormImpact,
                 Some("everstorm") => SceneSky::Everstorm,
                 Some("clash") => SceneSky::Clash,
+                Some("night") => SceneSky::Night,
                 Some(other) => bail!("unknown sky '{other}'"),
             },
             sun: self.sun_deg.map(|[from_north, up]| {

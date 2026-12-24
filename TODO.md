@@ -158,7 +158,8 @@ Arriving at a place through an event shows the place as it was then.
     for figures: three armies and Bridge Four. New: `[[bridges]]` from rim to rim, and `[[litter]]` for the
     weapons and banners that a battle leaves.
   - [ ] `return-to-the-rift`: Rathalas burning, with the city as it stood before
-  - [ ] `gavilars-assassination`: the palace in Kholinar at night, during the feast
+  - [x] `gavilars-assassination`: the palace in Kholinar at night, during the feast. New: `sky = "night"` with stars, the
+    three moons and lamps behind the windows of facades, also in the app (H) and as `roshar-view --night`
   - [x] `kaladin-strung-up`: the bridge crew barracks as a highstorm arrives (the figure is a few plain shapes until 6.x)
   - [x] `chasmfiend-hunt-disaster`: the hunt on the plateau; the beast is built by hand out of simple solids
   - [ ] `urithiru-rediscovered`, `urithiru-captured`, `urithiru-liberated`: dark, occupied, awake
