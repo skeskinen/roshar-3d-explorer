@@ -369,7 +369,8 @@ pub struct StreamDef {
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct EffectDef {
-    /// `smoke`, `fire`, `embers`, `dust`, `stormlight`, `voidlight` or `lightning`, or `blaze` for a
+    /// `smoke`, `fire`, `embers`, `dust`, `stormlight`, `voidlight`, `lightning`, `spren`, `storm`
+    /// (a ring of clouds with this radius) or `blaze` for a
     /// fire with its smoke and embers.
     pub kind: String,
     /// `z` above the ground.
@@ -406,6 +407,7 @@ impl EffectDef {
             "voidlight" => vec![(Voidlight, r, h, 1.0)],
             "lightning" => vec![(Lightning, r, h, 1.0)],
             "spren" => vec![(Spren, r, h, 1.0)],
+            "storm" => vec![(Storm, r, h, 1.0)],
             "blaze" => vec![
                 (Smoke, r, h * 14.0, 1.0),
                 (Fire, r, h, 1.0),
@@ -419,6 +421,7 @@ impl EffectDef {
                 Lightning => [0.55, 0.75, 1.60],
                 Stormlight => [0.29, 0.52, 1.0],
                 Spren => [0.30, 1.0, 0.32],
+                Storm => [0.23, 0.25, 0.30],
                 _ => [0.085, 0.080, 0.078],
             };
             Effect {

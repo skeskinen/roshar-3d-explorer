@@ -695,6 +695,8 @@ pub enum EffectKind {
     Lightning = 6,
     /// Motes of light that wander about: lifespren and their like.
     Spren = 7,
+    /// Clouds that stand around the place in a ring of this radius, down to the ground.
+    Storm = 8,
 }
 
 impl EffectKind {
@@ -708,6 +710,7 @@ impl EffectKind {
             Self::Voidlight,
             Self::Lightning,
             Self::Spren,
+            Self::Storm,
         ]
         .get(v as usize)
         .copied()

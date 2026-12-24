@@ -1,503 +1,56 @@
-# Hero Spot & Landmark: AKINAH ("The Rock of Secrets", Northern Aimia Island)
-# Canonical layout (OB Int-4, Dawnshard Ch. 10-15, WoK analysis_of_four_world_cities.jpg):
-# - Relocated to the canonical smaller northern Aimia island at (419,060.0, 1,496,828.0)
-# - Offshore ring of 40-foot (~13-16 m) Soulcast stone spearhead spikes encircling the island
-#   with a single navigable southern harbor gap flanked by broken submerged stubs
-# - Compact 10-petaled cymatic rosette of roofless, smoke-stained, crem-melted stone ruins
-#   radiating from the buried central Oathgate mound
-# - Bleached ivory heaps of dead greatshell carapaces littering the desolate outer beach
-# - ZERO living flora, ZERO living residents.
-# Note: `ground` omitted so coastal sand beaches & ocean reef shallows remain intact.
-
-[[landmarks]]
-name = "Akinah Spearhead Ring & Rosette Ruins"
-pos = [419060.0, 1496828.0, 0.0]
-
-# Central Crem-Melted Oathgate Ruin Mound (visible from approach)
-[[landmarks.solids]]
-pos = [0.0, 0.0, 4.0]
-half = [74.0, 62.0, 6.0]
-shape = "OathgateRing"
-material = "CremStone"
-tint = [0.54, 0.56, 0.55]
-min_lod = 4
-
-[[landmarks.solids]]
-pos = [14.0, -10.0, 9.0]
-yaw_deg = 22.0
-half = [36.0, 28.0, 10.0]
-shape = "Rock"
-material = "CremStone"
-tint = [0.52, 0.54, 0.52]
-min_lod = 4
-
-# ============================================================================
-# DETAILED SPOT OVERRIDE — AKINAH ROSETTE & 40-FT SPEARHEAD PALISADE
-# ============================================================================
+# The storm that stands around Akinah and never moves on, as in Dawnshard. The city itself is
+# `world/cities/akinah.toml`.
 
 [[spots]]
-name = "Akinah (The Rock of Secrets)"
+name = "Akinah"
 center = [419060.0, 1496828.0]
-radius_m = 2100.0
-clear_flora = true
+radius_m = 620.0
 
-# Buried Central Oathgate Ring (signals habitation.rs not to spawn a pristine OathgateRing)
-[[spots.solids]]
-pos = [0.0, 0.0, 3.2]
-half = [68.0, 56.0, 4.5]
-shape = "OathgateRing"
-material = "CremStone"
-tint = [0.52, 0.54, 0.53]
-min_lod = 5
+[[spots.effects]]
+kind = "storm"
+pos = [0.0, 0.0, 0.0]
+radius_m = 2900.0
+height_m = 1300.0
+tint = [0.17, 0.19, 0.24]
 
-[[spots.solids]]
-pos = [-18.0, 14.0, 6.0]
-yaw_deg = -18.0
-half = [32.0, 24.0, 8.0]
-shape = "Rock"
-material = "CremStone"
-tint = [0.50, 0.52, 0.50]
-min_lod = 6
+[[spots.effects]]
+kind = "lightning"
+pos = [2475.0, 948.0, 0.0]
+radius_m = 130.0
+height_m = 640.0
+tint = [0.75, 0.82, 1.0]
 
-# ============================================================================
-# TEN-PETALED ROSETTE OF ROOFLESS CREM-MELTED STONE RUINS (36 deg intervals)
-# Each petal: hollow dark smoke-stained ruin wall shells + broken pillar stubs + crem mounds.
-# ============================================================================
+[[spots.effects]]
+kind = "lightning"
+pos = [286.0, 2635.0, 0.0]
+radius_m = 130.0
+height_m = 640.0
+tint = [0.75, 0.82, 1.0]
 
-# Petal 1 (0 deg — East)
-[[spots.solids]]
-pos = [220.0, 0.0, 8.0]
-yaw_deg = 0.0
-half = [92.0, 26.0, 9.0]
-shape = "Box"
-material = "DarkAshlar"
-tint = [0.48, 0.50, 0.49]
-min_lod = 5
+[[spots.effects]]
+kind = "lightning"
+pos = [-2173.0, 1517.0, 0.0]
+radius_m = 130.0
+height_m = 640.0
+tint = [0.75, 0.82, 1.0]
 
-[[spots.solids]]
-pos = [355.0, 0.0, 6.0]
-half = [24.0, 18.0, 7.5]
-shape = "Rock"
-material = "CremStone"
-tint = [0.54, 0.56, 0.54]
-min_lod = 6
+[[spots.effects]]
+kind = "lightning"
+pos = [-2326.0, -1269.0, 0.0]
+radius_m = 130.0
+height_m = 640.0
+tint = [0.75, 0.82, 1.0]
 
-# Petal 2 (36 deg — ENE)
-[[spots.solids]]
-pos = [178.0, 129.0, 8.0]
-yaw_deg = 36.0
-half = [92.0, 26.0, 9.0]
-shape = "Box"
-material = "DarkAshlar"
-tint = [0.46, 0.48, 0.47]
-min_lod = 5
+[[spots.effects]]
+kind = "lightning"
+pos = [-288.0, -2634.0, 0.0]
+radius_m = 130.0
+height_m = 640.0
+tint = [0.75, 0.82, 1.0]
 
-[[spots.solids]]
-pos = [287.0, 209.0, 6.5]
-half = [8.0, 8.0, 8.5]
-shape = "Cylinder"
-material = "DarkAshlar"
-tint = [0.50, 0.52, 0.50]
-min_lod = 6
-
-# Petal 3 (72 deg — NNE)
-[[spots.solids]]
-pos = [68.0, 209.0, 8.0]
-yaw_deg = 72.0
-half = [92.0, 26.0, 9.0]
-shape = "Box"
-material = "DarkAshlar"
-tint = [0.48, 0.50, 0.49]
-min_lod = 5
-
-[[spots.solids]]
-pos = [110.0, 338.0, 6.0]
-half = [22.0, 16.0, 7.5]
-shape = "Rock"
-material = "CremStone"
-tint = [0.54, 0.56, 0.54]
-min_lod = 6
-
-# Petal 4 (108 deg — NNW)
-[[spots.solids]]
-pos = [-68.0, 209.0, 8.0]
-yaw_deg = 108.0
-half = [92.0, 26.0, 9.0]
-shape = "Box"
-material = "DarkAshlar"
-tint = [0.46, 0.48, 0.47]
-min_lod = 5
-
-[[spots.solids]]
-pos = [-110.0, 338.0, 6.5]
-half = [8.0, 8.0, 8.5]
-shape = "Cylinder"
-material = "DarkAshlar"
-tint = [0.50, 0.52, 0.50]
-min_lod = 6
-
-# Petal 5 (144 deg — WNW)
-[[spots.solids]]
-pos = [-178.0, 129.0, 8.0]
-yaw_deg = 144.0
-half = [92.0, 26.0, 9.0]
-shape = "Box"
-material = "DarkAshlar"
-tint = [0.48, 0.50, 0.49]
-min_lod = 5
-
-[[spots.solids]]
-pos = [-287.0, 209.0, 6.0]
-half = [24.0, 18.0, 7.5]
-shape = "Rock"
-material = "CremStone"
-tint = [0.54, 0.56, 0.54]
-min_lod = 6
-
-# Petal 6 (180 deg — West)
-[[spots.solids]]
-pos = [-220.0, 0.0, 8.0]
-yaw_deg = 180.0
-half = [92.0, 26.0, 9.0]
-shape = "Box"
-material = "DarkAshlar"
-tint = [0.46, 0.48, 0.47]
-min_lod = 5
-
-[[spots.solids]]
-pos = [-355.0, 0.0, 6.5]
-half = [8.0, 8.0, 8.5]
-shape = "Cylinder"
-material = "DarkAshlar"
-tint = [0.50, 0.52, 0.50]
-min_lod = 6
-
-# Petal 7 (216 deg — WSW)
-[[spots.solids]]
-pos = [-178.0, -129.0, 8.0]
-yaw_deg = -144.0
-half = [92.0, 26.0, 9.0]
-shape = "Box"
-material = "DarkAshlar"
-tint = [0.48, 0.50, 0.49]
-min_lod = 5
-
-[[spots.solids]]
-pos = [-287.0, -209.0, 6.0]
-half = [24.0, 18.0, 7.5]
-shape = "Rock"
-material = "CremStone"
-tint = [0.54, 0.56, 0.54]
-min_lod = 6
-
-# Petal 8 (252 deg — SSW)
-[[spots.solids]]
-pos = [-68.0, -209.0, 8.0]
-yaw_deg = -108.0
-half = [92.0, 26.0, 9.0]
-shape = "Box"
-material = "DarkAshlar"
-tint = [0.46, 0.48, 0.47]
-min_lod = 5
-
-[[spots.solids]]
-pos = [-110.0, -338.0, 6.5]
-half = [8.0, 8.0, 8.5]
-shape = "Cylinder"
-material = "DarkAshlar"
-tint = [0.50, 0.52, 0.50]
-min_lod = 6
-
-# Petal 9 (288 deg — SSE)
-[[spots.solids]]
-pos = [68.0, -209.0, 8.0]
-yaw_deg = -72.0
-half = [92.0, 26.0, 9.0]
-shape = "Box"
-material = "DarkAshlar"
-tint = [0.48, 0.50, 0.49]
-min_lod = 5
-
-[[spots.solids]]
-pos = [110.0, -338.0, 6.0]
-half = [22.0, 16.0, 7.5]
-shape = "Rock"
-material = "CremStone"
-tint = [0.54, 0.56, 0.54]
-min_lod = 6
-
-# Petal 10 (324 deg — ESE)
-[[spots.solids]]
-pos = [178.0, -129.0, 8.0]
-yaw_deg = -36.0
-half = [92.0, 26.0, 9.0]
-shape = "Box"
-material = "DarkAshlar"
-tint = [0.46, 0.48, 0.47]
-min_lod = 5
-
-[[spots.solids]]
-pos = [287.0, -209.0, 6.5]
-half = [8.0, 8.0, 8.5]
-shape = "Cylinder"
-material = "DarkAshlar"
-tint = [0.50, 0.52, 0.50]
-min_lod = 6
-
-# ============================================================================
-# BLEACHED GREATSHELL GRAVEYARD CARAPACES ALONG THE OUTER SHORE
-# ============================================================================
-
-[[spots.solids]]
-pos = [540.0, -480.0, 4.5]
-yaw_deg = 25.0
-half = [24.0, 14.0, 7.5]
-shape = "Dome"
-material = "PaleLimestone"
-tint = [0.95, 0.93, 0.86]
-min_lod = 6
-
-[[spots.solids]]
-pos = [-580.0, -410.0, 4.0]
-yaw_deg = -40.0
-half = [20.0, 13.0, 6.5]
-shape = "Dome"
-material = "PaleLimestone"
-tint = [0.95, 0.93, 0.86]
-min_lod = 6
-
-[[spots.solids]]
-pos = [420.0, -640.0, 4.2]
-yaw_deg = 62.0
-half = [22.0, 14.0, 7.0]
-shape = "Rock"
-material = "PaleLimestone"
-tint = [0.94, 0.92, 0.85]
-min_lod = 6
-
-[[spots.solids]]
-pos = [-320.0, -690.0, 3.8]
-yaw_deg = -15.0
-half = [19.0, 12.0, 6.2]
-shape = "Dome"
-material = "PaleLimestone"
-tint = [0.95, 0.93, 0.86]
-min_lod = 6
-
-# ============================================================================
-# RING OF 40-FOOT SOULCAST STONE SPEARHEAD SPIKES (r ~ 1,380 m)
-# Encircles the entire island EXCEPT a single navigable southern harbor gap
-# (azimuth -105 deg .. -75 deg) flanked by broken half-submerged spike stubs!
-# ============================================================================
-
-# 0 deg .. 240 deg & 300 deg .. 345 deg (every 15 deg, leaving -105..-75 deg open!)
-[[spots.solids]]
-pos = [1380.0, 0.0, 16.0]
-yaw_deg = 0.0
-half = [9.0, 7.0, 22.0]
-shape = "StormWedge"
-material = "DarkAshlar"
-tint = [0.46, 0.50, 0.52]
-min_lod = 4
-
-[[spots.solids]]
-pos = [1333.0, 357.0, 16.0]
-yaw_deg = 15.0
-half = [9.0, 7.0, 22.0]
-shape = "StormWedge"
-material = "DarkAshlar"
-tint = [0.46, 0.50, 0.52]
-min_lod = 4
-
-[[spots.solids]]
-pos = [1195.0, 690.0, 16.0]
-yaw_deg = 30.0
-half = [9.0, 7.0, 22.0]
-shape = "StormWedge"
-material = "DarkAshlar"
-tint = [0.46, 0.50, 0.52]
-min_lod = 4
-
-[[spots.solids]]
-pos = [976.0, 976.0, 16.0]
-yaw_deg = 45.0
-half = [9.0, 7.0, 22.0]
-shape = "StormWedge"
-material = "DarkAshlar"
-tint = [0.46, 0.50, 0.52]
-min_lod = 4
-
-[[spots.solids]]
-pos = [690.0, 1195.0, 16.0]
-yaw_deg = 60.0
-half = [9.0, 7.0, 22.0]
-shape = "StormWedge"
-material = "DarkAshlar"
-tint = [0.46, 0.50, 0.52]
-min_lod = 4
-
-[[spots.solids]]
-pos = [357.0, 1333.0, 16.0]
-yaw_deg = 75.0
-half = [9.0, 7.0, 22.0]
-shape = "StormWedge"
-material = "DarkAshlar"
-tint = [0.46, 0.50, 0.52]
-min_lod = 4
-
-[[spots.solids]]
-pos = [0.0, 1380.0, 16.0]
-yaw_deg = 90.0
-half = [9.0, 7.0, 22.0]
-shape = "StormWedge"
-material = "DarkAshlar"
-tint = [0.46, 0.50, 0.52]
-min_lod = 4
-
-[[spots.solids]]
-pos = [-357.0, 1333.0, 16.0]
-yaw_deg = 105.0
-half = [9.0, 7.0, 22.0]
-shape = "StormWedge"
-material = "DarkAshlar"
-tint = [0.46, 0.50, 0.52]
-min_lod = 4
-
-[[spots.solids]]
-pos = [-690.0, 1195.0, 16.0]
-yaw_deg = 120.0
-half = [9.0, 7.0, 22.0]
-shape = "StormWedge"
-material = "DarkAshlar"
-tint = [0.46, 0.50, 0.52]
-min_lod = 4
-
-[[spots.solids]]
-pos = [-976.0, 976.0, 16.0]
-yaw_deg = 135.0
-half = [9.0, 7.0, 22.0]
-shape = "StormWedge"
-material = "DarkAshlar"
-tint = [0.46, 0.50, 0.52]
-min_lod = 4
-
-[[spots.solids]]
-pos = [-1195.0, 690.0, 16.0]
-yaw_deg = 150.0
-half = [9.0, 7.0, 22.0]
-shape = "StormWedge"
-material = "DarkAshlar"
-tint = [0.46, 0.50, 0.52]
-min_lod = 4
-
-[[spots.solids]]
-pos = [-1333.0, 357.0, 16.0]
-yaw_deg = 165.0
-half = [9.0, 7.0, 22.0]
-shape = "StormWedge"
-material = "DarkAshlar"
-tint = [0.46, 0.50, 0.52]
-min_lod = 4
-
-[[spots.solids]]
-pos = [-1380.0, 0.0, 16.0]
-yaw_deg = 180.0
-half = [9.0, 7.0, 22.0]
-shape = "StormWedge"
-material = "DarkAshlar"
-tint = [0.46, 0.50, 0.52]
-min_lod = 4
-
-[[spots.solids]]
-pos = [-1333.0, -357.0, 16.0]
-yaw_deg = -165.0
-half = [9.0, 7.0, 22.0]
-shape = "StormWedge"
-material = "DarkAshlar"
-tint = [0.46, 0.50, 0.52]
-min_lod = 4
-
-[[spots.solids]]
-pos = [-1195.0, -690.0, 16.0]
-yaw_deg = -150.0
-half = [9.0, 7.0, 22.0]
-shape = "StormWedge"
-material = "DarkAshlar"
-tint = [0.46, 0.50, 0.52]
-min_lod = 4
-
-[[spots.solids]]
-pos = [-976.0, -976.0, 16.0]
-yaw_deg = -135.0
-half = [9.0, 7.0, 22.0]
-shape = "StormWedge"
-material = "DarkAshlar"
-tint = [0.46, 0.50, 0.52]
-min_lod = 4
-
-[[spots.solids]]
-pos = [-690.0, -1195.0, 16.0]
-yaw_deg = -120.0
-half = [9.0, 7.0, 22.0]
-shape = "StormWedge"
-material = "DarkAshlar"
-tint = [0.46, 0.50, 0.52]
-min_lod = 4
-
-# Broken west jaw stub flanking the single navigable southern harbor gap (-105 deg)
-[[spots.solids]]
-pos = [-357.0, -1333.0, 6.0]
-yaw_deg = -105.0
-half = [9.0, 7.0, 9.0]
-shape = "Rock"
-material = "DarkAshlar"
-tint = [0.44, 0.48, 0.50]
-min_lod = 5
-
-# (GAP AT -90 deg / [0, -1380]: Navigable southern harbor entrance!)
-
-# Broken east jaw stub flanking the single navigable southern harbor gap (-75 deg)
-[[spots.solids]]
-pos = [357.0, -1333.0, 6.0]
-yaw_deg = -75.0
-half = [9.0, 7.0, 9.0]
-shape = "Rock"
-material = "DarkAshlar"
-tint = [0.44, 0.48, 0.50]
-min_lod = 5
-
-[[spots.solids]]
-pos = [690.0, -1195.0, 16.0]
-yaw_deg = -60.0
-half = [9.0, 7.0, 22.0]
-shape = "StormWedge"
-material = "DarkAshlar"
-tint = [0.46, 0.50, 0.52]
-min_lod = 4
-
-[[spots.solids]]
-pos = [976.0, -976.0, 16.0]
-yaw_deg = -45.0
-half = [9.0, 7.0, 22.0]
-shape = "StormWedge"
-material = "DarkAshlar"
-tint = [0.46, 0.50, 0.52]
-min_lod = 4
-
-[[spots.solids]]
-pos = [1195.0, -690.0, 16.0]
-yaw_deg = -30.0
-half = [9.0, 7.0, 22.0]
-shape = "StormWedge"
-material = "DarkAshlar"
-tint = [0.46, 0.50, 0.52]
-min_lod = 4
-
-[[spots.solids]]
-pos = [1333.0, -357.0, 16.0]
-yaw_deg = -15.0
-half = [9.0, 7.0, 22.0]
-shape = "StormWedge"
-material = "DarkAshlar"
-tint = [0.46, 0.50, 0.52]
-min_lod = 4
+[[spots.effects]]
+kind = "lightning"
+pos = [2251.0, -1399.0, 0.0]
+radius_m = 130.0
+height_m = 640.0
+tint = [0.75, 0.82, 1.0]

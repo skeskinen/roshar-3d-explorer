@@ -221,7 +221,11 @@ Arriving at a place through an event shows the place as it was then.
     moved 700 m, off a spit
   - [x] The villages and huts of the country: houses of the same kinds, facing two lanes that meet at a small square,
     with gardens behind (`roshar_gen::village` knows what lies where, for the ground and for the houses). The generic
-    city of before (`emit_city`) is gone. Left without houses by that: Narak, which gets ruins of its own
+    city of before (`emit_city`) is gone
+  - [x] Akinah: ten petals of rock with ruins on them around a broken drum (`roshar_gen::akinah_ground`,
+    `city::akinah`), spikes in the sea, and a storm that stands around it (new effect `storm`)
+  - [x] Narak: four plateaus with chasms between instead of a pit (`roshar_gen::narak_ground`), ruins under crem, the
+    old tower, barracks, a wall and bridges (`city::narak`)
 - [x] **5.3 Kholinar**: the four gates that had no road lead to the villages around the city, one of them over the
   river, and each windblade is one smooth solid (`city::blade`, shapes `Blade0` to `Blade3`).
 - [x] **5.4 The warcamps**: ten camps in craters whose rims are part of the terrain (`crater_rim` in `geology.rs`),

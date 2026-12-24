@@ -1,0 +1,24 @@
+# Akinah, once the capital of Aimia, now the ruin that the Sleepless guard. From Dawnshard: a round building in the
+# middle with ten great blocks around it like the petals of a flower, dark towers of rock, a beach with the shells of
+# dead greatshells, a ring of stone spikes in the sea and a storm around all of it that never moves on. Ours: sizes,
+# the drum around the Oathgate, the walls, pillars and towers that are left, and that stairs lead up to the petals.
+# The ground is `roshar_gen::akinah_ground`, the ruins are `roshar_gen::city::akinah`. Nobody lives there.
+
+settlement = "Akinah"
+
+# No wall; only the edge of the plan, clockwise.
+wall = [[0, 520], [368, 368], [520, 0], [368, -368], [0, -520], [-368, -368], [-520, 0], [-368, 368]]
+gates = [[0, -520]]
+
+[style]
+houses = [[0.62, 0.62, 0.60]]
+roofs = [[0.62, 0.62, 0.60]]
+roof_kinds = [1.0, 0.0, 0.0, 0.0]
+storeys = [1.0, 0.0, 0.0, 0.0]
+pitch = 0.5
+cloth = [[0.62, 0.62, 0.60]]
+wall_height_m = 0.0
+wall_tint = [0.62, 0.62, 0.60]
+wall_rock = false
+banner = [0.62, 0.62, 0.60]
+farms = false

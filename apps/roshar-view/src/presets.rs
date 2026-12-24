@@ -1361,18 +1361,16 @@ fn preset_azimir_oathgate_dome(world: &WorldPack, aspect: f32, time: f32) -> Sho
 }
 
 fn preset_akinah_rosette(world: &WorldPack, aspect: f32, time: f32) -> ShotSpec {
-    // Closer, dramatic approach (~135 m altitude) over open ocean just outside the navigable
-    // southern harbor gap in Akinah's 40-ft spearhead spike ring, looking NNW onto the bleached
-    // island's 10-petaled roofless ruin rosette under eerie overcast storm-eye light.
+    // From above the way in to the south, over the ten petals, towards the storm behind them.
     let center = find_spot(world, "akinah")
         .map(|s| s.center)
         .or_else(|| find_landmark(world, "akinah").map(|l| DVec2::new(l.pos.x, l.pos.y)))
         .or_else(|| find_settlement(world, "akinah").map(|s| s.pos))
         .unwrap_or(DVec2::new(419_060.0, 1_496_828.0));
     let cz = ground_z(world, center);
-    let eye_xy = center + DVec2::new(240.0, -1_520.0);
-    let eye = safe_eye(world, eye_xy, 135.0, 85.0);
-    let target = DVec3::new(center.x - 10.0, center.y + 20.0, cz + 10.0);
+    let eye_xy = center + DVec2::new(160.0, -1_020.0);
+    let eye = safe_eye(world, eye_xy, 330.0, 85.0);
+    let target = DVec3::new(center.x, center.y + 130.0, cz + 10.0);
     // Eerie calm overcast lighting echoing Akinah's perpetual circular storm-eye (*Dawnshard*).
     let overcast = Weather {
         sun: Vec3::new(0.45, -0.35, 0.52).normalize(),
@@ -1389,7 +1387,7 @@ fn preset_akinah_rosette(world: &WorldPack, aspect: f32, time: f32) -> ShotSpec 
     ShotSpec {
         name: "akinah_rosette",
         filename: "22_akinah_rosette.png",
-        description: "Approaching northern Aimia's 40-ft spearhead spike ring, southern harbor gap, and 10-petaled roofless ruin rosette",
+        description: "The ruins of Akinah on their ten petals, the spikes in the sea and the storm around them",
         view: look_at_view(eye, target, 56.0, aspect, time),
         weather: overcast,
         figures: Vec::new(),
@@ -1498,14 +1496,14 @@ fn preset_narak_plateaus(world: &WorldPack, aspect: f32, time: f32) -> ShotSpec 
         .or_else(|| find_settlement(world, "stormseat").map(|s| s.pos))
         .unwrap_or(DVec2::new(4_501_504.0, 937_984.0));
     let pz = plateau_z(world, center, 220.0);
-    let target_xy = center + DVec2::new(-100.0, 10.0);
-    let eye_xy = center + DVec2::new(-780.0, -760.0);
-    let eye = safe_eye(world, eye_xy, pz + 435.0, 220.0);
+    let target_xy = center + DVec2::new(20.0, -10.0);
+    let eye_xy = center + DVec2::new(-600.0, -470.0);
+    let eye = safe_eye(world, eye_xy, pz + 330.0, 140.0);
     let target = DVec3::new(target_xy.x, target_xy.y, pz - 10.0);
     ShotSpec {
         name: "narak_plateaus",
         filename: "27_narak_plateaus.png",
-        description: "Elevated oblique view of Narak's 4 chasm-separated bridged plateaus and circular Oathgate",
+        description: "Narak on its four plateaus: the Oathgate, barracks, the ruins of Stormseat and the old tower",
         view: look_at_view(eye, target, 54.0, aspect, time),
         weather: Weather::default(),
         figures: Vec::new(),

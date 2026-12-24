@@ -1,0 +1,25 @@
+# Narak, once Stormseat, the capital of Natanatan, on four plateaus in the middle of the Shattered Plains. From the
+# books: ruins drowned in crem, where the listeners lived until the Battle of Narak (Words of Radiance), and a tower
+# on which their Five met; the round plateau with the Oathgate; later the fortress that the coalition built among it
+# all, with plateaus numbered One to Four, bridges, barracks and a wall in the east (Rhythm of War, Wind and Truth).
+# Ours: where everything stands and what it looks like. The ground is `roshar_gen::narak_ground`, the buildings are
+# `roshar_gen::city::narak`, and `world/scenes/battle-of-narak-and-the-everstorm.toml` has the ruins before that.
+
+settlement = "Narak (Stormseat)"
+
+# Only the edge of the plan, clockwise: roads end there.
+wall = [[369, 0], [365, -64], [355, -127], [335, -188], [309, -247], [275, -303], [234, -354], [187, -400], [134, -439], [76, -474], [14, -501], [-52, -518], [-120, -528], [-190, -529], [-259, -519], [-269, -360], [-337, -377], [-399, -364], [-453, -333], [-489, -283], [-507, -223], [-497, -156], [-456, -90], [-325, -27], [-327, 0], [-325, 27], [-317, 53], [-308, 78], [-294, 100], [-275, 119], [-256, 136], [-235, 150], [-281, 278], [-262, 344], [-225, 391], [-175, 419], [-120, 429], [-65, 419], [-15, 391], [22, 344], [110, 398], [187, 400], [234, 354], [275, 303], [309, 248], [335, 188], [355, 127], [365, 64]]
+gates = [[-330, 78]]
+
+[style]
+houses = [[0.86, 0.80, 0.70], [0.78, 0.75, 0.70], [0.92, 0.86, 0.74], [0.72, 0.70, 0.68]]
+roofs = [[0.62, 0.62, 0.60], [0.70, 0.62, 0.52], [0.56, 0.60, 0.62]]
+roof_kinds = [1.0, 0.0, 0.0, 0.0]
+storeys = [1.0, 0.0, 0.0, 0.0]
+pitch = 0.6
+cloth = [[0.86, 0.82, 0.70], [0.20, 0.30, 0.62], [0.74, 0.66, 0.50], [0.60, 0.24, 0.20]]
+wall_height_m = 0.0
+wall_tint = [0.80, 0.80, 0.82]
+wall_rock = false
+banner = [0.10, 0.20, 0.62]
+farms = false

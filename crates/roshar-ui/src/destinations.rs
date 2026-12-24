@@ -113,7 +113,7 @@ pub fn curated_destinations() -> Vec<Destination> {
         Destination {
             name: "Akinah",
             region: "Northern Aimia",
-            blurb: "40-ft sea-spike ring & 10-petaled ruin rosette",
+            blurb: "The ruined flower city & the storm that guards it",
             hotkey: Some("0"),
             kind: DestKind::Akinah,
         },
@@ -353,7 +353,7 @@ pub fn destination_view(world: &WorldPack, kind: DestKind, aspect: f32, time: f3
         DestKind::Narak => {
             let p = find_site(world, "narak").unwrap_or(DVec2::new(4_501_504.0, 937_984.0));
             let gz = sample_ground(world, p);
-            let eye = safe_eye(world, p + DVec2::new(-640.0, -620.0), gz + 360.0, 140.0);
+            let eye = safe_eye(world, p + DVec2::new(-600.0, -470.0), gz + 330.0, 140.0);
             look_at(
                 eye,
                 DVec3::new(p.x + 20.0, p.y, gz + 12.0),
@@ -390,8 +390,8 @@ pub fn destination_view(world: &WorldPack, kind: DestKind, aspect: f32, time: f3
         DestKind::Akinah => {
             let p = find_site(world, "akinah").unwrap_or(DVec2::new(419_060.0, 1_496_828.0));
             let gz = sample_ground(world, p);
-            let eye = safe_eye(world, p + DVec2::new(240.0, -1_520.0), 135.0, 45.0);
-            look_at(eye, DVec3::new(p.x, p.y, gz + 6.0), 55.0, aspect, time)
+            let eye = safe_eye(world, p + DVec2::new(160.0, -1_020.0), 330.0, 45.0);
+            look_at(eye, DVec3::new(p.x, p.y + 130.0, gz), 55.0, aspect, time)
         }
         DestKind::ReluNa => {
             let p = find_site(world, "relu-na")

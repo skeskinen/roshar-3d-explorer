@@ -359,7 +359,7 @@ impl Builder<'_> {
     }
 
     /// The round platform and its ring, on a paved place with ten posts, one for every city that has one.
-    fn oathgate(&mut self, lot: Lot) {
+    pub(super) fn oathgate(&mut self, lot: Lot) {
         let c = lot.c;
         let (mut lo, mut hi) = (f32::MAX, f32::MIN);
         for k in 0..12 {

@@ -14,6 +14,7 @@
 //! `generate_zone` produces terrain tiles only. Buildings, boulders and plants come from
 //! `generate_object_cell` on a separate fixed grid (`objects`).
 
+mod akinah_ground;
 pub mod base_terrain;
 mod beyond;
 mod biology;
@@ -28,6 +29,7 @@ mod hydrology;
 mod kasitor_ground;
 mod kharbranth_ground;
 mod land;
+mod narak_ground;
 mod noise;
 mod objects;
 mod rall_ground;

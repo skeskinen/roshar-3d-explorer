@@ -17,6 +17,7 @@ use crate::crypts_ground as sunk;
 use crate::geology::{EmitArea, geo_sample};
 use crate::kasitor_ground as crescent;
 use crate::kharbranth_ground as wedge;
+use crate::narak_ground;
 use crate::noise::{hash2, splitmix64, u64_to_f32};
 use crate::rall_ground as shaded;
 use crate::rift as cleft;
@@ -56,6 +57,10 @@ const VEDENAR: &str = "Vedenar";
 const RALL_ELORIM: &str = "Rall Elorim";
 /// Lies in the slots of `yeddaw_ground`.
 const YEDDAW: &str = "Yeddaw";
+/// Lies on the petals of `akinah_ground`.
+const AKINAH: &str = "Akinah";
+/// Stands on the plateaus of `narak_ground`.
+const NARAK: &str = "Narak (Stormseat)";
 const PALE: [f32; 3] = [0.94, 0.92, 0.88];
 
 /// Ground of a city at one place.
@@ -84,12 +89,14 @@ pub(crate) struct City {
     built: OnceLock<Built>,
 }
 
+mod akinah;
 mod azimir;
 mod blade;
 mod camp;
 mod crypts;
 mod kasitor;
 mod kharbranth;
+mod narak;
 mod parts;
 mod rall;
 mod rift;
@@ -133,9 +140,14 @@ impl City {
         let bay = plan.settlement == KASITOR;
         let lanes = plan.settlement == SHALLOW_CRYPTS;
         let slots = plan.settlement == YEDDAW;
+        let narak = plan.settlement == NARAK;
         let walls = distances(&plan.wall, min, size, GLACIS_M);
         for (i, d) in walls.into_iter().enumerate() {
             let p = min + (Vec2::new((i % cols) as f32, (i / cols) as f32) + 0.5) * CELL_M;
+            if narak {
+                city.raster[i] = narak_ground::ground(p);
+                continue;
+            }
             let bare = plan.wall_ends.is_some() || plan.style.wall_height_m == 0.0;
             city.raster[i] = match d {
                 d if bare && d >= WALL_HALF_M => CityGround::Outside,
@@ -416,6 +428,12 @@ impl<'a> Builder<'a> {
             self.palace();
             self.monastery();
             self.squares();
+        }
+        if self.city.plan.settlement == AKINAH {
+            self.akinah();
+        }
+        if self.city.plan.settlement == NARAK {
+            self.narak();
         }
         if self.city.plan.settlement == AZIMIR {
             self.azimir();

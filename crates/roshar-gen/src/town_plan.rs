@@ -602,8 +602,7 @@ mod tests {
         };
         for s in &world.settlements {
             use SettlementKind::*;
-            let nobody = ["Akinah", "Narak (Stormseat)"].contains(&s.name.as_str());
-            if nobody || !matches!(s.kind, Capital | City | Town) {
+            if !matches!(s.kind, Capital | City | Town) {
                 continue;
             }
             let plan = (world.cities.iter())

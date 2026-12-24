@@ -11,12 +11,14 @@ use roshar_pack::{
     SEA_LEVEL_M, Shape, Solid, WORLD_HEIGHT_M, WORLD_WIDTH_M, WorldPack, polygon_distance,
 };
 
+use crate::akinah_ground;
 use crate::base_terrain::{BaseSample, Surface};
 use crate::cover::{self, Tone, Zone};
 use crate::crypts_ground;
 use crate::kasitor_ground;
 use crate::kharbranth_ground;
 use crate::land::{Land, land, prior};
+use crate::narak_ground;
 use crate::noise::{
     fbm2, grad_noise2, grad_noise2_grid, hash2, ridged_fbm2, smoothstep, splitmix64, u64_to_f32,
 };
@@ -751,8 +753,8 @@ fn thaylen_bow(y: f32) -> f32 {
     y * y * 2.4e-4
 }
 const URITHIRU_CENTER: DVec2 = tower_ground::CENTER;
-pub(crate) const NARAK_CENTER: DVec2 = DVec2::new(4_501_504.0, 937_984.0);
-const AKINAH_CENTER: DVec2 = DVec2::new(419_060.0, 1_496_828.0);
+pub(crate) const NARAK_CENTER: DVec2 = narak_ground::CENTER;
+const AKINAH_CENTER: DVec2 = akinah_ground::CENTER;
 
 /// Compute the crest-signed east-vs-west Misted Mountains rain-shadow factor.
 ///
@@ -1123,53 +1125,6 @@ fn tower_rise(xy: DVec2, cell_size_m: f32) -> f32 {
     inside * smoothstep(-330.0, 640.0, along) * TOWER_RISE_M
 }
 
-/// Evaluate clean 4-plateau chasm separation around Narak (Stormseat) at `(4_501_504, 937_984)`:
-/// - **Narak Two** (circular Oathgate plateau at `[-160, 0]`, `r = 122 m`)
-/// - **Narak Prime** (half-moon crescent east/south wrapping `[-160, 0]`, `r_in = 172 m`, `r_out = 485 m`, `-105°..+68°`)
-/// - **Narak Four** (north plateau at `[-120, +270]`, `r = 115 m`)
-/// - **Narak Three** (southwest plateau at `[-340, -210]`, `r = 122 m`)
-///
-/// Returns `(narak_blend, plateau_mask)` where `narak_blend` is `1.0` inside
-/// `r <= 580 m` and fades to `0.0` at `r >= 760 m`.
-fn eval_narak_four_plateaus(xy: DVec2, cell_size_m: f32) -> (f32, f32) {
-    let rel = xy - NARAK_CENTER;
-    let r_center = rel.length() as f32;
-    if r_center > 760.0 {
-        return (0.0, 1.0);
-    }
-    let blend = 1.0 - smoothstep(580.0, 760.0, r_center);
-    let dx = rel.x as f32;
-    let dy = rel.y as f32;
-
-    // 1. Narak Two (Circular Oathgate Plateau)
-    let d_two = 122.0 - (dx + 160.0).hypot(dy);
-    // 2. Narak Four (North Plateau)
-    let d_four = 115.0 - (dx + 120.0).hypot(dy - 270.0);
-    // 3. Narak Three (Southwest Plateau)
-    let d_three = 122.0 - (dx + 340.0).hypot(dy + 210.0);
-    // 4. Narak Prime (Half-Moon Crescent wrapping East & South around Narak Two)
-    let px = dx + 160.0;
-    let py = dy;
-    let pr = px.hypot(py);
-    let pang = py.atan2(px);
-    let r_mid = 328.5f32;
-    let r_half = 156.5f32; // r_in = 172, r_out = 485
-    let d_rad = r_half - (pr - r_mid).abs();
-    // Arc from -105° (-1.8326 rad) to +68° (+1.1868 rad): center = -0.3229 rad, half = 1.5097 rad.
-    let ang_mid = -0.322_9f32;
-    let ang_half = 1.509_7f32;
-    let da = (pang - ang_mid + std::f32::consts::PI).rem_euclid(std::f32::consts::TAU)
-        - std::f32::consts::PI;
-    let d_arc = (ang_half - da.abs()) * pr.max(172.0);
-    let d_prime = d_rad.min(d_arc);
-
-    let d_plat = d_two.max(d_four).max(d_three).max(d_prime);
-    let lip = 4.5f32.max(cell_size_m * 1.45);
-    let plateau_mask = smoothstep(-lip, lip, d_plat);
-
-    (blend, plateau_mask)
-}
-
 #[derive(Clone, Copy, Default)]
 struct HeroGeoMod {
     active: bool,
@@ -1510,7 +1465,8 @@ fn eval_hero_geomorphology(
     // 6. NARAK (STORMSEAT) FOUR CHASM-SEPARATED PLATEAUS at (4_501_504, 937_984)
     //    Replaces the natural chasms around the city with the gaps between its four plateaus.
     if (xy.x - NARAK_CENTER.x).abs() < 780.0 && (xy.y - NARAK_CENTER.y).abs() < 780.0 {
-        let (narak_blend, plateau_mask) = eval_narak_four_plateaus(xy, cell_size_m);
+        let (narak_blend, plateau_mask) =
+            narak_ground::plateaus((xy - NARAK_CENTER).as_vec2(), cell_size_m);
         if narak_blend > 0.001 {
             let chasm_nw = (1.0 - smoothstep(28.0, 120.0, cell_size_m)) * narak_blend;
             let gap_frac = (1.0 - plateau_mask) * chasm_nw;
@@ -1588,14 +1544,29 @@ fn eval_hero_geomorphology(
                     + (-12.5) * deep_drop
                     - south_chan * smoothstep(520.0, 760.0, r) * 5.0;
 
-                let h = base_h * (1.0 - blend) + island_z * blend;
+                // The ruined city, once the ground is fine enough to show it.
+                let shown = 1.0 - smoothstep(10.0, 36.0, cell_size_m);
+                let rise = akinah_ground::rise(rel.as_vec2(), cell_size_m) * shown;
+                let h = base_h * (1.0 - blend) + (island_z + rise) * blend;
                 let is_water = h <= SEA_LEVEL_M;
                 let ground = if is_water {
                     Some(Ground::Ocean)
                 } else if h < 3.6 {
                     Some(Ground::Sand)
-                } else if r < 560.0 {
-                    Some(Ground::Cremstone)
+                } else if r
+                    + shore_n * 0.8
+                    + 60.0 * grad_noise2(world.seed ^ 0xA11A_5407, xy * (1.0 / 45.0))
+                    < 560.0
+                {
+                    // Crem lies over most of the paving.
+                    let crem = grad_noise2(world.seed ^ 0xA11A_5405, xy * (1.0 / 17.0))
+                        + 0.5 * grad_noise2(world.seed ^ 0xA11A_5406, xy * (1.0 / 5.0));
+                    let paved = r < 500.0 && akinah_ground::edge(rel.as_vec2()) > 1.0;
+                    Some(if paved && crem > -0.05 {
+                        Ground::Cobble
+                    } else {
+                        Ground::Cremstone
+                    })
                 } else {
                     Some(Ground::Shale)
                 };

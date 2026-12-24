@@ -256,7 +256,7 @@ impl<F: FnMut(DVec2) -> f32> Floor<'_, F> {
                 let jitter = DVec2::new(unit(&mut roll) as f64, unit(&mut roll) as f64);
                 let p = (DVec2::new(x as f64, y as f64) + jitter) * cell;
                 // Narak has chasms of its own.
-                if p.distance(NARAK_CENTER) > 1_000.0 {
+                if p.distance(NARAK_CENTER) > 640.0 {
                     place(self, p, roll);
                 }
             }

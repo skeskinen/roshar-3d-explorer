@@ -30,8 +30,9 @@ const STORMLIGHT: u32 = 4u;
 const VOIDLIGHT: u32 = 5u;
 const LIGHTNING: u32 = 6u;
 const SPREN: u32 = 7u;
+const STORM: u32 = 8u;
 // The light in the air around fire, lightning, and Stormlight or Voidlight.
-const HALO: u32 = 8u;
+const HALO: u32 = 9u;
 
 const TAU: f32 = 6.2831853;
 
@@ -65,6 +66,7 @@ fn vs_main(@builtin(vertex_index) index: u32, in: PuffIn) -> PuffOut {
         case STORMLIGHT, VOIDLIGHT: { life = 1.8 + height * 0.35; }
         case LIGHTNING: { life = 1.7 + 1.9 * in.shape.w; }
         case SPREN: { life = 11.0; }
+        case STORM: { life = 46.0; }
         default: {}
     }
     let turns = frame.wind_time_storm.z / life + in.shape.z;
@@ -122,6 +124,15 @@ fn vs_main(@builtin(vertex_index) index: u32, in: PuffIn) -> PuffOut {
             at = vec3<f32>(disc + way, 0.4 + height * r3 * 0.9 + 0.35 * sin(age * 21.0 + r4 * TAU));
             half_size = vec2<f32>(0.085 + 0.07 * r4);
             fade = smoothstep(0.0, 0.12, age) * (1.0 - smoothstep(0.85, 1.0, age));
+        }
+        case STORM: {
+            // It turns without ever moving on, wider at the top.
+            let a = r1 * TAU + frame.wind_time_storm.z * 0.011 + age * 0.12;
+            let up = height * (0.08 + 0.74 * r3);
+            let out_m = radius * (1.0 + 0.10 * (r2 - 0.5)) + 0.35 * up * r4;
+            at = vec3<f32>(vec2<f32>(cos(a), sin(a)) * out_m, up);
+            half_size = vec2<f32>(0.62, 0.40) * height * (0.75 + 0.5 * r4);
+            fade = smoothstep(0.0, 0.2, age) * (1.0 - smoothstep(0.8, 1.0, age));
         }
         case LIGHTNING: {
             at = vec3<f32>(0.0, 0.0, height * 0.5);
@@ -199,7 +210,7 @@ fn fs_main(in: PuffOut) -> @location(0) vec4<f32> {
     let air = haze_at(in.rel_pos);
     let ground = smoothstep(0.0, 1.0, in.above);
 
-    if kind == SMOKE || kind == DUST {
+    if kind == SMOKE || kind == DUST || kind == STORM {
         // Lumps that turn slowly.
         let a = seed * TAU + (seed - 0.5) * age * 3.0;
         let turned = vec2<f32>(uv.x * cos(a) - uv.y * sin(a), uv.x * sin(a) + uv.y * cos(a));
@@ -213,7 +224,7 @@ fn fs_main(in: PuffOut) -> @location(0) vec4<f32> {
         let light = frame.sun_light_c0.rgb * (around * around * (0.45 + 0.55 * lumps) * 0.85)
             + frame.sky_light_c1.rgb * (0.65 + 0.35 * n.z)
             + fire_light(in.rel_pos, n);
-        let thin = in.tint.rgb * mix(1.0, 1.7, age);
+        let thin = in.tint.rgb * mix(1.0, 1.7, select(age, lumps, kind == STORM));
         let colour = mix(thin * light, air.rgb, air.a);
         let alpha = body * ground * clamp(in.tint.w, 0.0, 0.92);
         return vec4<f32>(display(colour) * alpha, alpha);

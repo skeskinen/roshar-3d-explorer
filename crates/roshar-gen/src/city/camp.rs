@@ -387,7 +387,7 @@ impl Builder<'_> {
         }
     }
 
-    fn tent(&mut self, c: Vec2, yaw: f32, half: Vec3, tint: [f32; 3]) {
+    pub(super) fn tent(&mut self, c: Vec2, yaw: f32, half: Vec3, tint: [f32; 3]) {
         let lot = Lot {
             c,
             half: half.truncate(),
@@ -750,7 +750,7 @@ impl Builder<'_> {
         }
     }
 
-    fn banner(&mut self, p: Vec2, yaw: f32, tall: f32, tint: [f32; 3]) {
+    pub(super) fn banner(&mut self, p: Vec2, yaw: f32, tall: f32, tint: [f32; 3]) {
         let z = self.z(p);
         self.column(
             p,

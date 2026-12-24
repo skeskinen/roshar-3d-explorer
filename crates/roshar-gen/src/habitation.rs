@@ -1659,18 +1659,18 @@ pub fn emit_habitation_solids<F>(
             }
         }
 
-        // Aimia has ZERO living cities, villages, or shepherd huts (ruins are handled by SpotOverrides & emit_aimian_ruins).
-        if site.biome == Biome::AimianRuins {
-            continue;
-        }
-
         if let Some(city) = planned_city(world, site.pos) {
             city.emit(world, node, out);
             continue;
         }
 
+        // Nobody lives in Aimia; its ruins are `emit_aimian_ruins`.
+        if site.biome == Biome::AimianRuins {
+            continue;
+        }
+
         match site.kind {
-            // All but the ruins of Akinah and Narak have a plan.
+            // All but the ruins of Narak have a plan.
             SettlementKind::Capital | SettlementKind::City | SettlementKind::Town => {}
             // Built from `world/warcamps.toml`.
             SettlementKind::Warcamp => {}
