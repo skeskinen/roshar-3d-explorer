@@ -298,14 +298,17 @@ sold): realistic and weathered, not cartoonish. Six pictures come with the fetch
   highstorm they let themselves down. Their steps are heard. `--strip tarnbacks`, `--preset tarnbacks`. Flocks
   of sheetwings, flat gliders with long tails, go round over the coasts and call (`roshar_figure::sheetwing`,
   `figures/flyers.rs`, `flocks.rs`, `--strip sheetwings`); they flee from storms. Left: a hunter in the chasms.*
-- [ ] **6.7 More people**: Alethi soldiers and bridge crews, townsfolk dressed by nation, Shardbearers in
+- [x] **6.7 More people**: Alethi soldiers and bridge crews, townsfolk dressed by nation, Shardbearers in
   Plate, Fused, and chulls pulling carts.
   *Done: men, women, children and town guards (`figures::Kind`), with pieces of clothing they may have or lack and
   the colours of four regions (`figures::Folk`), all invented. Skirts are `Layer::draped`: they follow both legs by
   height and side. Carts and travellers go on the roads between towns (`traffic.rs`), pulled by the bandback, a
   six-legged banded animal of our own (`roshar_figure::beast`, `figures/beasts.rs`; `--strip beast carts`). Herds
-  graze in the pens of the warcamps and beside shepherds' huts (`herd.rs`). Left: carts in the streets of cities,
-  which are not known as lines.*
+  graze in the pens of the warcamps and beside shepherds' huts (`herd.rs`). The
+  world build looks for the streets of walled towns on a raster of everything that stands there and keeps them in the
+  pack (`roshar_gen::streets`, 68 ways in 35 towns); carts come in from the roads and go on through the gates along
+  them, and people step aside. Kharbranth, Yeddaw, Eila, the Shallow Crypts and the monastery have none: too steep or
+  too narrow. Shardbearers and Fused are not made, by decision (6.3-6.5).*
 - [ ] **6.8 Actions**: spear drill, fighting, carrying a bridge as a crew, sitting, talking, flying by
   Lashing.
   *Done: `roshar_figure::Act` (talking, handling wares, carrying a basket or a sack, holding a spear, a spear drill

@@ -82,6 +82,9 @@ enum Role {
     Sits(f32, f32),
 }
 
+/// So far from the middle of a cart's way one is safe.
+const CART_M: f32 = 1.35;
+
 struct Person {
     figure: Figure,
     goal: DVec2,
@@ -684,7 +687,7 @@ pub(crate) fn folk_at(world: &WorldPack, p: DVec2) -> Folk {
 }
 
 /// Places with houses but without people.
-fn deserted(world: &WorldPack, p: DVec2) -> bool {
+pub(crate) fn deserted(world: &WorldPack, p: DVec2) -> bool {
     let by = |name: &str, far: f64| {
         let s = world.settlements.iter().find(|s| s.name.starts_with(name));
         s.is_some_and(|s| s.pos.distance(p) < far)
@@ -950,6 +953,31 @@ impl Person {
                 self.wait = 2.0;
             }
         }
+        // Out of the way of a cart, to the nearer side if one can.
+        let mut leave = None;
+        others.near(pos, |o| {
+            if let Some(way) = o.cart {
+                let off = (pos - o.pos).as_vec2();
+                let aside = off.dot(way.perp());
+                if off.dot(way).abs() < 1.2 && aside.abs() < CART_M {
+                    leave = Some(way.perp() * if aside < 0.0 { -1.0 } else { 1.0 });
+                }
+            }
+        });
+        if let Some(side) = leave {
+            let free = |side: &Vec2| free_at(chunks, pos + side.as_dvec2() * 0.9) > 0;
+            if let Some(side) = [side, -side].into_iter().find(free) {
+                (self.talk, self.watch, self.face) = (None, None, None);
+                (self.wait, self.goal) = (0.0, pos + side.as_dvec2() * 1.2);
+                let wish = Wish {
+                    velocity: side * 1.2,
+                    yaw: side.to_angle(),
+                    look: Look::Ahead,
+                    act: self.load,
+                };
+                return self.figure.state.advance(&body, &wish, ground, dt);
+            }
+        }
         let yaw = self.figure.state.yaw;
         let (yaw, busy) = match (self.talk, self.watch) {
             _ if self.wait == 0.0 => (yaw, Act::Nothing),
@@ -978,6 +1006,9 @@ impl Person {
             let mut aside = Vec2::ZERO;
             let mut slow = 1.0f32;
             others.near(pos, |other| {
+                if other.cart.is_some() {
+                    return;
+                }
                 let to = (other.pos - pos).as_vec2();
                 let far = to.length();
                 if far > 0.05 && far < 1.6 && to.dot(way) > -0.2 {
@@ -1012,6 +1043,8 @@ struct Other {
     seed: u32,
     /// Would stop for a word.
     free: bool,
+    /// Not someone, but a place before a cart that comes this way.
+    cart: Option<Vec2>,
 }
 
 impl Others {
@@ -1022,6 +1055,7 @@ impl Others {
                 pos: p.figure.state.pos,
                 seed: p.figure.state.seed,
                 free: p.is_free(),
+                cart: None,
             });
         }
         all
@@ -1216,11 +1250,20 @@ impl Crowd {
         let ground = |p: DVec2| cache.borrow_mut().at(world, p) as f32;
         if dt > 0.0 {
             let mut others = Others::of(&self.people);
+            for (pos, way) in self.traffic.ways() {
+                others.add(Other {
+                    pos,
+                    seed: 0,
+                    free: false,
+                    cart: Some(way),
+                });
+            }
             for pos in self.traffic.bodies() {
                 others.add(Other {
                     pos,
                     seed: 0,
                     free: false,
+                    cart: None,
                 });
             }
             if let Some(pos) = self.guest {
@@ -1228,6 +1271,7 @@ impl Crowd {
                     pos,
                     seed: 0,
                     free: false,
+                    cart: None,
                 });
             }
             for p in &mut self.people {
@@ -1332,5 +1376,40 @@ mod tests {
         assert_eq!(inside, 0);
         assert!(close * 100 < moments, "{close} of {moments} too close");
         assert!(moved >= 50, "only {moved} went anywhere");
+    }
+
+    #[test]
+    fn people_make_way_for_carts() {
+        let chunks = town();
+        // Pairs who talk in the middle of a lane, for good.
+        let mut people: Vec<Person> = (0..20)
+            .map(|k| {
+                let at = |k: u32| DVec2::new(2.5, (k / 2) as f64 * 5.0 + (k % 2) as f64);
+                let start = Start {
+                    at: at(k),
+                    role: Role::Talks(at(k ^ 1), f32::MAX),
+                };
+                Person::new(k * 7_919, Folk::East, None, start)
+            })
+            .collect();
+        let mut close = f64::MAX;
+        for frame in 0..60 * 60 {
+            let front = DVec2::new(2.5, frame as f64 / 60.0 - 6.0);
+            let mut others = Others::of(&people);
+            for k in 0..4 {
+                others.add(Other {
+                    pos: front + DVec2::Y * 1.6 * k as f64,
+                    seed: 0,
+                    free: false,
+                    cart: Some(Vec2::Y),
+                });
+            }
+            for p in &mut people {
+                p.step(&chunks, &others, &|_| 0.0, 1.0 / 60.0);
+                close = close.min(p.figure.state.pos.distance(front));
+            }
+        }
+        println!("nobody nearer to the front of the cart than {close:.2} m");
+        assert!(close > 0.9);
     }
 }

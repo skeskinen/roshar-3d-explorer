@@ -176,6 +176,8 @@ pub fn build_world_pack_at(source: &WorldSource, spacing_m: f64) -> WorldPack {
             l.solids = crate::tower::masses();
         }
     }
+    // 4. Now that everything stands.
+    world.streets = crate::streets::find(&world);
     world
 }
 
@@ -186,6 +188,7 @@ fn pack_without_ground(source: &WorldSource, regions: Vec<RegionLod0>) -> WorldP
         regions,
         settlements: source.settlements.clone(),
         roads: source.roads.clone(),
+        streets: Vec::new(),
         rivers: Vec::new(),
         spots: source.spots.clone(),
         landmarks: source.landmarks.clone(),

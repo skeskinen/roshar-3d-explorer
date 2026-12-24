@@ -1430,6 +1430,7 @@ mod tests {
             regions: Vec::new(),
             settlements: Vec::new(),
             roads: Vec::new(),
+            streets: Vec::new(),
             rivers: Vec::new(),
             spots: Vec::new(),
             landmarks: Vec::new(),

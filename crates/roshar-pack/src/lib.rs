@@ -1110,6 +1110,8 @@ pub struct WorldPack {
     pub regions: Vec<RegionLod0>,
     pub settlements: Vec<Settlement>,
     pub roads: Vec<RoadSpline>,
+    /// Ways for carts through the towns, found between their houses.
+    pub streets: Vec<RoadSpline>,
     pub rivers: Vec<RiverSpline>,
     pub spots: Vec<SpotOverride>,
     pub landmarks: Vec<MacroLandmark>,

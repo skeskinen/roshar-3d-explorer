@@ -6,8 +6,9 @@ use std::collections::HashSet;
 
 use glam::{DVec2, Vec2};
 use roshar_figure::{Act, Look, State, Wish, beast::Beast};
-use roshar_pack::{CityPlan, WorldPack, polygon_distance};
+use roshar_pack::{WorldPack, polygon_distance};
 
+use crate::crowd::deserted;
 use crate::figures::{BRIDGE_M, Figure, Folk, Kind, bearers, chance};
 
 /// They are about within this distance.
@@ -19,24 +20,58 @@ const COUNTRY: i32 = 4;
 /// A cart keeps this far from the middle of the next, from its front.
 const GAP_M: f64 = 6.6;
 
+/// Streets begin this far outside the walls.
+const DOOR_M: f32 = 42.0;
+
 struct Road {
     points: Vec<DVec2>,
     /// Way from the start to each point.
     at: Vec<f64>,
-    width: f64,
+    /// Width of the stretch from each point on.
+    wide: Vec<f64>,
+    /// Whether that is a street, which is known to be free.
+    street: Vec<bool>,
 }
 
 impl Road {
+    #[cfg(test)]
     fn new(points: &[DVec2], width: f64) -> Self {
-        let mut at = vec![0.0];
-        for w in points.windows(2) {
-            at.push(at[at.len() - 1] + w[0].distance(w[1]));
+        Self::joined(points.iter().map(|p| (*p, width, false)))
+    }
+
+    /// From points, and the width and kind of what follows them.
+    fn joined(points: impl IntoIterator<Item = (DVec2, f64, bool)>) -> Self {
+        let mut road = Self {
+            points: Vec::new(),
+            at: Vec::new(),
+            wide: Vec::new(),
+            street: Vec::new(),
+        };
+        for (p, wide, street) in points {
+            let last = road.points.last().zip(road.at.last());
+            let at = last.map_or(0.0, |(q, at)| at + q.distance(p));
+            if road.at.last().is_some_and(|before| at - before < 0.1) {
+                continue;
+            }
+            road.points.push(p);
+            road.at.push(at);
+            road.wide.push(wide);
+            road.street.push(street);
         }
-        Self {
-            points: points.to_vec(),
-            at,
-            width,
-        }
+        road
+    }
+
+    /// The point before `s` metres.
+    fn before(&self, s: f64) -> usize {
+        self.at
+            .partition_point(|a| *a <= s)
+            .clamp(1, self.points.len() - 1)
+            - 1
+    }
+
+    /// How far to the right one keeps there.
+    fn aside(&self, s: f64) -> f64 {
+        (self.wide[self.before(s)] * 0.24).min(2.6)
     }
 
     fn long(&self) -> f64 {
@@ -45,11 +80,10 @@ impl Road {
 
     /// Place and direction after `s` metres.
     fn point(&self, s: f64) -> (DVec2, DVec2) {
-        let i = self.at.partition_point(|a| *a <= s);
-        let i = i.clamp(1, self.points.len() - 1);
-        let (a, b) = (self.points[i - 1], self.points[i]);
+        let i = self.before(s);
+        let (a, b) = (self.points[i], self.points[i + 1]);
         let way = (b - a).normalize_or(DVec2::X);
-        (a + way * (s - self.at[i - 1]), way)
+        (a + way * (s - self.at[i]), way)
     }
 
     /// Stretches within `far` of a place.
@@ -158,7 +192,7 @@ impl Party {
         let (at, dir) = road.point(s);
         let dir = dir * way;
         let yaw = dir.to_angle() as f32;
-        let at = at - dir.perp() * aside(road);
+        let at = at - dir.perp() * road.aside(s);
         let crew = camp && chance(seed, 9) < 0.25;
         let cart = (!crew && chance(seed, 2) < 0.55).then(|| {
             let mut b = Beast::standing(at, yaw, 0.94 + 0.12 * chance(seed, 3), seed);
@@ -211,6 +245,12 @@ impl Party {
         }
     }
 
+    fn moving(&self) -> f32 {
+        let cart = self.cart.map(|b| b.speed);
+        cart.or(self.crew.as_ref().map(|c| c.speed))
+            .unwrap_or(self.walker.state.velocity.length())
+    }
+
     /// Direction, and how far its front is before its middle, if it takes up the road.
     fn front(&self) -> Option<(f32, f64)> {
         let cart = self.cart.map(|b| (b.yaw, 2.9));
@@ -221,7 +261,7 @@ impl Party {
         &mut self,
         road: &Road,
         blocked: bool,
-        clear: &impl Fn(DVec2) -> bool,
+        clear: &impl Fn(&Road, f64) -> bool,
         ground: &impl Fn(DVec2) -> f32,
         dt: f32,
     ) {
@@ -230,7 +270,7 @@ impl Party {
         self.s += (pos - at).dot(dir);
         let open = |way: f64| {
             let s = self.s + way * 9.0;
-            (0.0..road.long()).contains(&s) && clear(road.point(s).0)
+            (0.0..road.long()).contains(&s) && clear(road, s)
         };
         if !open(self.way) && open(-self.way) {
             self.way = -self.way;
@@ -239,10 +279,16 @@ impl Party {
         self.waited = if blocked { self.waited + dt } else { 0.0 };
         let stands = !open(self.way) || (0.01..12.0).contains(&self.waited);
         let pace = if stands { 0.0 } else { self.pace };
-        let (to, dir) = road.point(self.s + self.way * 6.0);
+        // Corners of streets are tight.
+        let street = road.street[road.before(self.s)];
+        let (to, dir) = road.point(self.s + self.way * if street { 3.2 } else { 6.0 });
         // Those on foot leave room for carts.
-        let edge = if self.front().is_some() { 0.0 } else { 1.5 };
-        let to = to - dir.perp() * self.way * (aside(road) + edge);
+        let edge = match self.front() {
+            Some(_) => 0.0,
+            None if street => 0.7,
+            None => 1.5,
+        };
+        let to = to - dir.perp() * self.way * (road.aside(self.s) + edge);
         let yaw = (to - pos).as_vec2().to_angle();
         let state = &mut self.walker.state;
         let mut wish = Wish {
@@ -276,10 +322,6 @@ impl Party {
     }
 }
 
-fn aside(road: &Road) -> f64 {
-    (road.width * 0.24).min(2.6)
-}
-
 fn beside(b: &Beast) -> DVec2 {
     let ahead = DVec2::from_angle(b.yaw as f64);
     b.pos + ahead * 1.45 * b.size as f64 + ahead.perp() * 1.05
@@ -289,27 +331,143 @@ fn go(
     parties: &mut [Party],
     roads: &[Road],
     someone: &impl Fn(DVec2) -> bool,
-    clear: &impl Fn(DVec2) -> bool,
+    clear: &impl Fn(&Road, f64) -> bool,
     ground: &impl Fn(DVec2) -> f32,
     dt: f32,
 ) {
-    // Road, direction, and way along it of all carts.
-    let carts: Vec<_> = (parties.iter())
-        .filter(|p| p.front().is_some())
-        .map(|p| (p.slot, p.way, p.s, p.pos()))
+    struct Taken {
+        slot: (usize, i32),
+        way: f64,
+        s: f64,
+        /// From its front to its tail.
+        body: [DVec2; 2],
+    }
+    let taken: Vec<Taken> = (parties.iter())
+        .filter_map(|p| {
+            let (yaw, far) = p.front()?;
+            let ahead = DVec2::from_angle(yaw as f64);
+            let tail = p.cart.map_or(p.pos() - ahead * far, |b| b.cart - ahead);
+            Some(Taken {
+                slot: p.slot,
+                way: p.way,
+                s: p.s,
+                body: [p.pos() + ahead, tail],
+            })
+        })
         .collect();
     for p in parties {
         let blocked = p.front().is_some_and(|(yaw, far)| {
             let front = p.pos() + DVec2::from_angle(yaw as f64) * far;
-            let next = |c: &((usize, i32), f64, f64, DVec2)| {
-                let ahead = (c.2 - p.s) * p.way;
-                let same = c.0.0 == p.slot.0 && c.1 == p.way && (0.0..GAP_M + far).contains(&ahead);
-                c.0 != p.slot && (same || c.3.distance(front) < 1.8)
+            let next = |c: &Taken| {
+                let ahead = (c.s - p.s) * p.way;
+                let same =
+                    c.slot.0 == p.slot.0 && c.way == p.way && (0.0..GAP_M + far).contains(&ahead);
+                let [a, b] = c.body;
+                let t = ((front - a).dot(b - a) / (b - a).length_squared()).clamp(0.0, 1.0);
+                c.slot != p.slot && (same || a.lerp(b, t).distance(front) < 1.8)
             };
-            someone(front) || carts.iter().any(next)
+            someone(front) || taken.iter().any(next)
         });
         p.step(&roads[p.slot.0], blocked, clear, ground, dt);
     }
+}
+
+/// The roads up to the walls of the towns, and on through these along their streets.
+fn ways(world: &WorldPack) -> Vec<Road> {
+    type Line = Vec<(DVec2, f64, bool)>;
+    let mut lines: Vec<Line> = Vec::new();
+    // Ends at a wall, as line and whether it is the last point.
+    let mut open: Vec<(usize, bool)> = Vec::new();
+    for road in world.roads.iter().filter(|r| r.points.len() > 1) {
+        let wide = road.width_m as f64;
+        let mut line: Line = Vec::new();
+        let mut cut = false;
+        for w in road.points.windows(2) {
+            let (a, b) = (w[0], w[1]);
+            let long = a.distance(b);
+            let near = (world.cities.iter()).filter(|c| {
+                let to = c.center;
+                let t = ((to - a).dot(b - a) / (long * long).max(1e-6)).clamp(0.0, 1.0);
+                c.wall.len() > 2 && a.lerp(b, t).distance(to) < 4_000.0
+            });
+            let near: Vec<_> = near.collect();
+            let steps = if near.is_empty() {
+                1
+            } else {
+                (long / 5.0).ceil().max(1.0) as i32
+            };
+            for k in 0..steps {
+                let p = a.lerp(b, k as f64 / steps as f64);
+                let inside = (near.iter())
+                    .any(|c| polygon_distance(&c.wall, (p - c.center).as_vec2()) < DOOR_M);
+                if !inside {
+                    if cut {
+                        open.push((lines.len(), false));
+                    }
+                    cut = false;
+                    // Points between are only there to find the wall.
+                    if k == 0 || line.is_empty() {
+                        line.push((p, wide, false));
+                    }
+                } else if !cut {
+                    cut = true;
+                    if !line.is_empty() {
+                        line.push((p, wide, false));
+                        open.push((lines.len(), true));
+                        lines.push(std::mem::take(&mut line));
+                    }
+                }
+            }
+        }
+        if !cut {
+            line.extend(road.points.last().map(|p| (*p, wide, false)));
+            lines.push(line);
+        }
+    }
+    let outside = lines.len();
+    lines.extend(world.streets.iter().map(|s| {
+        let wide = s.width_m as f64;
+        s.points.iter().map(|p| (*p, wide, true)).collect()
+    }));
+    // What follows each end, if anything.
+    let mut next = vec![[None; 2]; lines.len()];
+    let end = |(n, last): (usize, bool)| {
+        let line: &Line = &lines[n];
+        line[if last { line.len() - 1 } else { 0 }].0
+    };
+    for from in open.into_iter().filter(|o| lines[o.0].len() > 1) {
+        let free = (outside..lines.len()).flat_map(|n| [(n, false), (n, true)]);
+        let near = (free.filter(|e| next[e.0][e.1 as usize].is_none()))
+            .map(|e| (e, end(e).distance(end(from))))
+            .min_by(|a, b| a.1.total_cmp(&b.1));
+        if let Some((to, _)) = near.filter(|n| n.1 < 32.0) {
+            next[from.0][from.1 as usize] = Some(to);
+            next[to.0][to.1 as usize] = Some(from);
+        }
+    }
+    let mut done = vec![false; lines.len()];
+    let mut roads = Vec::new();
+    // From the ends that lead nowhere first; what is left goes round.
+    let ends = (0..lines.len()).flat_map(|n| [(n, false), (n, true)]);
+    let (first, rest): (Vec<_>, Vec<_>) = ends.partition(|e| next[e.0][e.1 as usize].is_none());
+    for start in first.into_iter().chain(rest) {
+        let mut at = Some(start);
+        let mut line: Line = Vec::new();
+        while let Some((n, last)) = at.filter(|a| !done[a.0]) {
+            done[n] = true;
+            if last {
+                line.extend(lines[n].iter().rev());
+            } else {
+                line.extend(&lines[n]);
+            }
+            at = next[n][!last as usize];
+        }
+        if line.len() > 1 {
+            roads.push(Road::joined(line));
+        }
+    }
+    roads.retain(|r| r.points.len() > 1);
+    roads
 }
 
 #[derive(Default)]
@@ -332,6 +490,18 @@ impl Traffic {
         })
     }
 
+    /// Places before the carts that others should leave, and which way these come.
+    pub fn ways(&self) -> impl Iterator<Item = (DVec2, Vec2)> + '_ {
+        self.parties.iter().flat_map(|p| {
+            let front = p.front().filter(|_| p.moving() > 0.1 || p.waited > 0.0);
+            front.into_iter().flat_map(move |(yaw, far)| {
+                let ahead = Vec2::from_angle(yaw);
+                let at = move |k: i32| p.pos() + ahead.as_dvec2() * (far + 1.6 * k as f64);
+                (0..4).map(move |k| (at(k), ahead))
+            })
+        })
+    }
+
     /// Move everyone on. `someone` tells whether a person stands at a place.
     pub fn update(
         &mut self,
@@ -342,22 +512,13 @@ impl Traffic {
         ground: &impl Fn(DVec2) -> f32,
         dt: f32,
     ) {
-        let roads = self.roads.get_or_insert_with(|| {
-            let real = world.roads.iter().filter(|r| r.points.len() > 1);
-            real.map(|r| Road::new(&r.points, r.width_m as f64))
-                .collect()
-        });
+        let roads = self.roads.get_or_insert_with(|| ways(world));
         self.parties.retain(|p| p.pos().distance(here) < FAR + 60.0);
-        // Roads are drawn straight on through walled cities, whose streets they do not know.
-        let walled = |p: DVec2| {
-            let near = |c: &&CityPlan| c.center.distance(p) < 6_000.0 && !c.wall.is_empty();
-            (world.cities.iter().filter(near))
-                .any(|c| polygon_distance(&c.wall, (p - c.center).as_vec2()) < 6.0)
-        };
-        let clear = |p: DVec2| {
-            if walled(p) {
-                return false;
+        let clear = |road: &Road, s: f64| {
+            if road.street[road.before(s)] {
+                return true;
             }
+            let p = road.point(s).0;
             let at = |d: DVec2| roshar_gen::dry_ground(world, p + d);
             let around = [DVec2::X, DVec2::NEG_X, DVec2::Y, DVec2::NEG_Y];
             let Some(z) = at(DVec2::ZERO) else {
@@ -381,7 +542,10 @@ impl Traffic {
                     }
                     let s = (k as f64 + 0.6 * chance(k as u32, 900 + n as u32) as f64) * APART;
                     let p = road.point(s).0;
-                    let room = |s: f64| (0.0..road.long()).contains(&s) && clear(road.point(s).0);
+                    if deserted(world, p) {
+                        continue;
+                    }
+                    let room = |s: f64| (0.0..road.long()).contains(&s) && clear(road, s);
                     if (k % COUNTRY == 0 || town(p)) && (-1..=1).all(|e| room(s + e as f64 * 9.0)) {
                         let camps = &mut world.warcamps.iter();
                         let camp = camps.any(|c| c.center.distance(p) < 1_500.0);
@@ -433,7 +597,7 @@ mod tests {
         assert!(all.iter().any(|p| p.cart.is_some()) && all.iter().any(|p| p.way < 0.0));
         let roads = [road];
         // A river near the end.
-        let clear = |p: DVec2| p.x < 300.0;
+        let clear = |road: &Road, s: f64| road.point(s).0.x < 300.0;
         let (mut gone, mut off, mut near) = (0.0, 0.0f64, f64::MAX);
         let (mut crews, mut out) = (0, 0.0f64);
         for _ in 0..30 * 400 {
@@ -464,5 +628,67 @@ mod tests {
         );
         assert!(crews > 0 && out < 0.35);
         assert!(gone > 5.0 * 400.0 * 0.6 && off < 5.0 && near > 1.2);
+    }
+
+    #[test]
+    fn carts_go_through_the_streets_of_towns() {
+        let Some(world) = crate::real_world() else {
+            return;
+        };
+        for (name, off) in [
+            ("Kholinar", DVec2::new(-60.0, -160.0)),
+            ("Azimir", DVec2::new(150.0, 60.0)),
+            ("Valath", DVec2::new(-100.0, 40.0)),
+        ] {
+            let town = world.cities.iter().find(|c| c.settlement == name).unwrap();
+            let here = town.center + off;
+            let mut traffic = Traffic::default();
+            let (mut worst, mut gone, mut stood, mut all) = (f64::MIN, 0.0, 0, 0);
+            let (mut near, mut moments) = (0, 0);
+            for _ in 0..30 * 300 {
+                let before: Vec<_> = traffic.parties.iter().map(|p| (p.slot, p.pos())).collect();
+                traffic.update(&world, here, Folk::East, |_| false, &|_| 0.0, 1.0 / 30.0);
+                let roads = traffic.roads.as_ref().unwrap();
+                let carts: Vec<_> = traffic
+                    .parties
+                    .iter()
+                    .filter(|p| p.cart.is_some())
+                    .collect();
+                for p in &carts {
+                    let road = &roads[p.slot.0];
+                    let i = road.before(p.s);
+                    let old = before.iter().find(|b| b.0 == p.slot);
+                    let step = old.map_or(0.0, |b| b.1.distance(p.pos()));
+                    all += 1;
+                    gone += step;
+                    stood += (step < 1e-3) as u32;
+                    // They swing out where they turn round.
+                    if road.street[i] && (12.0..road.long() - 12.0).contains(&p.s) {
+                        let (at, dir) = road.point(p.s);
+                        let off = (p.pos() - at).dot(dir.perp()).abs();
+                        let out = off + 0.8 - road.wide[i] * 0.5;
+                        if out > worst {
+                            worst = out;
+                        }
+                    }
+                    let b = p.cart.unwrap();
+                    for q in carts.iter().filter(|q| q.slot < p.slot) {
+                        let o = q.cart.unwrap();
+                        let ends =
+                            [b.pos, b.cart].map(|x| x.distance(o.pos).min(x.distance(o.cart)));
+                        moments += 1;
+                        near += (ends[0].min(ends[1]) < 1.5) as u32;
+                    }
+                }
+            }
+            println!(
+                "{name}: {:.0} carts, {:.2} m/s, {:.0} % standing, {worst:.2} m beyond the free way, {near} of {moments} too near",
+                all as f64 / 9_000.0,
+                gone / all as f64 * 30.0,
+                100.0 * stood as f64 / all as f64
+            );
+            assert!(all > 9_000 * 5 && gone / all as f64 * 30.0 > 0.7);
+            assert!(worst < 0.5 && near * 1_000 < moments);
+        }
     }
 }

@@ -35,7 +35,7 @@ pub const ZONE_MAGIC: [u8; 4] = *b"RSHZ";
 /// 20: people in scenes.
 /// 21: borders of today's nations, with more than 255 corners.
 /// 22: civic buildings, and roofs against the storms.
-pub const PACK_VERSION: u32 = 22;
+pub const PACK_VERSION: u32 = 23;
 /// Zone packs dropped their object lists in version 3; world packs are unaffected.
 pub const ZONE_VERSION: u32 = 3;
 
@@ -54,6 +54,17 @@ impl std::error::Error for DecodeError {}
 struct Writer(Vec<u8>);
 
 impl Writer {
+    fn write_roads(&mut self, roads: &[RoadSpline]) {
+        self.u32(roads.len() as u32);
+        for road in roads {
+            self.text(&road.name);
+            self.f32(road.width_m);
+            self.u8(u8::from(road.paved));
+            self.u32(road.points.len() as u32);
+            self.write_points_delta(&road.points);
+        }
+    }
+
     fn u8(&mut self, v: u8) {
         self.0.push(v);
     }
@@ -479,6 +490,27 @@ impl<'a> Reader<'a> {
         }
         Ok(out)
     }
+    fn read_roads(&mut self) -> Result<Vec<RoadSpline>, DecodeError> {
+        let n = self.u32()? as usize;
+        let mut roads = Vec::new();
+        for _ in 0..n {
+            let name = self.text()?;
+            let width_m = self.f32()?;
+            let paved = self.u8()? != 0;
+            let np = self.u32()? as usize;
+            self.has(np.saturating_mul(8))?;
+            let mut points = vec![DVec2::ZERO; np];
+            self.read_points_delta(&mut points)?;
+            roads.push(RoadSpline {
+                name,
+                width_m,
+                paved,
+                points,
+            });
+        }
+        Ok(roads)
+    }
+
     fn read_points_delta(&mut self, points: &mut [DVec2]) -> Result<(), DecodeError> {
         let mut at = (0i32, 0i32);
         for p in points {
@@ -973,14 +1005,8 @@ pub fn encode_world(world: &WorldPack) -> Vec<u8> {
     }
 
     // Roads
-    w.u32(world.roads.len() as u32);
-    for road in &world.roads {
-        w.text(&road.name);
-        w.f32(road.width_m);
-        w.u8(u8::from(road.paved));
-        w.u32(road.points.len() as u32);
-        w.write_points_delta(&road.points);
-    }
+    w.write_roads(&world.roads);
+    w.write_roads(&world.streets);
 
     // Rivers
     w.u32(world.rivers.len() as u32);
@@ -1182,23 +1208,8 @@ pub fn decode_world(bytes: &[u8]) -> Result<WorldPack, DecodeError> {
         });
     }
 
-    let n_roads = r.u32()? as usize;
-    let mut roads = Vec::with_capacity(n_roads);
-    for _ in 0..n_roads {
-        let name = r.text()?;
-        let width_m = r.f32()?;
-        let paved = r.u8()? != 0;
-        let np = r.u32()? as usize;
-        r.has(np.saturating_mul(8))?;
-        let mut points = vec![DVec2::ZERO; np];
-        r.read_points_delta(&mut points)?;
-        roads.push(RoadSpline {
-            name,
-            width_m,
-            paved,
-            points,
-        });
-    }
+    let roads = r.read_roads()?;
+    let streets = r.read_roads()?;
 
     let n_rivers = r.u32()? as usize;
     let mut rivers = Vec::with_capacity(n_rivers);
@@ -1303,6 +1314,7 @@ pub fn decode_world(bytes: &[u8]) -> Result<WorldPack, DecodeError> {
         regions,
         settlements,
         roads,
+        streets,
         rivers,
         spots,
         landmarks,

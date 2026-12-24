@@ -41,6 +41,7 @@ mod ruins;
 pub mod shadesmar;
 mod ships;
 mod streams;
+mod streets;
 mod surface;
 pub mod terrain_lint;
 mod tower;

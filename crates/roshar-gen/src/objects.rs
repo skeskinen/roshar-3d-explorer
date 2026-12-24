@@ -400,6 +400,11 @@ impl<'a> Placer<'a> {
     }
 }
 
+/// Everything built in a square, relative to its corner and with heights of the world.
+pub(crate) fn architecture(world: &WorldPack, origin: DVec2, size: f64) -> Vec<Solid> {
+    Placer::new(world, origin, size).solids(roshar_pack::MAX_LOD)
+}
+
 /// Build one object cell. Deterministic, and independent of every other cell.
 pub fn generate_object_cell(world: &WorldPack, id: CellId) -> ObjectCell {
     let tier = CellId::tier_of(id.tier);
