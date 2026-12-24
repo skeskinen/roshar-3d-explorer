@@ -116,6 +116,8 @@ pub(crate) struct Crowd {
     /// Whether the people of the scene that is on are there.
     staged: bool,
     pub figures: Vec<Figure>,
+    /// Where someone is who does not belong to it.
+    pub guest: Option<DVec2>,
 }
 
 struct Built {
@@ -633,7 +635,7 @@ fn seed_of(key: Key) -> u32 {
 }
 
 /// Who lives there, after the land it is in.
-fn folk_at(world: &WorldPack, p: DVec2) -> Folk {
+pub(crate) fn folk_at(world: &WorldPack, p: DVec2) -> Folk {
     match world.sample_macro_height_and_nation(p).1 {
         11 | 12 | 14..=16 => Folk::West,
         17 | 21 => Folk::Shin,
@@ -988,6 +990,7 @@ impl Crowd {
             time: None,
             staged: false,
             figures: Vec::new(),
+            guest: None,
         }
     }
 
@@ -1128,6 +1131,13 @@ impl Crowd {
         if dt > 0.0 {
             let mut others = Others::of(&self.people);
             for pos in self.traffic.bodies() {
+                others.add(Other {
+                    pos,
+                    seed: 0,
+                    free: false,
+                });
+            }
+            if let Some(pos) = self.guest {
                 others.add(Other {
                     pos,
                     seed: 0,

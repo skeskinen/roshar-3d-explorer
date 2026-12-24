@@ -634,3 +634,53 @@ fn a_beast_treads_firmly() {
         assert!(b.pos.length() > 10.0);
     }
 }
+
+/// Off the ground, over the top and down onto its feet, standing, walking or running.
+#[test]
+fn leaps_and_lands() {
+    const G: f32 = 9.81;
+    let body = Body::default();
+    for v in [0.0f32, 1.4, 4.0] {
+        let mut s = State::going(DVec2::ZERO, 0.0, v.max(0.01), 0.1, 6);
+        let mut follower = Follower::default();
+        let (mut z, mut most, mut top, mut under) = (0.0f32, 0.0f32, 0.0f32, 0.0f32);
+        let mut act = Act::Nothing;
+        let mut before: Option<[[DVec3; 3]; 2]> = None;
+        for frame in 0..180 {
+            if frame == 60 {
+                (act, s.rise) = (Act::Leap, 3.4);
+            }
+            if act == Act::Leap {
+                s.rise -= G * DT;
+                z += s.rise * DT;
+                if z <= 0.0 {
+                    (act, s.rise, z) = (Act::Nothing, 0.0, 0.0);
+                }
+            }
+            let wish = Wish { act, ..east(v) };
+            let ground = |_: DVec2| z;
+            s.advance(&body, &wish, &ground, DT);
+            let p = follower.follow(&s, &body, &ground, DT);
+            let now = [Joint::Head, Joint::HandL, Joint::FootR].map(|j| p.at(j));
+            if let Some([a, b]) = before {
+                // How far each is from where it would have gone on to.
+                for k in 0..3 {
+                    let d = (now[k] - (b[k] * 2.0 - a[k])).length() as f32;
+                    if frame > 20 {
+                        most = most.max(d);
+                    }
+                }
+                before = Some([b, now]);
+            } else {
+                before = Some([now, now]);
+            }
+            top = top.max(p.at(Joint::Head).z as f32);
+            let low = [Joint::FootL, Joint::FootR].map(|j| p.at(j).z as f32);
+            under = under.min(low[0].min(low[1]));
+        }
+        println!("{v} m/s: jolt {most:.3} m, head up to {top:.2} m, ankle down to {under:.3} m");
+        assert!(top > 2.0, "{top}");
+        assert!(under > -0.01, "{under}");
+        assert!(most < 0.12, "{v}: {most}");
+    }
+}

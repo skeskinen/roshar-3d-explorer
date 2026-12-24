@@ -5,18 +5,23 @@
 
 use std::{collections::HashSet, sync::Arc};
 
-use glam::DVec3;
+use glam::{DVec2, DVec3, Vec2};
 use roshar_pack::{SceneArea, WorldPack};
-use roshar_render::{FrameStats, Storm, View, Weather};
+use roshar_render::{
+    FrameStats, Storm, View, Weather, figure::Pose, figures::Figure, obstacles::Obstacles,
+};
 
 use crate::{
     destinations::{Destination, destination_view, look_at},
     flight::Flight,
     hud::{ExplorerHud, Filter, HudAction, HudSnapshot, Sheet},
     input::{Key, Step},
+    labels::Camera,
+    measure::pick,
     places,
     realm::{Realm, is_in_shadesmar, location},
     scene::{Stage, scene_of_event, scene_view},
+    walk::{Steer, Walker},
 };
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -108,6 +113,9 @@ pub struct Explorer {
     /// Where the button went down on the landscape, and the name there. Moving away makes it a drag.
     pressed: Option<(Option<usize>, (f32, f32))>,
     flight: Option<Flight>,
+    /// Who walks here, and where someone is about to.
+    walker: Option<Walker>,
+    sets_foot: Option<DVec3>,
     cursor_px: Option<(f32, f32)>,
 }
 
@@ -155,6 +163,8 @@ impl Explorer {
             held: None,
             pressed: None,
             flight: None,
+            walker: None,
+            sets_foot: None,
             cursor_px: None,
         }
     }
@@ -178,6 +188,7 @@ impl Explorer {
             fps,
             cursor_px: self.cursor_px,
             active_dest: self.active_dest,
+            walks: self.walker.is_some(),
         };
         self.hud
             .layout(&self.world, self.size.0, self.size.1, &snap);
@@ -238,6 +249,9 @@ impl Explorer {
                 }
             } else if let Some(entry) = entry {
                 self.apply_action(HudAction::Select(entry));
+            } else if let Some(walker) = &mut self.walker {
+                let ray = self.hud.ray(&self.view, (px, py));
+                walker.go_to(&self.world, self.view.eye, ray);
             }
         }
     }
@@ -266,6 +280,10 @@ impl Explorer {
             } else if lines < 0.0 {
                 self.adjust_speed_dial(1.0 / 1.25);
             }
+            return;
+        }
+        if let Some(walker) = &mut self.walker {
+            walker.zoom(lines);
             return;
         }
         self.flight = None;
@@ -339,6 +357,7 @@ impl Explorer {
             Key::Escape if self.hud.timeline_open() => {
                 self.apply_action(HudAction::ToggleTimeline);
             }
+            Key::Escape if self.walker.is_some() => self.apply_action(HudAction::ToggleWalk),
             Key::Escape => return true,
             Key::Char('m') | Key::Tab => self.apply_action(HudAction::ToggleAtlas),
             Key::F1 => self.apply_action(HudAction::ToggleHud),
@@ -362,6 +381,8 @@ impl Explorer {
             }
             Key::Char('x') => self.apply_action(HudAction::ToggleRealm),
             Key::Char('h') if !self.realm.shadesmar => self.apply_action(HudAction::CycleWeather),
+            Key::Space if let Some(walker) = &mut self.walker => walker.leap(),
+            Key::Char('v') => self.apply_action(HudAction::ToggleWalk),
             Key::Char('g') => self.apply_action(HudAction::ToggleOrbitGround),
             Key::Char('[' | '-') => self.apply_action(HudAction::SpeedDown),
             Key::Char(']' | '=') => self.apply_action(HudAction::SpeedUp),
@@ -410,7 +431,7 @@ impl Explorer {
                 }
                 Step::Wheel(lines) => {
                     self.wheel(lines);
-                    self.update_camera(DT);
+                    self.pass(DT, DT);
                 }
                 Step::Key(key) => {
                     self.key_pressed(key, false);
@@ -418,18 +439,115 @@ impl Explorer {
                 }
                 Step::Hold(key, seconds) => {
                     self.key_pressed(key, false);
-                    for _ in 0..(seconds / DT).round() as usize {
-                        self.update_camera(DT);
-                    }
+                    self.pass(seconds, DT);
                     self.key_released(key);
                 }
-                Step::Wait(seconds) => {
-                    for _ in 0..(seconds / DT).round() as usize {
-                        self.update_camera(DT);
-                    }
-                }
+                Step::Wait(seconds) => self.pass(seconds, DT),
             }
         }
+    }
+
+    /// Let time pass without a renderer.
+    fn pass(&mut self, seconds: f64, dt: f64) {
+        for _ in 0..(seconds / dt).round() as usize {
+            self.update_camera(dt);
+            if let Some((mid, there)) = self.wants_place() {
+                self.give_place(Obstacles::build(&self.world, mid, there));
+            }
+        }
+    }
+
+    /// The place, and whether it is in Shadesmar, whose `Renderer::obstacles` it needs for someone on foot.
+    pub fn wants_place(&self) -> Option<(DVec2, bool)> {
+        let mid = match &self.walker {
+            Some(walker) => walker.wants_place(),
+            None => (self.sets_foot)
+                .filter(|_| self.flight.is_none())
+                .map(|at| at.truncate()),
+        };
+        Some((mid?, self.realm.is_there()))
+    }
+
+    pub fn give_place(&mut self, place: Obstacles) {
+        let place = Arc::new(place);
+        if let Some(walker) = &mut self.walker {
+            walker.give_place(place);
+        } else if let Some(at) = self.sets_foot.take() {
+            let there = self.realm.is_there();
+            self.walker = Walker::start(&self.world, at, there, place, &self.view);
+            self.velocity = DVec3::ZERO;
+            if self.walker.is_none() {
+                self.hud.notify("There is no room to stand here");
+            }
+        }
+    }
+
+    /// The person on foot, to be drawn with `Renderer::set_walker`.
+    pub fn walker(&self) -> Option<(Figure, Pose)> {
+        self.walker.as_ref()?.drawn()
+    }
+
+    /// Go for a walk where the middle of the picture is, or end it.
+    fn toggle_walk(&mut self) {
+        /// From further away the camera first flies there.
+        const NEAR_M: f64 = 60.0;
+        const FAR_M: f64 = 30_000.0;
+        if self.walker.take().is_some() || self.sets_foot.take().is_some() {
+            return;
+        }
+        if self.realm.is_changing() {
+            return;
+        }
+        let eye = self.view.eye;
+        let below = eye
+            .truncate()
+            .extend(self.realm.ground(&self.world, eye.truncate()));
+        let middle = (self.size.0 as f32 * 0.5, self.size.1 as f32 * 0.5);
+        let ahead = self.hud.ray(&self.view, middle);
+        let camera = Camera::new(&self.view, 2.0, 2.0);
+        let seen = pick(&self.world, self.realm, &camera, Vec2::ONE);
+        let far = |p: &DVec3| p.distance(eye);
+        let height = eye.z - below.z;
+        // Whoever looks at the horizon means where they are.
+        let at = (seen.filter(|p| far(p) < (height * 6.0).max(12.0))).unwrap_or(below);
+        if far(&at) > FAR_M {
+            self.hud.notify("Go closer to the ground to walk there");
+            return;
+        }
+        if far(&at) > NEAR_M {
+            let back = ahead.with_z(0.0).normalize_or(DVec3::X);
+            let from = at - back * 14.0;
+            let ground = self.realm.ground(&self.world, from.truncate());
+            let from = from.with_z(ground.max(at.z) + 6.0);
+            let View {
+                fov, aspect, time, ..
+            } = self.view;
+            let to = View {
+                pitch: -0.17,
+                ..look_at(from, at, fov.to_degrees(), aspect, time)
+            };
+            self.fly_to(Some(to), self.realm.shadesmar);
+        }
+        self.sets_foot = Some(at);
+    }
+
+    /// One moment on foot.
+    fn walk(&mut self, dt: f64) {
+        let key = |k: Key| self.keys.contains(&k);
+        let axis = |ahead: char, back: char| {
+            f32::from(key(Key::Char(ahead))) - f32::from(key(Key::Char(back)))
+        };
+        let steer = Steer {
+            way: Vec2::new(axis('w', 's'), axis('d', 'a')).clamp_length_max(1.0),
+            runs: key(Key::Shift),
+            dial: self.speed_dial.clamp(0.5, 2.0),
+        };
+        let Some(walker) = &mut self.walker else {
+            return;
+        };
+        walker.advance(&self.world, &steer, &mut self.view, dt);
+        (self.last_speed_mps, self.last_modifier_tag) = (walker.speed, "on foot");
+        self.active_dest = None;
     }
 
     pub fn altitude_above_terrain(&self) -> f64 {
@@ -541,6 +659,14 @@ impl Explorer {
         }
         self.follow_date();
         self.hud.pass_time(dt);
+        if self.walker.is_some() {
+            self.walk(dt);
+            if (self.stage).advance(&self.world, self.view.eye, false, dt) {
+                self.end_scene();
+                self.hud.notify("Back to normal");
+            }
+            return self.altitude_above_terrain();
+        }
         let start = self.view.eye.truncate();
         let ground = self.realm.ground(&self.world, start);
         let alt = (self.view.eye.z - ground).max(EYE_HEIGHT);
@@ -643,6 +769,7 @@ impl Explorer {
                 ground(Realm::of(shadesmar), &to),
             );
             self.enter(shadesmar);
+            (self.walker, self.sets_foot) = (None, None);
             self.flight = Some(Flight::new(&self.view, &to, grounds));
             self.velocity = DVec3::ZERO;
             self.active_dest = None;
@@ -658,8 +785,10 @@ impl Explorer {
                 | HudAction::ToggleOrbitGround
         ) {
             self.flight = None;
+            (self.walker, self.sets_foot) = (None, None);
         }
         match action {
+            HudAction::ToggleWalk => self.toggle_walk(),
             HudAction::Select(index) => {
                 let entry = &self.world.lore.entries[index];
                 let scene = self.world.active_scene();
@@ -674,7 +803,10 @@ impl Explorer {
                 self.show_open_entry();
             }
             HudAction::CloseEntry => self.hud.close_entry(),
-            HudAction::ToggleRealm => self.enter(!self.realm.shadesmar),
+            HudAction::ToggleRealm => {
+                (self.walker, self.sets_foot) = (None, None);
+                self.enter(!self.realm.shadesmar);
+            }
             HudAction::ToggleRuler => self.hud.toggle_ruler(),
             HudAction::UndoPoint | HudAction::ClearPoints => {
                 if let Some(ruler) = &mut self.hud.ruler {
@@ -1011,6 +1143,37 @@ mod tests {
             assert!((p.z - sample_ground(&world, p.truncate())).abs() < 0.01);
             assert!(camera.project(p).unwrap().distance(at) < 0.5, "{at}");
         }
+    }
+
+    #[test]
+    fn walks_and_flies_on() {
+        let Some(world) = built_world() else {
+            return;
+        };
+        let mut app = Explorer::new(world, None, (1280, 720));
+        let steps = |s: &str| crate::parse_steps(s).unwrap();
+        // Not from orbit.
+        app.run(&steps("key:v wait:0.2"));
+        assert!(app.sets_foot.is_none() && app.walker.is_none());
+        let ground = |app: &Explorer| app.realm.ground(&app.world, app.view.eye.truncate());
+        app.view.eye = DVec3::new(4_107_632.0, 1_700_768.0, 0.0);
+        app.view.eye.z = ground(&app) + 400.0;
+        (app.view.yaw, app.view.pitch) = (1.5, -1.2);
+        app.run(&steps("key:v wait:7"));
+        assert!(app.walker.is_some() && app.altitude_above_terrain() < 4.0);
+        let before = app.view.eye;
+        app.run(&steps("hold:w:3 key:space wait:1.5"));
+        let way = (app.view.eye - before).length();
+        assert!((3.0..6.0).contains(&way), "{way}");
+        // Into the eyes and out again.
+        app.run(&steps("wheel:20 wait:1.5"));
+        assert!(app.walker().is_none());
+        app.run(&steps("wheel:-3 wait:1.5"));
+        assert!(app.walker().is_some());
+        app.run(&steps("key:v hold:w:1"));
+        assert!(app.walker.is_none() && app.view.eye.is_finite());
+        app.run(&steps("key:v wait:2 key:g"));
+        assert!(app.walker.is_none() && app.altitude_above_terrain() > 100_000.0);
     }
 
     #[test]

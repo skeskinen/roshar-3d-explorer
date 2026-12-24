@@ -311,5 +311,12 @@ sold): realistic and weathered, not cartoonish. Six pictures come with the fetch
   On 4 cores with software drawing it starts in 12-15 s and a tile takes a worker 40 ms; real graphics and phones are
   unmeasured. Not published anywhere: that is the owner's to decide. Left: phones have no keyboard for
   the search, and the hints name keys; people's surroundings are still worked out between two pictures.*
-- [ ] **7.2 Walking**: explore on foot, with collisions, using a character from section 6.
+- [x] **7.2 Walking**: explore on foot, with collisions, using a character from section 6.
+  *Done: V, or Walk among the buttons, sets a traveller in the dress of the land where one looks. WASD or a click on the
+  ground walks, Shift runs, Space jumps, the wheel brings the camera from 16 m behind into their eyes. They run into and
+  stand on the very triangles that are drawn (`roshar_render::obstacles`), so stairs, bridges, terraces, roofs and the
+  platforms of Shadesmar carry them; the Purelake is waded through, deeper water stops them. `roshar-ui/src/walk.rs`
+  moves them and the camera, its tests wander through nine places and climb stairs. A step costs about 15 µs. People go
+  around them. Left: houses have no inside, other people and beasts can be walked through, and the townspeople still
+  keep to the terrain; `obstacles` could carry them too. The desktop window itself has not been tried by hand.*
 - [ ] **7.3 Sound**: wind, storms, water, cities.

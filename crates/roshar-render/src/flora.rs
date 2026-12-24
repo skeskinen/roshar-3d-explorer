@@ -55,6 +55,20 @@ impl ReadyPlant {
     }
 }
 
+impl ReadyPlant {
+    /// The foot and radius of the trunk, if it has one that stops people.
+    pub fn trunk(&self) -> Option<(Vec3, f32)> {
+        const TREES: [(FloraSpecies, f32); 3] = [
+            (FloraSpecies::StormTree, 0.12),
+            (FloraSpecies::ShinOak, 0.055),
+            (FloraSpecies::ShinPine, 0.055),
+        ];
+        let ([x, y, z, _], [radius, height, ..]) = (self.inst.pos_yaw, self.inst.scale_seed_fade);
+        let (_, share) = (TREES.iter()).find(|t| t.0 as u32 == self.species)?;
+        (height > 2.5).then(|| (Vec3::new(x, y, z), radius * share))
+    }
+}
+
 impl FloraInst {
     const LAYOUT: wgpu::VertexBufferLayout<'static> = wgpu::VertexBufferLayout {
         array_stride: size_of::<Self>() as u64,

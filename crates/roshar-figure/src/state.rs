@@ -44,6 +44,10 @@ pub struct State {
     pub sat: f32,
     /// Height of what it sits on above its feet, metres; 0 for the ground.
     pub seat: f32,
+    /// How fast it goes up in a leap, m/s; negative while it falls. Whoever moves it sets this.
+    pub rise: f32,
+    /// How far its legs have left the ground for a leap, `0..1`.
+    pub air: f32,
     /// Seconds; gives breath and glances.
     pub clock: f64,
     /// Sets the figure apart from others.
@@ -90,6 +94,8 @@ impl State {
             act: Act::Nothing,
             sat: 0.0,
             seat: 0.0,
+            rise: 0.0,
+            air: 0.0,
             clock: seed as f64 * 1.37,
             seed,
         }
@@ -151,6 +157,8 @@ impl State {
         if self.sat > 0.0 {
             (wish.act, wish.yaw) = (Act::Sit, self.yaw);
         }
+        let leaps = wish.act == Act::Leap;
+        self.air = (self.air + if leaps { dt / 0.18 } else { -dt / 0.14 }).clamp(0.0, 1.0);
         // Nobody sprints on a steep slope.
         let steep = (self.grade.abs() - 0.1).max(0.0);
         let most = 9.5 * body.scale().sqrt() / (1.0 + 5.0 * steep);
@@ -195,7 +203,15 @@ impl State {
                     self.stride < r
                 });
         self.stir += (stirs as u8 as f32 - self.stir) * ease(0.06);
-        self.stride += (self.rate(body) * dt) as f64;
+        // Legs in the air wait for the ground. The one that is ahead lands first.
+        if self.act == Act::Leap && !leaps {
+            self.stride = match self.leads() {
+                0 => self.stride.round(),
+                _ => self.stride.floor() + 0.5,
+            };
+        } else if !leaps {
+            self.stride += (self.rate(body) * dt) as f64;
+        }
         if let Some(r) = self.rest {
             self.stride = self.stride.min(r);
         }
@@ -310,6 +326,43 @@ impl Foot {
             toes: self.toes + (-pitch).max(0.0) - (-self.pitch).max(0.0),
             ..*self
         }
+    }
+}
+
+impl State {
+    /// The foot that is ahead: the left one around the moment when it lands.
+    fn leads(&self) -> usize {
+        ((self.stride * std::f64::consts::TAU).cos() < 0.0) as usize
+    }
+
+    /// The feet as they are in a leap, as far as it has begun.
+    pub(crate) fn lifted(&self, feet: [Foot; 2], body: &Body) -> [Foot; 2] {
+        if self.air <= 0.0 {
+            return feet;
+        }
+        let (s, up) = (body.scale(), smooth(0.0, 1.0, self.air));
+        let facing = Quat::from_rotation_z(self.yaw);
+        let first = self.leads();
+        std::array::from_fn(|k| {
+            let (f, side) = (feet[k], [1.0f32, -1.0][k]);
+            let to = if k == first {
+                Vec3::new(0.20, side * 0.10, 0.36)
+            } else {
+                Vec3::new(-0.22, side * 0.10, 0.28)
+            };
+            let hangs = self.pos.extend(f.ground) + (facing * to * s).as_dvec3();
+            let less = 1.0 - up;
+            Foot {
+                ankle: f.ankle.lerp(hangs, up as f64),
+                on: f.on.slerp(facing, up),
+                pitch: f.pitch * less - 0.45 * up,
+                toes: f.toes * less,
+                weight: f.weight * less,
+                lands: f.lands.lerp(hangs, up as f64),
+                soon: f.soon * less,
+                ..f
+            }
+        })
     }
 }
 

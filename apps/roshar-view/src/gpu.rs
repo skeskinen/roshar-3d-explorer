@@ -198,6 +198,7 @@ impl HeadlessGpu {
     ) -> Result<(Vec<u8>, FrameStats)> {
         self.set_realm(explorer.realm.share);
         self.set_world(&explorer.world);
+        self.renderer.set_walker(explorer.walker());
         self.renderer.set_weather(weather);
         self.renderer.settle();
         let (width, height) = explorer.size;

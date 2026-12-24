@@ -30,8 +30,9 @@ const STEPS: [Step; 5] = [
         text: "Hold the mouse button on the landscape and move to look around. The wheel takes you \
                closer and further away.\n\n\
                W A S D fly, Space goes up and C down. The higher you are, the faster you go; Shift is \
-               faster still. A click on the small map takes you there.",
-        shows: &[HudAction::ToggleOrbitGround],
+               faster still. A click on the small map takes you there.\n\n\
+               Walk sets you on your feet where you look; then a click on the ground takes you there too.",
+        shows: &[HudAction::ToggleOrbitGround, HudAction::ToggleWalk],
     },
     Step {
         title: "Places and people",

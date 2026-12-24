@@ -50,7 +50,7 @@ pub(crate) struct ReadyCell {
 }
 
 impl ReadyCell {
-    fn new(cell: &ObjectCell) -> Self {
+    pub fn new(cell: &ObjectCell) -> Self {
         let solids: Vec<_> = (cell.solids.iter())
             .map(|s| ReadySolid::new(s, cell.id.is_there()))
             .collect();
@@ -322,8 +322,20 @@ impl ObjectManager {
 
     /// The cells over a rectangle, once all are built, and those around it that are.
     pub fn cells_over(&self, lo: DVec2, hi: DVec2, pad: f64) -> Option<Vec<Arc<ReadyCell>>> {
+        self.cells_of(false, lo, hi, pad)
+    }
+
+    /// The same for either world.
+    pub fn cells_of(
+        &self,
+        there: bool,
+        lo: DVec2,
+        hi: DVec2,
+        pad: f64,
+    ) -> Option<Vec<Arc<ReadyCell>>> {
         let mut out = Vec::new();
         for tier in 0..THERE {
+            let tier = if there { tier + THERE } else { tier };
             let (a, b) = (CellId::at(tier, lo), CellId::at(tier, hi - 0.01));
             let (c, d) = (CellId::at(tier, lo - pad), CellId::at(tier, hi + pad));
             for y in c.y..=d.y {

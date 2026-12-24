@@ -107,6 +107,27 @@ pub fn dry_ground(world: &WorldPack, xy: DVec2) -> Option<f32> {
     (!geo.is_water && z.is_finite() && z > roshar_pack::SEA_LEVEL_M + 0.2).then_some(z)
 }
 
+/// What someone on foot stands on at `xy`: its height, and whether water or beads are too deep there to wade.
+pub fn footing(world: &WorldPack, xy: DVec2, shadesmar: bool) -> (f32, bool) {
+    /// As deep as people go in, and how far they sink in where the ground is drawn at the surface.
+    const WADE_M: f32 = 0.8;
+    const KNEES_M: f32 = 0.5;
+    if shadesmar {
+        let z = shadesmar::ground_z(world, xy) as f32;
+        return (z, z < 0.05);
+    }
+    let geo = geology::geo_sample(world, xy);
+    let z = habitation::flattened_height(xy, geo.height, world.all_spots(), |_| {});
+    match geo.ground {
+        // The Purelake is shallow everywhere.
+        roshar_pack::Ground::PurelakeWater => (z - KNEES_M, false),
+        _ => (
+            z,
+            geo.is_water && z > roshar_pack::SEA_LEVEL_M || z < roshar_pack::SEA_LEVEL_M - WADE_M,
+        ),
+    }
+}
+
 /// Fine ground (or water) directly below a camera. The regional height grid
 /// smooths over ravines and can lie hundreds of metres above a valley floor.
 pub fn camera_ground_z(world: &WorldPack, xy: DVec2) -> f64 {

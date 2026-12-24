@@ -19,6 +19,7 @@ mod herd;
 pub mod lod;
 pub mod meshes;
 mod objects;
+pub mod obstacles;
 pub mod remote;
 pub mod sky;
 pub mod solids;
@@ -31,7 +32,7 @@ pub mod water;
 use std::sync::Arc;
 
 use bytemuck::{Pod, Zeroable};
-use glam::{DVec3, Mat4, Vec2, Vec3, Vec4};
+use glam::{DVec2, DVec3, Mat4, Vec2, Vec3, Vec4};
 use roshar_pack::{SceneLight, SceneSky, WORLD_HEIGHT_M, WORLD_WIDTH_M, WorldPack};
 
 use crate::{
@@ -43,6 +44,7 @@ use crate::{
     lod::{Frustum, LodManager, Mode, Realm, TerrainConfig},
     meshes::MeshLibrary,
     objects::ObjectManager,
+    obstacles::Obstacles,
     sky::SkyRenderer,
     solids::SolidRenderer,
     terrain::TerrainRenderer,
@@ -51,6 +53,7 @@ use crate::{
 };
 
 pub use bake::WorldMaps;
+pub use roshar_figure as figure;
 
 pub const DEPTH_FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Depth32Float;
 pub const DEPTH_CLEAR: f32 = 0.0;
@@ -666,6 +669,17 @@ impl Renderer {
         // At once, so that others put in their place do not go on with their steps.
         self.figures.set(figures, &[]);
         self.guests = figures.to_vec();
+    }
+
+    /// The one figure whose pose its owner makes, or nobody. The people of the towns walk around it.
+    pub fn set_walker(&mut self, walker: Option<(figures::Figure, roshar_figure::Pose)>) {
+        self.crowd.guest = walker.map(|(f, _)| f.state.pos);
+        self.figures.set_posed(walker);
+    }
+
+    /// What someone on foot at `mid` can walk on and run into, once all of that is loaded.
+    pub fn obstacles(&self, mid: DVec2, shadesmar: bool) -> Option<Obstacles> {
+        Obstacles::loaded(&self.objects, mid, shadesmar)
     }
 
     pub fn weather(&self) -> Weather {

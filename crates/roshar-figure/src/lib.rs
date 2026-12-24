@@ -25,7 +25,7 @@ use glam::DVec2;
 
 /// The pose of a figure in `state` on ground of the given height.
 pub fn pose(state: &State, body: &Body, ground: &impl Fn(DVec2) -> f32) -> Pose {
-    let feet = state::steps(state, body, ground);
+    let feet = state.lifted(state::steps(state, body, ground), body);
     let targets = state::targets(state, body, &feet);
     solve::solve(state, body, &targets, None)
 }

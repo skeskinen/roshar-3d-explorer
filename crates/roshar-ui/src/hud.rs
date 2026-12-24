@@ -65,6 +65,9 @@ Alt to slow down. The [ and ] keys change the speed for good, Backspace resets i
 
 Drag to look around. The wheel moves you forward and back; the higher you are, the further it goes.
 
+V puts you on your feet where you look, and back into the air. Walk with W A S D or by clicking on the ground, \
+run with Shift, jump with Space. The wheel moves the camera closer, as far as into your own eyes.
+
 Press F3 to search for a place, person or event; the spelling need not be right. \
 M opens the World Atlas, with the best places to start. Keys 1 to 0 go straight to the first ten. \
 Click anywhere on the small map to travel there.
@@ -171,6 +174,8 @@ pub enum HudAction {
     SpeedDown,
     SpeedUp,
     ToggleOrbitGround,
+    /// Explore on foot, or end that.
+    ToggleWalk,
     ToggleHud,
     OpenUrl(String),
     /// Open an entry of the lore and show where it is.
@@ -237,6 +242,8 @@ pub struct HudSnapshot<'a> {
     pub fps: Option<f32>,
     pub cursor_px: Option<(f32, f32)>,
     pub active_dest: Option<usize>,
+    /// On foot.
+    pub walks: bool,
 }
 
 /// A scrolling area: where it is, how far it is scrolled and how much there is to see.
@@ -444,6 +451,15 @@ impl ExplorerHud {
             None => Some(Ruler::default()),
         };
         self.layers_open = false;
+    }
+
+    /// The direction of the view through a pixel.
+    pub(crate) fn ray(&self, view: &View, at: (f32, f32)) -> glam::DVec3 {
+        let (p, (w, h)) = (
+            self.local(at.0, at.1),
+            self.local(self.screen.0, self.screen.1),
+        );
+        Camera::new(view, w, h).ray(Vec2::new(p.0, p.1))
     }
 
     /// Where on the ground a point of the picture is, in physical pixels. Towns catch it.
@@ -808,7 +824,11 @@ impl ExplorerHud {
         } else {
             h - 52.0
         };
-        let hint = "WASD to fly, drag to look, wheel to zoom, M for places, F2 for help";
+        let hint = if snap.walks {
+            "WASD or a click to walk, Shift to run, Space to jump, wheel for the distance, V to fly"
+        } else {
+            "WASD to fly, V to walk, drag to look, wheel to zoom, M for places, F2 for help"
+        };
         let hint_w = SMALL.width(hint) + 24.0;
         if self.timeline_open {
             self.timeline_bar(line, world);
@@ -1018,6 +1038,7 @@ impl ExplorerHud {
                 HudAction::ToggleOrbitGround,
                 false,
             ),
+            ("Walk", "V", HudAction::ToggleWalk, snap.walks),
             ("Faster", "]", HudAction::SpeedUp, false),
             ("Slower", "[", HudAction::SpeedDown, false),
             (

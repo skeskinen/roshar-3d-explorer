@@ -17,6 +17,7 @@ pub mod scene;
 pub mod search;
 pub mod text;
 pub mod timeline;
+mod walk;
 
 pub use explorer::{Explorer, WeatherMode};
 pub use gpu::HudRenderer;

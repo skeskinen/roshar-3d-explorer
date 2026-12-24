@@ -362,6 +362,12 @@ impl App {
         gpu.renderer.set_world(&explorer.world);
         gpu.renderer.set_weather(explorer.weather());
         gpu.renderer.set_realm(explorer.realm.share);
+        if let Some((mid, there)) = explorer.wants_place()
+            && let Some(place) = gpu.renderer.obstacles(mid, there)
+        {
+            explorer.give_place(place);
+        }
+        gpu.renderer.set_walker(explorer.walker());
         explorer.last_stats = gpu.renderer.prepare(
             &gpu.device,
             &gpu.queue,

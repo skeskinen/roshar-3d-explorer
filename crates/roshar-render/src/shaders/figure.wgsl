@@ -53,9 +53,11 @@ fn placed(v: FigureVert) -> Placed {
     var out: Placed;
     out.pos = vec3<f32>(dot(a, p), dot(b, p), dot(c, p));
     out.normal = vec3<f32>(dot(a.xyz, v.normal.xyz), dot(b.xyz, v.normal.xyz), dot(c.xyz, v.normal.xyz));
-    let has = u32(row_at(v.row, JOINTS * 3 + SLOTS).x);
+    let about = row_at(v.row, JOINTS * 3 + SLOTS);
+    let has = u32(about.x);
     out.there = select(0.0, 1.0, v.kind.z == 0u || ((has >> v.kind.z) & 1u) == 1u);
-    if frame.realm.x > 0.0 && realm_at(out.pos.xy) >= 0.5 {
+    // Everyone is in one of the two worlds only.
+    if (frame.realm.x > 0.0 && realm_at(out.pos.xy) >= 0.5) != (about.z > 0.5) {
         out.there = 0.0;
     }
     return out;

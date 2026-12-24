@@ -272,6 +272,8 @@ pub struct Figure {
     pub state: State,
     /// Height of the floor it stands on, if that is not the ground.
     pub floor: Option<f32>,
+    /// In Shadesmar.
+    pub there: bool,
     /// What a beast does; `state` has only its place then.
     pub beast: Option<Beast>,
     /// The place of a thing, and how it is turned.
@@ -298,6 +300,7 @@ impl Figure {
             looks: Looks::of(kind, folk, seed),
             state,
             floor: None,
+            there: false,
             beast: None,
             thing: None,
         }
@@ -367,6 +370,12 @@ impl Figure {
         self.looks.colours[slot::COAT as usize] = tint.lerp(grey, 0.35);
     }
 
+    /// A grown-up in the dress of the land at `state.pos`.
+    pub fn traveller(world: &WorldPack, state: State) -> Self {
+        let kind = [Kind::Townsman, Kind::Townswoman][(state.seed % 2) as usize];
+        Self::new(kind, crate::crowd::folk_at(world, state.pos), state)
+    }
+
     /// Any of the people of a town.
     pub fn anyone(folk: Folk, state: State) -> Self {
         let which = chance(state.seed, 25);
@@ -409,6 +418,8 @@ pub struct FigureRenderer {
     models: HashMap<Kind, Model>,
     /// How to get from the resting body to the joint, by joint.
     unrest: [[Mat4; JOINTS]; Kind::ALL.len()],
+    /// Comes first among the figures.
+    posed: Option<(Figure, Pose)>,
     figures: Vec<Figure>,
     tracks: Vec<Track>,
     pub(crate) ground: Ground,
@@ -600,6 +611,7 @@ impl FigureRenderer {
                 k.rest()
                     .map(|x| Mat4::from_rotation_translation(x.rot, x.pos).inverse())
             }),
+            posed: None,
             figures: Vec::new(),
             tracks: Vec::new(),
             ground: Ground::default(),
@@ -609,9 +621,15 @@ impl FigureRenderer {
         }
     }
 
+    /// Someone who is posed elsewhere, on top of all others.
+    pub fn set_posed(&mut self, posed: Option<(Figure, Pose)>) {
+        self.posed = posed;
+    }
+
     /// The figures from now on. One that keeps its place in the list is followed from frame to frame.
     pub fn set(&mut self, guests: &[Figure], crowd: &[Figure]) {
         self.figures.clear();
+        self.figures.extend(self.posed.map(|p| p.0));
         self.figures.extend_from_slice(guests);
         self.figures.extend_from_slice(crowd);
         self.tracks.resize_with(self.figures.len(), Track::default);
@@ -692,7 +710,9 @@ impl FigureRenderer {
             let moved = track
                 .pose
                 .is_none_or(|p| p.origin.truncate().distance(f.state.pos) > 1.0);
-            if moved || !(0.0..every).contains(&dt) {
+            if let (0, Some((_, pose))) = (i, self.posed) {
+                (track.pose, track.time) = (Some(pose), view.time);
+            } else if moved || !(0.0..every).contains(&dt) {
                 let ground = |xy: DVec2| match f.floor {
                     Some(z) => z,
                     None => self.ground.at(world, xy) as f32,
@@ -738,7 +758,8 @@ impl FigureRenderer {
             self.texels
                 .extend(looks.colours.map(|c| c.extend(0.0).to_array()));
             let seed = chance(f.state.seed, 77);
-            self.texels.push([looks.pieces as f32, seed, 0.0, 0.0]);
+            let there = f.there as u8 as f32;
+            self.texels.push([looks.pieces as f32, seed, there, 0.0]);
         }
         queue.write_texture(
             self.rows.as_image_copy(),
