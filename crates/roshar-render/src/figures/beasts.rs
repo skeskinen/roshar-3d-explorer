@@ -3,7 +3,7 @@
 
 use std::f32::consts::{PI, TAU};
 
-use glam::{Mat3, Quat, Vec3, vec3};
+use glam::{Mat3, Quat, Vec2, Vec3, vec2, vec3};
 use roshar_figure::{
     JOINTS, Xf,
     beast::{Part, SHAFT, SHIN, THIGH, TRACK, WHEEL, hip, leg},
@@ -595,4 +595,38 @@ pub fn bandback() -> Vec<Layer> {
     all.extend(cart());
     all.extend(loads());
     all
+}
+
+/// Where the men under a bridge go, from its middle.
+pub fn bearers() -> impl Iterator<Item = Vec2> {
+    (0..5).flat_map(|row| [-0.80, 0.0, 0.80].map(|y| vec2((2.0 - row as f32) * 1.55, y)))
+}
+
+/// Half the length of a bridge that a crew carries.
+pub const BRIDGE_M: f32 = 4.4;
+
+/// A bridge on the shoulders of its crew, from the height of these up. Between its beams there is room for heads.
+pub fn bridge() -> Vec<Layer> {
+    let root = |form: Form| on(Part::Root, 0.0, form);
+    let plank = |c: Vec3, half: Vec3| root(slab(c, half, Quat::IDENTITY, 0.0));
+    let mut wood = Vec::new();
+    for y in [-1.20, -0.40, 0.40, 1.20] {
+        wood.push(plank(vec3(0.0, y, 0.20), vec3(BRIDGE_M, 0.050, 0.115)));
+    }
+    // Bars to hold it by, before each row.
+    let mut rows: Vec<f32> = bearers().map(|b| b.x).collect();
+    rows.dedup();
+    for x in rows {
+        let end = |y: f32| vec3(x + 0.225, y, 0.050);
+        wood.push(root(cone(end(-1.30), end(1.30), 0.030, 0.030)));
+    }
+    let boards = 26;
+    for k in 0..boards {
+        let half = BRIDGE_M / boards as f32;
+        let x = (2.0 * k as f32 + 1.0) * half - BRIDGE_M;
+        // None as long as the next.
+        let long = 1.32 + 0.05 * (k as f32 * 2.7).sin();
+        wood.push(plank(vec3(x, 0.0, 0.342), vec3(half - 0.008, long, 0.026)));
+    }
+    vec![joinery(Stuff::Wood, slot::HAIR, 0, wood)]
 }

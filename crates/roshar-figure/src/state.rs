@@ -40,6 +40,10 @@ pub struct State {
     pub grade: f32,
     pub look: Look,
     pub act: Act,
+    /// How far it has sat down, `0..1`.
+    pub sat: f32,
+    /// Height of what it sits on above its feet, metres; 0 for the ground.
+    pub seat: f32,
     /// Seconds; gives breath and glances.
     pub clock: f64,
     /// Sets the figure apart from others.
@@ -84,6 +88,8 @@ impl State {
             grade: 0.0,
             look: Look::Ahead,
             act: Act::Nothing,
+            sat: 0.0,
+            seat: 0.0,
             clock: seed as f64 * 1.37,
             seed,
         }
@@ -134,6 +140,17 @@ impl State {
     pub fn advance(&mut self, body: &Body, wish: &Wish, ground: &impl Fn(DVec2) -> f32, dt: f32) {
         let ease = |time: f32| 1.0 - (-dt / time).exp();
         let before = self.velocity;
+        let mut wish = *wish;
+        // It has to come to rest to sit down, and to get up to go.
+        let sits = wish.act == Act::Sit;
+        let down = sits && self.velocity.length() < 0.05 && self.stir < 0.05;
+        self.sat = (self.sat + if down { dt } else { -dt } / 1.5).clamp(0.0, 1.0);
+        if sits || self.sat > 0.0 {
+            wish.velocity = Vec2::ZERO;
+        }
+        if self.sat > 0.0 {
+            (wish.act, wish.yaw) = (Act::Sit, self.yaw);
+        }
         // Nobody sprints on a steep slope.
         let steep = (self.grade.abs() - 0.1).max(0.0);
         let most = 9.5 * body.scale().sqrt() / (1.0 + 5.0 * steep);

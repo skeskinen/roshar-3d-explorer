@@ -72,6 +72,8 @@ enum Role {
     Commands(f32),
     /// Against someone in this direction.
     Fights(f32),
+    /// Looking this way, on something of this height.
+    Sits(f32, f32),
 }
 
 struct Person {
@@ -135,6 +137,15 @@ impl Block {
             || (self.shape == Shape::Box && self.half.z < 0.06);
         let (long, wide) = (self.half.x, self.half.y);
         roof && self.material == Material::Canvas && (1.4..4.0).contains(&long) && wide > 1.4
+    }
+
+    fn is_bench(&self) -> bool {
+        let (long, wide, thick) = (self.half.x, self.half.y, self.half.z);
+        self.shape == Shape::Box
+            && self.material == Material::Timber
+            && (0.7..2.0).contains(&long)
+            && (0.12..0.3).contains(&wide)
+            && thick < 0.1
     }
 
     fn is_house(&self) -> bool {
@@ -330,6 +341,84 @@ fn build(world: &WorldPack, key: Key, cells: &[Arc<ReadyCell>]) -> Option<Chunk>
                     there && open[index(q.x, q.y)]
                 }));
             }
+        }
+    }
+    let clear = |starts: &[Start], p: DVec2| starts.iter().all(|s| s.at.distance(p) > 1.5);
+    // On benches, towards the middle of what they stand around.
+    let benches: Vec<&Block> = blocks.iter().filter(|b| b.is_bench()).collect();
+    for b in benches.iter().copied().filter(inside) {
+        let c = b.pos.truncate();
+        let ground = z[index(c.x as i32, c.y as i32)];
+        let seat = b.pos.z + b.half.z - ground;
+        let other = (benches.iter())
+            .map(|o| o.pos.truncate() - c)
+            .filter(|d| (0.5..8.0).contains(&d.length()))
+            .min_by(|a, b| a.length().total_cmp(&b.length()));
+        let (along, out) = (b.rot * Vec3::X, (b.rot * Vec3::Y).truncate());
+        let out = out * out.dot(other.unwrap_or(out)).signum();
+        if !(0.3..0.6).contains(&seat) {
+            continue;
+        }
+        for (k, x) in [-0.8f32, 0.0, 0.8].into_iter().enumerate() {
+            let p = c + along.truncate() * x + out * 0.34;
+            let at = low + p.as_dvec2();
+            let lot = seed_of(key_of(at * 9.0)) ^ k as u32;
+            if x.abs() < b.half.x && chance(lot, 3) < 0.55 {
+                starts.push(Start {
+                    at,
+                    role: Role::Sits(out.to_angle(), seat),
+                });
+            }
+        }
+    }
+    // Soldiers at rest sit together.
+    for k in 0..if camp.is_some() && !roomy.is_empty() {
+        3
+    } else {
+        0
+    } {
+        let (mid, many) = (spot(k + 2_000), 3 + (chance(seed, k + 2_100) * 3.0) as u32);
+        let ring: Vec<Start> = (0..many)
+            .map(|i| {
+                let turn = (i as f32 + 0.3 * chance(seed, k * 9 + i + 2_200)) / many as f32;
+                let way = DVec2::from_angle((turn * std::f32::consts::TAU) as f64);
+                Start {
+                    at: mid + way * (0.75 + 0.12 * many as f64),
+                    role: Role::Sits((-way).to_angle() as f32, 0.0),
+                }
+            })
+            .collect();
+        if ring.iter().all(|s| room_at(s.at) && clear(&starts, s.at)) {
+            starts.extend(ring);
+        }
+    }
+    // And townsfolk with their backs to a wall.
+    let by_wall: Vec<i32> = (0..SIDE * SIDE)
+        .filter(|i| free[*i as usize] == 1)
+        .collect();
+    for k in 0..(count / 7) as u32 {
+        if by_wall.is_empty() {
+            break;
+        }
+        let i = by_wall[(chance(seed, k + 2_300) * by_wall.len() as f32) as usize];
+        let (x, y) = (i % SIDE, i / SIDE);
+        let mut away = Vec2::ZERO;
+        for (dx, dy) in (-2..=2).flat_map(|a| (-2..=2).map(move |b| (a, b))) {
+            let (a, b) = (x + dx, y + dy);
+            let inside = (0..SIDE).contains(&a) && (0..SIDE).contains(&b);
+            if inside && free[(a + SIDE * b) as usize] == 0 {
+                away -= Vec2::new(dx as f32, dy as f32);
+            }
+        }
+        let at = origin + DVec2::new(x as f64 + 0.5, y as f64 + 0.5);
+        if away.length() > 5.0
+            && clear(&starts, at)
+            && stands.iter().all(|s| s.0.distance(at) > 2.5)
+        {
+            starts.push(Start {
+                at,
+                role: Role::Sits(away.to_angle(), 0.0),
+            });
         }
     }
     let mut k = 0;
@@ -591,6 +680,7 @@ impl Person {
                 (talk, wait) = (Some(other), long);
             }
             Role::Drills(way) => (yaw, drills) = (way, Some((way, Act::Drill))),
+            Role::Sits(way, _) => (yaw, drills) = (way, Some((way, Act::Sit))),
             Role::Commands(way) => (yaw, drills) = (way, Some((way, Act::Post))),
             Role::Fights(way) => {
                 (yaw, drills) = (way, Some((way, Act::Drill)));
@@ -607,7 +697,12 @@ impl Person {
             State::going(pos, yaw, pace, chance(seed, 45) as f64, seed)
         };
         let soldier = camp.is_some() && chance(seed, 47) < 0.75;
-        let mut figure = if drills.is_some() || soldier {
+        let seat = match start.role {
+            Role::Sits(_, seat) => Some(seat),
+            _ => None,
+        };
+        let sits = seat.is_some();
+        let mut figure = if (drills.is_some() && !sits) || soldier {
             Figure::new(Kind::Guard, folk, state)
         } else {
             Figure::anyone(folk, state)
@@ -626,6 +721,9 @@ impl Person {
         };
         let act = drills.map_or(load, |d| d.1);
         figure = figure.doing(act);
+        if let Some(seat) = seat {
+            (figure.state.sat, figure.state.seat) = (1.0, seat);
+        }
         if act == Act::Drill && sways == 0.0 {
             // All at once.
             figure.state.clock = 0.0;

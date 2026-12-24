@@ -14,7 +14,7 @@ use crate::presets::{ShotSpec, look_at_view};
 
 pub const STRIPS: &[&str] = &[
     "crowd", "stand", "walk", "run", "start", "stop", "turn", "back", "side", "talk", "browse",
-    "basket", "sack", "post", "drill", "beast", "carts",
+    "basket", "sack", "post", "drill", "beast", "carts", "sit", "bench", "haul",
 ];
 
 /// Moments in a strip.
@@ -231,6 +231,8 @@ pub fn strip(world: &WorldPack, name: &str, aspect: f32, time: f32) -> Result<Sh
         "post" => (Vec2::ZERO, ahead * 1.3, facing - 0.6, 0.20),
         "basket" | "sack" => (ahead * 1.2, ahead * 1.2, facing - 0.6, 0.14),
         "drill" => (Vec2::ZERO, Vec2::ZERO, facing, 0.38),
+        "sit" | "bench" => (Vec2::ZERO, Vec2::ZERO, facing - 0.4, 0.24),
+        "haul" => (ahead * 2.3, ahead * 2.3, facing - 0.3, 0.11),
         _ => bail!("strip '{name}' has no movement"),
     };
     let act = match name {
@@ -240,11 +242,14 @@ pub fn strip(world: &WorldPack, name: &str, aspect: f32, time: f32) -> Result<Sh
         "sack" => Act::Sack,
         "post" => Act::Post,
         "drill" => Act::Drill,
+        "sit" | "bench" => Act::Sit,
+        "haul" => Act::Haul,
         _ => Act::Nothing,
     };
     let kind = match act {
-        Act::Sack => Kind::Townsman,
+        Act::Sack | Act::Haul => Kind::Townsman,
         Act::Post | Act::Drill => Kind::Guard,
+        Act::Sit if name == "bench" => Kind::Guard,
         _ => Kind::Townswoman,
     };
     let mut someone = Figure::new(
@@ -253,13 +258,15 @@ pub fn strip(world: &WorldPack, name: &str, aspect: f32, time: f32) -> Result<Sh
         State::standing(centre, if name == "turn" { facing } else { yaw }, 5),
     )
     .doing(act);
+    someone.state.seat = if name == "bench" { 0.44 } else { 0.0 };
     let look = Look::Ahead;
     {
         let wish = Wish {
             velocity: before,
             yaw,
             look,
-            act,
+            // Down only then.
+            act: if act == Act::Sit { Act::Nothing } else { act },
         };
         for _ in 0..240 {
             someone.state.advance(&someone.body, &wish, &ground, DT);

@@ -324,6 +324,15 @@ impl Builder<'_> {
                 [0.7; 3],
                 11,
             );
+            for end in [-1.0, 1.0] {
+                let leg = Lot {
+                    c: c + Vec2::from_angle(lot.yaw) * end,
+                    half: Vec2::new(0.05, 0.15),
+                    ..bench
+                };
+                let wood = Material::Timber;
+                self.block(leg, z - 0.1, z + 0.33, Shape::Box, wood, [0.6; 3], 12);
+            }
         }
     }
 

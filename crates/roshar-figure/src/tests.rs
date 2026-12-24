@@ -465,11 +465,11 @@ fn walks_without_high_steps() {
 #[test]
 fn acts_without_a_jump() {
     use Act::*;
-    const ALL: [Act; 7] = [Nothing, Talk, Browse, Basket, Sack, Post, Drill];
+    const ALL: [Act; 9] = [Nothing, Talk, Browse, Basket, Sack, Post, Drill, Sit, Haul];
     for (k, act) in ALL.into_iter().enumerate() {
         for next in ALL {
             for v in [0.0, 1.3] {
-                if v > 0.0 && (act == Drill || next == Drill) {
+                if v > 0.0 && [act, next].iter().any(|a| matches!(a, Drill | Sit)) {
                     continue;
                 }
                 let body = Body::default();
@@ -484,6 +484,33 @@ fn acts_without_a_jump() {
                 assert!(w.jolt < 0.20, "{what}: {}", show(&w));
             }
         }
+    }
+}
+
+/// Down on a bench or on the ground, and up again.
+#[test]
+fn sits_down_and_gets_up() {
+    let body = Body::default();
+    for seat in [0.0, 0.25, 0.44] {
+        let mut s = State::standing(DVec2::ZERO, 0.0, 4);
+        s.seat = seat;
+        let w = measure(&body, GROUNDS[0].1, s, 9.0, DT, |t| Wish {
+            act: if t > 1.0 && t < 5.0 {
+                Act::Sit
+            } else {
+                Act::Nothing
+            },
+            // It would rather go at once, but has to get up.
+            ..east(if t > 5.0 { 1.3 } else { 0.0 })
+        });
+        println!("{seat}: {}", show(&w));
+        check("sit", &w, 1.0);
+        // The first step is as sudden as any.
+        assert!(w.jolt < 0.10 && w.head < 0.02, "{seat}: {}", show(&w));
+        (s.act, s.sat) = (Act::Sit, 1.0);
+        let p = pose(&s, &body, &|_| 0.0);
+        let hips = p.joint(Joint::Pelvis).pos.z;
+        assert!((hips - seat - 0.10).abs() < 0.05, "{hips} over {seat}");
     }
 }
 

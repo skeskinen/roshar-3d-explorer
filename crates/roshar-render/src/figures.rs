@@ -9,7 +9,7 @@ mod sculpt;
 
 use std::{collections::HashMap, ops::Range};
 
-use glam::{DVec2, Mat3, Mat4, Vec3};
+use glam::{DVec2, DVec3, Mat3, Mat4, Quat, Vec3};
 use roshar_figure::{
     Act, Body, Follower, JOINTS, Joint, Pose, State, Xf,
     beast::{self, Beast, Treader},
@@ -21,7 +21,7 @@ use wgpu::util::DeviceExt;
 use crate::{DEPTH_FORMAT, SAMPLE_COUNT, View, lod::Frustum};
 use sculpt::{FigureVertex, Layer, Mesh, sculpt};
 
-pub use beasts::load;
+pub use beasts::{BRIDGE_M, bearers, load};
 pub use people::{piece, slot};
 
 const COMMON_WGSL: &str = include_str!("shaders/common.wgsl");
@@ -53,14 +53,17 @@ pub enum Kind {
     Guard,
     /// A draught animal, and the cart it may have.
     Bandback,
+    /// What a crew carries.
+    Bridge,
 }
 
 impl Kind {
-    pub const ALL: [Kind; 4] = [
+    pub const ALL: [Kind; 5] = [
         Kind::Townsman,
         Kind::Townswoman,
         Kind::Guard,
         Kind::Bandback,
+        Kind::Bridge,
     ];
 
     fn layers(self) -> Vec<Layer> {
@@ -69,12 +72,14 @@ impl Kind {
             Kind::Townswoman => people::townswoman(),
             Kind::Guard => people::guard(),
             Kind::Bandback => beasts::bandback(),
+            Kind::Bridge => beasts::bridge(),
         }
     }
 
     fn rest(self) -> [Xf; JOINTS] {
         match self {
             Kind::Bandback => beasts::rest(),
+            Kind::Bridge => [Xf::default(); JOINTS],
             _ => people::rest(),
         }
     }
@@ -232,7 +237,7 @@ impl Looks {
             Kind::Townswoman if likely(12, 0.30) => 1 << piece::HEADSCARF,
             Kind::Townswoman => either(8, 0.5, piece::BUN, piece::PLAIT),
             Kind::Guard => 1 << piece::SHORT_HAIR,
-            Kind::Bandback => 0,
+            Kind::Bandback | Kind::Bridge => 0,
         } | match kind {
             Kind::Townsman => {
                 maybe(9, 0.35, piece::BEARD)
@@ -248,7 +253,7 @@ impl Looks {
                 _ => 0,
             },
             Kind::Guard => maybe(9, 0.3, piece::BEARD),
-            Kind::Bandback => 0,
+            Kind::Bandback | Kind::Bridge => 0,
         };
         let hands = 1 << piece::HAND_L | 1 << piece::HAND_R;
         Self {
@@ -269,6 +274,8 @@ pub struct Figure {
     pub floor: Option<f32>,
     /// What a beast does; `state` has only its place then.
     pub beast: Option<Beast>,
+    /// The place of a thing, and how it is turned.
+    pub thing: Option<(DVec3, Quat)>,
 }
 
 impl Figure {
@@ -279,7 +286,7 @@ impl Figure {
             Kind::Townsman => (1.66 + 0.28 * size, 0.94),
             Kind::Townswoman => (1.54 + 0.24 * size, 0.89),
             Kind::Guard => (1.74 + 0.20 * size, 1.00),
-            Kind::Bandback => (1.45, 1.00),
+            Kind::Bandback | Kind::Bridge => (1.45, 1.00),
         };
         Self {
             kind,
@@ -292,7 +299,18 @@ impl Figure {
             state,
             floor: None,
             beast: None,
+            thing: None,
         }
+    }
+
+    /// A bridge that is carried, with the height of the shoulders under its middle.
+    pub fn bridge(at: DVec3, yaw: f32, pitch: f32, seed: u32) -> Self {
+        let state = State::standing(at.truncate(), yaw, seed);
+        let mut one = Self::new(Kind::Bridge, Folk::East, state);
+        let rot = Quat::from_rotation_z(yaw) * Quat::from_rotation_y(-pitch);
+        one.looks = Looks::beast(seed, false);
+        (one.thing, one.floor) = (Some((at, rot)), Some(at.z as f32));
+        one
     }
 
     /// A bandback, with a cart or without.
@@ -331,8 +349,8 @@ impl Figure {
             self.looks.pieces &= !(1 << piece::CAPE);
         }
         for (closed, open, fist) in [
-            (act.grips()[0], piece::HAND_L, piece::FIST_L),
-            (act.grips()[1], piece::HAND_R, piece::FIST_R),
+            (act.fists()[0], piece::HAND_L, piece::FIST_L),
+            (act.fists()[1], piece::HAND_R, piece::FIST_R),
         ] {
             if closed {
                 self.looks.pieces = self.looks.pieces & !(1 << open) | 1 << fist;
@@ -390,7 +408,7 @@ pub struct FigureRenderer {
     instances: wgpu::Buffer,
     models: HashMap<Kind, Model>,
     /// How to get from the resting body to the joint, by joint.
-    unrest: [[Mat4; JOINTS]; 2],
+    unrest: [[Mat4; JOINTS]; Kind::ALL.len()],
     figures: Vec<Figure>,
     tracks: Vec<Track>,
     pub(crate) ground: Ground,
@@ -578,7 +596,7 @@ impl FigureRenderer {
             texels: Vec::new(),
             instances,
             models: HashMap::new(),
-            unrest: [Kind::Townsman, Kind::Bandback].map(|k| {
+            unrest: Kind::ALL.map(|k| {
                 k.rest()
                     .map(|x| Mat4::from_rotation_translation(x.rot, x.pos).inverse())
             }),
@@ -635,7 +653,11 @@ impl FigureRenderer {
             let rel = flat.extend((z - view.eye.z) as f32 + 0.5 * height);
             let dist = rel.length().max(0.3);
             let px = height * focal_px / dist;
-            let around = f.beast.map_or(height, |b| beast::REACH * b.size);
+            let around = match (f.beast, f.thing) {
+                (Some(b), _) => beast::REACH * b.size,
+                (_, Some(_)) => BRIDGE_M + 0.5,
+                _ => height,
+            };
             let visible = frustum.intersects_aabb(rel - around, rel + around);
             if px < LEAST_PX || !(visible || dist < shadow_radius) {
                 continue;
@@ -662,7 +684,7 @@ impl FigureRenderer {
             let dt = view.time - track.time;
             // Far figures move in small steps that nobody sees.
             // A beast's feet need all of its steps.
-            let every = if f.beast.is_some() {
+            let every = if f.beast.is_some() || f.thing.is_some() {
                 0.0
             } else {
                 [0.0, 0.0, 0.03, 0.06][level]
@@ -678,7 +700,13 @@ impl FigureRenderer {
                 // The ground cache is only reached from here.
                 let ground = std::cell::RefCell::new(ground);
                 let ground = |xy: DVec2| (ground.borrow_mut())(xy);
-                track.pose = Some(if let Some(b) = &f.beast {
+                track.pose = Some(if let Some((origin, rot)) = f.thing {
+                    let joints = [Xf {
+                        pos: Vec3::ZERO,
+                        rot,
+                    }; JOINTS];
+                    Pose { origin, joints }
+                } else if let Some(b) = &f.beast {
                     track.treader.follow(b, &ground, dt.max(0.0))
                 } else if level < 2 && (0.0..0.5).contains(&dt) && !moved {
                     track.follower.follow(&f.state, &f.body, &ground, dt)
@@ -694,11 +722,13 @@ impl FigureRenderer {
             let origin = origin.as_vec3();
             for j in Joint::ALL {
                 let Xf { pos, rot } = p.joint(j);
-                let girth = f
-                    .beast
-                    .map_or_else(|| girth(&f.body, j), |b| Vec3::splat(b.size));
+                let girth = match (f.beast, f.thing) {
+                    (Some(b), _) => Vec3::splat(b.size),
+                    (_, Some(_)) => Vec3::ONE,
+                    _ => girth(&f.body, j),
+                };
                 let turn = Mat3::from_quat(rot) * Mat3::from_diagonal(girth);
-                let unrest = &self.unrest[f.beast.is_some() as usize][j as usize];
+                let unrest = &self.unrest[f.kind as usize][j as usize];
                 let m = Mat4::from_mat3_translation(turn, origin + pos) * *unrest;
                 let m = m.transpose();
                 self.texels
@@ -860,7 +890,7 @@ mod tests {
                 "{kind:?}: {count:?} triangles, {} vertices",
                 mesh.vertices.len()
             );
-            if kind == Kind::Bandback {
+            if matches!(kind, Kind::Bandback | Kind::Bridge) {
                 assert!(count[0] < 112_000 && count[3] < 7_000, "{count:?}");
                 continue;
             }

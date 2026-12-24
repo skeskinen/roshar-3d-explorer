@@ -24,6 +24,10 @@ pub enum Act {
     Post,
     /// Thrusts and parries with a spear, over and over. Figures whose `clock` is the same do it together.
     Drill,
+    /// Sits on something as high as `State::seat`: on the ground with its knees drawn up.
+    Sit,
+    /// Carries a beam on its shoulders with others, both hands on a bar before it.
+    Haul,
 }
 
 /// Seconds for one round of the drill.
@@ -70,6 +74,14 @@ impl Act {
         }
     }
 
+    /// Which hands are closed.
+    pub fn fists(self) -> [bool; 2] {
+        match self {
+            Act::Haul => [true, true],
+            _ => self.grips(),
+        }
+    }
+
     /// How far the left foot stands before the right one.
     pub(crate) fn stagger(self) -> f32 {
         match self {
@@ -85,6 +97,7 @@ impl State {
         match self.act {
             Act::Browse => 0.42 + 0.14 * self.drift(31, 3.0),
             Act::Basket => 0.05,
+            Act::Sit => 0.10 + 0.12 * self.drift(34, 5.0),
             Act::Talk => 0.07 * self.drift(32, 0.8) * self.speaks(),
             _ => 0.0,
         }
@@ -109,6 +122,47 @@ impl State {
         t.grips = self.act.grips().map(|g| g as u8 as f32);
         match self.act {
             Act::Nothing => {}
+            Act::Sit => {
+                // From the ground to a bench.
+                let up = (self.seat / (0.44 * s)).clamp(0.0, 1.1);
+                let mix = |low: f32, high: f32| low + (high - low) * up;
+                let down = smooth(0.0, 1.0, self.sat);
+                // Over the feet for as long as it can.
+                let back = smooth(0.25, 1.0, self.sat);
+                let lean = 0.75 * (std::f32::consts::PI * self.sat).sin().max(0.0);
+                t.pelvis += vec3(mix(-0.37, -0.35) * back, 0.0, mix(-0.80, -0.385) * down) * s;
+                t.pelvis_rot *= Quat::from_rotation_y(0.6 * lean - mix(0.16, 0.06) * down);
+                t.spine *= Quat::from_rotation_y(0.4 * lean + mix(0.24, 0.16) * down);
+                t.chest *= Quat::from_rotation_y(mix(0.16, 0.10) * down);
+                let level = Quat::from_rotation_y(-lean - mix(0.24, 0.20) * down);
+                t.neck *= Quat::IDENTITY.slerp(level, 0.6);
+                t.head *= Quat::IDENTITY.slerp(level, 0.4);
+                t.hands = [0, 1].map(|k| {
+                    let side = [1.0f32, -1.0][k];
+                    // Forearms on the knees, or hands on the thighs.
+                    let low = vec3(0.385, -0.050 * side, -0.165);
+                    let to = low.lerp(vec3(0.325, -0.040 * side, -0.335), up.min(1.0));
+                    let on = hold(to, vec3(-0.3, side * 0.7, -0.6), palm(side, -0.7));
+                    let h = t.hands[k];
+                    let ahead = vec3(0.30, side * 0.02, -0.40) * s;
+                    // Reaching ahead on the way.
+                    let way = h.wrist.lerp(ahead, smooth(0.0, 0.5, self.sat));
+                    Hold {
+                        wrist: way.lerp(on.wrist, back),
+                        elbow: h.elbow.lerp(on.elbow, back).normalize_or(on.elbow),
+                        hand: h.hand.slerp(on.hand, back),
+                    }
+                });
+            }
+            Act::Haul => {
+                t.hands = [1.0f32, -1.0].map(|side| {
+                    let to = vec3(0.205, side * 0.055, 0.035);
+                    hold(to, vec3(0.1, side * 0.35, -0.9), palm(side, 1.45))
+                });
+                t.clavicles = [1.0f32, -1.0].map(|side| Quat::from_rotation_x(side * 0.07));
+                t.chest = Quat::IDENTITY.slerp(t.chest, 0.4);
+                t.neck *= Quat::from_rotation_y(0.10);
+            }
             Act::Talk => {
                 let speaks = self.speaks() * still;
                 for (k, side) in [1.0f32, -1.0].into_iter().enumerate() {
