@@ -277,8 +277,9 @@ sold): realistic and weathered, not cartoonish. Six pictures come with the fetch
   *Done: the tarnback, invented: a grazer 7 m tall on eight stilts, with rain and a garden in its bowl of a shell.
   `roshar_figure::tarnback` has its bones and walk, `tread.rs` the stepping that it shares with the bandback,
   `figures/giants.rs` its body. `wild.rs` puts groups of two to four in level open country, away from people; in a
-  highstorm they let themselves down. Their steps are heard. `--strip tarnbacks`, `--preset tarnbacks`. Left: a
-  hunter in the chasms, something that flies over the coasts.*
+  highstorm they let themselves down. Their steps are heard. `--strip tarnbacks`, `--preset tarnbacks`. Flocks
+  of sheetwings, flat gliders with long tails, go round over the coasts and call (`roshar_figure::sheetwing`,
+  `figures/flyers.rs`, `flocks.rs`, `--strip sheetwings`); they flee from storms. Left: a hunter in the chasms.*
 - [ ] **6.7 More people**: Alethi soldiers and bridge crews, townsfolk dressed by nation, Shardbearers in
   Plate, Fused, and chulls pulling carts. *Needs 6.3.*
   *Done: men, women, children and town guards (`figures::Kind`), with pieces of clothing they may have or lack and

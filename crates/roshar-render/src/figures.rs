@@ -4,6 +4,7 @@
 //! buffers do not exist in WebGL2.
 
 mod beasts;
+mod flyers;
 mod giants;
 mod people;
 mod sculpt;
@@ -15,6 +16,7 @@ use roshar_figure::{
     Act, Body, Follower, JOINTS, Joint, Pose, State, Xf,
     beast::{self, Beast, Treader},
     pose,
+    sheetwing::{self, Sheetwing},
     tarnback::Tarnback,
 };
 use roshar_pack::WorldPack;
@@ -59,17 +61,20 @@ pub enum Kind {
     Bandback,
     /// A giant with a bowl on its back.
     Tarnback,
+    /// Flat, and in the air.
+    Sheetwing,
     /// What a crew carries.
     Bridge,
 }
 
 impl Kind {
-    pub const ALL: [Kind; 6] = [
+    pub const ALL: [Kind; 7] = [
         Kind::Townsman,
         Kind::Townswoman,
         Kind::Guard,
         Kind::Bandback,
         Kind::Tarnback,
+        Kind::Sheetwing,
         Kind::Bridge,
     ];
 
@@ -80,6 +85,7 @@ impl Kind {
             Kind::Guard => people::guard(),
             Kind::Bandback => beasts::bandback(),
             Kind::Tarnback => giants::tarnback(),
+            Kind::Sheetwing => flyers::sheetwing(),
             Kind::Bridge => beasts::bridge(),
         }
     }
@@ -88,6 +94,7 @@ impl Kind {
         match self {
             Kind::Bandback => beasts::rest(),
             Kind::Tarnback => roshar_figure::tarnback::rest(),
+            Kind::Sheetwing => roshar_figure::sheetwing::rest(),
             Kind::Bridge => [Xf::default(); JOINTS],
             _ => people::rest(),
         }
@@ -203,6 +210,20 @@ impl Looks {
         }
     }
 
+    fn sheetwing(seed: u32) -> Self {
+        let mut colours = [Vec3::splat(0.2); SLOTS];
+        let mut set = |slot: u8, from: &[u32], k: u32| {
+            colours[slot as usize] = pick(from, seed, k);
+        };
+        // The bars go with the back.
+        let sort = (chance(seed, 1) * 3.0) as usize % 3;
+        set(slot::COAT, &[[0x2E4A58, 0x54403A, 0x3C4A3C][sort]], 2);
+        set(slot::TRIM, &[[0x7FB0AE, 0xC88A50, 0xA8A860][sort]], 3);
+        set(slot::SKIN, &[0xC9C2AC, 0xBFB8B0, 0xD0C4A4], 4);
+        set(slot::IRIS, &[0x120E0C], 5);
+        Self { colours, pieces: 0 }
+    }
+
     fn tarnback(seed: u32) -> Self {
         let mut colours = [Vec3::splat(0.2); SLOTS];
         let mut set = |slot: u8, from: &[u32], k: u32| {
@@ -272,7 +293,7 @@ impl Looks {
             Kind::Townswoman if likely(12, 0.30) => 1 << piece::HEADSCARF,
             Kind::Townswoman => either(8, 0.5, piece::BUN, piece::PLAIT),
             Kind::Guard => 1 << piece::SHORT_HAIR,
-            Kind::Bandback | Kind::Tarnback | Kind::Bridge => 0,
+            Kind::Bandback | Kind::Tarnback | Kind::Sheetwing | Kind::Bridge => 0,
         } | match kind {
             Kind::Townsman => {
                 maybe(9, 0.35, piece::BEARD)
@@ -288,7 +309,7 @@ impl Looks {
                 _ => 0,
             },
             Kind::Guard => maybe(9, 0.3, piece::BEARD),
-            Kind::Bandback | Kind::Tarnback | Kind::Bridge => 0,
+            Kind::Bandback | Kind::Tarnback | Kind::Sheetwing | Kind::Bridge => 0,
         };
         let hands = 1 << piece::HAND_L | 1 << piece::HAND_R;
         Self {
@@ -303,6 +324,7 @@ impl Looks {
 pub enum Creature {
     Bandback(Beast),
     Tarnback(Tarnback),
+    Sheetwing(Sheetwing),
 }
 
 impl Creature {
@@ -310,6 +332,7 @@ impl Creature {
         match self {
             Creature::Bandback(b) => b.size,
             Creature::Tarnback(b) => b.size,
+            Creature::Sheetwing(b) => b.size,
         }
     }
 
@@ -318,6 +341,7 @@ impl Creature {
         match self {
             Creature::Bandback(b) => beast::REACH * b.size,
             Creature::Tarnback(b) => roshar_figure::tarnback::REACH * b.size,
+            Creature::Sheetwing(b) => sheetwing::REACH * b.size,
         }
     }
 }
@@ -347,7 +371,7 @@ impl Figure {
             Kind::Townsman => (1.66 + 0.28 * size, 0.94),
             Kind::Townswoman => (1.54 + 0.24 * size, 0.89),
             Kind::Guard => (1.74 + 0.20 * size, 1.00),
-            Kind::Bandback | Kind::Tarnback | Kind::Bridge => (1.45, 1.00),
+            Kind::Bandback | Kind::Tarnback | Kind::Sheetwing | Kind::Bridge => (1.45, 1.00),
         };
         Self {
             kind,
@@ -383,6 +407,16 @@ impl Figure {
         one.body.height_m = 1.45 * b.size;
         one.beast = Some(Creature::Bandback(b));
         one.looks = Looks::beast(b.seed, cart);
+        one
+    }
+
+    pub fn sheetwing(b: Sheetwing) -> Self {
+        let state = State::standing(b.pos.truncate(), b.yaw, b.seed);
+        let mut one = Self::new(Kind::Sheetwing, Folk::East, state);
+        one.body.height_m = 2.2 * b.size;
+        one.floor = Some(b.pos.z as f32);
+        one.beast = Some(Creature::Sheetwing(b));
+        one.looks = Looks::sheetwing(b.seed);
         one
     }
 
@@ -699,7 +733,7 @@ impl FigureRenderer {
     }
 
     /// The figures from now on. One that keeps its place in the list is followed from frame to frame.
-    pub fn set(&mut self, all: [&[Figure]; 3]) {
+    pub fn set(&mut self, all: [&[Figure]; 4]) {
         self.figures.clear();
         self.figures.extend(self.posed.map(|p| p.0));
         for some in all {
@@ -812,6 +846,7 @@ impl FigureRenderer {
                 } else if let Some(b) = &f.beast {
                     match b {
                         Creature::Bandback(b) => track.treader.follow(b, &ground, dt.max(0.0)),
+                        Creature::Sheetwing(b) => sheetwing::pose(b),
                         Creature::Tarnback(b) => {
                             let pose = track.giant.follow(b, &ground, dt.max(0.0));
                             let near = track.giant.landed.drain(..).filter(|_| dist < HEARD_M);
@@ -1002,7 +1037,10 @@ mod tests {
                 "{kind:?}: {count:?} triangles, {} vertices",
                 mesh.vertices.len()
             );
-            if matches!(kind, Kind::Bandback | Kind::Tarnback | Kind::Bridge) {
+            if matches!(
+                kind,
+                Kind::Bandback | Kind::Tarnback | Kind::Sheetwing | Kind::Bridge
+            ) {
                 assert!(count[0] < 112_000 && count[3] < 7_000, "{count:?}");
                 continue;
             }

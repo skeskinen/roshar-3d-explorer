@@ -10,6 +10,7 @@ mod act;
 pub mod beast;
 mod follow;
 mod gait;
+pub mod sheetwing;
 mod skeleton;
 mod solve;
 mod state;

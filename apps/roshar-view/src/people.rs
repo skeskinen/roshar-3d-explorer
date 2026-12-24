@@ -2,7 +2,9 @@
 
 use anyhow::{Context, Result, bail};
 use glam::{DVec2, Vec2};
-use roshar_figure::{Act, Look, State, Wish, beast::Beast, tarnback::Tarnback};
+use roshar_figure::{
+    Act, Look, State, Wish, beast::Beast, sheetwing::Sheetwing, tarnback::Tarnback,
+};
 use roshar_gen::camera_ground_z as ground_z;
 use roshar_pack::WorldPack;
 use roshar_render::{
@@ -34,6 +36,7 @@ pub const STRIPS: &[&str] = &[
     "bench",
     "haul",
     "tarnbacks",
+    "sheetwings",
 ];
 
 /// Moments in a strip.
@@ -180,6 +183,43 @@ fn crowd(world: &WorldPack, aspect: f32, time: f32) -> ShotSpec {
     shot
 }
 
+/// Six that glide and beat their wings, from the side, below and above.
+fn sheetwings(world: &WorldPack, aspect: f32, time: f32) -> ShotSpec {
+    let centre = level_ground(world, 8.0);
+    let front = DVec2::from_angle(FACING);
+    let along = front.perp();
+    let up = ground_z(world, centre) + 9.0;
+    let figures = (0..6u32)
+        .map(|k| {
+            let (column, row) = ((k % 3) as f64, (k / 3) as f64);
+            let at = centre + along * (4.2 * column - 4.2);
+            Figure::sheetwing(Sheetwing {
+                pos: at.extend(up + 1.6 - 3.2 * row),
+                yaw: along.to_angle() as f32 + [0.0, -1.0, 2.2][k as usize % 3],
+                climb: 0.1,
+                bank: [[0.0, 0.7, -0.6], [0.8, 0.2, 0.9]][k as usize / 3][k as usize % 3],
+                beat: k as f32 * 1.05,
+                effort: if k % 2 == 0 { 0.9 } else { 0.2 },
+                size: 1.0,
+                seed: 11 + 7 * k,
+            })
+        })
+        .collect();
+    let mut shot = shot(
+        world,
+        ("strip", "strip.png", "Sheetwings"),
+        centre,
+        7.0,
+        front,
+        (aspect, time),
+        figures,
+    );
+    let on = centre.extend(up);
+    let eye = on + (front * 13.0).extend(0.0);
+    shot.view = look_at_view(eye, on, 40.0, aspect, time);
+    shot
+}
+
 /// Two that walk, one that has let itself down, and people beside them.
 fn tarnbacks(world: &WorldPack, aspect: f32, time: f32) -> ShotSpec {
     let centre = level_ground(world, 16.0);
@@ -267,6 +307,9 @@ fn beasts(world: &WorldPack, carts: bool, aspect: f32, time: f32) -> ShotSpec {
 pub fn strip(world: &WorldPack, name: &str, aspect: f32, time: f32) -> Result<ShotSpec> {
     if name == "crowd" {
         return Ok(crowd(world, aspect, time));
+    }
+    if name == "sheetwings" {
+        return Ok(sheetwings(world, aspect, time));
     }
     if name == "tarnbacks" {
         return Ok(tarnbacks(world, aspect, time));

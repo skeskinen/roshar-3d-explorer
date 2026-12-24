@@ -19,13 +19,15 @@ pub enum Sort {
     Glass,
     /// Of something as heavy as a house.
     Giant,
+    /// Of a flyer.
+    Cry,
     /// Thunder nearby and far away.
     Crack,
     Thunder,
 }
 
 impl Sort {
-    pub const COUNT: usize = 10;
+    pub const COUNT: usize = 11;
     pub const ALL: [Sort; Self::COUNT] = [
         Sort::Stone,
         Sort::Earth,
@@ -35,6 +37,7 @@ impl Sort {
         Sort::Water,
         Sort::Glass,
         Sort::Giant,
+        Sort::Cry,
         Sort::Crack,
         Sort::Thunder,
     ];
@@ -145,6 +148,15 @@ pub fn shot(sort: Sort, form: u32) -> Sound {
             grains(d, &mut s, 0.25, 0.8, 26, 0.07, (1_500.0, 5_000.0));
             (s, 0.6)
         }
+        Sort::Cry => {
+            // Hollow, like wind over the mouth of a jar: up quickly, then down, and once more but lower.
+            let mut s = silence(1.7);
+            let hz = d.range(620.0, 780.0);
+            let (second, lower) = (d.range(0.45, 0.62), d.range(0.78, 0.9));
+            hoot(d, &mut s, 0.0, 1.0, hz, 0.42);
+            hoot(d, &mut s, second, 0.6, hz * lower, 0.65);
+            (s, 0.45)
+        }
         Sort::Crack => {
             let mut s = silence(7.0);
             for _ in 0..7 {
@@ -199,6 +211,21 @@ fn knock(dice: &mut Dice, s: &mut Sound, at: f32, size: f32, hz: f32, long: f32)
     let mut f = Filter::default();
     add(s, at, long * 8.0, |t| {
         size * f.go(Pass::Band, hz, 0.9, dice.range(-1.0, 1.0)) * (-t / long).exp()
+    });
+}
+
+/// A breathy tone that rises to `hz` and sinks again.
+fn hoot(dice: &mut Dice, s: &mut Sound, at: f32, size: f32, hz: f32, long: f32) {
+    let mut turn = 0.0f32;
+    let mut breath = Filter::default();
+    add(s, at, long, |t| {
+        let u = t / long;
+        let bow = (u * std::f32::consts::PI).sin();
+        let now = hz * (0.72 + 0.28 * (u * 2.6).min(1.0) - 0.30 * (u - 0.4).max(0.0));
+        turn += TAU * now * (1.0 + 0.012 * (t * 34.0).sin()) / RATE as f32;
+        let tone = turn.sin() + 0.28 * (2.0 * turn).sin() + 0.10 * (3.0 * turn).sin();
+        let air = breath.go(Pass::Band, now * 1.5, 1.2, dice.range(-1.0, 1.0));
+        size * bow.powf(0.7) * (tone + 0.8 * air)
     });
 }
 

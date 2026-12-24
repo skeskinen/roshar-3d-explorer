@@ -235,6 +235,7 @@ fn record(
         } else {
             nearby.lightning.clear();
             nearby.treads.clear();
+            nearby.cries.clear();
         }
         let (levels, shots) = explorer.listen(&nearby, dt);
         mixer.set(levels);

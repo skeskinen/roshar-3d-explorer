@@ -279,6 +279,11 @@ impl Ears {
             let shot = self.shot(Sort::Giant, Level { gain, ..level });
             self.coming.push((way.length() / SOUND, shot));
         }
+        for way in &m.nearby.cries {
+            let level = Level::at(0.35, 25.0, way.length(), right(m.view, way.truncate()));
+            let shot = self.shot(Sort::Cry, level);
+            self.coming.push((way.length() / SOUND, shot));
+        }
         let storm = m.weather.highstorm * (1.0 - m.realm) * thin(m.altitude as f32);
         if storm < 0.2 {
             self.thunder = 1.5;
