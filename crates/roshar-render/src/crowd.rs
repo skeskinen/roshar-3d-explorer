@@ -176,24 +176,33 @@ impl Block {
     pub fn is_house(&self) -> bool {
         use Material::*;
         let flat = self.half.x.min(self.half.y);
-        flat > 1.3
-            && self.half.x.max(self.half.y) < 60.0
-            && self.half.z > 1.1
-            && matches!(
-                self.shape,
-                Shape::Box | Shape::GableHouse | Shape::StormWedge | Shape::Cylinder | Shape::Dome
-            )
-            && matches!(
-                self.material,
-                CremStone
-                    | DarkAshlar
-                    | PaleLimestone
-                    | Timber
-                    | Canvas
-                    | OchrePlaster
-                    | Facade
-                    | Lattice
-            )
+        // Eaves of leaves around a hut.
+        let hut = self.shape == Shape::Cylinder && self.material == StormRoof && self.half.x > 4.0;
+        // Houses in the Purelake are low.
+        let clay = self.shape == Shape::Cylinder && self.material == OchrePlaster && flat > 1.9;
+        hut || clay
+            || flat > 1.3
+                && self.half.x.max(self.half.y) < 60.0
+                && self.half.z > 1.1
+                && matches!(
+                    self.shape,
+                    Shape::Box
+                        | Shape::GableHouse
+                        | Shape::StormWedge
+                        | Shape::Cylinder
+                        | Shape::Dome
+                )
+                && matches!(
+                    self.material,
+                    CremStone
+                        | DarkAshlar
+                        | PaleLimestone
+                        | Timber
+                        | Canvas
+                        | OchrePlaster
+                        | Facade
+                        | Lattice
+                )
     }
 }
 
@@ -225,12 +234,12 @@ fn build(world: &WorldPack, key: Key, cells: &[Arc<ReadyCell>]) -> Option<Chunk>
         return None;
     }
 
-    // Height at every other metre; not a number in water.
+    // Height at every other metre; not a number in deep water.
     const H: i32 = N / 2 + 1;
     let heights: Vec<f32> = (0..H * H)
         .map(|i| {
             let p = low + DVec2::new((i % H) as f64, (i / H) as f64) * 2.0;
-            roshar_gen::dry_ground(world, p).unwrap_or(f32::NAN)
+            roshar_gen::walkable(world, p).unwrap_or(f32::NAN)
         })
         .collect();
     let ground = |x: i32, y: i32| {
@@ -1093,7 +1102,7 @@ impl Crowd {
             _ => 1.0 - 0.85 * weather.night,
         };
         let here = eye.truncate();
-        let high = eye.z - world.sample_macro_height(here) as f64 > 900.0;
+        let high = eye.z - world.sample_macro_height(here).max(0.0) as f64 > 900.0;
         let dt = dt.min(0.1);
         if let Some(scene) = world.active_scene() {
             // It brings its own people.

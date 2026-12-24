@@ -115,6 +115,19 @@ pub fn dry_ground(world: &WorldPack, xy: DVec2) -> Option<f32> {
     (!geo.is_water && z.is_finite() && z > roshar_pack::SEA_LEVEL_M + 0.2).then_some(z)
 }
 
+/// Where people go about on foot: dry ground, and the bottom of the Purelake.
+pub fn walkable(world: &WorldPack, xy: DVec2) -> Option<f32> {
+    let geo = geology::geo_sample(world, xy);
+    if geo.ground == roshar_pack::Ground::PurelakeWater {
+        return Some(geo.height - KNEES_M);
+    }
+    let z = habitation::flattened_height(xy, geo.height, world.all_spots(), |_| {});
+    (!geo.is_water && z.is_finite() && z > roshar_pack::SEA_LEVEL_M + 0.2).then_some(z)
+}
+
+/// How far people sink in where the ground is drawn at the surface of shallow water.
+const KNEES_M: f32 = 0.5;
+
 /// What there is at one point of the ground, with everything that people made of it.
 #[derive(Clone, Copy, Debug)]
 pub struct Site {
@@ -147,9 +160,8 @@ pub fn site(world: &WorldPack, xy: DVec2) -> Site {
 
 /// What someone on foot stands on at `xy`: its height, and whether water or beads are too deep there to wade.
 pub fn footing(world: &WorldPack, xy: DVec2, shadesmar: bool) -> (f32, bool) {
-    /// As deep as people go in, and how far they sink in where the ground is drawn at the surface.
+    /// As deep as people go in.
     const WADE_M: f32 = 0.8;
-    const KNEES_M: f32 = 0.5;
     if shadesmar {
         let z = shadesmar::ground_z(world, xy) as f32;
         return (z, z < 0.05);

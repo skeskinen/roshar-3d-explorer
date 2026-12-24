@@ -1008,7 +1008,7 @@ impl Ground {
         let mut at = |dx: i32, dy: i32| {
             let key = (cell.x as i32 + dx, cell.y as i32 + dy);
             *self.0.entry(key).or_insert_with(|| {
-                roshar_gen::sample_height(world, DVec2::new(key.0 as f64, key.1 as f64))
+                roshar_gen::footing(world, DVec2::new(key.0 as f64, key.1 as f64), false).0
             })
         };
         let south = at(0, 0) + (at(1, 0) - at(0, 0)) * t.x;

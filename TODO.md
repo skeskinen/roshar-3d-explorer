@@ -227,7 +227,7 @@ Arriving at a place through an event shows the place as it was then.
   - [x] Narak: four plateaus with chasms between instead of a pit (`roshar_gen::narak_ground`), ruins under crem, the
     old tower, barracks, a wall and bridges (`city::narak`)
   - [x] The monastery in Shinovar on a hill of rock (`monastery_ground`, `city::shin`), the village on Relu-na
-    (`city::relu`), houses like rockbuds in all villages of the Purelake (`purelake.rs`), tents in the staging camps
+    (`city::relu`), houses like rockbuds in all villages of the Purelake (`purelake.rs`) with people wading between them, tents in the staging camps
 - [x] **5.3 Kholinar**: the four gates that had no road lead to the villages around the city, one of them over the
   river, and each windblade is one smooth solid (`city::blade`, shapes `Blade0` to `Blade3`).
 - [x] **5.4 The warcamps**: ten camps in craters whose rims are part of the terrain (`crater_rim` in `geology.rs`),
@@ -279,19 +279,9 @@ sold): realistic and weathered, not cartoonish. Six pictures come with the fetch
   0.5 million at 1920x1080. Speed on real hardware is unmeasured. The strips showed walkers lifting the leading
   foot 13 cm just before it lands; that is fixed and tested. The start of a quick walk passes its test of
   calmness only narrowly.
-
-  *For 6.3 to 6.6 and the named kinds in 6.7: characters and creatures of the books are not modelled here. What
-  is drawn instead is of our own design, with its own name, shape and colours. The entries below say what each was
-  meant to be; the next session designs something new for the same part.*
-- [ ] **6.3 Parshendi warriors** (warform). Tall and heavily built, dark grey ridged carapace grown over
-  shoulders, chest, forearms and shins, a helmet-like plate over the skull, marbled skin in white and
-  red or black and red, a brown leather kilt and belt, bare feet, spears and axes. Vary them.
-  *Needs 6.2.*
-- [ ] **6.4 Kaladin.** The game is seen through his eyes and shows only his hands, in broken shackles with
-  chain. Base the rest on the books: tall, dark shoulder-length wavy hair, slave brands on the forehead,
-  bridgeman's vest and sandals; later the blue uniform and spear. *Needs 6.2.*
-- [ ] **6.5 Syl.** A small glowing young woman in blue-white, hair drifting, a flowing dress that dissolves
-  into mist at the hem; also a ribbon of light trailing sparks. *Needs 6.2, 4.2.*
+- [x] **6.3 to 6.5 Characters of the books.** *Not made, by decision: well-known characters and creatures belong to
+  their author. Soldiers of no name, townsfolk, guards and animals of our own fill the world instead, and one walks
+  through it as a traveller of no name.*
 - [x] **6.6 A giant animal**, in place of the one of the books. *Needs 6.2.*
   *Done: the tarnback, invented: a grazer 7 m tall on eight stilts, with rain and a garden in its bowl of a shell.
   `roshar_figure::tarnback` has its bones and walk, `tread.rs` the stepping that it shares with the bandback,
@@ -300,7 +290,7 @@ sold): realistic and weathered, not cartoonish. Six pictures come with the fetch
   of sheetwings, flat gliders with long tails, go round over the coasts and call (`roshar_figure::sheetwing`,
   `figures/flyers.rs`, `flocks.rs`, `--strip sheetwings`); they flee from storms. Left: a hunter in the chasms.*
 - [ ] **6.7 More people**: Alethi soldiers and bridge crews, townsfolk dressed by nation, Shardbearers in
-  Plate, Fused, and chulls pulling carts. *Needs 6.3.*
+  Plate, Fused, and chulls pulling carts.
   *Done: men, women, children and town guards (`figures::Kind`), with pieces of clothing they may have or lack and
   the colours of four regions (`figures::Folk`), all invented. Skirts are `Layer::draped`: they follow both legs by
   height and side. Carts and travellers go on the roads between towns (`traffic.rs`), pulled by the bandback, a
@@ -308,7 +298,7 @@ sold): realistic and weathered, not cartoonish. Six pictures come with the fetch
   graze in the pens of the warcamps and beside shepherds' huts (`herd.rs`). Left: carts in the streets of cities,
   which are not known as lines.*
 - [ ] **6.8 Actions**: spear drill, fighting, carrying a bridge as a crew, sitting, talking, flying by
-  Lashing. *Needs 6.3.*
+  Lashing.
   *Done: `roshar_figure::Act` (talking, handling wares, carrying a basket or a sack, holding a spear, a spear drill
   for two hands). An action only sets targets; `Follower` makes the way between any two of them. Hands close on what
   they hold and turn along it. Towns use them, and squads drill in the warcamps. People sit on benches, beside walls
@@ -323,7 +313,7 @@ sold): realistic and weathered, not cartoonish. Six pictures come with the fetch
   have `[[people]]`: groups that stand about, stand in ranks or fight with spears. Soldiers of no name are in five
   scenes, among them a new one of the last battle before Vedenar. People also use stairs, quays and bridges:
   `roshar_render::footways` finds what can be reached from the ground step by step, one height for each square metre,
-  so nobody passes under a bridge that others cross. Left: upper floors; the attackers in the Battle of Kholinar, once there are figures for them (6.5).*
+  so nobody passes under a bridge that others cross. Left: upper floors; the attackers in the Battle of Kholinar, who have no figures.*
 
 ## 7. Later
 

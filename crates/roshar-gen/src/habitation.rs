@@ -4586,6 +4586,9 @@ mod tests {
             }
             for roof in roofs {
                 assert_eq!(crate::sample_height(world, at(roof)), PURELAKE_WATER_Z);
+                let bed = crate::walkable(world, at(roof)).expect("people wade there");
+                assert_eq!(bed, crate::footing(world, at(roof), false).0);
+                assert!((0.2..0.8).contains(&(PURELAKE_WATER_Z - bed)));
                 let here = || {
                     (solids.iter().filter(round))
                         .filter(|s| s.pos.truncate().distance(roof.pos.truncate()) < 0.01)

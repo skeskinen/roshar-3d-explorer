@@ -161,7 +161,7 @@ impl Flocks {
         *fled += (goal - *fled).clamp(-dt / FLIGHT_S, dt / FLIGHT_S);
         let fled = *fled;
         let here = eye.truncate();
-        if fled >= 1.0 || eye.z - world.sample_macro_height(here) as f64 > FAR_M {
+        if fled >= 1.0 || eye.z - world.sample_macro_height(here).max(0.0) as f64 > FAR_M {
             return;
         }
         let low = ((here - FAR_M) / SQUARE_M).floor().as_ivec2();
