@@ -1148,6 +1148,7 @@ pub fn apply_habitation_mod(xy: DVec2, geo: &GeoSample, ctx: &ZoneHabContext<'_>
                     CityGround::Yard => Ground::TroddenEarth,
                     CityGround::Glacis if ground != Ground::Cobble => Ground::TroddenEarth,
                     CityGround::Park => geo.ground,
+                    CityGround::Garden => city.garden_ground(to, site.biome == Biome::Shinovar),
                     _ => ground,
                 };
             }

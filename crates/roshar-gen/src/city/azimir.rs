@@ -329,7 +329,7 @@ impl Builder<'_> {
             let d = Vec2::from_angle(a);
             for i in 0..STEPS {
                 let at = |i: usize| {
-                    let (r, z) = on(i as f32 / STEPS as f32 * last, 1.9);
+                    let (r, z) = on(i as f32 / STEPS as f32 * last, 3.0);
                     (o + d * r).extend(z)
                 };
                 let dark = [0.70, 0.55, 0.30];
@@ -337,15 +337,15 @@ impl Builder<'_> {
             }
         }
         for t in [30.0f32, 52.5, 67.5] {
-            let (r, z) = on(t.to_radians(), 0.6);
+            let (r, z) = on(t.to_radians(), 1.9);
             const PIECES: usize = 48;
             for a in around(PIECES, 0.5) {
                 let piece = Lot {
                     c: o + Vec2::from_angle(a) * (r + 0.2),
-                    half: Vec2::new(r * TAU * 0.5 / PIECES as f32 + 0.1, 0.6),
+                    half: Vec2::new(r * TAU * 0.5 / PIECES as f32 + 0.1, 1.3),
                     yaw: a + FRAC_PI_2,
                 };
-                self.block(piece, z - 0.5, z + 0.6, Shape::Box, bronze, BRONZE, 7);
+                self.block(piece, z - 1.6, z + 0.5, Shape::Box, bronze, BRONZE, 7);
             }
         }
         // Daylight falls in through the lantern.

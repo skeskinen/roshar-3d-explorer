@@ -74,6 +74,8 @@ pub(crate) enum CityGround {
     Street,
     Yard,
     Park,
+    /// Tended by the people of the town (`gardens`).
+    Garden,
     /// In front of the wall.
     Glacis,
     /// Around a house outside the wall.
@@ -89,6 +91,8 @@ pub(crate) struct City {
     raster: Vec<CityGround>,
     /// Outlines of all blocks between the streets, and what is added to their storeys.
     blocks: Vec<(Vec<Vec2>, f32)>,
+    /// Blocks without houses.
+    gardens: Vec<Vec<Vec2>>,
     camp: Option<Warcamp>,
     built: OnceLock<Built>,
 }
@@ -99,6 +103,7 @@ mod blade;
 mod camp;
 mod crypts;
 mod fronts;
+mod gardens;
 pub(crate) use fronts::NEAR;
 mod kasitor;
 mod kharbranth;
@@ -161,6 +166,7 @@ impl City {
             blocks: (plan.blocks.iter())
                 .map(|b| (grown(b, STREET_TRIM_M), 0.0))
                 .collect(),
+            gardens: Vec::new(),
             camp: None,
             built: OnceLock::new(),
         };
@@ -213,6 +219,11 @@ impl City {
                 let middle = block.iter().sum::<Vec2>() / block.len() as f32;
                 if (plan.parks.iter()).any(|a| polygon_distance(a, middle) < 0.0) {
                     city.fill(&block, CityGround::Park);
+                    continue;
+                }
+                if gardens::is_garden(plan, &block, middle) {
+                    city.fill(&block, CityGround::Garden);
+                    city.gardens.push(block);
                     continue;
                 }
                 city.fill(&block, CityGround::Yard);
@@ -459,6 +470,7 @@ impl<'a> Builder<'a> {
         self.stairs();
         self.piers();
         self.civics();
+        self.town_gardens();
         if self.city.plan.settlement == KHOLINAR {
             self.palace();
             self.monastery();
