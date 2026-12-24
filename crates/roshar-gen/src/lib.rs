@@ -37,6 +37,7 @@ mod purelake;
 mod rall_ground;
 mod rift;
 mod roads;
+mod ruins;
 pub mod shadesmar;
 mod ships;
 mod surface;
@@ -57,7 +58,8 @@ use roshar_pack::{NODE_QUADS, NODE_VERTS, NodeId, WorldPack, ZonePack};
 pub use city::{WINDBLADES, drill_lanes, pens, windblade};
 pub use geology::find_horneater_pool_vista;
 pub use habitation::{
-    find_nearest_shepherd_hut, find_river_confluence_vista, find_river_lait_vista,
+    find_nearest_shepherd_hut, find_river_confluence_vista, find_river_lait_vista, town_radius_m,
+    villages,
 };
 pub use hydrology::{HydrologyReport, verify_world_hydrology};
 pub use objects::{
@@ -65,6 +67,7 @@ pub use objects::{
     generate_object_cell, object_cell_ground_span, objects_in_node, solid_shrinks_with_distance,
 };
 pub use rall_ground::{ROOF_HALF_M, ROOF_M, overhang, shade_reach_m};
+pub use ruins::ruins;
 pub use surface::{
     REGION_TEXELS, SURFACE_CELL, Surface, TILE_MAX_LOD, TILE_TEXELS, sample_surface, texel_m,
     tile_texels,

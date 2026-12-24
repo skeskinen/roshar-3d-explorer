@@ -60,6 +60,7 @@ const YEDDAW: &str = "Yeddaw";
 /// Lies on the petals of `akinah_ground`.
 const AKINAH: &str = "Akinah";
 const RELU_NA: &str = "Relu-na";
+const KLNA: &str = "Klna";
 /// Stands on the hill of `monastery_ground`.
 const SHIN_MONASTERY: &str = "Shinovar Stone Monastery";
 /// Stands on the plateaus of `narak_ground`.
@@ -99,6 +100,7 @@ mod camp;
 mod crypts;
 mod kasitor;
 mod kharbranth;
+mod klna;
 mod narak;
 mod parts;
 mod rall;
@@ -447,6 +449,9 @@ impl<'a> Builder<'a> {
         }
         if self.city.plan.settlement == RELU_NA {
             self.relu_na();
+        }
+        if self.city.plan.settlement == KLNA {
+            self.shipyards();
         }
         if self.city.plan.settlement == NARAK {
             self.narak();

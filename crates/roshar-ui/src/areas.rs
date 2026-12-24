@@ -36,7 +36,7 @@ fn wander(p: DVec2) -> DVec2 {
     p + (at(130_000.0, 1) + at(45_000.0, 3) * 0.45) * ROUGHNESS
 }
 
-fn inside(p: DVec2, corners: &[DVec2]) -> bool {
+pub(crate) fn inside(p: DVec2, corners: &[DVec2]) -> bool {
     let mut odd = false;
     let mut a = corners[corners.len() - 1];
     for &b in corners {

@@ -739,6 +739,7 @@ id = "klna"
 name = "Klna"
 kind = "city"
 map = [619.1, 407.4]
+settlement = "Klna"
 text = "A Thaylen port with sheltered shipyards. The Wandersail, Rysn's ship, was built here."
 coppermind = "Klna"
 related = ["places/thaylenah"]

@@ -1,0 +1,37 @@
+# The ground of the shipyards of Klna, beside the town. The yards themselves are in `roshar_gen::city::klna`.
+# The smoke is from the kettles in which pitch is boiled.
+
+[[spots]]
+name = "Shipyards of Klna, western slip"
+center = [3387936.0, 581392.0]
+radius_m = 50.0
+ground = "TroddenEarth"
+clear_flora = true
+
+[[spots]]
+name = "Shipyards of Klna"
+center = [3387998.0, 581390.0]
+radius_m = 52.0
+ground = "TroddenEarth"
+clear_flora = true
+
+[[spots.effects]]
+kind = "smoke"
+pos = [-28.0, -34.0, 1.5]
+radius_m = 1.1
+height_m = 26.0
+tint = [0.20, 0.19, 0.18]
+
+[[spots.effects]]
+kind = "smoke"
+pos = [28.0, -32.0, 1.5]
+radius_m = 1.1
+height_m = 26.0
+tint = [0.20, 0.19, 0.18]
+
+[[spots]]
+name = "Shipyards of Klna, eastern slip"
+center = [3388058.0, 581384.0]
+radius_m = 50.0
+ground = "TroddenEarth"
+clear_flora = true

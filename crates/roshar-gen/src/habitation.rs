@@ -29,7 +29,7 @@ use crate::{
     geology::{GeoSample, geo_sample, sample_macro_smooth},
     land::land,
     noise::{fbm2, grad_noise2, hash2, point_segment_dist_sq, smoothstep, splitmix64, u64_to_f32},
-    purelake, rall_ground,
+    purelake, rall_ground, ruins,
 };
 
 /// Architectural tradition inferred from Roshar biome / nation.
@@ -421,6 +421,17 @@ impl<'a> ZoneHabContext<'a> {
     }
 }
 
+/// The villages and hamlets of no name between two corners.
+pub fn villages(world: &WorldPack, low: DVec2, high: DVec2) -> Vec<DVec2> {
+    let cell = |p: DVec2| (p / VILLAGE_CELL_M).floor().as_i64vec2();
+    let (a, b) = (cell(low), cell(high));
+    (a.y..=b.y)
+        .flat_map(|y| (a.x..=b.x).map(move |x| (x, y)))
+        .filter_map(|(x, y)| eval_proc_village(world, x, y, &world.settlements))
+        .map(|site| site.pos)
+        .collect()
+}
+
 /// Deterministically locate the nearest procedural wilderness shepherd's hut
 /// within `search_radius_m` of `near_xy`, returning `(world_xy, ground_z)`.
 pub fn find_nearest_shepherd_hut(
@@ -499,7 +510,8 @@ fn town_reach_m(world: &WorldPack, site: DVec2, radius: f32) -> f64 {
     site_reach_m(radius).max(farms)
 }
 
-pub(crate) fn town_radius_m(world: &WorldPack, s: &Settlement) -> f32 {
+/// How far from its middle a town has streets.
+pub fn town_radius_m(world: &WorldPack, s: &Settlement) -> f32 {
     planned_city(world, s.pos).map_or(s.kind.radius_m(), |c| c.radius_m)
 }
 
@@ -1670,7 +1682,7 @@ pub fn emit_habitation_solids<F>(
             continue;
         }
 
-        // Nobody lives in Aimia; its ruins are `emit_aimian_ruins`.
+        // Nobody lives in Aimia; its ruins are in `ruins`.
         if site.biome == Biome::AimianRuins {
             continue;
         }
@@ -1759,12 +1771,8 @@ pub fn emit_habitation_solids<F>(
         emit_lane_bridges(world, node, ctx, origin, max_xy, &mut final_height, out);
     }
 
-    // 6. Sparse Weathered Ancient Ruins: Aimian Cyclopean Stone Ruins (`Biome::AimianRuins`)
-    //    and Ancient Natan Granite Ruins (`Biome::StormBarrens`) at LOD >= 8!
-    if node.lod >= 8 {
-        emit_aimian_ruins(world, node, ctx, origin, max_xy, &mut final_height, out);
-        emit_natan_ruins(world, node, ctx, origin, max_xy, &mut final_height, out);
-    }
+    // 6. Ruins of no name.
+    ruins::emit(world, node, &mut final_height, out);
 }
 
 /// How a building meets sloping ground.
@@ -3967,264 +3975,6 @@ fn emit_lane_bridges<F>(
                         out,
                     );
                 }
-            }
-        }
-    }
-}
-
-/// Sparse weathered roofless/broken ancient cyclopean stone ruins (`FieldStone` / `DarkAshlar`)
-/// across Aimia (`Biome::AimianRuins`) — replacing all living wilderness villages & shepherd huts!
-#[allow(clippy::too_many_arguments)]
-fn emit_aimian_ruins<F>(
-    world: &WorldPack,
-    node: EmitArea,
-    ctx: &ZoneHabContext<'_>,
-    origin: DVec2,
-    max_xy: DVec2,
-    final_height: &mut F,
-    out: &mut Vec<Solid>,
-) where
-    F: FnMut(DVec2) -> f32,
-{
-    const RUIN_CELL_M: f64 = 900.0;
-    let pad = 42.0;
-    let ix0 = ((origin.x - pad) / RUIN_CELL_M).floor() as i64;
-    let iy0 = ((origin.y - pad) / RUIN_CELL_M).floor() as i64;
-    let ix1 = ((max_xy.x + pad) / RUIN_CELL_M).floor() as i64;
-    let iy1 = ((max_xy.y + pad) / RUIN_CELL_M).floor() as i64;
-
-    for iy in iy0..=iy1 {
-        for ix in ix0..=ix1 {
-            let h = hash2(world.seed ^ 0xA141_A001, ix, iy);
-            if u64_to_f32(h) > 0.28 {
-                continue;
-            }
-            let h2 = splitmix64(h);
-            let h3 = splitmix64(h2);
-            let wp = DVec2::new(
-                (ix as f64 + 0.20 + 0.60 * u64_to_f32(h2) as f64) * RUIN_CELL_M,
-                (iy as f64 + 0.20 + 0.60 * u64_to_f32(h3) as f64) * RUIN_CELL_M,
-            );
-            if wp.x < origin.x - pad
-                || wp.x > max_xy.x + pad
-                || wp.y < origin.y - pad
-                || wp.y > max_xy.y + pad
-            {
-                continue;
-            }
-            if ctx
-                .spots
-                .iter()
-                .any(|sp| wp.distance(sp.center) < sp.radius_m as f64 + 80.0)
-            {
-                continue;
-            }
-            let g = geo_sample(world, wp);
-            if g.is_water || g.height < 2.5 || g.slope > 0.3 || g.biome != Biome::AimianRuins {
-                continue;
-            }
-            let base_yaw = u64_to_f32(splitmix64(h3)) * TAU;
-            let (sy, cy) = base_yaw.sin_cos();
-
-            // 1. Roofless broken cyclopean wall remnants (dark smoke-stained ashlar & crem-melted stone).
-            let wall_offsets = [
-                (0.0f64, 9.0f64, 9.5f32, 1.35f32, 3.8f32, 0.0f32),
-                (-9.0, 0.0, 1.35, 8.2, 3.1, 0.08),
-                (9.2, -3.0, 1.35, 6.0, 2.4, -0.09),
-            ];
-            for (k, &(lx, ly, hx, hy, hz, tilt)) in wall_offsets.iter().enumerate() {
-                let rx = lx * cy as f64 - ly * sy as f64;
-                let ry = lx * sy as f64 + ly * cy as f64;
-                let p = wp + DVec2::new(rx, ry);
-                let pz = final_height(p);
-                let mat = if (k & 1) == 0 {
-                    Material::DarkAshlar
-                } else {
-                    Material::FieldStone
-                };
-                let rot = Quat::from_rotation_z(base_yaw) * Quat::from_rotation_x(tilt);
-                push_if_in_node(
-                    p,
-                    pz + hz * 0.72 - 1.2,
-                    rot,
-                    Vec3::new(hx, hy, hz + 0.8),
-                    Shape::Box,
-                    mat,
-                    [0.52, 0.54, 0.52],
-                    8,
-                    node.lod,
-                    origin,
-                    max_xy,
-                    out,
-                );
-            }
-
-            // 2. Shattered cyclopean colonnade pillar stubs of uneven height!
-            for k in 0..3usize {
-                let hk = splitmix64(h3 ^ (k as u64 + 1).wrapping_mul(0xC010_44AD));
-                let ang = base_yaw as f64 + k as f64 * 2.1 + 0.4;
-                let dist = 12.0 + 7.5 * u64_to_f32(hk) as f64;
-                let p = wp + DVec2::new(ang.cos() * dist, ang.sin() * dist);
-                let pz = final_height(p);
-                let col_h = 2.4 + 3.6 * u64_to_f32(splitmix64(hk));
-                push_if_in_node(
-                    p,
-                    pz + col_h * 0.75 - 0.8,
-                    Quat::from_rotation_y((u64_to_f32(hk) - 0.5) * 0.12),
-                    Vec3::new(1.45, 1.30, col_h),
-                    Shape::Cylinder,
-                    Material::DarkAshlar,
-                    [0.48, 0.50, 0.49],
-                    8,
-                    node.lod,
-                    origin,
-                    max_xy,
-                    out,
-                );
-            }
-
-            // 3. Crem-melted stone rubble heap inside the roofless ruin.
-            if node.lod >= 9 {
-                let rz = final_height(wp);
-                push_if_in_node(
-                    wp + DVec2::new(2.2, -1.8),
-                    rz + 0.9,
-                    Quat::from_rotation_z(base_yaw + 0.5),
-                    Vec3::new(3.8, 2.9, 1.4),
-                    Shape::Rock,
-                    Material::FieldStone,
-                    [0.56, 0.58, 0.55],
-                    9,
-                    node.lod,
-                    origin,
-                    max_xy,
-                    out,
-                );
-            }
-        }
-    }
-}
-
-/// Sparse weathered ancient Natan granite ruins (`DarkAshlar` / `FieldStone` broken columns,
-/// half-buried walls, and crem-encrusted foundations) across the Unclaimed Hills (`Biome::StormBarrens`).
-#[allow(clippy::too_many_arguments)]
-fn emit_natan_ruins<F>(
-    world: &WorldPack,
-    node: EmitArea,
-    ctx: &ZoneHabContext<'_>,
-    origin: DVec2,
-    max_xy: DVec2,
-    final_height: &mut F,
-    out: &mut Vec<Solid>,
-) where
-    F: FnMut(DVec2) -> f32,
-{
-    const NATAN_CELL_M: f64 = 1_800.0;
-    let pad = 48.0;
-    let ix0 = ((origin.x - pad) / NATAN_CELL_M).floor() as i64;
-    let iy0 = ((origin.y - pad) / NATAN_CELL_M).floor() as i64;
-    let ix1 = ((max_xy.x + pad) / NATAN_CELL_M).floor() as i64;
-    let iy1 = ((max_xy.y + pad) / NATAN_CELL_M).floor() as i64;
-
-    for iy in iy0..=iy1 {
-        for ix in ix0..=ix1 {
-            let h = hash2(world.seed ^ 0x4A7A_4001, ix, iy);
-            if u64_to_f32(h) > 0.22 {
-                continue;
-            }
-            let h2 = splitmix64(h);
-            let h3 = splitmix64(h2);
-            let wp = DVec2::new(
-                (ix as f64 + 0.20 + 0.60 * u64_to_f32(h2) as f64) * NATAN_CELL_M,
-                (iy as f64 + 0.20 + 0.60 * u64_to_f32(h3) as f64) * NATAN_CELL_M,
-            );
-            if wp.x < origin.x - pad
-                || wp.x > max_xy.x + pad
-                || wp.y < origin.y - pad
-                || wp.y > max_xy.y + pad
-            {
-                continue;
-            }
-            let near_existing = ctx
-                .sites
-                .iter()
-                .any(|s| wp.distance(s.pos) < s.radius_m as f64 + 90.0)
-                || ctx
-                    .spots
-                    .iter()
-                    .any(|sp| wp.distance(sp.center) < sp.radius_m as f64 + 90.0);
-            if near_existing {
-                continue;
-            }
-            let g = geo_sample(world, wp);
-            if g.is_water || g.height < 4.0 || g.slope > 0.14 || g.biome != Biome::StormBarrens {
-                continue;
-            }
-
-            let base_yaw = u64_to_f32(splitmix64(h3)) * TAU;
-            let z0 = final_height(wp);
-            // 1. Crem-encrusted ancient granite stepped foundation plinth.
-            push_if_in_node(
-                wp,
-                z0 + 0.6,
-                Quat::from_rotation_z(base_yaw),
-                Vec3::new(11.5, 8.5, 1.8),
-                Shape::SteppedTier,
-                Material::FieldStone,
-                [0.64, 0.64, 0.62],
-                8,
-                node.lod,
-                origin,
-                max_xy,
-                out,
-            );
-
-            // 2. Half-buried broken Natan granite wall segments (slightly tilted by centuries of highstorms).
-            for (k, &(dx_l, dy_l, tilt)) in [(-7.5_f64, 4.5_f64, 0.07_f32), (8.0, -5.0, -0.06)]
-                .iter()
-                .enumerate()
-            {
-                let p = wp + DVec2::new(dx_l, dy_l);
-                let pz = final_height(p);
-                push_if_in_node(
-                    p,
-                    pz + 2.2 - 1.1,
-                    Quat::from_rotation_z(base_yaw + k as f32 * FRAC_PI_2)
-                        * Quat::from_rotation_x(tilt),
-                    Vec3::new(6.8, 1.15, 2.9),
-                    Shape::Box,
-                    Material::DarkAshlar,
-                    [0.60, 0.63, 0.67],
-                    8,
-                    node.lod,
-                    origin,
-                    max_xy,
-                    out,
-                );
-            }
-
-            // 3. Weathered Natanatan granite watch-monoliths & broken columns!
-            for k in 0..3usize {
-                let hk = splitmix64(h2 ^ (k as u64 + 1).wrapping_mul(0x4A7A_C011));
-                let ang = base_yaw as f64 + k as f64 * 1.9;
-                let dist = 9.5 + 6.5 * u64_to_f32(hk) as f64;
-                let p = wp + DVec2::new(ang.cos() * dist, ang.sin() * dist);
-                let pz = final_height(p);
-                let col_h = 3.2 + 4.0 * u64_to_f32(splitmix64(hk));
-                push_if_in_node(
-                    p,
-                    pz + col_h * 0.72 - 0.9,
-                    Quat::from_rotation_y(-0.06), // leaned slightly west by millennia of highstorms!
-                    Vec3::new(1.25, 1.05, col_h),
-                    Shape::Cylinder,
-                    Material::DarkAshlar,
-                    [0.58, 0.62, 0.68],
-                    8,
-                    node.lod,
-                    origin,
-                    max_xy,
-                    out,
-                );
             }
         }
     }

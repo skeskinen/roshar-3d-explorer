@@ -7,6 +7,7 @@ use roshar_render::View;
 
 use crate::{
     destinations::{DestKind, destination_view, look_at, safe_eye},
+    outlook,
     realm::{Realm, is_in_shadesmar},
 };
 
@@ -117,6 +118,9 @@ pub fn town_view(world: &WorldPack, town: usize, aspect: f32, time: f32) -> View
     if let Some((_, kind)) = chosen.iter().find(|(name, _)| town.name.starts_with(name)) {
         return destination_view(world, *kind, aspect, time);
     }
+    if let Some(view) = outlook::town(world, town, aspect, time) {
+        return view;
+    }
     let ground = sample_ground(world, town.pos);
     let eye = safe_eye(
         world,
@@ -166,25 +170,56 @@ pub fn close_view(world: &WorldPack, entry: &LoreEntry, aspect: f32, time: f32) 
     if let Some((_, from, height, up)) = STANDS.iter().find(|(id, ..)| Some(*id) == slug) {
         return Some(look(*from, *height, *up));
     }
+    if slug == Some("klna") {
+        // Over its shipyards.
+        let eye = centre + DVec2::new(-268.0, 212.0);
+        let eye = realm.above(world, eye, ground + 34.0, 12.0);
+        let to = centre + DVec2::new(-400.0, 312.0);
+        return Some(look_at(eye, to.extend(ground), 55.0, aspect, time));
+    }
     if realm.shadesmar && entry.place().is_some_and(|p| p.kind == PlaceKind::Oathgate) {
         let (from, height, up) = GATE_STAND;
         return Some(look(from, height, up));
     }
     if extent > 0.0 {
         if realm.shadesmar {
-            return Some(look(DVec2::new(0.36, 0.52) * extent, extent * 0.36, 0.0));
+            let sea = entry.place().is_some_and(|p| p.kind == PlaceKind::Sea);
+            return outlook::view_there(world, sea, centre, extent * 0.5, aspect, time)
+                .or_else(|| Some(look(DVec2::new(0.36, 0.52) * extent, extent * 0.36, 0.0)));
+        }
+        let kind = entry.place().map(|p| p.kind);
+        let land = matches!(
+            kind,
+            Some(PlaceKind::Nation | PlaceKind::Region | PlaceKind::Mountains | PlaceKind::Islands)
+        );
+        // Of the Plains one sees most from high above.
+        let land = land && slug != Some("shattered-plains");
+        if land && let Some(view) = outlook::view(world, entry, centre, extent * 0.5, aspect, time)
+        {
+            return Some(view);
         }
         // From the south, with the light from the side.
         return Some(look(DVec2::new(-0.12, -0.62) * extent, extent * 0.42, 0.0));
     }
     if realm.shadesmar {
+        if let Some(view) = outlook::view_there(world, false, centre, 40_000.0, aspect, time) {
+            return Some(view);
+        }
         // Towards the small sun, over beads and obsidian.
         return Some(look(DVec2::new(1_300.0, 1_900.0), 420.0, 90.0));
     }
     let place = entry.place();
     let town = place.and_then(|p| p.settlement);
     if town.is_none() && place.is_some_and(|p| p.kind == PlaceKind::Island) {
+        if let Some(view) = outlook::view(world, entry, centre, 40_000.0, aspect, time) {
+            return Some(view);
+        }
         return Some(look(DVec2::new(-16_000.0, -42_000.0), 34_000.0, 0.0));
+    }
+    if let Some(i) = town
+        && let Some(view) = outlook::town(world, &world.settlements[i as usize], aspect, time)
+    {
+        return Some(view);
     }
     let size = match town.map(|i| world.settlements[i as usize].kind) {
         Some(SettlementKind::Capital | SettlementKind::City) => 1.0,

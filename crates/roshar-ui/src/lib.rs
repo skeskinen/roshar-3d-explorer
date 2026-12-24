@@ -11,6 +11,7 @@ pub mod hud;
 pub mod input;
 pub mod labels;
 pub mod measure;
+mod outlook;
 pub mod painter;
 pub mod places;
 pub mod realm;

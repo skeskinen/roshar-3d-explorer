@@ -173,9 +173,9 @@ struct Args {
     #[arg(long, value_name = "DIR")]
     pictures: Option<PathBuf>,
 
-    /// With `--pictures`, only the places whose id contains this.
-    #[arg(long, requires = "pictures")]
-    only: Option<String>,
+    /// With `--pictures`, only the places whose id contains one of these.
+    #[arg(long, requires = "pictures", num_args = 1..)]
+    only: Vec<String>,
 
     /// Output PNG path for single-shot mode (`--preset` or `--eye`).
     #[arg(long)]
@@ -345,7 +345,7 @@ fn print_stats(spec: &ShotSpec, out_path: &Path, elapsed_ms: f64, stats: &FrameS
 fn place_pictures(
     world: Arc<roshar_pack::WorldPack>,
     dir: &Path,
-    only: Option<&str>,
+    only: &[String],
     terrain: TerrainConfig,
 ) -> Result<()> {
     std::fs::create_dir_all(dir)?;
@@ -355,7 +355,7 @@ fn place_pictures(
         let Some(id) = entry.id.strip_prefix("places/") else {
             continue;
         };
-        if only.is_some_and(|only| !id.contains(only)) {
+        if !only.is_empty() && !only.iter().any(|only| id.contains(only.as_str())) {
             continue;
         }
         let Some(view) = close_view(&world, entry, w as f32 / h as f32, 12.5) else {
@@ -445,7 +445,7 @@ fn main() -> Result<()> {
     }
 
     if let Some(dir) = &args.pictures {
-        return place_pictures(world, dir, args.only.as_deref(), terrain);
+        return place_pictures(world, dir, &args.only, terrain);
     }
 
     // An entry or a scene brings its own view.
