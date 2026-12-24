@@ -89,7 +89,7 @@ mod vedenar;
 mod yeddaw;
 
 pub use blade::{WINDBLADES, windblade};
-pub use camp::drill_lanes;
+pub use camp::{drill_lanes, pens};
 
 #[derive(Default)]
 struct Built {

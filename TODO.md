@@ -272,8 +272,9 @@ sold): realistic and weathered, not cartoonish. Six pictures come with the fetch
   *Done: men, women, children and town guards (`figures::Kind`), with pieces of clothing they may have or lack and
   the colours of four regions (`figures::Folk`), all invented. Skirts are `Layer::draped`: they follow both legs by
   height and side. Carts and travellers go on the roads between towns (`traffic.rs`), pulled by the bandback, a
-  six-legged banded animal of our own (`roshar_figure::beast`, `figures/beasts.rs`; `--strip beast carts`). Left:
-  carts in the streets of cities, which are not known as lines, and herds in the pens.*
+  six-legged banded animal of our own (`roshar_figure::beast`, `figures/beasts.rs`; `--strip beast carts`). Herds
+  graze in the pens of the warcamps and beside shepherds' huts (`herd.rs`). Left: carts in the streets of cities,
+  which are not known as lines.*
 - [ ] **6.8 Actions**: spear drill, fighting, carrying a bridge as a crew, sitting, talking, flying by
   Lashing. *Needs 6.3.*
   *Done: `roshar_figure::Act` (talking, handling wares, carrying a basket or a sack, holding a spear, a spear drill

@@ -17,6 +17,7 @@ use roshar_pack::{Doing, Material, Scene, Shape, WorldPack};
 use crate::{
     Weather,
     figures::{Figure, Folk, Ground, Kind, chance},
+    herd::{Herd, Pen},
     objects::{ObjectManager, ReadyCell},
     traffic::Traffic,
 };
@@ -50,6 +51,8 @@ struct Chunk {
     camp: Option<[f32; 3]>,
     /// Places before the stalls of a market, and which way the wares are.
     stands: Vec<(DVec2, f32)>,
+    /// Those whose middle is in it.
+    pens: Vec<Pen>,
 }
 
 /// Someone's place at first.
@@ -106,6 +109,7 @@ pub(crate) struct Crowd {
     done: (Sender<Built>, Receiver<Built>),
     people: Vec<Person>,
     traffic: Traffic,
+    herds: Vec<Herd>,
     /// Which world the chunks are of.
     age: u32,
     time: Option<f32>,
@@ -146,6 +150,20 @@ impl Block {
             && (0.7..2.0).contains(&long)
             && (0.12..0.3).contains(&wide)
             && thick < 0.1
+    }
+
+    /// The pen beside a shepherd's hut, by its long wall in the south.
+    fn pen(&self) -> Option<Pen> {
+        let wall = self.shape == Shape::Box
+            && self.material == Material::FieldStone
+            && (self.half.truncate() - Vec2::new(7.2, 0.55)).length() < 0.01;
+        wall.then(|| Pen {
+            mid: self.pos.truncate().as_dvec2() + DVec2::Y * 5.6,
+            yaw: 0.0,
+            half: Vec2::new(6.4, 5.0),
+            most: 2,
+            size: 0.8,
+        })
     }
 
     fn is_house(&self) -> bool {
@@ -195,7 +213,8 @@ fn build(world: &WorldPack, key: Key, cells: &[Arc<ReadyCell>]) -> Option<Chunk>
             })
         })
         .collect();
-    if !blocks.iter().any(|b| b.is_house() || b.is_stall()) {
+    let home = |b: &Block| b.is_house() || b.is_stall() || b.pen().is_some();
+    if !blocks.iter().any(home) {
         return None;
     }
 
@@ -227,11 +246,40 @@ fn build(world: &WorldPack, key: Key, cells: &[Arc<ReadyCell>]) -> Option<Chunk>
             open[index(x, y)] = h.is_finite() && slope < 0.45;
         }
     }
+    let mut pens: Vec<Pen> = (blocks.iter().filter_map(Block::pen))
+        .map(|p| Pen {
+            mid: low + p.mid,
+            ..p
+        })
+        .collect();
+    for (mid, yaw, half) in world.warcamps.iter().flat_map(roshar_gen::pens) {
+        // Some have no room for their fence.
+        let corner = (mid - low).as_vec2() + Vec2::from_angle(yaw).rotate(half);
+        let post =
+            |b: &Block| b.material == Material::Timber && b.pos.truncate().distance(corner) < 0.1;
+        if blocks.iter().any(post) {
+            pens.push(Pen {
+                mid,
+                yaw,
+                half: half - 0.2,
+                most: 7,
+                size: 1.0,
+            });
+        }
+    }
+    // Nobody walks among the beasts.
+    for i in 0..N * N {
+        let p = low + DVec2::new((i % N) as f64 + 0.5, (i / N) as f64 + 0.5);
+        if pens.iter().any(|pen| pen.holds(p, -0.3)) {
+            open[i as usize] = false;
+        }
+    }
+    pens.retain(|p| key_of(p.mid) == key);
     for b in &blocks {
         if matches!(b.shape, Shape::Arch | Shape::Overhang) {
             continue;
         }
-        let house = b.is_house() || b.is_stall();
+        let house = b.is_house() || b.is_stall() || b.pen().is_some();
         let near = if house { HOME_M } else { 0.4 };
         let reach = b.half.length() + near;
         let from = ((b.pos.truncate() - reach).floor().as_ivec2())
@@ -455,11 +503,12 @@ fn build(world: &WorldPack, key: Key, cells: &[Arc<ReadyCell>]) -> Option<Chunk>
             });
         }
     }
-    (!roomy.is_empty()).then_some(Chunk {
+    (!roomy.is_empty() || !pens.is_empty()).then_some(Chunk {
         free,
         starts,
         camp,
         stands,
+        pens,
     })
 }
 
@@ -934,6 +983,7 @@ impl Crowd {
             done: channel(),
             people: Vec::new(),
             traffic: Traffic::default(),
+            herds: Vec::new(),
             age: 0,
             time: None,
             staged: false,
@@ -947,6 +997,7 @@ impl Crowd {
         self.asked.clear();
         self.people.clear();
         self.traffic.clear();
+        self.herds.clear();
         self.staged = false;
     }
 
@@ -1037,6 +1088,12 @@ impl Crowd {
                 continue;
             }
             self.asked.remove(&key);
+            for (k, pen) in chunk.iter().flat_map(|c| c.pens.iter().enumerate()) {
+                if self.herds.iter().all(|h| h.pen.mid != pen.mid) {
+                    let seed = seed_of(key) ^ (k as u32 + 77);
+                    self.herds.push(Herd::new(*pen, seed));
+                }
+            }
             if let Some(chunk) = &chunk
                 && !chunk.starts.is_empty()
             {
@@ -1082,6 +1139,12 @@ impl Crowd {
         };
         let folk = folk_at(world, here);
         (self.traffic).update(world, here, folk, someone, &ground, dt);
+        self.herds
+            .retain(|h| h.pen.mid.distance(here) < RADIUS + 60.0);
+        for h in &mut self.herds {
+            h.update(dt);
+            self.figures.extend(h.figures());
+        }
         self.figures.extend(self.traffic.figures(about));
         self.figures.extend(
             (self.people.iter())
@@ -1117,6 +1180,7 @@ mod tests {
                     starts: Vec::new(),
                     camp: None,
                     stands: Vec::new(),
+                    pens: Vec::new(),
                 }),
             );
         }

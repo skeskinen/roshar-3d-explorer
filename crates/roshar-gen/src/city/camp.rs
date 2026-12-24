@@ -161,6 +161,17 @@ pub fn drill_lanes(camp: &Warcamp) -> Vec<(DVec2, f32)> {
         .collect()
 }
 
+/// Half the size of a pen for draught animals.
+const PEN: Vec2 = Vec2::new(20.0, 18.0);
+
+/// The pens of a camp: their middles, directions and half their sizes.
+pub fn pens(camp: &Warcamp) -> Vec<(DVec2, f32, Vec2)> {
+    let (blocks, _) = layout(camp);
+    (blocks.iter().filter(|b| b.to == Use::Pen))
+        .map(|b| (camp.center + b.lot.c.as_dvec2(), b.lot.yaw, PEN))
+        .collect()
+}
+
 /// `at` metres from the middle of a lot, along and across.
 fn on(lot: &Lot, x: f32, y: f32) -> Vec2 {
     lot.c + Vec2::from_angle(lot.yaw).rotate(Vec2::new(x, y))
@@ -203,7 +214,7 @@ impl Builder<'_> {
                     ];
                     self.stalls(&b.lot, &CLOTH, dice);
                 }
-                Use::Pen => self.pen(&b.lot, dice),
+                Use::Pen => self.pen(&b.lot),
                 Use::Stores => self.stores(&b.lot, dice),
                 Use::Drill => self.drill(&b.lot, dice),
             }
@@ -474,12 +485,8 @@ impl Builder<'_> {
         }
     }
 
-    fn pen(&mut self, lot: &Lot, dice: &mut Dice) {
-        let corners = Lot {
-            half: Vec2::new(20.0, 18.0),
-            ..*lot
-        }
-        .corners();
+    fn pen(&mut self, lot: &Lot) {
+        let corners = Lot { half: PEN, ..*lot }.corners();
         let wood = [0.60, 0.50, 0.40];
         for i in 0..4 {
             let (a, b) = (corners[i], corners[(i + 1) % 4]);
@@ -504,19 +511,6 @@ impl Builder<'_> {
                     self.sloped(p, q, 0.05, 0.14, Shape::Box, Material::Timber, wood, 10);
                 }
             }
-        }
-        // Chulls: a shell like a boulder, low on the ground.
-        for _ in 0..dice.range(3.0, 7.0) as usize {
-            let p = on(lot, dice.range(-15.0, 15.0), dice.range(-13.0, 13.0));
-            let z = self.z(p);
-            let yaw = Quat::from_rotation_z(dice.range(0.0, TAU));
-            let shell = [0.50, 0.42, 0.34].map(|c| c * dice.range(0.85, 1.1));
-            let m = Material::FieldStone;
-            let half = Vec3::new(2.0, 1.55, 1.25);
-            self.put(p.extend(z + 1.25), yaw, half, Shape::Rock, m, shell, 9);
-            let head = p.extend(z + 0.75) + yaw * Vec3::new(2.0, 0.0, 0.0);
-            let half = Vec3::new(0.7, 0.55, 0.45);
-            self.put(head, yaw, half, Shape::Rock, m, [0.56, 0.36, 0.26], 11);
         }
     }
 

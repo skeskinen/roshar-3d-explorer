@@ -15,6 +15,7 @@ mod effects;
 mod falls;
 pub mod figures;
 pub mod flora;
+mod herd;
 pub mod lod;
 pub mod meshes;
 mod objects;
