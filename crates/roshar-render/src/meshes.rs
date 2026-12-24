@@ -209,6 +209,15 @@ impl SolidBuilder {
         self.fix_winding(from);
     }
 
+    /// Quad with a normal for every corner.
+    pub fn push_smooth_quad(&mut self, corners: [Vec3; 4], normals: [Vec3; 4], uvs: [Vec2; 4]) {
+        let from = self.vertices.len();
+        self.push_quad(corners, normals[0], uvs);
+        for (v, n) in self.vertices[from..].iter_mut().zip(normals) {
+            v.normal = n.into();
+        }
+    }
+
     /// Axis-aligned box `[min.x..max.x] × [min.y..max.y] × [min.z..max.z]`.
     pub fn push_aabb(&mut self, min: Vec3, max: Vec3, uv_scale: f32) {
         let (x0, y0, z0) = (min.x, min.y, min.z);

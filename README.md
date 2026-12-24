@@ -54,15 +54,16 @@ after pictures. [AGENTS.md](AGENTS.md) explains the code, the data files and the
 `python3 tools/fetch-references/fetch.py` downloads map references to work from (15 MB, not
 committed).
 
-[TODO.md](TODO.md) lists what is planned, from a map with place names and a timeline to a new Urithiru
-and characters.
+[TODO.md](TODO.md) lists what is planned, from more scenes and cities to characters.
 
 Please don't commit book text, official maps or other people's artwork.
 
 ## Thanks
 
 To Brandon Sanderson and Isaac Stewart for the world and its maps, and to the
-[17th Shard](https://www.17thshard.com) for theirs.
+[17th Shard](https://www.17thshard.com) for theirs. Our Urithiru follows the arrangement and the
+proportions of [Urithiru at Dusk](https://github.com/tsubasawolfy/urithiru-at-dusk) by tsubasawolfy, a
+study of the tower in Blender; the model itself is our own.
 
 ## License
 

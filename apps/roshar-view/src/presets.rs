@@ -391,58 +391,18 @@ fn preset_alethi_warcamp(world: &WorldPack, aspect: f32, time: f32) -> ShotSpec 
 }
 
 fn preset_urithiru(world: &WorldPack, aspect: f32, time: f32) -> ShotSpec {
-    // Dramatic angled view of Urithiru's colossal 10-tiered spire & eastern Oathgate plateau.
-    let (base_xy, base_z, spire_height, spire_radius) =
-        if let Some(lm) = find_landmark(world, "urithiru") {
-            let mut max_z = 250.0f32;
-            let mut max_r = 250.0f32;
-            for s in &lm.solids {
-                max_z = max_z.max(s.pos.z + s.half.z);
-                max_r = max_r
-                    .max(s.pos.x.abs() + s.half.x)
-                    .max(s.pos.y.abs() + s.half.y);
-            }
-            let z = if lm.pos.z.abs() > 1.0 {
-                lm.pos.z
-            } else {
-                ground_z(world, DVec2::new(lm.pos.x, lm.pos.y))
-            };
-            (
-                DVec2::new(lm.pos.x, lm.pos.y),
-                z,
-                (max_z as f64).clamp(250.0, 2_500.0),
-                (max_r as f64).clamp(200.0, 2_500.0),
-            )
-        } else {
-            let xy = find_settlement_kind(world, SettlementKind::Urithiru)
-                .or_else(|| find_settlement(world, "urithiru"))
-                .map(|s| s.pos)
-                .or_else(|| find_biome_center(world, Biome::TowerMountains))
-                .unwrap_or(DVec2::new(WORLD_WIDTH_M * 0.45, WORLD_HEIGHT_M * 0.49));
-            (xy, ground_z(world, xy), 960.0, 750.0)
-        };
-
-    // Urithiru's canonical 10 semicircular stepped tiers & U-shaped 10-Oathgate Plateau face WEST (-X)!
-    // Frame dramatically from WEST-SOUTHWEST looking ENE across the Oathgate plateau up all 10 tiers!
-    let dist = (spire_height * 2.1)
-        .max(spire_radius * 2.1)
-        .clamp(1_400.0, 4_500.0);
-    let eye_xy = base_xy + DVec2::new(-dist * 0.86, -dist * 0.54);
-    let eye_ground = ground_z(world, eye_xy);
-    let eye_z = (base_z + spire_height * 0.66).max(eye_ground + 240.0);
-    let target = DVec3::new(base_xy.x + 20.0, base_xy.y, base_z + spire_height * 0.34);
+    // Across the plaza and its ten Oathgates to the tower between its ridges.
+    let base = find_landmark(world, "urithiru")
+        .map(|lm| lm.pos)
+        .unwrap_or(DVec3::new(2_420_736.0, 1_257_472.0, 4_000.0));
+    let eye = base + DVec3::new(-1_610.0, -720.0, 330.0);
+    let target = base + DVec3::new(-120.0, 10.0, 260.0);
 
     ShotSpec {
         name: "urithiru",
         filename: "06_urithiru.png",
-        description: "Dramatic WSW view of Urithiru's west-facing 10 semicircular tiers and U-shaped 10-Oathgate plateau",
-        view: look_at_view(
-            DVec3::new(eye_xy.x, eye_xy.y, eye_z),
-            target,
-            50.0,
-            aspect,
-            time,
-        ),
+        description: "Urithiru over its plaza: ten tiers, ten Oathgates, and the ridges behind",
+        view: look_at_view(eye, target, 50.0, aspect, time),
         weather: Weather::default(),
     }
 }

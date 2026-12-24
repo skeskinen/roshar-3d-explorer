@@ -1188,8 +1188,22 @@ mod tests {
                         let p = start + along * (a.size_m() * i as f64 / 64.0);
                         let (za, _) = scene.drawn(a, p, view.eye, &ranges);
                         let (zb, fade) = scene.drawn(b, p, view.eye, &ranges);
+                        // Ranges are made for tiles that are wider than tall. Where a cliff is
+                        // higher, the coarser tile can have begun to fade at its foot; there the
+                        // skirt of the upper side has to hide the step.
+                        let tall = |id: NodeId| {
+                            let t = &scene.baked[&id];
+                            (t.max_z - t.min_z) as f64 > id.size_m()
+                        };
+                        let skirt = if fade > 0.0 && (tall(a) || tall(b)) {
+                            let upper = if za > zb { a } else { b };
+                            let deep = scene.baked[&upper].cliffs;
+                            (upper.size_m() / 64.0) as f32 * crate::terrain::skirt_quads(deep)
+                        } else {
+                            0.0
+                        };
                         assert!(
-                            (za - zb).abs() < 2e-3 + za.abs() * 1e-6,
+                            (za - zb).abs() < 2e-3 + za.abs() * 1e-6 + skirt,
                             "{a:?} {za} | {b:?} {zb} at {i}"
                         );
                         checked += 1;

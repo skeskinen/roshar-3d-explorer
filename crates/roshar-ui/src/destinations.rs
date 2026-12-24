@@ -286,17 +286,12 @@ pub fn destination_view(world: &WorldPack, kind: DestKind, aspect: f32, time: f3
             look_at(eye, target, 55.0, aspect, time)
         }
         DestKind::Urithiru => {
-            // West-facing 10 semicircular stepped tiers & U-shaped 10-Oathgate plateau
+            // Across the plaza and its ten Oathgates.
             let p = find_site(world, "urithiru").unwrap_or(DVec2::new(2_420_736.0, 1_257_472.0));
-            let gz = sample_ground(world, p);
-            let eye = safe_eye(world, p + DVec2::new(-1_820.0, -1_140.0), gz + 540.0, 140.0);
-            look_at(
-                eye,
-                DVec3::new(p.x - 20.0, p.y, gz + 220.0),
-                50.0,
-                aspect,
-                time,
-            )
+            let base = p.extend(sample_ground(world, p));
+            let eye = base + DVec3::new(-1_610.0, -720.0, 330.0);
+            let target = base + DVec3::new(-120.0, 10.0, 260.0);
+            look_at(eye, target, 50.0, aspect, time)
         }
         DestKind::Yeddaw => {
             let p = find_site(world, "yeddaw").unwrap_or(DVec2::new(1_765_376.0, 1_044_480.0));

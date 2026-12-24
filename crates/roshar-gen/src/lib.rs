@@ -31,6 +31,8 @@ pub mod shadesmar;
 mod ships;
 mod surface;
 pub mod terrain_lint;
+mod tower;
+mod tower_ground;
 mod waterfalls;
 mod world_pack;
 
@@ -839,7 +841,13 @@ mod tests {
                 })
             })
         };
-        let (mut natural, mut levelled) = (0, 0);
+        let heights = |xy: DVec2| {
+            let hab = habitation::ZoneHabContext::for_bounds(&world, xy, xy, true);
+            let g = geology::geo_sample(&world, xy);
+            let h = habitation::apply_habitation_mod(xy, &g, &hab).height;
+            (g.height, h)
+        };
+        let mut natural = 0;
         for s in &world.settlements {
             if s.kind != SettlementKind::PurelakeStiltVillage && !s.name.contains("Relu-na") {
                 let g = geology::geo_sample(&world, s.pos);
@@ -853,21 +861,26 @@ mod tests {
             let r = s.kind.radius_m() as f64;
             for k in 0..60 {
                 let xy = s.pos + DVec2::from_angle(k as f64 * 2.399) * r * (k as f64 / 60.0).sqrt();
-                let hab = habitation::ZoneHabContext::for_bounds(&world, xy, xy, true);
-                let g = geology::geo_sample(&world, xy);
-                let h = habitation::apply_habitation_mod(xy, &g, &hab).height;
-                if entry_near(xy) {
-                    levelled += (h != g.height) as i32;
-                } else {
-                    assert_eq!(h, g.height, "{} is levelled at {xy}", s.name);
+                let (ground, h) = heights(xy);
+                if !entry_near(xy) {
+                    assert_eq!(h, ground, "{} is levelled at {xy}", s.name);
                     natural += 1;
                 }
             }
         }
-        assert!(
-            natural > 1_000 && levelled > 0,
-            "{natural} natural, {levelled} levelled"
-        );
+        // The entries themselves do level it.
+        for sp in world.spots.iter().filter(|sp| !sp.flatten.is_empty()) {
+            let levelled = sp.flatten.iter().any(|f| {
+                // Its middle may lie at the height of the ground.
+                (0..8).any(|k| {
+                    let off = f.center.as_dvec2() + DVec2::from_angle(k as f64 * 0.8) * 15.0;
+                    let (ground, h) = heights(sp.center + off);
+                    ground != h
+                })
+            });
+            assert!(levelled, "{} levels nothing", sp.name);
+        }
+        assert!(natural > 1_000, "{natural} natural");
         // Inside an entry that follows the ground, the floor is level.
         for sp in &world.spots {
             for f in &sp.flatten {

@@ -378,6 +378,86 @@ fn surface_texel(material: Material, u: f32, v: f32) -> Rgb {
             let grit = grit_raw() - 0.5;
             scaled(rock, 1.0 + 0.34 * bed + 0.24 * flute + 0.12 * grit)
         }
+
+        // 12: Four panes by four floors, between bronze bars
+        Material::Glass => {
+            let (pane, floor) = ((u * 4.0).floor(), (v * 4.0).floor());
+            let x = (u * 4.0).fract() - 0.5;
+            let up = 1.0 - (v * 4.0).fract();
+            let own = |salt| own_unit(seed, pane + floor * 4.0, salt);
+            let haze = fbm(u, v, 5, 3, seed ^ 0xc01) - 0.5;
+            let deep = mix(rgb(44, 66, 82), rgb(78, 108, 126), up);
+            let glass = scaled(deep, 0.86 + 0.28 * own(3) + 0.35 * haze);
+            // Lower edge of the floor above, bars between the panes and a thin one across.
+            let slab = 1.0 - step(0.06, 0.075, up.min(1.0 - up));
+            let bar = step(0.455, 0.468, x.abs());
+            let thin = 1.0 - step(0.008, 0.018, (up - 0.66).abs());
+            let bronze = scaled(rgb(150, 122, 88), 0.85 + 0.3 * fine());
+            mix(glass, bronze, slab.max(bar).max(thin * 0.8).clamp(0.0, 1.0))
+        }
+
+        // 14: Four bays by two floors, doors in the lower one
+        Material::Cloister => {
+            let (bay, row) = ((u * 4.0).floor(), (v * 2.0).floor());
+            let x = ((u * 4.0).fract() - 0.5) * 3.9;
+            let up = (1.0 - (v * 2.0).fract()) * 4.572;
+            let own = |salt| own_unit(seed, bay + row * 4.0, salt);
+            let grit = grit_raw() - 0.5;
+            let course = (v * 20.0).floor();
+            let along = u * 12.0 + if course as i32 % 2 == 0 { 0.0 } else { 0.5 };
+            let block = own_unit(seed, along.rem_euclid(12.0).floor() * 41.0 + course, 3);
+            let joint = seam_line(v * 20.0, 1.0, 0.05).max(seam_line(along, 1.0, 0.03));
+            let stone = scaled(
+                mix(rgb(196, 176, 148), rgb(222, 204, 176), fine()),
+                1.0 + 0.10 * (block - 0.5) + 0.10 * grit - 0.14 * joint,
+            );
+            let door = row == 1.0;
+            let (sill, spring, half) = if door {
+                (0.14, 2.5, 0.85)
+            } else {
+                (1.0, 2.6, 1.0)
+            };
+            // Distance out of the arched opening.
+            let out = if up > spring {
+                x.hypot(up - spring) - half
+            } else {
+                (x.abs() - half).max(sill - up)
+            };
+            let band = step(4.20, 4.24, up);
+            if out < 0.0 {
+                if door {
+                    let plank = seam_line(x * 5.0, 1.0, 0.10);
+                    let split = 1.0 - step(0.015, 0.035, x.abs());
+                    let wood = mix(
+                        rgb(66, 46, 32),
+                        rgb(108, 78, 52),
+                        timber_grain(v, u, seed ^ 5),
+                    );
+                    scaled(wood, (0.9 + 0.2 * own(4)) * (1.0 - 0.4 * plank.max(split)))
+                } else {
+                    let bar = x.abs() < 0.05 || (up - spring).abs() < 0.05;
+                    if bar {
+                        rgb(120, 92, 58)
+                    } else {
+                        rgb(74, 70, 72)
+                    }
+                }
+            } else if out < 0.28 {
+                scaled(stone, 1.13 - 0.35 * step(0.20, 0.28, out))
+            } else {
+                scaled(stone, 1.0 + 0.10 * band)
+            }
+        }
+
+        // 13: Eight rows of plants on dark earth
+        Material::Crop => {
+            let row = (v * 8.0 + (fbm(u, v, 9, 2, seed ^ 0xd01) - 0.5) * 0.5).rem_euclid(1.0);
+            let leaf = fbm(u, v, 44, 3, seed ^ 0xd05);
+            let plant = step(0.20, 0.34, row) * (1.0 - step(0.72, 0.88, row));
+            let grown = (plant * step(0.28, 0.50, leaf + 0.18 * plant)).clamp(0.0, 1.0);
+            let green = mix(rgb(96, 98, 84), rgb(236, 236, 214), leaf);
+            mix(rgb(70, 54, 40), green, grown)
+        }
     }
 }
 

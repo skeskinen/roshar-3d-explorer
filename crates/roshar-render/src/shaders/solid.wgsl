@@ -79,6 +79,33 @@ fn surface_of(v: SolidVert, inst: SolidInst, mat: f32, rel_z: f32) -> vec3<f32> 
         // The layers lie level through the whole city.
         return vec3<f32>(along / 40.0, -(rel_z + frame.sun_dir_alt.w) / 48.0, mat);
     }
+    if mat == 12.0 {
+        if abs(v.normal.z) > 0.5 {
+            return vec3<f32>(v.position.xy * half.xy * 0.1, mat);
+        }
+        let on_x = abs(v.normal.x) > 0.5;
+        let width = 2.0 * select(half.x, half.y, on_x);
+        let along = select(v.position.x, v.position.y, on_x) * 0.5 + 0.5;
+        let panes = max(round(width / 1.9), 1.0);
+        let floors = max(round(2.0 * half.z / 4.572), 1.0);
+        let at = inst.pos_mat.xy + frame.world_uv_eye.xy / frame.world_uv_eye.zw;
+        let own = floor(hash2(floor(fract(at / 512.0) * 512.0)) * 64.0) * 4.0;
+        let up = (v.position.z * 0.5 + 0.5) * floors;
+        return vec3<f32>((along * panes + own) * 0.25, 1.0 - up * 0.25, mat);
+    }
+    if mat == 14.0 && abs(v.normal.z) < 0.5 {
+        let on_x = abs(v.normal.x) > 0.5;
+        let width = 2.0 * select(half.x, half.y, on_x);
+        let along = select(v.position.x, v.position.y, on_x) * 0.5 + 0.5;
+        let bays = max(round(width / 3.9), 1.0);
+        let floors = max(round(2.0 * half.z / 4.572), 1.0);
+        let at = inst.pos_mat.xyz + vec3<f32>(frame.world_uv_eye.xy / frame.world_uv_eye.zw, frame.eye_z_shadow.x);
+        let own = floor(hash2(floor(at.xy * 0.37) + floor(at.z * 0.2) * 7.0) * 64.0) * 4.0;
+        return vec3<f32>((along * bays + own) * 0.25, 1.0 - (v.position.z * 0.5 + 0.5) * floors * 0.5, mat);
+    }
+    if mat == 13.0 && abs(v.normal.z) > 0.5 {
+        return vec3<f32>(v.position.xy * half.xy / 6.0, mat);
+    }
     return vec3<f32>(v.uv * inst.half_uv.w, mat);
 }
 
@@ -140,6 +167,10 @@ fn vs_shadow(v: SolidVert, inst: SolidInst) -> @builtin(position) vec4<f32> {
     if frame.realm.x > 0.0 && realm_at(inst.pos_mat.xy) >= 0.5 {
         return vec4<f32>(0.0);
     }
+    // Light falls through windows.
+    if inst.half_uv.w < 0.0 {
+        return vec4<f32>(0.0);
+    }
     let pn = solid_local_pos_and_normal(v, inst);
     let rel_pos = inst.pos_mat.xyz + quat_rotate(inst.rot, pn[0]);
     return rel_clip(rel_pos);
@@ -169,10 +200,27 @@ fn lamps(uv: vec2<f32>, height: f32, soft: f32) -> vec3<f32> {
     return tint * lit * mix(0.10, pane * bars, near);
 }
 
+// Rooms of the tower that are lit: a few of the floors of a window, over some of its panes.
+fn rooms(uv: vec2<f32>, soft: f32) -> vec3<f32> {
+    let floor_at = floor(uv.y * 4.0);
+    let pane = floor(uv.x * 4.0);
+    let up = 1.0 - fract(uv.y * 4.0);
+    let x = abs(fract(uv.x * 4.0) - 0.5);
+    let room = vec2<f32>(floor(pane * 0.5), floor_at);
+    let h = hash2(room * vec2<f32>(1.7, 3.3) + 5.0);
+    let near = 1.0 - smoothstep(0.15, 0.5, soft);
+    let open = (1.0 - smoothstep(0.46 - soft * 0.5, 0.46 + soft * 0.5, x))
+        * smoothstep(0.07 - soft * 0.5, 0.07 + soft * 0.5, up)
+        * (1.0 - smoothstep(0.62 - soft * 0.5, 0.62 + soft * 0.5, up));
+    let lit = step(h, 0.36) * (0.5 + 1.4 * fract(h * 37.0));
+    let tint = mix(vec3<f32>(1.0, 0.56, 0.20), vec3<f32>(1.0, 0.80, 0.52), fract(h * 91.0));
+    return tint * lit * mix(0.11, open, near);
+}
+
 @fragment
 fn fs_main(in: SolidOut) -> @location(0) vec4<f32> {
     let n = normalize(in.normal);
-    let mat = u32(clamp(round(in.mat_emissive.x), 0.0, 11.0));
+    let mat = u32(clamp(round(in.mat_emissive.x), 0.0, 14.0));
     let uv_dx = dpdx(in.uv);
     let uv_dy = dpdy(in.uv);
     let uv_px = max(abs(uv_dx.x) + abs(uv_dy.x), abs(uv_dx.y) + abs(uv_dy.y));
@@ -220,6 +268,34 @@ fn fs_main(in: SolidOut) -> @location(0) vec4<f32> {
     let night = frame.realm.w;
     if mat == 10u && night > 0.01 {
         colour += lamps(uv, in.uv.y, uv_px * 4.0) * night * 1.15;
+    }
+
+    if mat == 12u {
+        // Panes mirror the sky, more the flatter one looks along them.
+        let view = normalize(-in.rel_pos);
+        let glass = clamp((tex.b - tex.r) * 14.0, 0.0, 1.0);
+        let fresnel = 0.16 + 0.74 * pow(1.0 - max(dot(view, n), 0.0), 3.0);
+        let refl = sky_dome(reflect(-view, n));
+        let spec = pow(max(dot(n, normalize(view + frame.sun_dir_alt.xyz)), 0.0), 220.0) * sun;
+        colour = mix(colour, refl * 0.85, fresnel * glass) + frame.sun_light_c0.rgb * spec * glass;
+        colour += rooms(in.uv, uv_px * 4.0) * (0.10 + night * 2.0);
+    }
+
+    if mat == 14u && abs(n.z) < 0.5 {
+        // The light of the lamps between every other pair of doors, and of some of the windows.
+        let bay = in.uv.x * 4.0;
+        let up = (1.0 - fract(in.uv.y)) * 9.144;
+        let off = vec2<f32>((fract(bay * 0.5) - 0.5) * 7.8, up - 3.1);
+        let pool = exp(-dot(off, off) * vec2<f32>(0.10, 0.9).x) * 0.85 + 0.20;
+        let warm = vec3<f32>(1.0, 0.58, 0.26);
+        colour += albedo * warm * pool * (1.0 - 0.45 * night);
+        let window = vec2<f32>(floor(bay), floor(in.uv.y));
+        let h = hash2(window * vec2<f32>(1.7, 3.3) + 9.0);
+        let x = abs(fract(bay) - 0.5) * 3.9;
+        let z = up - 5.572;
+        let open = (1.0 - smoothstep(0.92, 0.98, x)) * smoothstep(0.02, 0.08, z)
+            * (1.0 - smoothstep(0.92, 0.98, length(vec2<f32>(x, max(z - 1.6, 0.0)))));
+        colour += warm * open * step(h, 0.4) * (0.35 + 0.5 * fract(h * 37.0));
     }
 
     // Metallic bronze sheen on Oathgate rings & domes (Material::Bronze = 6)

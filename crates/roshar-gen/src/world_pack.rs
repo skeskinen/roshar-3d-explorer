@@ -167,6 +167,9 @@ pub fn build_world_pack_at(source: &WorldSource, spacing_m: f64) -> WorldPack {
         if l.pos.z <= 0.0 {
             l.pos.z += ground;
         }
+        if l.name.starts_with("Urithiru") {
+            l.solids = crate::tower::masses();
+        }
     }
     world
 }

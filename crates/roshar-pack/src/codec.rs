@@ -32,7 +32,7 @@ pub const ZONE_MAGIC: [u8; 4] = *b"RSHZ";
 /// 14: portable bridges.
 /// 15: warcamps.
 /// 16: cities that burnt down.
-pub const PACK_VERSION: u32 = 16;
+pub const PACK_VERSION: u32 = 17;
 /// Zone packs dropped their object lists in version 3; world packs are unaffected.
 pub const ZONE_VERSION: u32 = 3;
 

@@ -169,16 +169,13 @@ Arriving at a place through an event shows the place as it was then.
 
 ## 5. Places
 
-- [ ] **5.1 Urithiru**, rebuilt and heavily based on
-  [Urithiru at Dusk](https://github.com/tsubasawolfy/urithiru-at-dusk). Clone it, read its `RESEARCH.md`
-  and scripts, download the full Blender scene from its releases, open it (headless Blender works from
-  Python), and study it from every side, including the inside. Do your own research on top. Then replace
-  `world/spots/urithiru.toml` with our own generated version, as `roshar_gen::city` does for Kholinar.
-  - It has **no licence**, so don't copy its meshes, textures or code. Build ours from the shapes,
-    proportions and ideas, and credit it in the README.
-  - Include the ten tiers with terraces and fields, the plaza with ten Oathgates, the great eastern
-    window, the mountains it stands against, and the hall and atrium inside.
-  - It has to read well from orbit down to walking distance.
+- [x] **5.1 Urithiru**, after the proportions of
+  [Urithiru at Dusk](https://github.com/tsubasawolfy/urithiru-at-dusk), which has **no licence**: don't copy
+  its meshes, textures or code. The tower is in `roshar_gen::tower` (masses that are drawn from any
+  distance, and details in cells), its shelf and ridges in `roshar_gen::tower_ground`. New for all places:
+  the shapes `Arch`, `Quarter`, `Pane` (can be seen through from behind) and `Balustrade`, and the
+  materials `Glass`, `Crop` and `Cloister`. No road leads there any more. Still open: rooms behind the
+  galleries, the pillar and the docks for the Fourth Bridge, and people.
 - [ ] **5.2 City plans** like Kholinar's, one at a time. The ones still open are loosely scattered houses.
   A plan without a traced map lists `[[wards]]`, which `roshar_gen::city` cuts into blocks and streets, and
   has a `[style]` for its houses; `wall_ends`, `[[terraces]]`, `[[stairs]]`, `[[piers]]` and `[[grounds]]`

@@ -1311,7 +1311,8 @@ pub fn apply_habitation_mod(xy: DVec2, geo: &GeoSample, ctx: &ZoneHabContext<'_>
                         Ground::Cobble
                     }
                 }
-                SettlementKind::Urithiru => Ground::Cobble,
+                // Paved by `tower_ground`.
+                SettlementKind::Urithiru => ground,
                 SettlementKind::Village => {
                     if norm < 0.26 && !is_shin {
                         Ground::Cobble
@@ -1566,6 +1567,8 @@ pub fn emit_habitation_solids<F>(
             city.emit(world, node, out);
         }
     }
+
+    crate::tower::emit(world, node, out);
 
     // Below LOD 5, only SpotOverride / MacroLandmark solids appear (MacroLandmarks are drawn globally by renderer).
     if node.lod < 5 {

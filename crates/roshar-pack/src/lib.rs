@@ -336,10 +336,17 @@ pub enum Material {
     Facade = 10,
     /// Banded red, white and orange rock of the windblades, in level layers.
     Strata = 11,
+    /// Tall window of Urithiru: panes between bronze bars, floor by floor. Laid out in metres.
+    Glass = 12,
+    /// Rows of crops, in the colour of the tint.
+    Crop = 13,
+    /// Wall inside Urithiru: doors below and windows above under round arches, warm in the light of
+    /// lamps. Laid out in metres.
+    Cloister = 14,
 }
 
 impl Material {
-    pub const COUNT: usize = 12;
+    pub const COUNT: usize = 15;
     pub const ALL: [Material; Self::COUNT] = [
         Material::CremStone,
         Material::DarkAshlar,
@@ -353,6 +360,9 @@ impl Material {
         Material::StormlightGlass,
         Material::Facade,
         Material::Strata,
+        Material::Glass,
+        Material::Crop,
+        Material::Cloister,
     ];
 
     pub fn from_u8(v: u8) -> Option<Self> {
@@ -392,10 +402,19 @@ pub enum Shape {
     Hull = 12,
     /// Sail across the ship, filled by a wind from behind.
     Sail = 13,
+    /// Top of an archway across x: a block with a round arch cut out of its underside. The arch is a
+    /// half circle where `half.z` is half of `half.x`.
+    Arch = 14,
+    /// Quarter of an upright cylinder. Its corner is at (+x, -y), its curve towards (-x, +y).
+    Quarter = 15,
+    /// Box without its back (+y), so that it can be seen through from there.
+    Pane = 16,
+    /// Railing along x on twelve posts.
+    Balustrade = 17,
 }
 
 impl Shape {
-    pub const COUNT: usize = 14;
+    pub const COUNT: usize = 18;
     pub const ALL: [Shape; Self::COUNT] = [
         Shape::Box,
         Shape::Cylinder,
@@ -411,6 +430,10 @@ impl Shape {
         Shape::Battlement,
         Shape::Hull,
         Shape::Sail,
+        Shape::Arch,
+        Shape::Quarter,
+        Shape::Pane,
+        Shape::Balustrade,
     ];
 
     pub fn from_u8(v: u8) -> Option<Self> {

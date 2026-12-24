@@ -259,7 +259,7 @@ impl TerrainRenderer {
         cascades: &[Mat4],
     ) -> u64 {
         // Skirts hide the seams a tile makes while it, or a neighbour, is still loading or fading
-        // in. Otherwise they only cover rounding at T-junctions.
+        // in, and beside cliffs. Otherwise they only cover rounding at T-junctions.
         let streaming = active
             .tiles
             .iter()
@@ -369,6 +369,12 @@ fn instance_buffer(device: &wgpu::Device, capacity: usize) -> wgpu::Buffer {
     })
 }
 
+/// Depth of a tile's skirts, in quads. High cliffs need deep ones too: their foot and their top are so
+/// far apart that a tile can begin to fade beside one of the next finer level.
+pub(crate) fn skirt_quads(deep: bool) -> f32 {
+    if deep { 4.0 } else { 0.5 }
+}
+
 fn instance(t: &DrawTile, view: &View, active: &ActiveLodSet, streaming: bool) -> Instance {
     let (origin, size) = (t.id.origin_m(), t.id.size_m());
     let rel = origin - view.eye.truncate();
@@ -388,7 +394,7 @@ fn instance(t: &DrawTile, view: &View, active: &ActiveLodSet, streaming: bool) -
     };
     let (start, end) = active.ranges.fade(t.source.id.lod);
     let quad = size as f32 / MESH_QUADS[0] as f32;
-    let skirt = if streaming { quad * 4.0 } else { quad * 0.5 };
+    let skirt = quad * skirt_quads(streaming || t.cliffs);
     Instance {
         offset_size_skirt: [rel.x as f32, rel.y as f32, size as f32, skirt],
         local_fade: [local.x as f32, local.y as f32, start as f32, end as f32],

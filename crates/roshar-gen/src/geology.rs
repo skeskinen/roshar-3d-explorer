@@ -18,6 +18,7 @@ use crate::noise::{
     fbm2, grad_noise2, grad_noise2_grid, hash2, ridged_fbm2, smoothstep, splitmix64, u64_to_f32,
 };
 use crate::rift;
+use crate::tower_ground;
 
 /// Multi-scale fractal domain-warp octaves applied to LOD 0 macro lookups
 /// so biome borders and farmland rims break up organically at every LOD.
@@ -743,7 +744,7 @@ fn thaylen_bow(y: f32) -> f32 {
     y * y * 2.4e-4
 }
 const NIGHTWATCHER_CENTER: DVec2 = DVec2::new(2_347_008.0, 1_105_920.0);
-const URITHIRU_CENTER: DVec2 = DVec2::new(2_420_736.0, 1_257_472.0);
+const URITHIRU_CENTER: DVec2 = tower_ground::CENTER;
 const NARAK_CENTER: DVec2 = DVec2::new(4_501_504.0, 937_984.0);
 const AKINAH_CENTER: DVec2 = DVec2::new(419_060.0, 1_496_828.0);
 const KASITOR_CENTER: DVec2 = DVec2::new(1_272_050.0, 2_383_500.0);
@@ -1493,7 +1494,23 @@ fn eval_hero_geomorphology(
         };
     }
 
-    // 5. THE VALLEY (NIGHTWATCHER'S FOREST) NE-OPENING HORSESHOE CANYON at (2_347_008, 1_105_920)
+    // 5. URITHIRU on its shelf, between two ridges.
+    let rel = (xy - URITHIRU_CENTER).as_vec2();
+    if let Some(m) = tower_ground::mountain(world.seed, rel, cell_size_m, base_h) {
+        return HeroGeoMod {
+            active: true,
+            height: m.height,
+            ground: (m.shelf.then_some(Ground::Cobble)).or(m.rock),
+            wetness: 0.0,
+            shore_sdf_m: -16.0,
+            is_water: false,
+            force_dry: true,
+            lait_shelter_boost: 0.0,
+            smooths: m.weight,
+        };
+    }
+
+    // 6. THE VALLEY (NIGHTWATCHER'S FOREST) NE-OPENING HORSESHOE CANYON at (2_347_008, 1_105_920)
     //    Wide organic FBM-warped mountain amphitheater (54 km cull, 6-10 km smooth foothill transition,
     //    ZERO straight/L-shaped cliff seams!) opening cleanly NE toward the Pilgrims' Edge Camp!
     if (xy.x - NIGHTWATCHER_CENTER.x).abs() < 54_000.0

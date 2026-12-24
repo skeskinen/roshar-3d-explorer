@@ -4,7 +4,7 @@
 //! instancing with `Solid::half` produces exact world dimensions in metres.
 
 use std::collections::HashMap;
-use std::f32::consts::{FRAC_PI_2, TAU};
+use std::f32::consts::{FRAC_PI_2, PI, TAU};
 
 use glam::{Vec2, Vec3};
 use roshar_pack::Shape;
@@ -27,6 +27,10 @@ pub(super) fn append_shape(b: &mut SolidBuilder, shape: Shape) {
         Shape::Battlement => build_battlement(b),
         Shape::Hull => build_hull(b),
         Shape::Sail => build_sail(b),
+        Shape::Arch => build_arch(b),
+        Shape::Quarter => build_quarter(b),
+        Shape::Pane => build_pane(b),
+        Shape::Balustrade => build_balustrade(b),
     }
 }
 
@@ -884,6 +888,154 @@ fn build_sail(b: &mut SolidBuilder) {
         let uvs = [uv(i, k + 1), uv(i + 1, k + 1), uv(i + 1, k), uv(i, k)];
         b.push_quad(q, normal, uvs);
         b.push_quad(q, -normal, uvs);
+    }
+}
+
+/// 14: Block with a round arch cut out of its underside.
+fn build_arch(b: &mut SolidBuilder) {
+    const N: usize = 12;
+    /// Of the opening, as a share of the width.
+    const R: f32 = 0.84;
+    let uv = |p: Vec3| Vec2::new(p.x * 0.5 + 0.5, 0.25 - p.z * 0.25);
+    let curve = |i: usize, y: f32| {
+        let (s, c) = (i as f32 / N as f32 * PI).sin_cos();
+        Vec3::new(-c * R, y, -1.0 + s * R * 2.0)
+    };
+    // The outline above, one point for each of the curve.
+    let outline = |i: usize, y: f32| {
+        let q = curve(i, y);
+        let d = Vec2::new(q.x, (q.z + 1.0) * 0.5);
+        let grow = (1.0 / d.x.abs().max(1e-4)).min(1.0 / d.y.max(1e-4));
+        Vec3::new(d.x * grow, y, (d.y * grow) * 2.0 - 1.0)
+    };
+    for i in 0..N {
+        for y in [-1.0f32, 1.0] {
+            let q = [
+                curve(i, y),
+                curve(i + 1, y),
+                outline(i + 1, y),
+                outline(i, y),
+            ];
+            b.push_quad(q, Vec3::Y * y, q.map(uv));
+        }
+        let q = [
+            curve(i, -1.0),
+            curve(i + 1, -1.0),
+            curve(i + 1, 1.0),
+            curve(i, 1.0),
+        ];
+        let mid = (q[0] + q[1]) * 0.5;
+        let along = |i: usize| i as f32 / N as f32;
+        let uvs = [(i, 0.0), (i + 1, 0.0), (i + 1, 0.2), (i, 0.2)];
+        b.push_quad(
+            q,
+            Vec3::new(-mid.x, 0.0, -(mid.z + 1.0) * 0.5),
+            uvs.map(|(i, v)| Vec2::new(along(i), v)),
+        );
+    }
+    let (lo, hi) = (Vec3::splat(-1.0), Vec3::splat(1.0));
+    let top = [(lo.x, lo.y), (hi.x, lo.y), (hi.x, hi.y), (lo.x, hi.y)];
+    b.push_quad(
+        top.map(|(x, y)| Vec3::new(x, y, 1.0)),
+        Vec3::Z,
+        top.map(|(x, y)| Vec2::new(x * 0.5, y * 0.1)),
+    );
+    for x in [-1.0f32, 1.0] {
+        let side = [(-1.0, -1.0), (1.0, -1.0), (1.0, 1.0), (-1.0, 1.0)];
+        b.push_quad(
+            side.map(|(y, z)| Vec3::new(x, y, z)),
+            Vec3::X * x,
+            side.map(|(y, z)| Vec2::new(y * 0.1, -z * 0.25)),
+        );
+    }
+}
+
+/// 15: Quarter of a cylinder around the edge at (+1, -1).
+fn build_quarter(b: &mut SolidBuilder) {
+    const N: usize = 24;
+    let corner = Vec2::new(1.0, -1.0);
+    let rim = |i: usize| {
+        let (s, c) = (i as f32 / N as f32 * FRAC_PI_2).sin_cos();
+        Vec2::new(-c, s)
+    };
+    let up = |p: Vec2, z: f32| p.extend(z);
+    for i in 0..N {
+        let (m, n) = (rim(i), rim(i + 1));
+        let (p, q) = (corner + m * 2.0, corner + n * 2.0);
+        let v = |i: usize| i as f32 / N as f32 * 1.6;
+        b.push_smooth_quad(
+            [up(p, -1.0), up(q, -1.0), up(q, 1.0), up(p, 1.0)],
+            [m, n, n, m].map(|n| n.extend(0.0)),
+            [
+                Vec2::new(v(i), 1.0),
+                Vec2::new(v(i + 1), 1.0),
+                Vec2::new(v(i + 1), 0.0),
+                Vec2::new(v(i), 0.0),
+            ],
+        );
+        for z in [-1.0f32, 1.0] {
+            b.push_tri(
+                up(corner, z),
+                up(p, z),
+                up(q, z),
+                Vec3::Z * z,
+                [corner, p, q].map(|p| p * 0.5 + 0.5),
+            );
+        }
+    }
+    let uvs = [Vec2::Y, Vec2::ONE, Vec2::X, Vec2::ZERO];
+    for (far, normal) in [
+        (Vec2::new(-1.0, -1.0), Vec3::NEG_Y),
+        (Vec2::new(1.0, 1.0), Vec3::X),
+    ] {
+        b.push_quad(
+            [
+                up(far, -1.0),
+                up(corner, -1.0),
+                up(corner, 1.0),
+                up(far, 1.0),
+            ],
+            normal,
+            uvs,
+        );
+    }
+}
+
+/// 16: Front, sides, top and bottom of a box. Only its outer faces are drawn, so from behind it is
+/// not there.
+fn build_pane(b: &mut SolidBuilder) {
+    let uvs = [Vec2::Y, Vec2::ONE, Vec2::X, Vec2::ZERO];
+    let (l, r) = (-1.0f32, 1.0f32);
+    let p = Vec3::new;
+    for (q, n) in [
+        (
+            [p(l, l, l), p(r, l, l), p(r, l, r), p(l, l, r)],
+            Vec3::NEG_Y,
+        ),
+        (
+            [p(l, r, l), p(l, l, l), p(l, l, r), p(l, r, r)],
+            Vec3::NEG_X,
+        ),
+        ([p(r, l, l), p(r, r, l), p(r, r, r), p(r, l, r)], Vec3::X),
+        ([p(l, l, r), p(r, l, r), p(r, r, r), p(l, r, r)], Vec3::Z),
+        (
+            [p(l, r, l), p(r, r, l), p(r, l, l), p(l, l, l)],
+            Vec3::NEG_Z,
+        ),
+    ] {
+        b.push_quad(q, n, uvs);
+    }
+}
+
+/// 17: Handrail on posts, with a kerb below.
+fn build_balustrade(b: &mut SolidBuilder) {
+    b.push_aabb(Vec3::new(-1.0, -1.0, 0.72), Vec3::ONE, 0.5);
+    b.push_aabb(Vec3::new(-1.0, -0.8, -1.0), Vec3::new(1.0, 0.8, -0.78), 0.5);
+    for i in 0..12 {
+        let x = (i as f32 + 0.5) / 6.0 - 1.0;
+        let half = Vec3::new(0.026, 0.55, 0.75);
+        let c = Vec3::new(x, 0.0, -0.03);
+        b.push_aabb(c - half, c + half, 0.4);
     }
 }
 

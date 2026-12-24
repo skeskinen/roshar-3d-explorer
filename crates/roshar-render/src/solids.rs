@@ -434,7 +434,17 @@ impl SolidInst {
         Self {
             pos_mat: [pos.x, pos.y, pos.z, mat_packed],
             rot: [q.x, q.y, q.z, q.w],
-            half_uv: [s.half.x, s.half.y, s.half.z, uv_scale],
+            // Panes, which let light through, are told from walls of glass by the sign.
+            half_uv: [
+                s.half.x,
+                s.half.y,
+                s.half.z,
+                if s.shape == Shape::Pane {
+                    -uv_scale
+                } else {
+                    uv_scale
+                },
+            ],
             tint_emissive: [s.tint[0], s.tint[1], s.tint[2], emissive],
         }
     }
