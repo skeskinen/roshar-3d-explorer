@@ -435,6 +435,14 @@ fn surface_texel(material: Material, u: f32, v: f32) -> Rgb {
             }
         }
 
+        // 16: Flaws and streaks inside glass
+        Material::Prism => {
+            let streak = stretched_fbm(u, v, [5, 17], 3, seed ^ 0x1009);
+            let flaw = step(0.70, 0.86, ridged_fbm(u, v, [7, 7], 3, seed ^ 0x1011));
+            let tone = 150.0 + 60.0 * streak + 20.0 * (fine() - 0.5) + 40.0 * flaw;
+            rgb(tone as u8, tone as u8, tone as u8)
+        }
+
         // 11: Layers of red, orange and white rock
         Material::Strata => {
             const BANDS: usize = 24;

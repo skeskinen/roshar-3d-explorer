@@ -846,6 +846,7 @@ impl Renderer {
             &active,
             if shadows_active { &cascades } else { &[] },
         );
+        self.objects.shadesmar = self.realm > 0.0;
         self.objects
             .update(&view, &frustum, detail_scale, shadow_radius, settle);
         // Instances are camera-relative, so they stay valid while neither camera nor cells change.

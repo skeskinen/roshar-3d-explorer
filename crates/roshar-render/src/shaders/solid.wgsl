@@ -12,7 +12,7 @@ struct SolidVert {
 }
 
 struct SolidInst {
-    // xyz: camera-relative center (m); w: material index (0..11)
+    // xyz: camera-relative center (m); w: material, see `stands_there`
     @location(3) pos_mat: vec4<f32>,
     // xyzw: orientation quaternion
     @location(4) rot: vec4<f32>,
@@ -31,14 +31,26 @@ struct SolidOut {
     @location(4) @interpolate(flat) mat_emissive: vec2<f32>,
 }
 
+// A material's number has 64 added for a cylinder, and 128 for what stands in Shadesmar.
+fn stands_there(inst: SolidInst) -> bool {
+    return inst.pos_mat.w >= 128.0;
+}
+
+fn is_round(inst: SolidInst) -> bool {
+    return inst.pos_mat.w % 128.0 >= 64.0;
+}
+
+fn in_shadesmar(inst: SolidInst) -> bool {
+    return frame.realm.x > 0.0 && realm_at(inst.pos_mat.xy) >= 0.5;
+}
+
 fn quat_rotate(q: vec4<f32>, v: vec3<f32>) -> vec3<f32> {
     let t = 2.0 * cross(q.xyz, v);
     return v + q.w * t + cross(q.xyz, t);
 }
 
 fn solid_local_pos_and_normal(v: SolidVert, inst: SolidInst) -> array<vec3<f32>, 2> {
-    let is_cyl = inst.pos_mat.w >= 32.0;
-    if is_cyl {
+    if is_round(inst) {
         let t = clamp(v.position.z * 0.5 + 0.5, 0.0, 1.0);
         let r = mix(inst.half_uv.x, inst.half_uv.y, t);
         let scaled = vec3<f32>(v.position.x * r, v.position.y * r, v.position.z * inst.half_uv.z);
@@ -137,9 +149,13 @@ fn flame(v: SolidVert, inst: SolidInst) -> vec4<f32> {
 
 @vertex
 fn vs_main(v: SolidVert, inst: SolidInst) -> SolidOut {
-    if frame.realm.x > 0.0 && realm_at(inst.pos_mat.xy) >= 0.5 {
+    let there = stands_there(inst);
+    if in_shadesmar(inst) != there {
         var soul: SolidOut;
-        let at = flame(v, inst);
+        var at = vec4<f32>(0.0);
+        if !there {
+            at = flame(v, inst);
+        }
         soul.clip = select(vec4<f32>(0.0), rel_clip(at.xyz), at.w > 0.5);
         soul.rel_pos = at.xyz;
         soul.normal = vec3<f32>(0.0, 0.0, 1.0);
@@ -151,7 +167,7 @@ fn vs_main(v: SolidVert, inst: SolidInst) -> SolidOut {
     let pn = solid_local_pos_and_normal(v, inst);
     let rel_pos = inst.pos_mat.xyz + quat_rotate(inst.rot, pn[0]);
     let world_n = normalize(quat_rotate(inst.rot, pn[1]));
-    let mat_f = select(inst.pos_mat.w, inst.pos_mat.w - 64.0, inst.pos_mat.w >= 32.0);
+    let mat_f = inst.pos_mat.w % 64.0;
 
     var out: SolidOut;
     out.clip = rel_clip(rel_pos);
@@ -160,13 +176,14 @@ fn vs_main(v: SolidVert, inst: SolidInst) -> SolidOut {
     let surface = surface_of(v, inst, mat_f, rel_pos.z);
     out.uv = surface.xy;
     out.tint = inst.tint_emissive.rgb;
-    out.mat_emissive = vec2<f32>(surface.z, inst.tint_emissive.w);
+    // Below zero, lamps burn behind the windows whatever the time of day.
+    out.mat_emissive = vec2<f32>(surface.z, select(inst.tint_emissive.w, -1.0, there && inst.tint_emissive.w < 0.5));
     return out;
 }
 
 @vertex
 fn vs_shadow(v: SolidVert, inst: SolidInst) -> @builtin(position) vec4<f32> {
-    if frame.realm.x > 0.0 && realm_at(inst.pos_mat.xy) >= 0.5 {
+    if in_shadesmar(inst) != stands_there(inst) {
         return vec4<f32>(0.0);
     }
     // Light falls through windows.
@@ -236,7 +253,7 @@ fn rooms(uv: vec2<f32>, soft: f32, tint: vec3<f32>) -> vec3<f32> {
 @fragment
 fn fs_main(in: SolidOut) -> @location(0) vec4<f32> {
     let n = normalize(in.normal);
-    let mat = u32(clamp(round(in.mat_emissive.x), 0.0, 15.0));
+    let mat = u32(clamp(round(in.mat_emissive.x), 0.0, 16.0));
     let uv_dx = dpdx(in.uv);
     let uv_dy = dpdy(in.uv);
     let uv_px = max(abs(uv_dx.x) + abs(uv_dy.x), abs(uv_dx.y) + abs(uv_dy.y));
@@ -281,9 +298,19 @@ fn fs_main(in: SolidOut) -> @location(0) vec4<f32> {
     let occ = 0.72 + 0.28 * clamp(n.z * 0.5 + 0.5, 0.0, 1.0);
     var colour = lit_colour(albedo, n, sun, occ) + albedo * fire_light(in.rel_pos, n);
 
-    let night = frame.realm.w;
+    let night = select(frame.realm.w, 1.0, in.mat_emissive.y < -0.5);
     if (mat == 10u || mat == 15u) && night > 0.01 {
         colour += lamps(uv, in.uv.y, uv_px * 4.0) * night * 1.15;
+    }
+
+    if mat == 16u {
+        // Light that is caught in the glass leaves it where the glass is seen edge on.
+        let view = normalize(-in.rel_pos);
+        let rim = pow(1.0 - abs(dot(view, n)), 2.0);
+        let spec = pow(max(dot(n, normalize(view + frame.sun_dir_alt.xyz)), 0.0), 90.0) * (0.3 + 0.7 * sun);
+        let glow = in.tint * tex.r * (0.16 + 0.95 * rim);
+        colour = colour * 0.55 + glow + sky_dome(reflect(-view, n)) * (0.06 + 0.5 * rim)
+            + frame.sun_light_c0.rgb * spec * 0.55;
     }
 
     if mat == 12u {

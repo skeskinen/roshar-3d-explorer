@@ -755,6 +755,8 @@ pub fn parse_shape(s: &str) -> Result<Shape> {
         "Blade2" => Ok(Shape::Blade2),
         "Blade3" => Ok(Shape::Blade3),
         "Vines" => Ok(Shape::Vines),
+        "Fronds" => Ok(Shape::Fronds),
+        "Coral" => Ok(Shape::Coral),
         "Balustrade" => Ok(Shape::Balustrade),
         "Bulb" => Ok(Shape::Bulb),
         "Cupola" => Ok(Shape::Cupola),
@@ -780,6 +782,7 @@ pub fn parse_material(s: &str) -> Result<Material> {
         "Crop" => Ok(Material::Crop),
         "Cloister" => Ok(Material::Cloister),
         "Lattice" => Ok(Material::Lattice),
+        "Prism" => Ok(Material::Prism),
         _ => bail!("unknown Material variant '{s}'"),
     }
 }

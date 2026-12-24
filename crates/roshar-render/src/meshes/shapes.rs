@@ -40,6 +40,8 @@ pub(super) fn append_shape(b: &mut SolidBuilder, shape: Shape) {
         Shape::Blade2 => build_windblade(b, 2),
         Shape::Blade3 => build_windblade(b, 3),
         Shape::Vines => build_vines(b),
+        Shape::Fronds => build_fronds(b),
+        Shape::Coral => build_coral(b),
     }
 }
 
@@ -95,6 +97,106 @@ fn build_vines(b: &mut SolidBuilder) {
             let normal = Vec3::new(0.25 * side, -1.0, 0.7);
             b.push_quad(corners, normal, corners.map(uv));
         }
+    }
+}
+
+/// 26: Leaves that rise from the middle of the foot and bow outwards, each folded along its rib.
+fn build_fronds(b: &mut SolidBuilder) {
+    const LEAVES: usize = 11;
+    const PARTS: usize = 5;
+    for i in 0..LEAVES {
+        let own = |k: usize| {
+            let v = ((i * 53 + k * 97) as f32 * 12.9898).sin() * 43_758.547;
+            v - v.floor()
+        };
+        let a = (i as f32 + 0.5 * own(0)) / LEAVES as f32 * TAU * 2.0;
+        let out = Vec2::from_angle(a);
+        let side = out.perp().extend(0.0);
+        // The outer leaves lie lower.
+        let inner = i as f32 / LEAVES as f32;
+        let (far, top) = (
+            0.92 - 0.55 * inner,
+            0.9 + 0.95 * inner * (0.8 + 0.2 * own(1)),
+        );
+        let rib = |t: f32| {
+            let r = 0.05 + (far - 0.05) * t.powf(1.5);
+            (out * r).extend(-1.0 + top * (1.0 - (1.0 - t).powf(1.7)))
+        };
+        let wide = |t: f32| 0.13 * (t * PI * 0.94 + 0.12).sin().max(0.0).powf(0.8);
+        for k in 0..PARTS {
+            let (t0, t1) = (k as f32 / PARTS as f32, (k + 1) as f32 / PARTS as f32);
+            let (p, q) = (rib(t0), rib(t1));
+            let up = side.cross(q - p).normalize();
+            for s in [-1.0f32, 1.0] {
+                let edge = |c: Vec3, t: f32| c + (side * s + up * 0.45) * wide(t);
+                let corners =
+                    [p, q, edge(q, t1), edge(p, t0)].map(|v| v.clamp(Vec3::NEG_ONE, Vec3::ONE));
+                let uv = [(0.0, t0), (0.0, t1), (0.2, t1), (0.2, t0)].map(|(u, v)| Vec2::new(u, v));
+                let normal = (up - side * s * 0.45).normalize();
+                b.push_quad(corners, normal, uv);
+                b.push_quad(corners, -normal, uv);
+            }
+        }
+    }
+}
+
+/// 27: A stem that forks again and again, every twig ending in a point.
+fn build_coral(b: &mut SolidBuilder) {
+    fn grow(b: &mut SolidBuilder, from: Vec3, way: Vec3, long: f32, r: f32, left: u32, seed: u32) {
+        let own = |k: u32| {
+            let v = ((seed * 31 + k * 71) as f32 * 12.9898).sin() * 43_758.547;
+            v - v.floor()
+        };
+        let to = from + way * long;
+        let tip = if left == 0 { 0.004 } else { r * 0.68 };
+        let sides = if left >= 2 { 6 } else { 4 };
+        let x = way.any_orthonormal_vector();
+        let y = way.cross(x);
+        for i in 0..sides {
+            let ring = |i: usize| {
+                let (s, c) = (i as f32 / sides as f32 * TAU).sin_cos();
+                x * c + y * s
+            };
+            let (n0, n1) = (ring(i), ring(i + 1));
+            let corners = [from + n0 * r, from + n1 * r, to + n1 * tip, to + n0 * tip];
+            let v = [0.0, 0.0, 0.5, 0.5];
+            let u = [i, i + 1, i + 1, i].map(|k| k as f32 / sides as f32);
+            let uvs = std::array::from_fn(|k| Vec2::new(u[k], v[k]));
+            b.push_smooth_quad(corners, [n0, n1, n1, n0], uvs);
+        }
+        if left == 0 {
+            return;
+        }
+        let forks = if left == 3 { 4 } else { 3 };
+        for i in 0..forks {
+            let a = (i as f32 + 0.6 * own(i)) / forks as f32 * TAU;
+            let lean = 0.50 + 0.35 * own(i + 9);
+            let next = (way + (x * a.cos() + y * a.sin()) * lean + Vec3::Z * 0.22).normalize();
+            let start = from + way * long * (0.98 - 0.22 * own(i + 5) * (i > 0) as u32 as f32);
+            grow(
+                b,
+                start,
+                next,
+                long * (0.62 + 0.2 * own(i + 3)),
+                r * 0.62,
+                left - 1,
+                seed * 7 + i + 1,
+            );
+        }
+    }
+    let first = b.vertices.len();
+    grow(b, Vec3::NEG_Z, Vec3::Z, 0.62, 0.075, 3, 1);
+    // Fill the unit box.
+    let grown = &mut b.vertices[first..];
+    let wide = grown
+        .iter()
+        .map(|v| v.position[0].hypot(v.position[1]))
+        .fold(0.0, f32::max);
+    let top = grown.iter().map(|v| v.position[2]).fold(-1.0, f32::max);
+    for v in grown {
+        v.position[0] /= wide;
+        v.position[1] /= wide;
+        v.position[2] = (v.position[2] + 1.0) / (top + 1.0) * 2.0 - 1.0;
     }
 }
 

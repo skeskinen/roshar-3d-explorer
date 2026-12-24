@@ -5,6 +5,7 @@
 
 use std::collections::HashMap;
 use std::ops::Range;
+use std::sync::OnceLock;
 
 use glam::DVec2;
 use rayon::prelude::*;
@@ -12,6 +13,7 @@ use roshar_lore::terrain::ShatteredPlainsControl;
 use roshar_pack::WorldPack;
 
 use crate::base_terrain::{BaseSample, Grid, Surface, TerrainBase, decode};
+use crate::beyond::{self, Site};
 use crate::city::City;
 use crate::cover::Climate;
 use crate::geology::MacroSample;
@@ -77,6 +79,7 @@ pub struct Land {
     pub(crate) climate: Climate,
     pub(crate) cities: Vec<City>,
     pub(crate) camps: Vec<City>,
+    beyond: OnceLock<Vec<Site>>,
 }
 
 /// The land of `world`, decoded from its pack on first use. Panics on a corrupt pack; call
@@ -99,6 +102,7 @@ impl Land {
                 climate: Climate::new(world),
                 cities: world.cities.iter().map(City::new).collect(),
                 camps: world.warcamps.iter().map(City::camp).collect(),
+                beyond: OnceLock::new(),
             });
         }
         let shattered = ShatteredPlainsControl {
@@ -116,9 +120,15 @@ impl Land {
             climate: Climate::new(world),
             cities: world.cities.iter().map(City::new).collect(),
             camps: world.warcamps.iter().map(City::camp).collect(),
+            beyond: OnceLock::new(),
         };
         land.calderas = land.find_calderas(world.seed);
         Ok(land)
+    }
+
+    /// What stands in Shadesmar only. Made when somebody first goes there.
+    pub(crate) fn beyond(&self, world: &WorldPack) -> &[Site] {
+        self.beyond.get_or_init(|| beyond::sites(world))
     }
 
     pub fn base(&self) -> Option<&TerrainBase> {

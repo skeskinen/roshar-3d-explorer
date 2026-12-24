@@ -127,13 +127,24 @@ pub fn town_view(world: &WorldPack, town: usize, aspect: f32, time: f32) -> View
     look_at(eye, town.pos.extend(ground + 10.0), 55.0, aspect, time)
 }
 
-/// Where to stand to see a place, relative to it, and how high.
-const STANDS: [(&str, DVec2, f64); 4] = [
-    ("dalinars-camp", DVec2::new(250.0, -150.0), 85.0),
-    ("sadeass-camp", DVec2::new(420.0, -70.0), 62.0),
-    ("pinnacle", DVec2::new(-250.0, -130.0), 105.0),
-    ("dueling-arena", DVec2::new(-120.0, -105.0), 85.0),
+/// Where to stand to see a place, relative to it, how high, and to which height to look.
+const STANDS: [(&str, DVec2, f64, f64); 8] = [
+    ("dalinars-camp", DVec2::new(250.0, -150.0), 85.0, 0.0),
+    ("sadeass-camp", DVec2::new(420.0, -70.0), 62.0, 0.0),
+    ("pinnacle", DVec2::new(-250.0, -130.0), 105.0, 0.0),
+    ("dueling-arena", DVec2::new(-120.0, -105.0), 85.0, 0.0),
+    ("celebrant", DVec2::new(410.0, 470.0), 60.0, 0.0),
+    ("lasting-integrity", DVec2::new(230.0, -330.0), 285.0, 60.0),
+    (
+        "nohadons-stairways",
+        DVec2::new(-560.0, -640.0),
+        215.0,
+        50.0,
+    ),
+    ("riinos-lighthouse", DVec2::new(66.0, -88.0), 14.0, 17.0),
 ];
+/// The same for the far side of every Oathgate.
+const GATE_STAND: (DVec2, f64, f64) = (DVec2::new(95.0, -110.0), 62.0, 14.0);
 
 /// The view that "Fly there" ends in, and that the picture of a place shows.
 pub fn close_view(world: &WorldPack, entry: &LoreEntry, aspect: f32, time: f32) -> Option<View> {
@@ -152,8 +163,12 @@ pub fn close_view(world: &WorldPack, entry: &LoreEntry, aspect: f32, time: f32) 
     if slug.is_some_and(|slug| OPEN_SEAS.contains(&slug)) {
         return Some(look(DVec2::new(-90.0, -600.0), 60.0, 0.0));
     }
-    if let Some((_, from, height)) = STANDS.iter().find(|(id, ..)| Some(*id) == slug) {
-        return Some(look(*from, *height, 0.0));
+    if let Some((_, from, height, up)) = STANDS.iter().find(|(id, ..)| Some(*id) == slug) {
+        return Some(look(*from, *height, *up));
+    }
+    if realm.shadesmar && entry.place().is_some_and(|p| p.kind == PlaceKind::Oathgate) {
+        let (from, height, up) = GATE_STAND;
+        return Some(look(from, height, up));
     }
     if extent > 0.0 {
         if realm.shadesmar {

@@ -347,10 +347,12 @@ pub enum Material {
     Cloister = 14,
     /// As `Facade`, for the dry west: plaster, pointed windows with lattices, and bands of tiles.
     Lattice = 15,
+    /// Glass and obsidian of Shadesmar: dark inside, bright along its edges. The tint gives the colour.
+    Prism = 16,
 }
 
 impl Material {
-    pub const COUNT: usize = 16;
+    pub const COUNT: usize = 17;
     pub const ALL: [Material; Self::COUNT] = [
         Material::CremStone,
         Material::DarkAshlar,
@@ -368,6 +370,7 @@ impl Material {
         Material::Crop,
         Material::Cloister,
         Material::Lattice,
+        Material::Prism,
     ];
 
     pub fn from_u8(v: u8) -> Option<Self> {
@@ -429,10 +432,14 @@ pub enum Shape {
     Blade3 = 24,
     /// Vines that hang from +z against a wall at +y.
     Vines = 25,
+    /// A clump of curved leaves that stand up from the ground, open to all sides.
+    Fronds = 26,
+    /// A branching stem, like coral or a small tree.
+    Coral = 27,
 }
 
 impl Shape {
-    pub const COUNT: usize = 26;
+    pub const COUNT: usize = 28;
     pub const ALL: [Shape; Self::COUNT] = [
         Shape::Box,
         Shape::Cylinder,
@@ -460,6 +467,8 @@ impl Shape {
         Shape::Blade2,
         Shape::Blade3,
         Shape::Vines,
+        Shape::Fronds,
+        Shape::Coral,
     ];
 
     pub fn from_u8(v: u8) -> Option<Self> {

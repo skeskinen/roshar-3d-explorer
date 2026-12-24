@@ -15,6 +15,7 @@
 //! `generate_object_cell` on a separate fixed grid (`objects`).
 
 pub mod base_terrain;
+mod beyond;
 mod biology;
 mod bridges;
 mod chasm_floor;
@@ -52,8 +53,8 @@ pub use habitation::{
 };
 pub use hydrology::{HydrologyReport, verify_world_hydrology};
 pub use objects::{
-    CellId, CellPlant, CellSolid, OBJECT_TIERS, ObjectCell, ObjectTier, generate_object_cell,
-    object_cell_ground_span, objects_in_node, solid_shrinks_with_distance,
+    CellId, CellPlant, CellSolid, OBJECT_TIERS, ObjectCell, ObjectTier, THERE, TIER_COUNT,
+    generate_object_cell, object_cell_ground_span, objects_in_node, solid_shrinks_with_distance,
 };
 pub use rall_ground::{ROOF_HALF_M, ROOF_M, overhang, shade_reach_m};
 pub use surface::{

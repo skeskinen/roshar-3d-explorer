@@ -1176,6 +1176,8 @@ name = "Celebrant"
 kind = "city"
 shadesmar = true
 map = [708.6, 319.5]
+# Moved by 600 m to the edge of its obsidian.
+pos = [4018640.0, 1205790.0]
 text = "The great trading port of the Sea of Lost Lights, where spren of all kinds do business. By the time Kaladin came through, the Fused already had a say in who might leave."
 coppermind = "Celebrant"
 related = ["events/stop-in-celebrant", "places/sea-of-lost-lights"]
@@ -1200,6 +1202,8 @@ name = "Nohadon's Stairways"
 kind = "site"
 shadesmar = true
 map = [485.9, 317.5]
+# The middle of the ring of platforms before the tower.
+pos = [2419846.0, 1257472.0]
 text = "Ten tall pillars with ramps winding around them down to the beads: what Urithiru's Oathgates look like from Shadesmar."
 coppermind = "Nohadon's_Staircases"
 related = [
@@ -1214,6 +1218,8 @@ name = "Lasting Integrity"
 kind = "city"
 shadesmar = true
 map = [412.5, 391.9]
+# Moved by 1.5 km from the beads to level obsidian.
+pos = [1914200.0, 688340.0]
 text = "The fortress of the honorspren, a hollow block of stone on whose inner walls people walk as if they were floors. Adolin stood trial here for the sins of all humankind."
 coppermind = "Lasting_Integrity"
 related = [
@@ -1418,6 +1424,8 @@ name = "Riino's lighthouse"
 kind = "site"
 shadesmar = true
 map = [730.7, 258.4]
+# The nearest arm of obsidian, 23 km from the place on that map.
+pos = [4108280.0, 1643217.0]
 text = "A lighthouse at the end of a peninsula, kept by a man from another world who sells supplies and reads fortunes. Kaladin's party found a ship here."
 coppermind = "Riino's_lighthouse"
 related = ["events/riinos-lighthouse", "places/sea-of-lost-lights"]

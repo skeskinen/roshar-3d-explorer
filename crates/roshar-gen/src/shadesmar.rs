@@ -10,7 +10,7 @@ use std::fmt::Write;
 use glam::{DVec2, Vec2};
 use roshar_pack::{WORLD_HEIGHT_M, WORLD_WIDTH_M, WorldPack};
 
-use crate::geology;
+use crate::geology::{self, GeoSample};
 
 /// The beads lie at height zero; no obsidian is higher than this.
 pub const TOP_M: f32 = 480.0;
@@ -97,12 +97,16 @@ pub fn ground_z(world: &WorldPack, xy: DVec2) -> f64 {
     if xy.min_element() < 0.0 || (size - xy).min_element() < 0.0 {
         return OUTSIDE_M as f64;
     }
-    let geo = geology::geo_sample(world, xy);
+    ground_of(&geology::geo_sample(world, xy), xy) as f64
+}
+
+/// The same where the physical ground is already known.
+pub(crate) fn ground_of(geo: &GeoSample, xy: DVec2) -> f32 {
     let solid = smoothstep(-1.0, 8.0, geo.shore_sdf_m);
     if solid <= 0.0 {
         return 0.0;
     }
-    (obsidian(xy, -geo.height) * solid) as f64
+    obsidian(xy, -geo.height) * solid
 }
 
 /// Ground below a camera that has gone `share` (0..1) of the way into Shadesmar. The change starts

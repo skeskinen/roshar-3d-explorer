@@ -53,6 +53,12 @@ const RING_C: Vec2 = Vec2::new(-890.0, 0.0);
 const RING: Vec2 = Vec2::new(330.0, 236.0);
 const PLATFORM_M: f32 = 55.0;
 
+/// Where one of the ten Oathgates stands, from the middle of the tower.
+pub(crate) fn oathgate(i: usize) -> Vec2 {
+    let a = (18.0 + 36.0 * i as f32).to_radians();
+    RING_C + Vec2::from_angle(a) * RING
+}
+
 const STONE: Tint = [0.96, 0.84, 0.70];
 const TRIM: Tint = [1.04, 0.93, 0.80];
 const SHADE: Tint = [0.76, 0.67, 0.58];
@@ -1597,8 +1603,7 @@ impl Works {
     // -----------------------------------------------------------------------------------------
 
     fn platform(&self, i: usize) -> Vec2 {
-        let a = (18.0 + 36.0 * i as f32).to_radians();
-        RING_C + Vec2::from_angle(a) * RING
+        oathgate(i)
     }
 
     fn plaza(&mut self) {

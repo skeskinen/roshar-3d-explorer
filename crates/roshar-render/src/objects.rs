@@ -11,7 +11,7 @@ use std::time::Duration;
 
 use glam::{DVec2, DVec3, Vec3};
 use rayon::prelude::*;
-use roshar_gen::{CellId, OBJECT_TIERS, ObjectCell};
+use roshar_gen::{CellId, ObjectCell, THERE, TIER_COUNT};
 use roshar_pack::{SceneArea, WorldPack};
 use web_time::Instant;
 
@@ -36,6 +36,7 @@ const LEAD_S: f64 = 1.0;
 const GROW_IN: Duration = Duration::from_millis(400);
 /// Unbuilt cells are assumed to lie within this distance of the macro elevation.
 const UNKNOWN_Z_PAD_M: f64 = 1_500.0;
+const SHADE_TOP_M: f64 = roshar_gen::shadesmar::TOP_M as f64;
 
 /// An object cell converted to instance data with cell-relative positions.
 pub(crate) struct ReadyCell {
@@ -50,7 +51,9 @@ pub(crate) struct ReadyCell {
 
 impl ReadyCell {
     fn new(cell: &ObjectCell) -> Self {
-        let solids: Vec<_> = cell.solids.iter().map(ReadySolid::new).collect();
+        let solids: Vec<_> = (cell.solids.iter())
+            .map(|s| ReadySolid::new(s, cell.id.is_there()))
+            .collect();
         let plants: Vec<_> = cell.plants.iter().map(ReadyPlant::new).collect();
         let reach = solids
             .iter()
@@ -211,6 +214,8 @@ pub(crate) struct ObjectManager {
     completed: Vec<(CellId, Content, Arc<WorldPack>)>,
     /// Areas that differ from what cells built earlier show.
     changed: Vec<SceneArea>,
+    /// Cells of Shadesmar are wanted too.
+    pub shadesmar: bool,
     frame: u64,
     /// Changes whenever the cached cells change.
     revision: u64,
@@ -272,6 +277,7 @@ impl ObjectManager {
             hub,
             completed: Vec::new(),
             changed: Vec::new(),
+            shadesmar: false,
             frame: 0,
             revision: 0,
             queued: 0,
@@ -317,7 +323,7 @@ impl ObjectManager {
     /// The cells over a rectangle, once all are built, and those around it that are.
     pub fn cells_over(&self, lo: DVec2, hi: DVec2, pad: f64) -> Option<Vec<Arc<ReadyCell>>> {
         let mut out = Vec::new();
-        for tier in 0..OBJECT_TIERS.len() as u8 {
+        for tier in 0..THERE {
             let (a, b) = (CellId::at(tier, lo), CellId::at(tier, hi - 0.01));
             let (c, d) = (CellId::at(tier, lo - pad), CellId::at(tier, hi + pad));
             for y in c.y..=d.y {
@@ -480,7 +486,17 @@ impl ObjectManager {
         };
         let eye = view.eye;
         let zoom = (detail_scale as f64).clamp(0.25, 1.0);
-        for (tier, t) in OBJECT_TIERS.iter().enumerate() {
+        let tiers = if self.shadesmar { TIER_COUNT } else { THERE };
+        for tier in 0..tiers {
+            let t = CellId::tier_of(tier);
+            // Middle and half of the heights where something of an unbuilt cell may be.
+            let guess = |middle: DVec2| match tier < THERE {
+                true => (
+                    self.world.sample_macro_height(middle) as f64,
+                    UNKNOWN_Z_PAD_M,
+                ),
+                false => (SHADE_TOP_M * 0.5, SHADE_TOP_M * 0.5 + 40.0),
+            };
             let base = t.range_m as f64;
             // Narrow fields of view see farther, but only along the view direction.
             let range = base / zoom;
@@ -499,19 +515,15 @@ impl ObjectManager {
                 eye.min(lead).truncate() - reach,
                 eye.max(lead).truncate() + reach,
             );
-            let (w, h) = CellId::grid(tier as u8);
+            let (w, h) = CellId::grid(tier);
             if hi.x < 0.0 || hi.y < 0.0 || lo.x > w as f64 * t.cell_m || lo.y > h as f64 * t.cell_m
             {
                 continue;
             }
-            let (a, b) = (CellId::at(tier as u8, lo), CellId::at(tier as u8, hi));
+            let (a, b) = (CellId::at(tier, lo), CellId::at(tier, hi));
             for y in a.y..=b.y {
                 for x in a.x..=b.x {
-                    let id = CellId {
-                        tier: tier as u8,
-                        x,
-                        y,
-                    };
+                    let id = CellId { tier, x, y };
                     let origin = id.origin_m();
                     // Cheap horizontal reject before any lookup.
                     let flat = |p: DVec3| box_distance(p, origin, t.cell_m, p.z, p.z);
@@ -528,11 +540,8 @@ impl ObjectManager {
                         }) => {
                             // Something may stand in the empty cell now, about on the ground.
                             if c.min_z > c.max_z && *stale {
-                                let m = self
-                                    .world
-                                    .sample_macro_height(origin + DVec2::splat(t.cell_m * 0.5))
-                                    as f64;
-                                (m - UNKNOWN_Z_PAD_M, m + UNKNOWN_Z_PAD_M, 20.0)
+                                let (m, pad) = guess(origin + DVec2::splat(t.cell_m * 0.5));
+                                (m - pad, m + pad, 20.0)
                             } else if c.min_z > c.max_z {
                                 entry.unwrap().last_used = self.frame;
                                 continue;
@@ -545,11 +554,8 @@ impl ObjectManager {
                             ..
                         }) => (*a as f64, *b as f64, 20.0),
                         None => {
-                            let m = self
-                                .world
-                                .sample_macro_height(origin + DVec2::splat(t.cell_m * 0.5))
-                                as f64;
-                            (m - UNKNOWN_Z_PAD_M, m + UNKNOWN_Z_PAD_M, 20.0)
+                            let (m, pad) = guess(origin + DVec2::splat(t.cell_m * 0.5));
+                            (m - pad, m + pad, 20.0)
                         }
                     };
                     let dist = box_distance(eye, origin, t.cell_m, z0, z1);
@@ -614,8 +620,8 @@ impl ObjectManager {
                             let r = range * PREFETCH_MARGIN;
                             let dz = (r * r - flat_eye * flat_eye).max(0.0).sqrt()
                                 + (lead.z - eye.z).abs();
-                            let macro_h = z0 + UNKNOWN_Z_PAD_M;
-                            let unsure = tier <= 1 && (eye.z - macro_h).abs() > base * 0.5;
+                            let macro_h = (z0 + z1) * 0.5;
+                            let unsure = tier % THERE <= 1 && (eye.z - macro_h).abs() > base * 0.5;
                             let z_reach =
                                 unsure.then_some(((eye.z - dz) as f32, (eye.z + dz) as f32));
                             out.missing_visible += visible as usize;

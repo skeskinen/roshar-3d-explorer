@@ -89,11 +89,16 @@ up to and including *Rhythm of War*.
   into the other one and writes the same function as WGSL for `terrain.wgsl`, so the camera and the picture
   agree. `Realm` in `roshar-ui` says which world it is and how far the change has gone. Buildings turn
   into the flames of souls in `solid.wgsl`. The shapes of the obsidian and the colours are our own.*
-- [ ] **2.8b Things to find in Shadesmar.** So far there are only beads, obsidian and flames. Glass plants
-  on the shores, the Oathgate platforms with their two giant spren, Celebrant's harbour, Lasting Integrity
-  (a tower whose inside is walked on all four walls), the ten pillars of Nohadon's Stairways, Riino's
-  lighthouse, spren in the sky and ships drawn by mandras. They need solids and plants of their own,
-  drawn only there: add a list to the pack beside `spots`, and let `solid.wgsl` keep those. *Needs 2.8.*
+- [x] **2.8b Things to find in Shadesmar.** Glass plants on the shores, the far side of the Oathgates,
+  Celebrant's harbour, Lasting Integrity (a tower whose inside is walked on all four walls), the ten
+  pillars of Nohadon's Stairways and Riino's lighthouse. *Needs 2.8.*
+  *Done in `roshar_gen::beyond`. The places stand where `world/lore/places.toml` has them, so there is no
+  list of their own in the pack; three have a `pos` there because the map's point lay on beads. Object cells
+  have four more tiers for Shadesmar (`THERE`), wanted only on the way there; `solid.wgsl` draws them there
+  alone (128 is added to the material). `Material::Prism`, `Shape::Fronds` and `Shape::Coral` are for the
+  plants. Plans and sizes are invented. Left out: the giant spren on the platforms, spren in the sky and the
+  creatures that draw ships, for the reason under 6.2; ships lie at the piers. Nobody can walk on the
+  platforms or the inner walls yet: the camera's ground is still the bare obsidian.*
 - [x] **2.9 Better coastline.** Retrace coast, islands and rivers from roshar-map's `hq_map.png`, warped
   onto our world so that cities, roads and presets stay where they are.
   *Done by `tools/trace-map/coast.py`. That map turned out to have the same islands as ours, give or take

@@ -47,6 +47,11 @@ pub const OBJECT_TIERS: [ObjectTier; 4] = [
     },
 ];
 
+/// Tiers from this one on hold what stands in Shadesmar only, with the same cells and ranges again.
+pub const THERE: u8 = OBJECT_TIERS.len() as u8;
+/// Of both worlds together.
+pub const TIER_COUNT: u8 = 2 * THERE;
+
 /// Margin around a cell inside which spots, settlements and huts are known when placing objects.
 const CONTEXT_PAD_M: f64 = 1_200.0;
 /// Placement may query terrain this far outside its cell.
@@ -54,15 +59,22 @@ const QUERY_PAD_M: f64 = 4_000.0;
 
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, PartialOrd, Ord)]
 pub struct CellId {
-    /// Index into `OBJECT_TIERS`.
+    /// Index into `OBJECT_TIERS`, plus `THERE` for Shadesmar.
     pub tier: u8,
     pub x: u32,
     pub y: u32,
 }
 
 impl CellId {
+    pub fn tier_of(tier: u8) -> ObjectTier {
+        OBJECT_TIERS[(tier % THERE) as usize]
+    }
+    /// Its objects stand in Shadesmar.
+    pub fn is_there(self) -> bool {
+        self.tier >= THERE
+    }
     pub fn at(tier: u8, p: DVec2) -> Self {
-        let s = OBJECT_TIERS[tier as usize].cell_m;
+        let s = Self::tier_of(tier).cell_m;
         let (w, h) = Self::grid(tier);
         Self {
             tier,
@@ -72,14 +84,14 @@ impl CellId {
     }
     /// Number of cells along x and y covering the world.
     pub fn grid(tier: u8) -> (u32, u32) {
-        let s = OBJECT_TIERS[tier as usize].cell_m;
+        let s = Self::tier_of(tier).cell_m;
         (
             (WORLD_WIDTH_M / s).ceil() as u32,
             (WORLD_HEIGHT_M / s).ceil() as u32,
         )
     }
     pub fn size_m(self) -> f64 {
-        OBJECT_TIERS[self.tier as usize].cell_m
+        Self::tier_of(self.tier).cell_m
     }
     pub fn origin_m(self) -> DVec2 {
         DVec2::new(self.x as f64, self.y as f64) * self.size_m()
@@ -379,7 +391,7 @@ impl<'a> Placer<'a> {
 
 /// Build one object cell. Deterministic, and independent of every other cell.
 pub fn generate_object_cell(world: &WorldPack, id: CellId) -> ObjectCell {
-    let tier = OBJECT_TIERS[id.tier as usize];
+    let tier = CellId::tier_of(id.tier);
     let (origin, size) = (id.origin_m(), id.size_m());
     let mut cell = ObjectCell {
         id,
@@ -388,6 +400,11 @@ pub fn generate_object_cell(world: &WorldPack, id: CellId) -> ObjectCell {
         min_z: f32::MAX,
         max_z: f32::MIN,
     };
+    if id.is_there() {
+        cell.solids = solids_there(world, id);
+        cell.measure();
+        return cell;
+    }
     // Only canonical settlements and authored spots own anything visible beyond 7 km.
     if id.tier == 3 && !has_canonical_site(world, origin, size) {
         return cell;
@@ -435,16 +452,63 @@ pub fn generate_object_cell(world: &WorldPack, id: CellId) -> ObjectCell {
         );
     }
 
-    for s in &cell.solids {
-        let r = s.solid.half.length();
-        cell.min_z = cell.min_z.min(s.solid.pos.z - r);
-        cell.max_z = cell.max_z.max(s.solid.pos.z + r);
-    }
-    for p in &cell.plants {
-        cell.min_z = cell.min_z.min(p.plant.z - 0.5);
-        cell.max_z = cell.max_z.max(p.plant.z + p.plant.height + 0.5);
-    }
+    cell.measure();
     cell
+}
+
+impl ObjectCell {
+    /// Find its vertical extent.
+    fn measure(&mut self) {
+        for s in &self.solids {
+            let r = s.solid.half.length();
+            self.min_z = self.min_z.min(s.solid.pos.z - r);
+            self.max_z = self.max_z.max(s.solid.pos.z + r);
+        }
+        for p in &self.plants {
+            self.min_z = self.min_z.min(p.plant.z - 0.5);
+            self.max_z = self.max_z.max(p.plant.z + p.plant.height + 0.5);
+        }
+    }
+}
+
+/// The part of Shadesmar in one of its cells.
+fn solids_there(world: &WorldPack, id: CellId) -> Vec<CellSolid> {
+    let (origin, size) = (id.origin_m(), id.size_m());
+    let tier = id.tier - THERE;
+    let farthest = OBJECT_TIERS[tier as usize].range_m;
+    let nearest = match tier {
+        0 => 0.0,
+        t => OBJECT_TIERS[t as usize - 1].range_m,
+    };
+    let sites = crate::land::land(world).beyond(world);
+    let mut out = Vec::new();
+    for site in sites {
+        if site
+            .center
+            .distance(site.center.clamp(origin, origin + size))
+            > site.reach_m
+        {
+            continue;
+        }
+        for solid in &site.solids {
+            let p = site.center + solid.pos.truncate().as_dvec2() - origin;
+            let range_m = solid_range_m(solid);
+            let inside = p.min_element() >= 0.0 && p.max_element() < size;
+            if inside && range_m > nearest && range_m <= farthest {
+                let pos = p.as_vec2().extend(solid.pos.z);
+                let solid = Solid { pos, ..*solid };
+                out.push(CellSolid { solid, range_m });
+            }
+        }
+    }
+    if tier <= 1 {
+        for solid in crate::beyond::plants(world, sites, origin, size, tier == 1) {
+            // They shrink at the end of their range, so it can be short.
+            let range_m = (solid.half.length() * 260.0).clamp(120.0, farthest);
+            out.push(CellSolid { solid, range_m });
+        }
+    }
+    out
 }
 
 fn has_canonical_site(world: &WorldPack, origin: DVec2, size: f64) -> bool {
@@ -469,6 +533,9 @@ fn has_canonical_site(world: &WorldPack, origin: DVec2, size: f64) -> bool {
 /// Approximate vertical extent of the ground in a cell, from five terrain samples. Much cheaper than
 /// building the cell; used to skip cells far below a high camera.
 pub fn object_cell_ground_span(world: &WorldPack, id: CellId) -> (f32, f32) {
+    if id.is_there() {
+        return (-20.0, crate::shadesmar::TOP_M + 40.0);
+    }
     let (o, s) = (id.origin_m(), id.size_m());
     let (mut lo, mut hi) = (f32::MAX, f32::MIN);
     for (u, v) in [
@@ -524,9 +591,10 @@ pub fn objects_in_node(world: &WorldPack, node: NodeId) -> (Vec<Solid>, Vec<Flor
     (solids, plants)
 }
 
-/// Loose stones can shrink away at the end of their range without looking odd; walls cannot.
+/// Loose stones and glass plants can shrink away at the end of their range without looking odd; walls cannot.
 pub fn solid_shrinks_with_distance(s: &Solid) -> bool {
-    s.shape == Shape::Rock
+    matches!(s.shape, Shape::Rock | Shape::Fronds | Shape::Coral)
+        || (s.shape == Shape::Bulb && s.material == Material::Prism)
 }
 
 #[cfg(test)]

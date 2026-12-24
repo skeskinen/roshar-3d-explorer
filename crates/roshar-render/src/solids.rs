@@ -42,10 +42,13 @@ pub(crate) struct ReadySolid {
 }
 
 impl ReadySolid {
-    pub fn new(c: &roshar_gen::CellSolid) -> Self {
+    /// `there` says that it stands in Shadesmar.
+    pub fn new(c: &roshar_gen::CellSolid, there: bool) -> Self {
         let s = &c.solid;
+        let mut inst = SolidInst::new(s, s.pos);
+        inst.pos_mat[3] += if there { 128.0 } else { 0.0 };
         Self {
-            inst: SolidInst::new(s, s.pos),
+            inst,
             radius: s.half.length().max(1.0) * 1.15,
             range_m: c.range_m,
             shape: s.shape as u16,
